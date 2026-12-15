@@ -1,0 +1,83 @@
+profile_id: phase2-paper-grade-v1
+provenance:
+  recipe: P03 configs/phase2-paper-grade.yaml (read-only reference)
+  matrix_description: 14 configured scenarios x 17 configured methods x 30 seeds = 7,140 expected positions.
+  capture_signals: false
+  historical_row_index: ../../tests/fixtures/ibr_reference/historical_rows_manifest.json
+  identity_limit: Summary-row hashes establish row provenance, not equality of input voltage traces. No
+    raw trace identities are claimed.
+run:
+  id: phase2-paper-grade
+  parameter_policy: default
+  base_seed: 20260609
+  seed_count: 30
+  max_workers: 1
+seeds:
+  start: 20260609
+  count: 30
+  step: 1
+scenarios:
+- IEEE_Single_SinWave
+- IEEE_Freq_Step
+- IEEE_Freq_Ramp_1Hzs
+- IEEE_Freq_Ramp_10Hzs
+- IEEE_Mag_Step_5pct
+- IEEE_Mag_Step_25pct
+- IEEE_Phase_Jump_20
+- IEEE_Phase_Jump_60
+- IEEE_Modulation_AM
+- IEEE_Modulation_FM
+- IEEE_OOB_Interference
+- IBR_Harmonics_Medium
+- IBR_Multi_Event
+- NERC_Phase_Jump_60
+methods:
+- ZCD
+- IPDFT
+- TFT
+- RLS
+- PLL
+- SOGI-PLL
+- SOGI-FLL
+- Type-3 SOGI-PLL
+- LKF
+- LKF2
+- EKF
+- UKF
+- RA-EKF
+- TKEO
+- Prony
+- ESPRIT
+- Koopman (RK-DPMU)
+metrics:
+- m1_rmse_hz
+- m2_mae_hz
+- m3_max_peak_hz
+- m5_trip_risk_s
+- m7_pcb_hz
+- m13_cpu_time_us
+- m14_struct_latency_ms
+- m21_startup_valid_samples
+- m22_invalid_output_rate
+- m36_post_startup_invalid_rate
+- m34_p95_error_hz
+- m35_p99_error_hz
+expected_positions: 7140
+ibr_case:
+  scenario: IBR_Multi_Event
+  expected_positions: 510
+  historical_label: historical_reference_retained
+  corrected_label: phase_derived_reference
+  historical_source: P03 summary row provenance is indexed; no input voltage hash is available in the
+    public record.
+  corrected_status: requires_resimulation
+  reason: The canonical recipe has capture_signals=false. Aggregate metrics cannot be corrected from summary
+    values alone; requires signal/reference traces or a verified identical input trace plus recalculation.
+  metric_policy: Do not overwrite historical metrics. Export original-minus-corrected only for paired
+    records with matching scenario/method/seed and identical voltage_sha256, and with both metric values
+    present.
+position_status:
+  all_other_scenarios: historical_data_not_included
+  ibr_historical: historical_reference_retained
+  ibr_corrected: requires_resimulation
+no_values_included: true

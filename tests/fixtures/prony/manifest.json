@@ -1,0 +1,33 @@
+{
+  "fixture_type": "synthetic regression traces, not P03 observations",
+  "units": {
+    "sample_index": "sample",
+    "time_s": "s",
+    "estimate_hz": "Hz",
+    "reference_hz": "Hz",
+    "valid": "boolean"
+  },
+  "sampling_rate_hz": 1000.0,
+  "event_s": 0.0,
+  "window": {
+    "key": "100ms",
+    "interval": "[0.0 s, 0.1 s)",
+    "expected_samples": 100
+  },
+  "construction": "Reference is constant 60 Hz. Covered estimates are 60.1 Hz. The partial trace has 60 valid estimates and 40 NaN/invalid entries; the no-coverage trace has no valid estimates. All records remain present to distinguish invalid outputs from truncated observation.",
+  "provenance": "Deterministically authored for NEXT-010; no external data or Prony implementation is used.",
+  "cases": {
+    "complete": {
+      "valid": 100,
+      "expected_status": "ok"
+    },
+    "partial": {
+      "valid": 60,
+      "expected_status": "invalid"
+    },
+    "none": {
+      "valid": 0,
+      "expected_status": "invalid"
+    }
+  }
+}

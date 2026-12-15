@@ -24,9 +24,8 @@ islanding detection algorithms.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import ClassVar
-
-from dataclasses import dataclass, field
 
 from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput
 
@@ -52,9 +51,9 @@ class G4_E16_Composite_Islanding(ScenarioBase):
     scenario_id: ClassVar[str] = "G4_E16_Composite_Islanding"
 
     tuning_map: ClassVar[dict[str, str]] = {
-            "seed": "seed",
-            "t_event": "t_event",
-        }
+        "seed": "seed",
+        "t_event": "t_event",
+    }
 
     def build(self) -> ScenarioOutput:
         raise NotImplementedError("To be implemented in next phase")

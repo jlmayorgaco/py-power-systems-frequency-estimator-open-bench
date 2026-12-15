@@ -17,9 +17,8 @@ instantaneous amplitude and frequency (e.g., envelope-based methods).
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import ClassVar
-
-from dataclasses import dataclass, field
 
 from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput
 
@@ -43,9 +42,9 @@ class G2_E5_Voltage_Mag_Step_10pct(ScenarioBase):
     scenario_id: ClassVar[str] = "G2_E5_Voltage_Mag_Step_10pct"
 
     tuning_map: ClassVar[dict[str, str]] = {
-            "seed": "seed",
-            "t_step": "t_step",
-        }
+        "seed": "seed",
+        "t_step": "t_step",
+    }
 
     def build(self) -> ScenarioOutput:
         raise NotImplementedError("To be implemented in next phase")

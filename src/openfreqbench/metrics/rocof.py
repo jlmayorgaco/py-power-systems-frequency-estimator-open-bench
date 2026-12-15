@@ -35,7 +35,7 @@ def _to_1d(x: Any) -> np.ndarray:
 def _moving_average(a: np.ndarray, w: int) -> np.ndarray:
     """Uniform moving average with edge handling via 'same' convolution."""
     if w <= 1 or a.size == 0:
-        return a.copy()
+        return np.asarray(a.copy())
     kernel = np.ones(w, dtype=float) / float(w)
     return np.convolve(a, kernel, mode="same")
 
@@ -62,7 +62,7 @@ def compute_rocof(f: Any, fs: float, smooth_w: int = 1) -> np.ndarray:
     if a.size < 2:
         return np.array([], dtype=float)
     smoothed = _moving_average(a, smooth_w)
-    return np.gradient(smoothed) * float(fs)
+    return np.asarray(np.gradient(smoothed) * float(fs))
 
 
 # ── pointwise error metrics ───────────────────────────────────────────────────
@@ -76,7 +76,7 @@ def _aligned_errors(
     n = min(rocof_est.size, rocof_true.size)
     if n == 0:
         return np.array([], dtype=float)
-    return rocof_est[:n] - rocof_true[:n]
+    return np.asarray(rocof_est[:n] - rocof_true[:n])
 
 
 def rocof_rmse(rocof_est: Any, rocof_true: Any) -> float:

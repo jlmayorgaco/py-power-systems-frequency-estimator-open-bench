@@ -18,9 +18,8 @@ single-event scenarios.
 
 from __future__ import annotations
 
-from typing import ClassVar
-
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput
 
@@ -45,8 +44,8 @@ class G4_E17_Multi_Event_Profile(ScenarioBase):
     scenario_id: ClassVar[str] = "G4_E17_Multi_Event_Profile"
 
     tuning_map: ClassVar[dict[str, str]] = {
-            "seed": "seed",
-        }
+        "seed": "seed",
+    }
 
     def build(self) -> ScenarioOutput:
         raise NotImplementedError("To be implemented in next phase")

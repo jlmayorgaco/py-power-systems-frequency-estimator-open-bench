@@ -19,9 +19,8 @@ This guarantees phase continuity across the step — no artificial phase jump.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import ClassVar
-
-from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -47,13 +46,13 @@ class G2_E1_FreqStep(ScenarioBase):
     scenario_id: ClassVar[str] = "G2_E1_FreqStep"
 
     tuning_map: ClassVar[dict[str, str]] = {
-            "f1": "f1_hz",
-            "f2": "f2_hz",
-            "step_frac": "step_frac",
-            "Vmax": "A0",
-            "phi": "phi0_rad",
-            "seed": "seed",
-        }
+        "f1": "f1_hz",
+        "f2": "f2_hz",
+        "step_frac": "step_frac",
+        "Vmax": "A0",
+        "phi": "phi0_rad",
+        "seed": "seed",
+    }
 
     def build(self) -> ScenarioOutput:
         fs = float(self.fs_hz)

@@ -1,0 +1,68 @@
+{
+  "fixture_class": "synthetic_input_controls_only",
+  "external_method_results_included": false,
+  "cases": [
+    {
+      "case_id": "sine",
+      "kind": "stationary_sine",
+      "trace_file": "sine.csv",
+      "trace_sha256": "55a7bce7df72c239646741330d4352d0a838ba26710a6db1b0ae9661d4703ae4",
+      "nominal_hz": 60.0,
+      "fs_hz": 1000.0,
+      "parameters": {
+        "amplitude_pu": 1.0,
+        "phase_rad": 0.2
+      },
+      "units": {
+        "time": "s",
+        "voltage": "p.u.",
+        "frequency": "Hz",
+        "phase": "rad"
+      },
+      "mask_available": false,
+      "code_sha256": null
+    },
+    {
+      "case_id": "ramp",
+      "kind": "frequency_ramp",
+      "trace_file": "ramp.csv",
+      "trace_sha256": "e26d83f1934fc5d164386fe14669b15efb18ddaab40ce57941f0e00c0a50aa6b",
+      "nominal_hz": 60.0,
+      "fs_hz": 1000.0,
+      "parameters": {
+        "rocof_hz_s": 1.0,
+        "event_s": 0.1,
+        "initial_hz": 60.0
+      },
+      "units": {
+        "time": "s",
+        "voltage": "p.u.",
+        "frequency": "Hz",
+        "phase": "rad"
+      },
+      "mask_available": false,
+      "code_sha256": null
+    },
+    {
+      "case_id": "phase_jump",
+      "kind": "phase_jump",
+      "trace_file": "phase_jump.csv",
+      "trace_sha256": "4a0c9c7d5670542a7eac0f6e10d7cf3a8a82a5bb8bac30df896afd6a559adf58",
+      "nominal_hz": 60.0,
+      "fs_hz": 1000.0,
+      "parameters": {
+        "phase_jump_rad": 0.5235987755982988,
+        "event_s": 0.1,
+        "nominal_hz": 60.0
+      },
+      "units": {
+        "time": "s",
+        "voltage": "p.u.",
+        "frequency": "Hz",
+        "phase": "rad"
+      },
+      "mask_available": false,
+      "code_sha256": null
+    }
+  ]
+}

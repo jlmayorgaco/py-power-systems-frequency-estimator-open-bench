@@ -15,6 +15,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import os
 
+from matplotlib.axes import Axes
+
 os.environ.setdefault("MPLBACKEND", "Agg")
 import matplotlib
 
@@ -48,7 +50,7 @@ class _Palette:
     EVENT: str = "#AA0000"  # dark red — step / ramp onset markers
 
     @property
-    def estimator_cycle(self):
+    def estimator_cycle(self) -> list[str]:
         return [
             self.EST_0,
             self.EST_1,
@@ -131,14 +133,14 @@ def apply_ieee_style(font_size: float = 8.0) -> None:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def despine(ax) -> None:
+def despine(ax: Axes) -> None:
     """Remove top and right spines from an axis."""
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
 
 
 def annotate_box(
-    ax,
+    ax: Axes,
     text: str,
     loc: str = "upper right",
     fontsize: float = 7.0,

@@ -61,7 +61,11 @@ class SuiteRunner:
                     tasks.append((s_id, e_id, seed))
 
         if not self.parallel:
-            return [self._run_single_task(t) for t in tasks]
+            return [
+                result
+                for task in tasks
+                if (result := self._run_single_task(task)) is not None
+            ]
 
         results = []
         with concurrent.futures.ProcessPoolExecutor(

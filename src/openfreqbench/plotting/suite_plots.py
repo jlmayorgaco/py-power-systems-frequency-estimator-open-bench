@@ -22,7 +22,9 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Any
 
+from matplotlib.axes import Axes
 import numpy as np
 
 os.environ.setdefault("MPLBACKEND", "Agg")
@@ -83,7 +85,7 @@ def _save(fig: plt.Figure, path: Path, dpi: int = 300) -> Path:
     return path
 
 
-def _despine(ax) -> None:
+def _despine(ax: Axes) -> None:
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
 
@@ -93,7 +95,7 @@ def _despine(ax) -> None:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def _event_markers(schema: dict) -> list[tuple[float, str]]:
+def _event_markers(schema: dict[str, Any]) -> list[tuple[float, str]]:
     """
     Return list of (time_s, label) for key scenario events.
 
@@ -119,7 +121,7 @@ def _event_markers(schema: dict) -> list[tuple[float, str]]:
 
 
 def plot_scenario_overview(
-    scenarios: list[dict],
+    scenarios: list[dict[str, Any]],
     out_path: Path,
     *,
     n_cycles_waveform: int = 4,
@@ -172,7 +174,13 @@ def plot_scenario_overview(
         # ── Row 0: voltage waveform ──────────────────────────────────────────
         ax0 = axes[0, col]
         n_show = min(len(t_thin), int(n_cycles_waveform / max(f_nom, 1.0) * fs_hz))
-        ax0.plot(t_ms_thin[:n_show], v[sl][:n_show], color=C.EST_0, linewidth=0.9, zorder=3)
+        ax0.plot(
+            t_ms_thin[:n_show],
+            v[sl][:n_show],
+            color=C.EST_0,
+            linewidth=0.9,
+            zorder=3,
+        )
         ax0.axhline(0, color=C.ZERO_LINE, linewidth=0.5, linestyle="--", zorder=2)
         ax0.set_title(label, fontweight="bold", pad=4)
         ax0.set_ylabel("v(t) [pu]" if col == 0 else "")
@@ -182,7 +190,14 @@ def plot_scenario_overview(
 
         # ── Row 1: f_true profile ─────────────────────────────────────────────
         ax1 = axes[1, col]
-        ax1.plot(t_ms_thin, f_true[sl], color=C.TRUE, linewidth=1.0, zorder=3, label="$f_{true}$")
+        ax1.plot(
+            t_ms_thin,
+            f_true[sl],
+            color=C.TRUE,
+            linewidth=1.0,
+            zorder=3,
+            label="$f_{true}$",
+        )
         ax1.axhline(
             f_nom,
             color=C.ZERO_LINE,
@@ -236,7 +251,7 @@ def plot_scenario_overview(
 
 
 def plot_benchmark_grid(
-    grid_data: list[list[dict | None]],
+    grid_data: list[list[dict[str, Any] | None]],
     scenario_ids: list[str],
     estimator_ids: list[str],
     out_path: Path,
@@ -368,7 +383,13 @@ def plot_benchmark_grid(
             if np.isfinite(p95_err):
                 lines.append(f"p95: {p95_err * 1e3:.2f} mHz")
             if lines:
-                annotate_box(ax, "\n".join(lines), loc="upper right", fontsize=6, color=color)
+                annotate_box(
+                    ax,
+                    "\n".join(lines),
+                    loc="upper right",
+                    fontsize=6,
+                    color=color,
+                )
 
             # Axis labels
             if row == 0:
@@ -388,7 +409,14 @@ def plot_benchmark_grid(
 
     # Shared legend
     legend_handles = [
-        plt.Line2D([0], [0], color=C.TRUE, linewidth=1.0, linestyle="-", label="$f_{true}$"),
+        plt.Line2D(
+            [0],
+            [0],
+            color=C.TRUE,
+            linewidth=1.0,
+            linestyle="-",
+            label="$f_{true}$",
+        ),
         plt.Line2D(
             [0],
             [0],
@@ -400,7 +428,14 @@ def plot_benchmark_grid(
             alpha=0.3,
             label="MC p5-p95",
         ),
-        plt.Line2D([0], [0], color=C.EVENT, linewidth=0.7, linestyle=":", label="Event onset"),
+        plt.Line2D(
+            [0],
+            [0],
+            color=C.EVENT,
+            linewidth=0.7,
+            linestyle=":",
+            label="Event onset",
+        ),
     ]
     fig.legend(
         handles=legend_handles,

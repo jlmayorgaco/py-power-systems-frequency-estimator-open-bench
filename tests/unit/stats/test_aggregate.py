@@ -18,8 +18,9 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from openfreqbench.stats.aggregate import aggregate_monte_carlo, compare_estimators
 import pytest
+
+from openfreqbench.stats.aggregate import aggregate_monte_carlo, compare_estimators
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Helpers
@@ -30,7 +31,11 @@ def _make_run(rmse: float, tps: float = 1.0, seed: int = 0) -> dict:
     """Minimal metric dict matching compute_metrics() output structure."""
     return {
         "RMSE_HZ": {"name": "RMSE_HZ", "value": rmse, "units": "Hz"},
-        "TIME_PER_SAMPLE_US": {"name": "TIME_PER_SAMPLE_US", "value": tps, "units": "us"},
+        "TIME_PER_SAMPLE_US": {
+            "name": "TIME_PER_SAMPLE_US",
+            "value": tps,
+            "units": "us",
+        },
     }
 
 
@@ -72,7 +77,9 @@ def test_expected_keys_present():
         "p95",
         "p99",
     }
-    assert required.issubset(set(block.keys())), f"Missing keys: {required - set(block.keys())}"
+    assert required.issubset(
+        set(block.keys()),
+    ), f"Missing keys: {required - set(block.keys())}"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -114,9 +121,9 @@ def test_percentile_ordering():
     runs = _make_runs(vals)
     agg = aggregate_monte_carlo(runs)
     b = agg["RMSE_HZ"]
-    assert b["p1"] <= b["p5"] <= b["p25"] <= b["p50"] <= b["p75"] <= b["p95"] <= b["p99"], (
-        f"Percentile ordering violated: {b}"
-    )
+    assert (
+        b["p1"] <= b["p5"] <= b["p25"] <= b["p50"] <= b["p75"] <= b["p95"] <= b["p99"]
+    ), f"Percentile ordering violated: {b}"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -201,7 +208,8 @@ def test_bootstrap_ci_collapses_for_constant():
 
 def test_all_nan_no_crash():
     runs = [
-        {"RMSE_HZ": {"value": float("nan"), "name": "RMSE_HZ", "units": "Hz"}} for _ in range(5)
+        {"RMSE_HZ": {"value": float("nan"), "name": "RMSE_HZ", "units": "Hz"}}
+        for _ in range(5)
     ]
     agg = aggregate_monte_carlo(runs)
     b = agg["RMSE_HZ"]

@@ -15,9 +15,9 @@ from openfreqbench.scenarios.g1.e4_gaussian_noise_sweep import (
 )
 
 __all__ = [
-    "G1_E2_Pure_60Hz",
     "G1_E2_Gaussian_Noise",
     "G1_E2_Gaussian_Noise_Sweep",
+    "G1_E2_Pure_60Hz",
     "ScenarioBase",
     "ScenarioModifiersMixin",
     "ScenarioOutput",

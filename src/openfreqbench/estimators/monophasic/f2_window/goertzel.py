@@ -150,7 +150,7 @@ class GoertzelEstimator(BaseEstimator):
         k0 = max(1, min(k0, self._N // 2 - 2))  # keep in safe range
         self._k0: int = k0
         self._bins: tuple[int, int, int] = (k0 - 1, k0, k0 + 1)
-        self._coeffs: tuple[float, float, float] = tuple(
+        self._coeffs: tuple[float, ...] = tuple(
             2.0 * math.cos(2.0 * math.pi * k / self._N) for k in self._bins
         )
 

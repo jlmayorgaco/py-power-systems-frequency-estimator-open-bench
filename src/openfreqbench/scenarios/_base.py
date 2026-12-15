@@ -15,7 +15,11 @@ import numpy as np
 Array = np.ndarray
 
 
-def _cumtrapz(y: Array, t: Array, jumps: list[tuple[float, float]] | None = None) -> Array:
+def _cumtrapz(
+    y: Array,
+    t: Array,
+    jumps: list[tuple[float, float]] | None = None,
+) -> Array:
     y = np.asarray(y, dtype=float).reshape(-1)
     t = np.asarray(t, dtype=float).reshape(-1)
     n = min(y.size, t.size)
@@ -24,7 +28,7 @@ def _cumtrapz(y: Array, t: Array, jumps: list[tuple[float, float]] | None = None
     y, t = y[:n], t[:n]
     out = np.zeros((n,), dtype=float)
     out[1:] = np.cumsum(0.5 * (y[1:] + y[:-1]) * np.diff(t))
-    
+
     if jumps:
         for t_jump, jump_val in jumps:
             out[t >= t_jump] += jump_val
@@ -76,15 +80,28 @@ class ScenarioModifiersMixin:
     state: ScenarioState
 
     def _rng(self, seed_offset: int = 0) -> np.random.Generator:
-        base = int(self.state.seed) if hasattr(self, "state") else int(getattr(self, "seed", 0))
+        base = (
+            int(self.state.seed)
+            if hasattr(self, "state")
+            else int(getattr(self, "seed", 0))
+        )
         return np.random.default_rng((base + seed_offset) & 0x7FFF_FFFF)
 
     def recompute_phi_from_f(
-        self, *, phi0_rad: float = 0.0, phase_jumps_rad: list[tuple[float, float]] | None = None
+        self,
+        *,
+        phi0_rad: float = 0.0,
+        phase_jumps_rad: list[tuple[float, float]] | None = None,
     ) -> None:
-        cycles_jumps = [(tj, dj / (2.0 * np.pi)) for tj, dj in phase_jumps_rad] if phase_jumps_rad else None
+        cycles_jumps = (
+            [(tj, dj / (2.0 * np.pi)) for tj, dj in phase_jumps_rad]
+            if phase_jumps_rad
+            else None
+        )
         self.state.phi = float(phi0_rad) + 2.0 * np.pi * _cumtrapz(
-            self.state.f_true, self.state.t, jumps=cycles_jumps
+            self.state.f_true,
+            self.state.t,
+            jumps=cycles_jumps,
         )
 
     def recompute_v_from_A_phi(self) -> None:
@@ -102,37 +119,50 @@ class ScenarioModifiersMixin:
     ) -> None:
         A = np.asarray(self.state.A, dtype=float)
         phi_pos = np.asarray(self.state.phi, dtype=float)
-        
+
         va_pos = A * np.sin(phi_pos)
         vb_pos = A * np.sin(phi_pos - 2.0 * np.pi / 3.0)
         vc_pos = A * np.sin(phi_pos + 2.0 * np.pi / 3.0)
-        
+
         va_neg = A * k_neg * np.sin(phi_pos + phi_neg_rad)
         vb_neg = A * k_neg * np.sin(phi_pos + phi_neg_rad + 2.0 * np.pi / 3.0)
         vc_neg = A * k_neg * np.sin(phi_pos + phi_neg_rad - 2.0 * np.pi / 3.0)
-        
+
         va_z = A * k_zero * np.sin(phi_pos + phi_zero_rad)
-        
-        self.state.v = np.column_stack((
-            va_pos + va_neg + va_z,
-            vb_pos + vb_neg + va_z,
-            vc_pos + vc_neg + va_z,
-        ))
+
+        self.state.v = np.column_stack(
+            (
+                va_pos + va_neg + va_z,
+                vb_pos + vb_neg + va_z,
+                vc_pos + vc_neg + va_z,
+            ),
+        )
 
     def recompute_roco_f_from_f(self) -> None:
         self.state.roco_f_true = np.gradient(self.state.f_true) * self.state.fs_hz
 
-    def apply_awgn(self, signal: Array, snr_db: float, rng: np.random.Generator) -> Array:
+    def apply_awgn(
+        self,
+        signal: Array,
+        snr_db: float,
+        rng: np.random.Generator,
+    ) -> Array:
         sig_power = float(np.mean(np.square(signal)))
         noise_power = sig_power / (10.0 ** (snr_db / 10.0))
         sigma = np.sqrt(noise_power)
         noise = rng.normal(0.0, sigma, size=signal.shape)
-        return signal + noise
+        return np.asarray(signal + noise)
 
-    def apply_colored_noise(self, signal: Array, snr_db: float, color: str, rng: np.random.Generator) -> Array:
+    def apply_colored_noise(
+        self,
+        signal: Array,
+        snr_db: float,
+        color: str,
+        rng: np.random.Generator,
+    ) -> Array:
         sig_power = float(np.mean(np.square(signal)))
         noise_power = sig_power / (10.0 ** (snr_db / 10.0))
-        
+
         if color == "brown":
             w = rng.normal(0.0, 1.0, size=signal.shape)
             b = np.cumsum(w.reshape(-1))
@@ -149,11 +179,13 @@ class ScenarioModifiersMixin:
             n_pink = np.fft.irfft(X_pink, n=N)
             n_pink -= np.mean(n_pink)
             rms = float(np.sqrt(np.mean(n_pink**2)))
-            noise = ((n_pink / max(1e-12, rms)) * np.sqrt(noise_power)).reshape(signal.shape)
+            noise = ((n_pink / max(1e-12, rms)) * np.sqrt(noise_power)).reshape(
+                signal.shape,
+            )
         else:
             raise ValueError(f"Unknown noise color {color!r}")
 
-        return signal + noise
+        return np.asarray(signal + noise)
 
     def apply_impulsive_noise(
         self,
@@ -168,8 +200,7 @@ class ScenarioModifiersMixin:
         n = np.zeros_like(signal, dtype=float).reshape(-1)
         mask = rng.random(n.size) < prob
         n[mask] = impulse_amp * rng.choice([-1.0, 1.0], size=np.count_nonzero(mask))
-        return signal + n.reshape(signal.shape)
-
+        return np.asarray(signal + n.reshape(signal.shape))
 
 
 class ScenarioBase(ScenarioModifiersMixin):
@@ -183,15 +214,17 @@ class ScenarioBase(ScenarioModifiersMixin):
         return self.build()
 
     def configure(self, **kwargs: Any) -> ScenarioBase:
-        from dataclasses import replace
+        from dataclasses import is_dataclass, replace
 
         for k in kwargs:
             if not hasattr(self, k):
                 raise AttributeError(f"Parameter {k!r} not found in {self.scenario_id}")
+        if not is_dataclass(self):
+            raise TypeError("Expected a dataclass scenario")
         return replace(self, **kwargs)
 
     def set_montecarlo_tuning(self, params: dict[str, Any]) -> ScenarioBase:
-        from dataclasses import replace
+        from dataclasses import is_dataclass, replace
 
         updates = {}
         for alias, value in params.items():
@@ -203,4 +236,6 @@ class ScenarioBase(ScenarioModifiersMixin):
             if not hasattr(self, attr):
                 raise AttributeError(f"tuning_map points to missing attr {attr!r}")
             updates[attr] = type(getattr(self, attr))(value)
+        if not is_dataclass(self):
+            raise TypeError("Expected a dataclass scenario")
         return replace(self, **updates)

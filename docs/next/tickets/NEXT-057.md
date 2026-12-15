@@ -1,6 +1,6 @@
 ---
 id: NEXT-057
-status: todo
+status: doing
 priority: P2
 agent: luna_engine
 depends_on: [NEXT-012, NEXT-021]

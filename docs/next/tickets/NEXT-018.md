@@ -1,6 +1,6 @@
 ---
 id: NEXT-018
-status: doing
+status: done
 priority: P1
 agent: luna_engine
 depends_on: [NEXT-015]
@@ -24,9 +24,9 @@ Leer el contrato `TraceStore` en `src/openfreqbench/io/` y `src/openfreqbench/ap
 
 ## Aceptación
 
-- [ ] De cinco ensayos con tres confirmados se ejecutan dos pendientes.
-- [ ] Un archivo truncado no se acepta como resultado completo.
-- [ ] Un cambio de protocolo invalida la identidad anterior.
+- [x] De cinco ensayos con tres confirmados se ejecutan dos pendientes.
+- [x] Un archivo truncado no se acepta como resultado completo.
+- [x] Un cambio de protocolo invalida la identidad anterior.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Ejecutar `python -m pytest tests/unit/application/test_resume.py` después de im
 
 ## Evidencia
 
-Pendiente.
+Cinco pruebas de reanudación con tres de cinco registros recuperados, corrupción, protocolo distinto, escritura protegida e importación desde DirectoryTraceStore. Reutilización limitada a identidades completas.

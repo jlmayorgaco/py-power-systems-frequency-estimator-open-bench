@@ -65,7 +65,27 @@ class ZeroCrossingEstimator(BaseEstimator):
                     name="filter_win",
                     default=5,
                     type="int",
-                    values=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 35, 50, 100, 120, 250],
+                    values=[
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                        10,
+                        12,
+                        15,
+                        20,
+                        25,
+                        35,
+                        50,
+                        100,
+                        120,
+                        250,
+                    ],
                     description=(
                         "Moving-average pre-filter window (samples). "
                         "Larger → more noise rejection, higher latency and "
@@ -79,7 +99,7 @@ class ZeroCrossingEstimator(BaseEstimator):
     def reset(self) -> None:
         self._fs: float = float(self._config.get("fs", 10_000.0))
         self._win_len: int = int(self._config.get("filter_win", 5))
-        self._buffer: deque = deque(maxlen=self._win_len)
+        self._buffer: deque[float] = deque(maxlen=self._win_len)
         self._prev_val: float = 0.0
         self._total_samples: int = 0
         self._last_cross: float = 0.0

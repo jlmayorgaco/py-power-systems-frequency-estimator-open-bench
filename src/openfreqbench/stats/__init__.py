@@ -32,32 +32,25 @@ from openfreqbench.stats.power import (
 from openfreqbench.stats.ranking import rank_estimators, rank_stability
 
 __all__ = [
-    # aggregate
+    "BootstrapCI",
+    "EffectSizeResult",
+    "HypothesisResult",
+    "RankingResult",
     "aggregate_monte_carlo",
-    # intervals
     "bootstrap_ci",
+    "bootstrap_ci_all_metrics",
     "bootstrap_ci_mean",
     "bootstrap_ci_median",
-    "bootstrap_ci_all_metrics",
-    # hypothesis
-    "wilcoxon_test",
-    "kruskal_test",
-    "correct_pvalues",
-    "pairwise_wilcoxon",
-    # effect sizes
     "cohens_d",
-    "rank_biserial_r",
     "compute_effect_sizes",
-    # power analysis
-    "n_runs_required",
+    "correct_pvalues",
     "detectable_effect_size",
+    "kruskal_test",
+    "n_runs_required",
+    "pairwise_wilcoxon",
     "power_summary",
-    # ranking
+    "rank_biserial_r",
     "rank_estimators",
     "rank_stability",
-    # models
-    "BootstrapCI",
-    "HypothesisResult",
-    "EffectSizeResult",
-    "RankingResult",
+    "wilcoxon_test",
 ]

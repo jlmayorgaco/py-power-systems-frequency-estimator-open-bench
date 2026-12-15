@@ -14,10 +14,11 @@ from __future__ import annotations
 import math
 
 import numpy as np
+import pytest
+
 from openfreqbench.estimators._base import TuningSpec
 from openfreqbench.estimators._outputs import EstimatorOutput, EstimatorSpec
 from openfreqbench.estimators.monophasic.f1_kalman.raekf import RAEKFEstimator
-import pytest
 
 FS = 10_000.0
 F0 = 60.0
@@ -198,9 +199,9 @@ def test_huber_downweights_large_innovation():
 
     # Frequency should not jump far from nominal
     f_after = est._f_est
-    assert abs(f_after - F0) < 2.0, (
-        f"Huber filter should limit spike influence: f_after={f_after:.3f} Hz"
-    )
+    assert (
+        abs(f_after - F0) < 2.0
+    ), f"Huber filter should limit spike influence: f_after={f_after:.3f} Hz"
 
 
 def test_huber_full_weight_in_gaussian_zone():
@@ -236,9 +237,9 @@ def test_huber_delta_0p5_more_robust_to_spike():
 
     err_aggressive = _spike_error(0.5)
     err_lenient = _spike_error(3.0)
-    assert err_aggressive <= err_lenient + 0.5, (
-        f"Smaller delta should not be worse: δ=0.5→{err_aggressive:.3f}, δ=3.0→{err_lenient:.3f} Hz"
-    )
+    assert (
+        err_aggressive <= err_lenient + 0.5
+    ), f"Smaller delta should not be worse: δ=0.5→{err_aggressive:.3f}, δ=3.0→{err_lenient:.3f} Hz"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -260,9 +261,9 @@ def test_sage_husa_r_hat_adapts():
         est.update(float(s))
 
     # r_hat should have increased (noise level detected)
-    assert est._r_hat > r_hat_init, (
-        f"r_hat did not adapt: init={r_hat_init:.4f}, after={est._r_hat:.4f}"
-    )
+    assert (
+        est._r_hat > r_hat_init
+    ), f"r_hat did not adapt: init={r_hat_init:.4f}, after={est._r_hat:.4f}"
 
 
 def test_sage_husa_r_hat_never_below_floor():
@@ -299,9 +300,10 @@ def test_forget_factor_large_adapts_faster():
     r_fast = _r_hat_after(b=0.99)
     r_slow = _r_hat_after(b=0.95)
     # Larger b (more weight on recent samples) → r_hat further from initial
-    assert r_fast != pytest.approx(r_slow, abs=1e-8), (
-        "Different forget factors should produce different r_hat trajectories"
-    )
+    assert r_fast != pytest.approx(
+        r_slow,
+        abs=1e-8,
+    ), "Different forget factors should produce different r_hat trajectories"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -417,7 +419,13 @@ def test_raekf_more_robust_than_ekf_on_impulsive_noise():
 
     # RAEKF
     raekf = RAEKFEstimator(
-        config={"fs": FS, "q_omega": 1.0, "r": 0.01, "huber_delta": 1.345, "forget_factor": 0.98},
+        config={
+            "fs": FS,
+            "q_omega": 1.0,
+            "r": 0.01,
+            "huber_delta": 1.345,
+            "forget_factor": 0.98,
+        },
     )
     out_raekf = raekf.run(v_noisy)
 

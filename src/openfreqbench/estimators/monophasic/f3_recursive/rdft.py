@@ -107,12 +107,12 @@ class RDFTEstimator(BaseEstimator):
         self._W = complex(math.cos(angle), math.sin(angle))
 
         # State
-        self._buf: deque = deque([0.0] * N, maxlen=N)
+        self._buf: deque[float] = deque([0.0] * N, maxlen=N)
         self._X: complex = 0j
         self._X_prev: complex = 0j
         self._n: int = 0
         self._f_est: float = self.NOMINAL_FREQ_HZ
-        self._phase_diffs: deque = deque(maxlen=avg)
+        self._phase_diffs: deque[float] = deque(maxlen=avg)
 
     def structural_latency_samples(self) -> int:
         return int(self._config.get("window_size", 256))

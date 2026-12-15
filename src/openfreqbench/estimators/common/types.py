@@ -130,8 +130,8 @@ class TuningParam:
 
             if self.type == "int":
                 arr = np.linspace(lo, hi, steps)
-                return np.unique(np.round(arr)).astype(int).tolist()
-            return np.linspace(lo, hi, steps).tolist()
+                return list(np.unique(np.round(arr)).astype(int).tolist())
+            return list(np.linspace(lo, hi, steps).tolist())
         return [self.default]
 
     def to_dict(self) -> dict[str, Any]:

@@ -1,6 +1,6 @@
 ---
 id: NEXT-010
-status: doing
+status: done
 priority: P0
 agent: luna_science
 depends_on: [NEXT-003]
@@ -24,10 +24,10 @@ Leer `src/openfreqbench/estimators/monophasic/f5_parametric/prony.py`, `docs/nex
 
 ## Aceptación
 
-- [ ] Una ventana sin muestras válidas conserva el estado de falta de cobertura y carece de RMSE.
-- [ ] Una ventana parcial informa el número de muestras válidas y esperadas.
-- [ ] La contraprueba detecta una agregación que convierta faltantes en ceros.
-- [ ] Los casos sintéticos se ejecutan sin P03 y no presentan el esqueleto como método operativo.
+- [x] Una ventana sin muestras válidas conserva el estado de falta de cobertura y carece de RMSE.
+- [x] Una ventana parcial informa el número de muestras válidas y esperadas.
+- [x] La contraprueba detecta una agregación que convierta faltantes en ceros.
+- [x] Los casos sintéticos se ejecutan sin P03 y no presentan el esqueleto como método operativo.
 
 ## Verificación
 
@@ -35,4 +35,4 @@ Ejecutar `python -m pytest tests/regression/test_prony_missing.py` después de c
 
 ## Evidencia
 
-Pendiente.
+Seis pruebas de cobertura completa, parcial, ausente y referencia no finita con trazas sintéticas. La contraprueba impide mezclar faltantes y ceros. Prony permanece sin implementación operativa.

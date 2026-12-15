@@ -17,9 +17,8 @@ in zero-crossing methods.  True frequency is constant at f_fund = 60 Hz.
 
 from __future__ import annotations
 
-from typing import ClassVar
-
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput
 
@@ -45,9 +44,9 @@ class G3_E15_Noise_Interharmonics(ScenarioBase):
     scenario_id: ClassVar[str] = "G3_E15_Noise_Interharmonics"
 
     tuning_map: ClassVar[dict[str, str]] = {
-            "seed": "seed",
-            "inter_amp": "inter_amp",
-        }
+        "seed": "seed",
+        "inter_amp": "inter_amp",
+    }
 
     def build(self) -> ScenarioOutput:
         raise NotImplementedError("To be implemented in next phase")

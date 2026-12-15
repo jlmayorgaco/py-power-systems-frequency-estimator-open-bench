@@ -1,6 +1,6 @@
 ---
 id: NEXT-078
-status: todo
+status: done
 priority: P1
 agent: luna_review
 depends_on: [NEXT-077]
@@ -24,8 +24,8 @@ Fuentes y pruebas de las suites anteriores. Revisar importaciones antes de usar 
 
 ## Aceptación
 
-- [ ] Ruff termina sin errores y sin desactivar familias de reglas.
-- [ ] La colección de escenarios y las puntuaciones del control IBR se conservan.
+- [x] Ruff termina sin errores y sin desactivar familias de reglas.
+- [x] La colección de escenarios y las puntuaciones del control IBR se conservan.
 
 ## Verificación
 
@@ -33,4 +33,4 @@ Fuentes y pruebas de las suites anteriores. Revisar importaciones antes de usar 
 
 ## Evidencia
 
-Pendiente. Registrar comando, resultado y limitaciones.
+Ruff limpio en src y tests. Se conservaron las 7 exportaciones de escenarios y las 21 de estadística frente a 40f7021, y los tres controles IBR. Se ejecutaron 1444 pruebas con la biblioteca nativa.

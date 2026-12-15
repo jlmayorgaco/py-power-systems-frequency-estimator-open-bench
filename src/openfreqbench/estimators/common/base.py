@@ -26,8 +26,9 @@ Backward-compatibility shims (kept for existing framework code)
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 import math
-from typing import Any, ClassVar
+from typing import Any, ClassVar, cast
 
 import numpy as np
 
@@ -62,6 +63,7 @@ class BaseEstimator(ABC):
     SPEC: ClassVar[EstimatorSpec]
 
     # ── Auto-populated from SPEC by __init_subclass__ ─────────────────────────
+    _fs_hint: float
     NAME: ClassVar[str]
     FAMILY: ClassVar[str]
     FAMILY_PATH: ClassVar[str]
@@ -124,7 +126,7 @@ class BaseEstimator(ABC):
     @abstractmethod
     def update(
         self,
-        voltage: float | np.ndarray,
+        voltage: float,
         timestamp: float = 0.0,
     ) -> EstimatorOutput:
         """
@@ -134,7 +136,7 @@ class BaseEstimator(ABC):
         Implement all estimator logic here; the framework calls this per sample.
 
         Args:
-            voltage:   Raw voltage sample (V or per-unit). Usually float, but can be np.ndarray for 3-phase.
+            voltage:   Raw voltage sample (V or per-unit). Scalar in the shared contract. Three-phase estimators also accept arrays.
             timestamp: Wall-clock time of this sample (seconds).  Monotonically
                        increasing.  Use to derive ``fs`` if not in config.
 
@@ -251,8 +253,16 @@ class BaseEstimator(ABC):
     def step(self, v_sample: float | np.ndarray) -> float:
         """Single-sample step returning a raw float (backward-compat)."""
         try:
-            sample = float(v_sample) if np.isscalar(v_sample) else v_sample
-            result = self.update(sample, timestamp=0.0)
+            if isinstance(v_sample, np.ndarray) and v_sample.size > 1:
+                if not self.SPEC.is_three_phase:
+                    return float("nan")
+                vector_update = cast(
+                    Callable[[np.ndarray, float], EstimatorOutput],
+                    self.update,
+                )
+                result = vector_update(v_sample, 0.0)
+            else:
+                result = self.update(float(np.asarray(v_sample).item()), timestamp=0.0)
             f = result.frequency_hz
         except Exception:
             return float("nan")

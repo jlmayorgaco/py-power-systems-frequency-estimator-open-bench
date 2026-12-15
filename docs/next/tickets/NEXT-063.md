@@ -1,6 +1,6 @@
 ---
 id: NEXT-063
-status: doing
+status: done
 priority: P0
 agent: luna_science
 depends_on: [NEXT-009, NEXT-045, NEXT-059]
@@ -24,9 +24,9 @@ Crear `tests/fixtures/p03/README.md`, `scripts/import_p03_cases.py` y `tests/reg
 
 ## Aceptación
 
-- [ ] El informe de un par con diferentes nominales indica incompatibilidad.
-- [ ] La primera máscara divergente conserva índice y ambos valores.
-- [ ] El paquete se prueba sin instalar P03 ni tomar prestados resultados de otro método.
+- [x] El informe de un par con diferentes nominales indica incompatibilidad.
+- [x] La primera máscara divergente conserva índice y ambos valores.
+- [x] El paquete se prueba sin instalar P03 ni tomar prestados resultados de otro método.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Crear `tests/fixtures/p03/README.md`, `scripts/import_p03_cases.py` y `tests/reg
 
 ## Evidencia
 
-Pendiente. Registrar comando, resultado y limitaciones.
+Ocho controles en test_p03_contrast.py para senoide, rampa y salto sintéticos. El manifiesto fija unidades y hashes. No se declara paridad de métodos históricos.

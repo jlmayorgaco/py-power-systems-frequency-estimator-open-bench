@@ -17,6 +17,7 @@
 !tests/**/*.py
 !tests/**/*.yaml
 !tests/**/*.json
+!tests/fixtures/**/*.csv
 !docs/
 !docs/next/
 !docs/next/**/*.md

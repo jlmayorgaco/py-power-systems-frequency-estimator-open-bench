@@ -1,6 +1,6 @@
 ---
 id: NEXT-014
-status: doing
+status: done
 priority: P0
 agent: luna_science
 depends_on: [NEXT-003, NEXT-008, NEXT-059]
@@ -24,9 +24,9 @@ Leer `docs/next/PLAN.md` apartados 2 y 6 y como referencia P03 `src/analysis/met
 
 ## Aceptación
 
-- [ ] El perfil contiene los 36 índices y la resolución de m5 sin alias ambiguos.
-- [ ] Un archivo con dos m9 o unidad vacía falla en validación.
-- [ ] La prueba se ejecuta sin checkout externo y conserva los nombres históricos.
+- [x] El perfil contiene los 36 índices y la resolución de m5 sin alias ambiguos.
+- [x] Un archivo con dos m9 o unidad vacía falla en validación.
+- [x] La prueba se ejecuta sin checkout externo y conserva los nombres históricos.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Leer `docs/next/PLAN.md` apartados 2 y 6 y como referencia P03 `src/analysis/met
 
 ## Evidencia
 
-Pendiente. Registrar comando, resultado y limitaciones.
+Se inventariaron m1 a m36 y la resolución auxiliar de m5 en profiles/p03.yaml. Tres pruebas de test_p03_inventory.py detectan identificadores repetidos y unidades vacías. No se declara conformidad normativa.

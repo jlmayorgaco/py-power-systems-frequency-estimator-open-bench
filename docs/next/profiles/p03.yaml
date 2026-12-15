@@ -1,0 +1,352 @@
+profile_id: p03-historical-v1
+title: P03 historical metric inventory
+source: P03 src/analysis/metrics.py and src/analysis/monte_carlo_engine.py, inspected as read-only reference; names
+  retained verbatim from historical output fields.
+interpretation: This inventory describes historical definitions and known caveats. It does not claim normative equivalence
+  or independent reproduction.
+metrics:
+- id: m1
+  key: m1_rmse_hz
+  unit: Hz
+  definition: Root mean square absolute frequency error.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: steady_state
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: direct
+- id: m2
+  key: m2_mae_hz
+  unit: Hz
+  definition: Mean absolute frequency error.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: steady_state
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: direct
+- id: m3
+  key: m3_max_peak_hz
+  unit: Hz
+  definition: Maximum absolute frequency error.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: steady_state
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: direct
+- id: m4
+  key: m4_std_error_hz
+  unit: Hz
+  definition: Standard deviation of absolute frequency error (population ddof=0).
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: steady_state
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: direct
+- id: m5
+  key: m5_trip_risk_s
+  unit: s
+  definition: Accumulated duration with absolute frequency error strictly greater than 0.5 Hz.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: steady_state
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: transformed
+- id: m6
+  key: m6_max_contig_trip_s
+  unit: s
+  definition: Longest contiguous duration with absolute frequency error strictly greater than 0.5 Hz.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: steady_state
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: transformed
+- id: m7
+  key: m7_pcb_hz
+  unit: Hz
+  definition: Mean absolute error plus three population standard deviations of absolute error.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: steady_state
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: transformed
+- id: m8
+  key: m8_settling_time_s
+  unit: s
+  definition: Elapsed time from window start through the last sample exceeding 0.2 Hz absolute error; zero if no
+    breach.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: steady_state
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: transformed
+- id: m9
+  key: m9_rfe_max_hz_s
+  unit: Hz/s
+  definition: 99.5th percentile of absolute offline gradient RoCoF error (historical key says max).
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: steady_state_after_startup
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: transformed
+- id: m10
+  key: m10_rfe_rms_hz_s
+  unit: Hz/s
+  definition: Root mean square of signed offline gradient RoCoF error.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: steady_state_after_startup
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: transformed
+- id: m11
+  key: m11_rnaf_db
+  unit: dB
+  definition: 10 log10(variance of RoCoF error / variance of supplied noise sigma). Dimensional interpretation requires
+    review.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: steady_state_after_startup
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: under_review
+- id: m12
+  key: m12_isi_pu
+  unit: Hz (implementation); key says p.u.
+  definition: Twice the single-sided FFT magnitude per sample at the nearest target frequency, after mean removal.
+    Default target is 32.5 Hz.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: steady_state_error
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: under_review
+- id: m13
+  key: m13_cpu_time_us
+  unit: us/sample
+  definition: Execution time divided by max(sample count, 1), converted to microseconds.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: whole_record
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: direct
+- id: m14
+  key: m14_struct_latency_ms
+  unit: ms
+  definition: Structural samples divided by sample rate.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: method_declared
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: direct
+- id: m15
+  key: m15_pcb_compliant
+  unit: boolean
+  definition: True when m7 is less than or equal to the local 0.05 Hz cutoff; not a standards certification.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: steady_state
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: local_rule
+- id: m16
+  key: m16_heatmap_pass
+  unit: boolean
+  definition: True when RMSE < 0.05 Hz, maximum peak < 0.5 Hz and accumulated trip risk < 0.1 s. Figure-specific
+    local rule.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: steady_state
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: local_rule
+- id: m17
+  key: m17_hw_class
+  unit: category
+  definition: P1 if CPU time <20 us/sample; P2 if <=40; otherwise M1. Local deployment bins.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: whole_record
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: local_rule
+- id: m18
+  key: m18_mem_peak_kb
+  unit: KiB (key says kB)
+  definition: Peak memory bytes divided by 1024; absent runtime telemetry defaults to 0 in historical producer.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: whole_record
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: under_review
+- id: m19
+  key: m19_mem_mean_kb
+  unit: KiB (key says kB)
+  definition: Mean memory bytes divided by 1024; absent runtime telemetry defaults to 0 in historical producer.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: whole_record
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: under_review
+- id: m20
+  key: m20_runtime_jitter_us
+  unit: us
+  definition: Runtime jitter from estimator telemetry; absent telemetry defaults to 0.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: whole_record
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: under_review
+- id: m21
+  key: m21_startup_valid_samples
+  unit: samples
+  definition: Startup valid sample count from estimator telemetry; absent telemetry defaults to 0.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: startup
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: under_review
+- id: m22
+  key: m22_invalid_output_rate
+  unit: fraction
+  definition: Invalid output rate from estimator telemetry; absent telemetry defaults to 0.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: whole_record
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: under_review
+- id: m23
+  key: m23_memory_key_count
+  unit: count
+  definition: Memory key count from estimator telemetry; absent telemetry defaults to 0.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: whole_record
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: under_review
+- id: m24
+  key: m24_pre_event_rmse_hz
+  unit: Hz
+  definition: RMSE over [max(0,event-0.10 s), event).
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: event_relative
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: direct
+- id: m25
+  key: m25_post_1cy_rmse_hz
+  unit: Hz
+  definition: RMSE over [event, event+1/60 s); cycle window is hard-coded to 60 Hz. Sample indices use Python round.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: event_relative
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: transformed
+- id: m26
+  key: m26_post_3cy_rmse_hz
+  unit: Hz
+  definition: RMSE over [event, event+3/60 s); cycle window is hard-coded to 60 Hz. Sample indices use Python round.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: event_relative
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: transformed
+- id: m27
+  key: m27_post_100ms_rmse_hz
+  unit: Hz
+  definition: RMSE over [event, event+0.10 s). Sample indices use Python round.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: event_relative
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: direct
+- id: m28
+  key: m28_post_event_peak_hz
+  unit: Hz
+  definition: Maximum absolute frequency error over the same post-event 100 ms window as m27.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: event_relative
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: direct
+- id: m29
+  key: m29_late_event_rmse_hz
+  unit: Hz
+  definition: RMSE over [event+0.15 s, event+0.50 s).
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: event_relative
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: direct
+- id: m30
+  key: m30_event_settling_time_s
+  unit: s
+  definition: Elapsed time from event to one sample after the last post-event absolute error breach >0.2 Hz; zero
+    if none. Endpoint breach may represent unobserved recovery (censored).
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: post_event_to_record_end
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: under_review
+- id: m31
+  key: m31_freq_bound_hit_rate
+  unit: fraction
+  definition: Finite estimates within tolerance of either configured frequency bound; tolerance is environment-configured
+    (default 0.02 Hz). No bounds yields 0; no finite estimates with a bound yields 1.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: whole_record
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: transformed
+- id: m32
+  key: m32_freq_lower_bound_hit_rate
+  unit: fraction
+  definition: Finite estimates within configured tolerance of lower frequency bound; no lower bound yields 0.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: whole_record
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: transformed
+- id: m33
+  key: m33_freq_upper_bound_hit_rate
+  unit: fraction
+  definition: Finite estimates within configured tolerance of upper frequency bound; no upper bound yields 0.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: whole_record
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: transformed
+- id: m34
+  key: m34_p95_error_hz
+  unit: Hz
+  definition: 95th percentile of absolute frequency error.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: steady_state
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: direct
+- id: m35
+  key: m35_p99_error_hz
+  unit: Hz
+  definition: 99th percentile of absolute frequency error.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: steady_state
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: direct
+- id: m36
+  key: m36_post_startup_invalid_rate
+  unit: fraction
+  definition: Post-startup invalid output rate from estimator telemetry; absent telemetry defaults to 0.
+  reference: f_true for error metrics; not applicable for runtime/decision metrics
+  window: post_startup
+  coverage: Historical producer does not carry a common validity mask; do not infer complete coverage from a numeric
+    value. Missing runtime telemetry can be encoded as zero for m18-m23 and m36.
+  reproduction_status: under_review
+auxiliary:
+- key: m5_trip_risk_resolution_s
+  unit: s
+  definition: Sampling interval dt=1/fs, stored as the resolution of accumulated m5 duration; it is auxiliary metadata,
+    not a 37th metric.
+  window: same as m5
+  reproduction_status: direct
+rounding:
+  m25_m26: Event window boundaries are converted with int(round(seconds*fs)); Python ties-to-even differs from ceiling
+    or half-up rounding. Results can differ by boundary samples.
+equivalence_states:
+  direct: Definition and units correspond without a known transform.
+  transformed: Historical quantity can be described, but requires a documented transform or protocol choice.
+  under_review: Historical definition or units have unresolved dimensional, censoring or missing-telemetry concerns.
+  local_rule: Historical Boolean/category threshold is local and is not a normative limit.

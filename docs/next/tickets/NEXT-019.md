@@ -1,6 +1,6 @@
 ---
 id: NEXT-019
-status: todo
+status: done
 priority: P1
 agent: luna_engine
 depends_on: [NEXT-018, NEXT-016]
@@ -24,9 +24,9 @@ Leer `src/openfreqbench/application/paired.py`, `src/openfreqbench/application/r
 
 ## Aceptación
 
-- [ ] Cuatro semillas con dos trabajadores producen las mismas identidades que una ejecución secuencial.
-- [ ] Un límite de cero trabajadores provoca un error.
-- [ ] Un fallo individual conserva su identidad y no elimina resultados independientes.
+- [x] Cuatro semillas con dos trabajadores producen las mismas identidades que una ejecución secuencial.
+- [x] Un límite de cero trabajadores provoca un error.
+- [x] Un fallo individual conserva su identidad y no elimina resultados independientes.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Ejecutar `python -m pytest tests/unit/application/test_parallel.py` después de 
 
 ## Evidencia
 
-Pendiente.
+Seis pruebas con cuatro semillas, orden estable, límite en vuelo, fallo aislado y reanudación por huella de señal. El ejecutor utiliza hilos para bloques y no acelera código Python sujeto al GIL.

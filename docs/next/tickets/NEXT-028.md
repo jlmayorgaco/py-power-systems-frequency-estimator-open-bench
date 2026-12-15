@@ -1,6 +1,6 @@
 ---
 id: NEXT-028
-status: todo
+status: done
 priority: P1
 agent: luna_science
 depends_on: [NEXT-002, NEXT-003]
@@ -20,12 +20,13 @@ Leer `src/openfreqbench/metrics/rocof.py` y los contratos de `src/openfreqbench/
 4. Informar errores nativos y derivados con cobertura separada y política explícita de exclusión.
 
 ## Aceptación
-- [ ] Una rampa de 2 Hz/s produce una derivada de 2 Hz/s en muestras interiores.
-- [ ] Un salto de fase identifica el intervalo afectado sin crear una referencia de RoCoF infinita.
-- [ ] Una salida nativa ausente queda declarada como tal y no se sustituye por cero.
+- [x] Una rampa de 2 Hz/s produce una derivada de 2 Hz/s en muestras interiores.
+- [x] Un salto de fase identifica el intervalo afectado sin crear una referencia de RoCoF infinita.
+- [x] Una salida nativa ausente queda declarada como tal y no se sustituye por cero.
 
 ## Verificación
 Ejecutar `python -m pytest tests/unit/metrics/test_rocof_comparison.py`.
 
 ## Evidencia
-Pendiente.
+
+Cuatro controles de RoCoF verifican rampa, salto de fase, ausencia y alineación temporal con huecos. Se informa la cobertura común y las dos procedencias.

@@ -1,6 +1,6 @@
 ---
 id: NEXT-062
-status: todo
+status: done
 priority: P0
 agent: luna_science
 depends_on: [NEXT-008, NEXT-014, NEXT-059]
@@ -24,9 +24,9 @@ Leer P03-FIGURAS.md y P03-CATALOGO.md. Crear `docs/next/profiles/phase2.yaml`, `
 
 ## Aceptación
 
-- [ ] El inventario describe 7.140 posiciones y 510 afectadas sin declarar 7.140 trazas disponibles.
-- [ ] Una fila duplicada, una semilla ausente y un par de distinto voltaje se detectan independientemente.
-- [ ] El informe distingue referencia corregida, dato inalterado y caso que necesita nueva simulación.
+- [x] El inventario describe 7.140 posiciones y 510 afectadas sin declarar 7.140 trazas disponibles.
+- [x] Una fila duplicada, una semilla ausente y un par de distinto voltaje se detectan independientemente.
+- [x] El informe distingue referencia corregida, dato inalterado y caso que necesita nueva simulación.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Leer P03-FIGURAS.md y P03-CATALOGO.md. Crear `docs/next/profiles/phase2.yaml`, `
 
 ## Evidencia
 
-Pendiente. Registrar comando, resultado y limitaciones.
+Seis pruebas sobre 7.140 claves previstas y 510 casos IBR. Se detectan duplicados, ausencias y diferencias de voltaje. Se exige la misma huella para exportar diferencias. El inventario no acredita trazas de los 7.140 ensayos.

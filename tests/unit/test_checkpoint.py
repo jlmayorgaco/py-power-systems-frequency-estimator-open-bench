@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import json
 
-from openfreqbench.core.checkpoint import CheckpointManager, _pair_key
 import pytest
+
+from openfreqbench.core.checkpoint import CheckpointManager, _pair_key
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
 

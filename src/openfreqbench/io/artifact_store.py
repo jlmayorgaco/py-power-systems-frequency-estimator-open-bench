@@ -26,17 +26,17 @@ class ArtifactIdentity:
     @classmethod
     def from_dicts(
         cls,
-        scenario_id,
-        method_id,
-        seed,
-        scenario_params,
-        method_params,
-        schema_version="v1",
-    ):
-        def _h(d):
-            return hashlib.sha256(json.dumps(d, sort_keys=True, default=str).encode()).hexdigest()[
-                :8
-            ]
+        scenario_id: str,
+        method_id: str,
+        seed: int,
+        scenario_params: dict[str, Any],
+        method_params: dict[str, Any],
+        schema_version: str = "v1",
+    ) -> ArtifactIdentity:
+        def _h(d: dict[str, Any]) -> str:
+            return hashlib.sha256(
+                json.dumps(d, sort_keys=True, default=str).encode(),
+            ).hexdigest()[:8]
 
         return cls(
             scenario_id=scenario_id,
@@ -62,7 +62,7 @@ class ArtifactIdentity:
 
 
 class _NumpyEncoder(json.JSONEncoder):
-    def default(self, obj):
+    def default(self, obj: Any) -> Any:
         import numpy as np
 
         if isinstance(obj, np.integer):
@@ -94,7 +94,9 @@ class ArtifactStore:
         data: dict[str, Any],
         ts: str | None = None,
     ) -> Path:
-        path = self._dir(identity) / f"{self._prefix(identity, ts)}_{artifact_name}.json"
+        path = (
+            self._dir(identity) / f"{self._prefix(identity, ts)}_{artifact_name}.json"
+        )
         path.write_text(
             json.dumps(data, indent=2, cls=_NumpyEncoder, ensure_ascii=False),
             encoding="utf-8",

@@ -1,6 +1,6 @@
 ---
 id: NEXT-077
-status: todo
+status: done
 priority: P1
 agent: luna_review
 depends_on: [NEXT-075]
@@ -24,8 +24,8 @@ Paquete src/openfreqbench y pruebas de los módulos afectados. Preservar los cam
 
 ## Aceptación
 
-- [ ] La misma orden mypy que usa CI termina sin errores.
-- [ ] Se conserva la suite completa con C++ y sin nuevas exclusiones.
+- [x] La misma orden mypy que usa CI termina sin errores.
+- [x] Se conserva la suite completa con C++ y sin nuevas exclusiones.
 
 ## Verificación
 
@@ -33,4 +33,4 @@ Paquete src/openfreqbench y pruebas de los módulos afectados. Preservar los cam
 
 ## Evidencia
 
-Pendiente. Registrar comando, resultado y limitaciones.
+mypy src/openfreqbench --ignore-missing-imports pasa en 242 módulos. Suite con la DLL en Windows y Python 3.13.9, 1444 pruebas pasaron con cinco avisos.

@@ -1,6 +1,6 @@
 ---
 id: NEXT-038
-status: doing
+status: done
 priority: P1
 agent: luna_engine
 depends_on: [NEXT-017, NEXT-037]
@@ -20,12 +20,13 @@ Leer `pyproject.toml`, `src/openfreqbench/cli/app.py` y la decisión de proceden
 3. Ejecutar la versión de la CLI y un ensayo mínimo con archivos temporales.
 
 ## Aceptación
-- [ ] Cada sistema de la matriz instala el wheel y ejecuta el ensayo.
-- [ ] La prueba registra la ruta del paquete instalado.
-- [ ] Un wheel sin un recurso necesario falla de forma visible.
+- [x] Cada sistema de la matriz instala el wheel y ejecuta el ensayo.
+- [x] La prueba registra la ruta del paquete instalado.
+- [x] Un wheel sin un recurso necesario falla de forma visible.
 
 ## Verificación
 `python -m pytest tests/integration/test_installed_wheel.py`
 
 ## Evidencia
-Pendiente
+
+Se construyó el wheel y se ejecutó fuera del checkout. Dos pruebas locales y seis instalaciones limpias en Ubuntu, Windows y macOS con Python 3.10 y 3.13 en [GitHub Actions](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/runs/49676443459).

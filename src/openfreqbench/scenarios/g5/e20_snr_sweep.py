@@ -19,9 +19,8 @@ True frequency is constant at 60 Hz throughout.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import ClassVar
-
-from dataclasses import dataclass, field
 
 from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput
 
@@ -46,9 +45,9 @@ class G5_E20_SNR_Sweep(ScenarioBase):
     scenario_id: ClassVar[str] = "G5_E20_SNR_Sweep"
 
     tuning_map: ClassVar[dict[str, str]] = {
-            "seed": "seed",
-            "noise_sigma": "sweep_value",
-        }
+        "seed": "seed",
+        "noise_sigma": "sweep_value",
+    }
 
     def build(self) -> ScenarioOutput:
         raise NotImplementedError("To be implemented in next phase")

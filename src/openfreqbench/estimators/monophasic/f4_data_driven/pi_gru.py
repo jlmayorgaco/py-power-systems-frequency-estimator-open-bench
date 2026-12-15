@@ -7,9 +7,10 @@ Ported from legacy_sgsma/pigru_model.py
 
 from __future__ import annotations
 
-import warnings
-from typing import Any
 from collections import deque
+from typing import Any
+import warnings
+
 import numpy as np
 
 from openfreqbench.estimators.common.base import BaseEstimator
@@ -19,6 +20,7 @@ from openfreqbench.estimators.common.types import (
     TuningParam,
     TuningSpec,
 )
+
 
 class PIGRUEstimator(BaseEstimator):
     """
@@ -51,12 +53,18 @@ class PIGRUEstimator(BaseEstimator):
         return TuningSpec(
             params=[
                 TuningParam(
-                    name="window_size", default=256, type="int",
-                    values=[128, 256, 512], description="Input context window (samples)."
+                    name="window_size",
+                    default=256,
+                    type="int",
+                    values=[128, 256, 512],
+                    description="Input context window (samples).",
                 ),
                 TuningParam(
-                    name="hidden_dim", default=128, type="int",
-                    values=[32, 64, 128, 256], description="GRU hidden state dimension H."
+                    name="hidden_dim",
+                    default=128,
+                    type="int",
+                    values=[32, 64, 128, 256],
+                    description="GRU hidden state dimension H.",
                 ),
             ],
             objective="RMSE_HZ",
@@ -65,33 +73,58 @@ class PIGRUEstimator(BaseEstimator):
     def reset(self) -> None:
         self._f_est: float = self.NOMINAL_FREQ_HZ
         self.window_size = int(self._config.get("window_size", 256))
-        self.buffer = deque(maxlen=self.window_size)
-        
+        self.buffer: deque[float] = deque(maxlen=self.window_size)
+
         self.is_valid = False
         try:
             import torch
             import torch.nn as nn
+
             class AttentionBlock(nn.Module):
-                def __init__(self, hidden_dim):
+                def __init__(self, hidden_dim: int) -> None:
                     super().__init__()
                     self.attention = nn.Sequential(
-                        nn.Linear(hidden_dim, hidden_dim // 2), nn.Tanh(),
-                        nn.Linear(hidden_dim // 2, 1), nn.Softmax(dim=1)
+                        nn.Linear(hidden_dim, hidden_dim // 2),
+                        nn.Tanh(),
+                        nn.Linear(hidden_dim // 2, 1),
+                        nn.Softmax(dim=1),
                     )
-                def forward(self, x):
+
+                def forward(self, x: torch.Tensor) -> torch.Tensor:
                     weights = self.attention(x)
                     context = torch.sum(weights * x, dim=1)
                     return context, weights
+
             class PIDRE_Model(nn.Module):
-                def __init__(self, input_dim=1, hidden_dim=128, num_layers=2, dropout=0.2):
+                def __init__(
+                    self,
+                    input_dim: int = 1,
+                    hidden_dim: int = 128,
+                    num_layers: int = 2,
+                    dropout: float = 0.2,
+                ) -> None:
                     super().__init__()
                     self.conv = nn.Sequential(
-                        nn.Conv1d(input_dim, 32, kernel_size=5, padding=2), nn.GELU(), nn.BatchNorm1d(32)
+                        nn.Conv1d(input_dim, 32, kernel_size=5, padding=2),
+                        nn.GELU(),
+                        nn.BatchNorm1d(32),
                     )
-                    self.gru = nn.GRU(32, hidden_dim, num_layers=num_layers, batch_first=True, dropout=dropout if num_layers > 1 else 0.0, bidirectional=False)
+                    self.gru = nn.GRU(
+                        32,
+                        hidden_dim,
+                        num_layers=num_layers,
+                        batch_first=True,
+                        dropout=dropout if num_layers > 1 else 0.0,
+                        bidirectional=False,
+                    )
                     self.attn = AttentionBlock(hidden_dim)
-                    self.fc_freq = nn.Sequential(nn.Linear(hidden_dim, 64), nn.GELU(), nn.Linear(64, 1))
-                def forward(self, x):
+                    self.fc_freq = nn.Sequential(
+                        nn.Linear(hidden_dim, 64),
+                        nn.GELU(),
+                        nn.Linear(64, 1),
+                    )
+
+                def forward(self, x: torch.Tensor) -> torch.Tensor:
                     x_conv = x.permute(0, 2, 1)
                     feat = self.conv(x_conv)
                     feat = feat.permute(0, 2, 1)
@@ -101,9 +134,10 @@ class PIGRUEstimator(BaseEstimator):
                     return delta_freq + 60.0
 
             import os
+
             self.model = PIDRE_Model(
                 hidden_dim=int(self._config.get("hidden_dim", 128)),
-                num_layers=int(self._config.get("num_layers", 2))
+                num_layers=int(self._config.get("num_layers", 2)),
             )
             # Try loading weights safely
             wp = self._config.get("weights_path", "")
@@ -112,26 +146,41 @@ class PIGRUEstimator(BaseEstimator):
                 self.model.eval()
                 self.is_valid = True
             else:
-                warnings.warn(f"PI-GRU weights not found at {wp}. Running in STUB mode.")
-                
+                warnings.warn(
+                    f"PI-GRU weights not found at {wp}. Running in STUB mode.",
+                    stacklevel=2,
+                )
+
         except ImportError:
-            warnings.warn("PyTorch not installed. PI-GRU estimator running in STUB mode.")
+            warnings.warn(
+                "PyTorch not installed. PI-GRU estimator running in STUB mode.",
+                stacklevel=2,
+            )
 
     def structural_latency_samples(self) -> int:
         return self.window_size
 
-    def update(self, voltage: float | np.ndarray, timestamp: float = 0.0) -> EstimatorOutput:
+    def update(
+        self,
+        voltage: float | np.ndarray,
+        timestamp: float = 0.0,
+    ) -> EstimatorOutput:
         z = float(np.atleast_1d(voltage)[0])
         self.buffer.append(z)
-        
+
         if len(self.buffer) < self.window_size or not self.is_valid:
             return EstimatorOutput(frequency_hz=self._f_est, valid=False)
 
         import torch
+
         with torch.no_grad():
-            x = torch.tensor(list(self.buffer), dtype=torch.float32).unsqueeze(0).unsqueeze(-1)
+            x = (
+                torch.tensor(list(self.buffer), dtype=torch.float32)
+                .unsqueeze(0)
+                .unsqueeze(-1)
+            )
             self._f_est = self.model(x).item()
-            
+
         return EstimatorOutput(frequency_hz=self._f_est, valid=True)
 
     def _step(self, v_sample: float | np.ndarray) -> float:

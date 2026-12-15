@@ -19,6 +19,7 @@ Design principles:
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import contextlib
 from dataclasses import dataclass, field
 import itertools
@@ -27,6 +28,7 @@ from typing import Any
 import numpy as np
 
 from openfreqbench.core.config_models import EstimatorCfg, MCPerturbSpec, ScenarioCfg
+from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
 from openfreqbench.estimators._base import BaseEstimator
 from openfreqbench.metrics.frequency import MetricConfig
 from openfreqbench.runners.trace_runner import TraceResult, TraceRunner
@@ -153,7 +155,12 @@ def _grid_search(
             seed = seed_start + i
             for attr, val in nominal_vals.items():
                 setattr(scenario, attr, val)
-            _apply_perturbations(scenario, perturb_specs, seed=seed, base_params=nominal_vals)
+            _apply_perturbations(
+                scenario,
+                perturb_specs,
+                seed=seed,
+                base_params=nominal_vals,
+            )
             try:
                 waveform = scenario.build()
                 _inject_fs_hint(estimator, scenario)
@@ -211,7 +218,9 @@ def _apply_perturbations(
         if not hasattr(scenario, attr):
             continue
         nominal = (
-            float(base_params[attr]) if attr in base_params else float(getattr(scenario, attr))
+            float(base_params[attr])
+            if attr in base_params
+            else float(getattr(scenario, attr))
         )
         if spec.mode == "rel":
             delta = rng.normal(0.0, abs(spec.scale) * abs(nominal))
@@ -262,10 +271,10 @@ class SmokeBenchmarkRunner:
         self,
         scenario_cfgs: list[ScenarioCfg],
         estimator_cfgs: list[EstimatorCfg],
-        scenario_registry,
-        estimator_registry,
+        scenario_registry: type[ScenarioRegistry],
+        estimator_registry: type[EstimatorRegistry],
         name: str = "smoke",
-        progress_cb=None,
+        progress_cb: Callable[[str], None] | None = None,
     ) -> SmokeResult:
         """
         Run the full NxM benchmark.
@@ -283,8 +292,14 @@ class SmokeBenchmarkRunner:
                     progress_cb(label)
 
                 try:
-                    scenario = scenario_registry.build(scen_cfg.id, scen_cfg.params or None)
-                    estimator = estimator_registry.build(est_cfg.id, est_cfg.params or None)
+                    scenario = scenario_registry.build(
+                        scen_cfg.id,
+                        scen_cfg.params or None,
+                    )
+                    estimator = estimator_registry.build(
+                        est_cfg.id,
+                        est_cfg.params or None,
+                    )
                 except KeyError as exc:
                     if self.verbose:
                         print(f"[WARN] Registry error for {label}: {exc}")
@@ -367,7 +382,12 @@ class SmokeBenchmarkRunner:
             # Reset to nominal then perturb
             for attr, val in nominal_vals.items():
                 setattr(scenario, attr, val)
-            _apply_perturbations(scenario, perturb_specs, seed=seed, base_params=nominal_vals)
+            _apply_perturbations(
+                scenario,
+                perturb_specs,
+                seed=seed,
+                base_params=nominal_vals,
+            )
             _inject_fs_hint(estimator, scenario)
             tr = self._trace_runner.run(scenario, estimator, seed=seed)
             traces.append(tr)

@@ -141,7 +141,7 @@ def score_span(
     else:
         finite = np.isfinite(ref)
         good &= finite
-        has_reference = finite.all()
+        has_reference = bool(finite.all())
     n_valid = int(np.count_nonzero(good))
 
     def result(

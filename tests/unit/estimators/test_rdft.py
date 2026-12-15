@@ -14,10 +14,11 @@ Covers:
 from __future__ import annotations
 
 import numpy as np
+import pytest
+
 from openfreqbench.estimators._base import TuningSpec
 from openfreqbench.estimators._outputs import EstimatorSpec
 from openfreqbench.estimators.monophasic.f3_recursive.rdft import RDFTEstimator
-import pytest
 
 FS = 10_000.0
 F0 = 60.0

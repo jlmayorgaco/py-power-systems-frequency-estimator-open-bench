@@ -54,7 +54,7 @@ def _z(p: float) -> float:
     if p <= 0.0 or p >= 1.0:
         raise ValueError(f"Probability must be in (0, 1), got {p}")
     try:
-        from scipy.special import ndtri  # type: ignore[import]
+        from scipy.special import ndtri
 
         return float(ndtri(p))
     except ImportError:
@@ -91,14 +91,14 @@ def _z(p: float) -> float:
         3.754408661907416e00,
     )
 
-    def _rat(q: float, num: tuple, den: tuple) -> float:
+    def _rat(q: float, num: tuple[float, ...], den: tuple[float, ...]) -> float:
         n = num[0]
         for coef in num[1:]:
             n = n * q + coef
         dn = 1.0
         for coef in den:
             dn = dn * q + coef
-        return n / dn
+        return float(n / dn)
 
     if p < p_low:
         q = math.sqrt(-2.0 * math.log(p))
@@ -232,7 +232,7 @@ def power_summary(
     def _cdf(x: float) -> float:
         """Standard normal CDF via scipy or math.erfc fallback."""
         try:
-            from scipy.special import ndtr  # type: ignore[import]
+            from scipy.special import ndtr
 
             return float(ndtr(x))
         except ImportError:

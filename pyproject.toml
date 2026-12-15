@@ -33,6 +33,7 @@ dependencies = [
   "psutil>=5.9",
   "pyyaml>=6.0",
   "rich>=13",
+  "threadpoolctl>=3.1",
 ]
 
 [project.urls]
@@ -83,7 +84,7 @@ include = ["openfreqbench*"]
 [tool.pytest.ini_options]
 addopts = "-q"
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 filterwarnings = ["ignore::DeprecationWarning"]
 
 [tool.mypy]

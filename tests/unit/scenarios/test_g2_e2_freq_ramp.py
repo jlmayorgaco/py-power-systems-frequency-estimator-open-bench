@@ -18,9 +18,10 @@ Covers:
 from __future__ import annotations
 
 import numpy as np
+import pytest
+
 from openfreqbench.scenarios._base import ScenarioOutput
 from openfreqbench.scenarios.g2.e2_freq_ramp import G2_E2_FreqRamp
-import pytest
 
 FS = 10_000.0
 T_S = 2.0
@@ -120,7 +121,9 @@ def test_f_true_increases_after_onset_positive_rate():
 def test_f_true_clamped_at_df_max():
     f0, rate, df_max = 60.0, 5.0, 2.0
     out = _build(fs=FS, T_s=2.0, f0=f0, rate=rate, df_max=df_max)
-    assert np.all(out.f_true <= f0 + df_max + 1e-10), f"f_true exceeded f0 + df_max = {f0 + df_max}"
+    assert np.all(
+        out.f_true <= f0 + df_max + 1e-10,
+    ), f"f_true exceeded f0 + df_max = {f0 + df_max}"
 
 
 def test_f_true_at_t0_equals_f0():
@@ -145,9 +148,9 @@ def test_phase_continuous_at_onset():
     # The maximum single-sample dphi jump should be <= 2*pi*f_max/fs + tol
     f_max = 60.0 + 5.0  # f0 + df_max
     max_expected_dphi = 2 * np.pi * f_max / FS
-    assert np.all(np.abs(dphi) <= max_expected_dphi + 1e-6), (
-        f"Phase discontinuity detected: max dphi = {np.max(np.abs(dphi)):.6f}"
-    )
+    assert np.all(
+        np.abs(dphi) <= max_expected_dphi + 1e-6,
+    ), f"Phase discontinuity detected: max dphi = {np.max(np.abs(dphi)):.6f}"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -195,9 +198,9 @@ def test_schema_keys():
         "phi0_rad",
         "modifiers",
     }
-    assert required.issubset(set(schema.keys())), (
-        f"Missing schema keys: {required - set(schema.keys())}"
-    )
+    assert required.issubset(
+        set(schema.keys()),
+    ), f"Missing schema keys: {required - set(schema.keys())}"
 
 
 def test_schema_scenario_id():

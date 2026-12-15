@@ -14,6 +14,13 @@ plot_metric_heatmap(result, metric, out_path)
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+from matplotlib.axes import Axes
+
+if TYPE_CHECKING:
+    from openfreqbench.runners.smoke_benchmark import SmokeResult
+
 import os
 from pathlib import Path
 
@@ -42,7 +49,7 @@ def _save(fig: plt.Figure, path: Path, dpi: int = 300) -> Path:
     return path
 
 
-def _despine(ax) -> None:
+def _despine(ax: Axes) -> None:
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
 
@@ -53,7 +60,7 @@ def _despine(ax) -> None:
 
 
 def plot_mc_distributions(
-    result,  # SmokeResult
+    result: SmokeResult,
     out_path: Path,
     *,
     metric: str = "RMSE_HZ",
@@ -165,11 +172,27 @@ def plot_mc_distributions(
                 )
                 # IQR box
                 q25, q75 = np.percentile(arr, [25, 75])
-                ax.vlines(pos, q25, q75, color=color, linewidth=3.5, alpha=0.6, zorder=3)
+                ax.vlines(
+                    pos,
+                    q25,
+                    q75,
+                    color=color,
+                    linewidth=3.5,
+                    alpha=0.6,
+                    zorder=3,
+                )
                 # Individual points (jittered)
                 rng = np.random.default_rng(42)
                 jitter = rng.uniform(-0.08, 0.08, size=arr.size)
-                ax.scatter(pos + jitter, arr, color=color, s=8, alpha=0.45, zorder=5, linewidths=0)
+                ax.scatter(
+                    pos + jitter,
+                    arr,
+                    color=color,
+                    s=8,
+                    alpha=0.45,
+                    zorder=5,
+                    linewidths=0,
+                )
 
         ax.set_xticks(positions)
         ax.set_xticklabels(labels, fontsize=7)
@@ -203,7 +226,7 @@ def plot_mc_distributions(
 
 
 def plot_metric_heatmap(
-    result,
+    result: SmokeResult,
     out_path: Path,
     *,
     metric: str = "RMSE_HZ",
@@ -270,8 +293,13 @@ def plot_metric_heatmap(
             val = mat[row, col]
             txt = f"{val:.3f}" if np.isfinite(val) else "N/A"
             # Choose contrast colour
-            norm_val = (val - np.nanmin(mat)) / max(np.nanmax(mat) - np.nanmin(mat), 1e-10)
-            txt_col = "white" if (not np.isnan(norm_val) and norm_val < 0.55) else "#222222"
+            norm_val = (val - np.nanmin(mat)) / max(
+                np.nanmax(mat) - np.nanmin(mat),
+                1e-10,
+            )
+            txt_col = (
+                "white" if (not np.isnan(norm_val) and norm_val < 0.55) else "#222222"
+            )
             ax.text(
                 col,
                 row,

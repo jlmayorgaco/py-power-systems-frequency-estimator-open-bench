@@ -1,7 +1,8 @@
 """Smoke test: ofb doctor command."""
 
-from openfreqbench.cli.app import app
 from typer.testing import CliRunner
+
+from openfreqbench.cli.app import app
 
 
 def test_doctor_exits_ok():

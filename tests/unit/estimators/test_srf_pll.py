@@ -12,10 +12,11 @@ from __future__ import annotations
 import math
 
 import numpy as np
+import pytest
+
 from openfreqbench.estimators._base import TuningSpec
 from openfreqbench.estimators._outputs import EstimatorOutput, EstimatorSpec
 from openfreqbench.estimators.monophasic.f0_pll.srf_pll import SRFPLLEstimator
-import pytest
 
 FS = 10_000.0
 F0 = 60.0
@@ -266,9 +267,9 @@ def test_higher_kp_locks_faster():
     early = slice(int(0.05 * N), int(0.2 * N))
     rmse_slow = float(np.sqrt(np.mean((out_slow[early] - F0) ** 2)))
     rmse_fast = float(np.sqrt(np.mean((out_fast[early] - F0) ** 2)))
-    assert rmse_fast <= rmse_slow + 1.0, (
-        f"Higher Kp should lock faster: slow={rmse_slow:.3f}, fast={rmse_fast:.3f} Hz"
-    )
+    assert (
+        rmse_fast <= rmse_slow + 1.0
+    ), f"Higher Kp should lock faster: slow={rmse_slow:.3f}, fast={rmse_fast:.3f} Hz"
 
 
 # ─────────────────────────────────────────────────────────────────────────────

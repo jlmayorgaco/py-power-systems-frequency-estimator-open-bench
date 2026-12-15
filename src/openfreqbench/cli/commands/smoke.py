@@ -37,7 +37,7 @@ from rich.progress import Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table
 import typer
 
-from openfreqbench.core.config_models import load_config
+from openfreqbench.core.config_models import BenchmarkConfig, load_config
 from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
 from openfreqbench.metrics.frequency import MetricConfig
 from openfreqbench.runners.smoke_benchmark import (
@@ -61,10 +61,17 @@ _KEY_METRICS = (
 def smoke_cmd(
     config: Annotated[Path, typer.Argument(help="Path to benchmark YAML.")],
     output: Annotated[
-        Path | None, typer.Option("--output", "-o", help="Override output root."),
+        Path | None,
+        typer.Option("--output", "-o", help="Override output root."),
     ] = None,
-    dry_run: Annotated[bool, typer.Option("--dry-run", help="Validate config and exit.")] = False,
-    no_plots: Annotated[bool, typer.Option("--no-plots", help="Skip figure generation.")] = False,
+    dry_run: Annotated[
+        bool,
+        typer.Option("--dry-run", help="Validate config and exit."),
+    ] = False,
+    no_plots: Annotated[
+        bool,
+        typer.Option("--no-plots", help="Skip figure generation."),
+    ] = False,
 ) -> None:
     """Run a smoke benchmark: grid-search tuning + Monte Carlo per pair."""
     if not config.exists():
@@ -85,7 +92,9 @@ def smoke_cmd(
     for d in (raw_dir, rep_dir, fig_dir):
         d.mkdir(parents=True, exist_ok=True)
 
-    console.print(f"\n[bold cyan]OpenFreqBench Smoke[/bold cyan] — {cfg.benchmark.name}")
+    console.print(
+        f"\n[bold cyan]OpenFreqBench Smoke[/bold cyan] — {cfg.benchmark.name}",
+    )
     console.print(f"  Scenarios  : {[s.id for s in cfg.scenarios]}")
     console.print(f"  Estimators : {[e.id for e in cfg.estimators]}")
     console.print(f"  n_runs     : {cfg.benchmark.n_runs}")
@@ -145,7 +154,9 @@ def smoke_cmd(
                 "exec_time_s": float(tr.exec_time_s),
                 "latency_samples": int(tr.latency_samples),
                 "metrics": {
-                    k: v for k, v in tr.metrics.items() if isinstance(v, dict) and "value" in v
+                    k: v
+                    for k, v in tr.metrics.items()
+                    if isinstance(v, dict) and "value" in v
                 },
             }
             fname = pair_raw / f"seed_{tr.seed:04d}.json"
@@ -159,7 +170,12 @@ def smoke_cmd(
         pair_rep = rep_dir / pair.scenario_id / pair.method_id
         pair_rep.mkdir(parents=True, exist_ok=True)
 
-        report = _build_pair_report(pair, cfg.benchmark.n_runs, cfg.benchmark.seed_start, ts)
+        report = _build_pair_report(
+            pair,
+            cfg.benchmark.n_runs,
+            cfg.benchmark.seed_start,
+            ts,
+        )
         (pair_rep / "report.json").write_text(
             json.dumps(report, indent=2, default=str),
             encoding="utf-8",
@@ -183,7 +199,9 @@ def smoke_cmd(
     console.print(
         f"\n[bold green]Smoke complete.[/bold green]  Output: {run_dir.resolve()}",
     )
-    console.print(f"  raw/     : {(raw_dir.stat().st_size if False else 'per-seed JSONs')}")
+    console.print(
+        f"  raw/     : {(raw_dir.stat().st_size if False else 'per-seed JSONs')}",
+    )
     console.print(f"  reports/ : {len(result.pairs)} pair reports + summary.json")
     console.print(f"  figures/ : {'saved' if do_plots else 'skipped'}")
 
@@ -226,7 +244,11 @@ def _build_pair_report(
     }
 
 
-def _build_summary(result: SmokeResult, cfg, ts: str) -> dict[str, Any]:
+def _build_summary(
+    result: SmokeResult,
+    cfg: BenchmarkConfig,
+    ts: str,
+) -> dict[str, Any]:
     pairs_summary = []
     for pair in result.pairs:
         agg = pair.aggregated
@@ -274,10 +296,10 @@ def _print_table(result: SmokeResult) -> None:
         rmse_blk = agg.get("RMSE_HZ", {})
         tps_blk = agg.get("TIME_PER_SAMPLE_US", {})
 
-        def _f(v, fmt=".3f"):
+        def _f(v: float | None, fmt: str = ".3f") -> str:
             return f"{v:{fmt}}" if (v is not None and v == v) else "nan"
 
-        def _blk(d, k):
+        def _blk(d: dict[str, Any], k: str) -> float:
             v = d.get(k)
             return float(v) if v is not None else float("nan")
 
@@ -307,7 +329,7 @@ def _print_table(result: SmokeResult) -> None:
 
 
 def _generate_smoke_plots(
-    cfg,
+    cfg: BenchmarkConfig,
     result: SmokeResult,
     metric_cfg: MetricConfig,
     fig_dir: Path,
@@ -328,7 +350,7 @@ def _generate_smoke_plots(
         return
 
     harness = TimingHarness()
-    scenario_data: list[dict] = []
+    scenario_data: list[dict[str, Any]] = []
     scenario_waveforms: dict[str, Any] = {}
 
     # Build reference waveforms (seed=0) for each scenario
@@ -351,7 +373,9 @@ def _generate_smoke_plots(
                 },
             )
         except Exception as exc:
-            console.print(f"[yellow]Scenario build error ({scen_cfg.id}):[/yellow] {exc}")
+            console.print(
+                f"[yellow]Scenario build error ({scen_cfg.id}):[/yellow] {exc}",
+            )
 
     # ── Scenario overview ──────────────────────────────────────────────────
     if scenario_data:
@@ -367,14 +391,16 @@ def _generate_smoke_plots(
     # ── Benchmark grid ─────────────────────────────────────────────────────
     n_rows = len(result.scenarios)
     n_cols = len(result.estimators)
-    grid_data: list[list] = [[None] * n_cols for _ in range(n_rows)]
+    grid_data: list[list[dict[str, Any] | None]] = [
+        [None] * n_cols for _ in range(n_rows)
+    ]
 
     for row, scen_id in enumerate(result.scenarios):
         for col, est_id in enumerate(result.estimators):
             pair = result.get_pair(scen_id, est_id)
-            wf = scenario_waveforms.get(scen_id)
-            if pair is None or wf is None:
+            if pair is None or scen_id not in scenario_waveforms:
                 continue
+            wf = scenario_waveforms[scen_id]
             try:
                 est_obj = EstimatorRegistry.build(est_id, pair.best_params or None)
                 with contextlib.suppress(Exception):

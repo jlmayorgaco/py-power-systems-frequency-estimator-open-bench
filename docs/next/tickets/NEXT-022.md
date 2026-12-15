@@ -1,6 +1,6 @@
 ---
 id: NEXT-022
-status: doing
+status: done
 priority: P1
 agent: luna_engine
 depends_on: [NEXT-012]
@@ -24,9 +24,9 @@ Leer los contratos de `EvaluationProtocol` y `src/openfreqbench/application/pair
 
 ## Aceptación
 
-- [ ] Un método que copia la muestra actual supera prefijos de 10 y 20 muestras.
-- [ ] Un método que usa la última muestra para toda la salida falla cuando cambia el sufijo.
-- [ ] Una declaración con presupuesto futuro negativo se rechaza.
+- [x] Un método que copia la muestra actual supera prefijos de 10 y 20 muestras.
+- [x] Un método que usa la última muestra para toda la salida falla cuando cambia el sufijo.
+- [x] Una declaración con presupuesto futuro negativo se rechaza.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Ejecutar `python -m pytest tests/unit/validation/test_causality.py` después de 
 
 ## Evidencia
 
-Pendiente.
+Siete pruebas de prefijos, tolerancia, equivalencia bloque/muestra y presupuesto temporal. Se detecta dependencia futura sobre las secuencias probadas.

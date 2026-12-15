@@ -16,9 +16,8 @@ via analytic signal, zero-crossing methods with amplitude weighting).
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import ClassVar
-
-from dataclasses import dataclass, field
 
 from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput
 
@@ -43,10 +42,10 @@ class G3_E10_AM_Modulation(ScenarioBase):
     scenario_id: ClassVar[str] = "G3_E10_AM_Modulation"
 
     tuning_map: ClassVar[dict[str, str]] = {
-            "seed": "seed",
-            "mod_freq_hz": "mod_freq_hz",
-            "mod_depth": "mod_depth",
-        }
+        "seed": "seed",
+        "mod_freq_hz": "mod_freq_hz",
+        "mod_depth": "mod_depth",
+    }
 
     def build(self) -> ScenarioOutput:
         raise NotImplementedError("To be implemented in next phase")

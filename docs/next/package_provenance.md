@@ -26,5 +26,6 @@ The following versions are the local verification environment on 2026-12-15. The
 | psutil | 7.2.2 | BSD-3-Clause |
 | PyYAML | 6.0.5 | MIT |
 | Rich | 15.0.0 | MIT |
+| threadpoolctl | 3.8.0 | BSD-3-Clause |
 
 Optional `dss-python>=0.14.0` is user-installed. No external engine, feeder model or trained network is bundled. Check specific optional binaries and transitive packages before redistributing a combined image. For each release archive the commit, dependency inventory, notices, wheel digest and test results. This inventory covers the Python wheel only. It does not authorize uploading a dataset, a combined image or a package release.

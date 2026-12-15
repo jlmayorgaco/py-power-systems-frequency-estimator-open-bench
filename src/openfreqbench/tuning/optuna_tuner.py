@@ -20,7 +20,7 @@ except ImportError:
 
 from openfreqbench.core.config_models import BenchmarkConfig
 from openfreqbench.estimators.common.base import BaseEstimator
-from openfreqbench.runners.scenario_runner import ScenarioRunner
+from openfreqbench.runners.trace_runner import TraceRunner
 from openfreqbench.scenarios._base import ScenarioBase
 
 log = logging.getLogger("ofb.tuning")
@@ -51,30 +51,33 @@ class OptunaTuner:
             # Reconstruct config from trial suggestions
             cfg = est_class.default_config()
             for p in spec.params:
+                candidates = p.generate_grid()
+                if not candidates:
+                    raise ValueError(f"Empty tuning grid for {p.name}")
                 if p.type == "float":
                     cfg[p.name] = trial.suggest_float(
                         p.name,
-                        min(p.values),
-                        max(p.values),
+                        min(candidates),
+                        max(candidates),
                     )
                 elif p.type == "int":
                     cfg[p.name] = trial.suggest_int(
                         p.name,
-                        min(p.values),
-                        max(p.values),
+                        min(candidates),
+                        max(candidates),
                     )
                 else:
-                    cfg[p.name] = trial.suggest_categorical(p.name, p.values)
+                    cfg[p.name] = trial.suggest_categorical(p.name, candidates)
 
             # Instantiate with trial config
             est = est_class(cfg)
-            runner = ScenarioRunner(store=None)
+            runner = TraceRunner()
 
             total_rmse = 0.0
             valid_scenarios = 0
 
             for scen in scenarios:
-                res = runner.run(scen, est, base_config)
+                res = runner.run(scen, est, seed=base_config.benchmark.seed_start)
                 # Parse aggregated RMSE_HZ
                 if res and res.metrics:
                     rmse = res.metrics.get("RMSE_HZ", {}).get("value", None)

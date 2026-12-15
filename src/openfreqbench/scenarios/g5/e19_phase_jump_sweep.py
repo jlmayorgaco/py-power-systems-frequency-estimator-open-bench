@@ -21,9 +21,8 @@ function of jump magnitude by running this scenario across a parameter grid
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import ClassVar
-
-from dataclasses import dataclass, field
 
 from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput
 
@@ -49,9 +48,9 @@ class G5_E19_Phase_Jump_Sweep(ScenarioBase):
     scenario_id: ClassVar[str] = "G5_E19_Phase_Jump_Sweep"
 
     tuning_map: ClassVar[dict[str, str]] = {
-            "seed": "seed",
-            "jump_rad": "sweep_value",
-        }
+        "seed": "seed",
+        "jump_rad": "sweep_value",
+    }
 
     def build(self) -> ScenarioOutput:
         raise NotImplementedError("To be implemented in next phase")

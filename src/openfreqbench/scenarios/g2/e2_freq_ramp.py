@@ -16,9 +16,8 @@ Phase is integrated sample-by-sample (Euler forward), matching G2_E1_FreqStep.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import ClassVar
-
-from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -45,13 +44,13 @@ class G2_E2_FreqRamp(ScenarioBase):
     scenario_id: ClassVar[str] = "G2_E2_FreqRamp"
 
     tuning_map: ClassVar[dict[str, str]] = {
-            "f0": "f0_hz",
-            "ramp_rate": "ramp_rate_hzs",
-            "onset_frac": "onset_frac",
-            "Vmax": "A0",
-            "phi": "phi0_rad",
-            "seed": "seed",
-        }
+        "f0": "f0_hz",
+        "ramp_rate": "ramp_rate_hzs",
+        "onset_frac": "onset_frac",
+        "Vmax": "A0",
+        "phi": "phi0_rad",
+        "seed": "seed",
+    }
 
     def build(self) -> ScenarioOutput:
         fs = float(self.fs_hz)
@@ -85,7 +84,7 @@ class G2_E2_FreqRamp(ScenarioBase):
         # Handle clamp bounds (if ramp goes beyond df_max_hz, ROCOF effectively drops back to zero)
         df_mask = (f_ramp == f_lo) | (f_ramp == f_hi)
         r_true[df_mask] = 0.0
-        
+
         state = ScenarioState(
             t=t,
             fs_hz=fs,

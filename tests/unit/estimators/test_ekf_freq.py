@@ -18,10 +18,11 @@ from __future__ import annotations
 import math
 
 import numpy as np
+import pytest
+
 from openfreqbench.estimators._base import TuningSpec
 from openfreqbench.estimators._outputs import EstimatorOutput, EstimatorSpec
 from openfreqbench.estimators.monophasic.f1_kalman.ekf_freq import EKFFreqEstimator
-import pytest
 
 FS = 10_000.0
 F0 = 60.0

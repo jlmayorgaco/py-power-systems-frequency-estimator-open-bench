@@ -1,6 +1,6 @@
 ---
 id: NEXT-031
-status: doing
+status: done
 priority: P1
 agent: luna_evidence
 depends_on: [NEXT-015]
@@ -20,12 +20,13 @@ Leer `src/openfreqbench/plotting/scenario_plots.py` y las trazas archivadas medi
 3. Colocar anotaciones según el espacio disponible y comprobar sus límites al renderizar.
 
 ## Aceptación
-- [ ] La figura muestra la señal y la referencia con una ventana que contiene la falla.
-- [ ] Las anotaciones quedan dentro del lienzo y no se solapan en el caso de prueba.
-- [ ] Una ventana inválida produce un error claro y verificable.
+- [x] La figura muestra la señal y la referencia con una ventana que contiene la falla.
+- [x] Las anotaciones quedan dentro del lienzo y no se solapan en el caso de prueba.
+- [x] Una ventana inválida produce un error claro y verificable.
 
 ## Verificación
 `python -m pytest tests/unit/plotting/test_ibr_fault.py`
 
 ## Evidencia
-Pendiente
+
+Cinco pruebas de la figura completa y la ampliación, límites de las anotaciones, unidades y ventana inválida. Se inspeccionó la traza de la semilla 2684470948.
