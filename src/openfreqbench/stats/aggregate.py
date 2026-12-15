@@ -3,12 +3,21 @@ openfreqbench/stats/aggregate.py
 
 Monte Carlo aggregation: N run-level metric dicts -> full statistical summary.
 
+Run-level vs trace-level uncertainty
+──────────────────────────────────────
+All statistics here operate on the **run-level** population: one scalar metric
+value per Monte Carlo seed.  This is distinct from intra-trace variation
+(e.g. sample-by-sample RMSE windows), which is captured inside
+``compute_metrics()``.  The bootstrap CIs (``ci95_lo``, ``ci95_hi``) quantify
+how much the benchmark result shifts across the seed lottery — they have no
+meaning when applied to within-trace sample arrays.
+
 Computes per-metric:
   n, n_valid, n_nan
   mean, std, median, min, max
   p1, p5, p25, p50, p75, p95, p99
   cov   -- coefficient of variation (std / |mean|), dimensionless
-  ci95_lo, ci95_hi -- bootstrap 95% CI on mean (500 resamples)
+  ci95_lo, ci95_hi -- bootstrap 95% CI on mean (via stats/intervals.py)
 
 Also provides:
   compare_estimators()  -- Welch t-test between two metric distributions
@@ -21,39 +30,14 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-# Avoid circular import: metrics/__init__.py re-exports from this module,
-# so we must NOT do a module-level import from openfreqbench.metrics.
-# MetricConfig is used only as an optional type hint inside functions;
-# we import it lazily there.
+from openfreqbench.stats.intervals import bootstrap_ci_mean
+
 if TYPE_CHECKING:
     pass
 
 
 _N_BOOTSTRAP = 500
 _PERCENTILES = (1, 5, 25, 50, 75, 95, 99)
-
-
-def _bootstrap_ci_mean(
-    a: np.ndarray,
-    n_boot: int = _N_BOOTSTRAP,
-    level: float = 95.0,
-    rng_seed: int = 0,
-) -> tuple[float, float]:
-    """Bootstrap confidence interval for the mean.
-
-    Returns (ci_lo, ci_hi) at `level`% confidence.
-    Fallback to (mean, mean) if n < 2.
-    """
-    if a.size < 2:
-        m = float(np.mean(a)) if a.size == 1 else float("nan")
-        return m, m
-    rng = np.random.default_rng(rng_seed)
-    boot_means = np.empty(n_boot, dtype=float)
-    for i in range(n_boot):
-        boot_means[i] = float(np.mean(rng.choice(a, size=a.size, replace=True)))
-    lo = float(np.percentile(boot_means, (100.0 - level) / 2.0))
-    hi = float(np.percentile(boot_means, 100.0 - (100.0 - level) / 2.0))
-    return lo, hi
 
 
 def _stat_block(a: np.ndarray, n_total: int) -> dict[str, Any]:
@@ -86,7 +70,8 @@ def _stat_block(a: np.ndarray, n_total: int) -> dict[str, Any]:
     mn = float(np.min(a))
     mx = float(np.max(a))
     cov = (std / abs(mean)) if abs(mean) > 1e-300 else float("nan")
-    ci_lo, ci_hi = _bootstrap_ci_mean(a)
+    ci = bootstrap_ci_mean(a, n_boot=_N_BOOTSTRAP)
+    ci_lo, ci_hi = ci.lo, ci.hi
 
     pct_vals = {f"p{p}": float(np.percentile(a, p)) for p in _PERCENTILES}
 
@@ -106,9 +91,15 @@ def _stat_block(a: np.ndarray, n_total: int) -> dict[str, Any]:
     }
 
 
+_STATS_PROVENANCE_VERSION = "1.0.0"
+
+
 def aggregate_monte_carlo(
     runs: list[dict[str, Any]],
     cfg: Any | None = None,  # Optional[MetricConfig] — lazy to avoid circular
+    *,
+    seeds: list[int] | None = None,
+    n_runs_attempted: int | None = None,
 ) -> dict[str, dict[str, Any]]:
     """
     Aggregate N run-level metric dicts into a full statistical summary.
@@ -116,10 +107,21 @@ def aggregate_monte_carlo(
     Each element of `runs` is a metric dict keyed by metric name,
     where each value is either a dict with a "value" key, or a plain scalar.
 
+    Args:
+        runs:               Per-seed metric dicts (one per completed run).
+        cfg:                Optional MetricConfig for metadata injection.
+        seeds:              Explicit seed list used to produce ``runs``
+                            (OFB-030 provenance).  Pass via
+                            :class:`~openfreqbench.core.seed_schedule.SeedSchedule`.
+        n_runs_attempted:   Number of runs attempted (may exceed ``len(runs)``
+                            if some failed).  Defaults to ``len(runs)``.
+
     Returns: {metric_name: stat_block} where stat_block has keys:
         n, n_valid, n_nan, mean, std, median, min, max,
         cov, ci95_lo, ci95_hi,
         p1, p5, p25, p50, p75, p95, p99
+
+    A special ``_provenance`` key is always included with provenance metadata.
     """
     if not runs:
         return {}
@@ -135,7 +137,7 @@ def aggregate_monte_carlo(
             if entry is None:
                 continue
             v = entry.get("value") if isinstance(entry, dict) else entry
-            if v is not None and isinstance(v, (int, float)) and math.isfinite(float(v)):
+            if v is not None and isinstance(v, int | float) and math.isfinite(float(v)):
                 raw_vals.append(float(v))
 
         a = np.asarray(raw_vals, dtype=float)
@@ -144,6 +146,24 @@ def aggregate_monte_carlo(
     if cfg is not None:
         for key, val in [("_meta_fs_hz", cfg.fs_hz), ("_meta_f_nom", cfg.f_nom)]:
             agg[key] = _stat_block(np.array([float(val)]), 1)
+
+    # OFB-030: provenance block
+    attempted = n_runs_attempted if n_runs_attempted is not None else n_total
+    n_failed = max(0, attempted - n_total)
+    seed_hash: str | None = None
+    if seeds is not None:
+        import hashlib
+        import json as _json
+
+        seed_hash = hashlib.sha256(_json.dumps(seeds).encode()).hexdigest()[:16]
+    agg["_provenance"] = {
+        "n_runs_attempted": attempted,
+        "n_runs_completed": n_total,
+        "n_runs_failed": n_failed,
+        "seeds": seeds,
+        "seed_hash": seed_hash,
+        "stats_version": _STATS_PROVENANCE_VERSION,
+    }
 
     return agg
 
@@ -176,7 +196,7 @@ def compare_estimators(
         for r in runs:
             entry = r.get(metric)
             v = entry.get("value") if isinstance(entry, dict) else entry
-            if v is not None and isinstance(v, (int, float)) and math.isfinite(float(v)):
+            if v is not None and isinstance(v, int | float) and math.isfinite(float(v)):
                 vals.append(float(v))
         return np.asarray(vals, dtype=float)
 

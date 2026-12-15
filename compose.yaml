@@ -1,0 +1,13 @@
+services:
+  ofb:
+    image: openfreqbench:local
+    build:
+      context: .
+      target: runtime
+    environment:
+      MPLCONFIGDIR: /tmp/ofb-mpl
+    volumes:
+      - ./artifacts:/work/artifacts
+      - ./examples:/work/examples:ro
+    network_mode: none
+    command: ["study", "plan", "examples/paired_ibr.yaml"]

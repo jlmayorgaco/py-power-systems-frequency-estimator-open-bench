@@ -1,0 +1,98 @@
+"""End-to-end workflow with Python, native code, stored traces and offline reports."""
+
+import csv
+import json
+
+from typer.testing import CliRunner
+
+from openfreqbench.cli.app import app
+from openfreqbench.cli.recipes import DEFAULT
+from openfreqbench.io.trace_store import file_hash
+
+runner = CliRunner()
+
+
+def command(*args):
+    result = runner.invoke(app, ["study", *map(str, args)])
+    assert result.exit_code == 0, (result.output, result.exception)
+    return result.output
+
+
+def read_rows(path):
+    with (path / "windows.csv").open(encoding="utf-8", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def test_full_workflow_and_rescore_saved_predictions(tmp_path, monkeypatch):
+    folder = tmp_path / "study"
+    command("run", "--engine", "python", "--runs", 2, "--output", folder)
+    assert "Verified 2" in command("verify", folder)
+    one = folder / "report"
+    rows = read_rows(one)
+    assert len(rows) == 12 and all(row["backend"] == "python-sample" for row in rows)
+    assert all((one / f"diagnostic.{ext}").is_file() for ext in ("png", "svg", "pdf"))
+    control = json.loads((one / "analysis.json").read_text())
+    assert control["bootstrap"]["100ms"]["eligible"] == 2
+    assert len(list((folder / "evidence" / "traces").glob("*.npz"))) == 2
+    checksum = file_hash(folder / "evidence" / "manifest.json")
+
+    def refuse(*args, **kwargs):
+        raise AssertionError("Cannot call estimator during re-evaluation")
+
+    monkeypatch.setattr("openfreqbench.runners.study.run_registered_pairs", refuse)
+    monkeypatch.setattr("openfreqbench.runners.study.run_native_ibr", refuse)
+    two = tmp_path / "new"
+    command("report", folder, "--window-ms", 50, "-o", two)
+    changed = read_rows(two)
+    assert len(changed) == 12 and {x["key"] for x in changed} == {
+        "1cy",
+        "50ms",
+        "150-500ms",
+    }
+    assert all(x["expected"] == "500" for x in changed if x["key"] == "50ms")
+    for left, right in zip(rows, changed, strict=True):
+        assert left["prediction_id"] == right["prediction_id"]
+        assert left["evaluation_id"] != right["evaluation_id"]
+    assert checksum == file_hash(folder / "evidence" / "manifest.json")
+    assert (
+        runner.invoke(app, ["study", "report", str(folder), "-o", str(one)]).exit_code
+        != 0
+    )
+    (one / "windows.csv").write_text("changed")
+    assert runner.invoke(app, ["study", "verify", str(folder)]).exit_code != 0
+    next((folder / "evidence" / "traces").glob("*.npz")).write_bytes(b"bad")
+    assert (
+        runner.invoke(
+            app,
+            ["study", "report", str(folder), "-o", str(tmp_path / "invalid")],
+        ).exit_code
+        != 0
+    )
+    assert not (tmp_path / "invalid").exists()
+
+
+def test_native_study_preserves_order_and_missing_coverage(tmp_path, native):
+    folder = tmp_path / "native"
+    recipe = tmp_path / "custom.yaml"
+    recipe.write_text(
+        DEFAULT.read_text()
+        .replace("duration_s: 1.6", "duration_s: 0.55")
+        .replace(
+            "- id: ZeroCrossing\n  - id: EKF_Freq",
+            "- id: EKF_Freq\n  - id: ZeroCrossing",
+        ),
+    )
+    command("run", recipe, "--library", native.path, "--workers", 2, "-o", folder)
+    assert "Verified 3" in command("verify", folder)
+    rows = read_rows(folder / "report")
+    assert rows[0]["method"] == "EKF_Freq" and rows[0]["backend"] == "cpp-block-v1"
+    assert all(
+        row["status"] == "incomplete" and row["rmse_hz"] == ""
+        for row in rows
+        if row["key"] == "100ms"
+    )
+    assert len(rows) == 18
+    assert (
+        runner.invoke(app, ["study", "run", str(recipe), "-o", str(folder)]).exit_code
+        != 0
+    )

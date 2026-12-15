@@ -15,10 +15,11 @@ from __future__ import annotations
 import math
 
 import numpy as np
+import pytest
+
 from openfreqbench.estimators._base import TuningParam, TuningSpec
 from openfreqbench.estimators._outputs import EstimatorOutput, EstimatorSpec
 from openfreqbench.estimators.registry import EstimatorRegistry
-import pytest
 
 # ─────────────────────────────────────────────────────────────────────────────
 # EstimatorOutput
@@ -145,6 +146,10 @@ def test_all_registered_update_returns_output(name):
     est = EstimatorRegistry.build(name)
     est._fs_hint = 10_000.0
     est.reset()
+    if EstimatorRegistry.is_scaffold(name):
+        with pytest.raises(NotImplementedError):
+            est.update(0.5, timestamp=0.0)
+        return
     result = est.update(0.5, timestamp=0.0)
     assert isinstance(result, EstimatorOutput)
     assert math.isfinite(result.frequency_hz) or not result.valid
@@ -156,6 +161,10 @@ def test_all_registered_run_no_crash(name):
     est._fs_hint = 10_000.0
     t = np.arange(500) / 10_000.0
     v = np.sin(2 * np.pi * 60.0 * t)
+    if EstimatorRegistry.is_scaffold(name):
+        with pytest.raises(NotImplementedError):
+            est.run(v)
+        return
     out = est.run(v)
     assert len(out) == len(v)
     assert all(np.isfinite(out))
@@ -180,6 +189,31 @@ def test_registry_contains_all_expected_names():
     assert expected.issubset(names), f"Missing: {expected - names}"
 
 
+def test_registry_scaffold_status():
+    expected = {
+        "Prony",
+        "MUSIC",
+        "ESPRIT",
+        "Hilbert_IF",
+        "GRU_Regressor",
+        "LSTM_Regressor",
+        "BiLSTM_Regressor",
+        "TemporalCNN",
+        "TCN_Freq",
+        "Transformer_Freq",
+        "EchoState_Reservoir",
+        "MLP_Window",
+    }
+    actual = {
+        name
+        for name in EstimatorRegistry.list_names()
+        if EstimatorRegistry.is_scaffold(name)
+    }
+    assert actual == expected
+    with pytest.raises(KeyError):
+        EstimatorRegistry.is_scaffold("unknown_estimator")
+
+
 def test_registry_list_by_family():
     groups = EstimatorRegistry.list_by_family()
     # All built-in families should be present
@@ -201,6 +235,6 @@ def test_registry_descriptors_all_complete():
         "tuning_params",
     }
     for d in descs:
-        assert required.issubset(set(d.keys())), (
-            f"Descriptor for {d.get('name')} missing keys: {required - set(d.keys())}"
-        )
+        assert required.issubset(
+            set(d.keys()),
+        ), f"Descriptor for {d.get('name')} missing keys: {required - set(d.keys())}"

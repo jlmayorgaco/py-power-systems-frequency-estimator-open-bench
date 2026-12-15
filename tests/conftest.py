@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import numpy as np
-from openfreqbench.estimators.zero_crossing import ZeroCrossingEstimator
-from openfreqbench.scenarios.g1.e1_pure_60hz import G1_E1_Pure_60Hz
 import pytest
+
+from openfreqbench.estimators.zero_crossing import ZeroCrossingEstimator
+from openfreqbench.scenarios.g1.e2_pure_60hz import G1_E2_Pure_60Hz
 
 
 @pytest.fixture
 def pure_60hz_scenario():
-    return G1_E1_Pure_60Hz(fs_hz=10_000.0, T_s=0.5)
+    return G1_E2_Pure_60Hz(fs_hz=10_000.0, T_s=0.5)
 
 
 @pytest.fixture

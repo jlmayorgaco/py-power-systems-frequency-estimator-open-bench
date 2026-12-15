@@ -19,6 +19,9 @@ These tests only verify the *metadata contract* and *registration*.
 
 from __future__ import annotations
 
+import numpy as np
+import pytest
+
 from openfreqbench.estimators.common.types import TuningSpec
 from openfreqbench.estimators.monophasic.f0_pll.anf import ANFEstimator
 
@@ -26,10 +29,16 @@ from openfreqbench.estimators.monophasic.f0_pll.anf import ANFEstimator
 from openfreqbench.estimators.monophasic.f0_pll.ddsrf_pll import DDSRFPLLEstimator
 from openfreqbench.estimators.monophasic.f0_pll.dsogi_fll import DSOGIFLLEstimator
 from openfreqbench.estimators.monophasic.f0_pll.epll import EPLLEstimator
-from openfreqbench.estimators.monophasic.f1_kalman.adaptive_ekf import AdaptiveEKFEstimator
+from openfreqbench.estimators.monophasic.f1_kalman.adaptive_ekf import (
+    AdaptiveEKFEstimator,
+)
 from openfreqbench.estimators.monophasic.f1_kalman.ckf import CKFEstimator
-from openfreqbench.estimators.monophasic.f1_kalman.linear_kalman import LinearKalmanEstimator
-from openfreqbench.estimators.monophasic.f2_window.dynamic_phasor import DynamicPhasorEstimator
+from openfreqbench.estimators.monophasic.f1_kalman.linear_kalman import (
+    LinearKalmanEstimator,
+)
+from openfreqbench.estimators.monophasic.f2_window.dynamic_phasor import (
+    DynamicPhasorEstimator,
+)
 from openfreqbench.estimators.monophasic.f2_window.goertzel import GoertzelEstimator
 from openfreqbench.estimators.monophasic.f3_recursive.interp_zero_crossing import (
     InterpolatedZeroCrossingEstimator,
@@ -40,16 +49,24 @@ from openfreqbench.estimators.monophasic.f3_recursive.windowed_ls import (
 from openfreqbench.estimators.monophasic.f4_data_driven.bilstm_regressor import (
     BiLSTMRegressorEstimator,
 )
-from openfreqbench.estimators.monophasic.f4_data_driven.gru_regressor import GRURegressorEstimator
-from openfreqbench.estimators.monophasic.f4_data_driven.lstm_regressor import LSTMRegressorEstimator
+from openfreqbench.estimators.monophasic.f4_data_driven.gru_regressor import (
+    GRURegressorEstimator,
+)
+from openfreqbench.estimators.monophasic.f4_data_driven.lstm_regressor import (
+    LSTMRegressorEstimator,
+)
 from openfreqbench.estimators.monophasic.f4_data_driven.mlp_window import (
     MLPWindowRegressorEstimator,
 )
 from openfreqbench.estimators.monophasic.f4_data_driven.reservoir_echo import (
     ReservoirEchoStateEstimator,
 )
-from openfreqbench.estimators.monophasic.f4_data_driven.tcn_frequency import TCNFrequencyEstimator
-from openfreqbench.estimators.monophasic.f4_data_driven.temporal_cnn import TemporalCNNEstimator
+from openfreqbench.estimators.monophasic.f4_data_driven.tcn_frequency import (
+    TCNFrequencyEstimator,
+)
+from openfreqbench.estimators.monophasic.f4_data_driven.temporal_cnn import (
+    TemporalCNNEstimator,
+)
 from openfreqbench.estimators.monophasic.f4_data_driven.transformer_regressor import (
     TransformerRegressorEstimator,
 )
@@ -59,24 +76,13 @@ from openfreqbench.estimators.monophasic.f5_parametric.prony import PronyEstimat
 from openfreqbench.estimators.monophasic.f6_time_frequency.hilbert_freq import (
     HilbertFrequencyEstimator,
 )
-import pytest
 
 SCAFFOLD_CLASSES = [
-    # f0_pll
-    DDSRFPLLEstimator,
-    DSOGIFLLEstimator,
-    EPLLEstimator,
-    ANFEstimator,
-    # f1_kalman
-    LinearKalmanEstimator,
-    CKFEstimator,
-    AdaptiveEKFEstimator,
-    # f2_window
-    GoertzelEstimator,
-    DynamicPhasorEstimator,
-    # f3_recursive
-    InterpolatedZeroCrossingEstimator,
-    WindowedLeastSquaresEstimator,
+    # f0_pll  (ANF, EPLL, DSOGI_FLL, DDSRF_PLL now fully implemented)
+    # f1_kalman  (LKF, CKF, Adaptive_EKF implement update; accuracy tested separately)
+    # f2_window  (Goertzel, DynamicPhasor now fully implemented — see test_goertzel.py,
+    #             test_dynamic_phasor.py)
+    # f3_recursive  (IZC, WLS now fully implemented — see test_izc.py, test_wls.py)
     # f5_parametric
     PronyEstimator,
     MUSICEstimator,
@@ -125,13 +131,18 @@ class TestScaffoldEstimatorContract:
         with pytest.raises(NotImplementedError):
             est.update(0.5)
 
+    def test_run_raises_not_implemented(self, cls):
+        with pytest.raises(NotImplementedError):
+            cls().run(np.array([0.5]))
+
     def test_reset_does_not_crash(self, cls):
         est = cls()
         est.reset()  # must not raise
 
     def test_reset_after_update(self, cls):
         est = cls()
-        est.update(0.5)
+        with pytest.raises(NotImplementedError):
+            est.update(0.5)
         est.reset()  # must not raise
 
     def test_tuning_spec_type(self, cls):
@@ -150,6 +161,34 @@ class TestScaffoldEstimatorContract:
 
         names = EstimatorRegistry.list_names()
         assert cls.SPEC.name in names, f"{cls.SPEC.name} not found in EstimatorRegistry"
+        assert EstimatorRegistry.get(cls.SPEC.name) is cls
+        assert EstimatorRegistry.is_scaffold(cls.SPEC.name)
+
+
+@pytest.mark.parametrize(
+    "cls",
+    [
+        ANFEstimator,
+        DDSRFPLLEstimator,
+        DSOGIFLLEstimator,
+        EPLLEstimator,
+        LinearKalmanEstimator,
+        CKFEstimator,
+        AdaptiveEKFEstimator,
+        DynamicPhasorEstimator,
+        GoertzelEstimator,
+        InterpolatedZeroCrossingEstimator,
+        WindowedLeastSquaresEstimator,
+    ],
+)
+def test_implemented_estimator_metadata(cls):
+    from openfreqbench.estimators.registry import EstimatorRegistry
+
+    assert cls.SPEC.name and cls.SPEC.family_path
+    assert isinstance(cls.tuning_spec(), TuningSpec)
+    assert set(_REQUIRED_DESCRIPTOR_KEYS).issubset(cls.descriptor())
+    assert EstimatorRegistry.get(cls.SPEC.name) is cls
+    assert not EstimatorRegistry.is_scaffold(cls.SPEC.name)
 
 
 # ── ML-specific: BaseMLEstimator API ─────────────────────────────────────────
@@ -192,7 +231,9 @@ def test_all_scaffold_estimators_in_registry():
     names = set(EstimatorRegistry.list_names())
     expected = {cls.SPEC.name for cls in SCAFFOLD_CLASSES}
     missing = expected - names
-    assert not missing, f"These scaffold estimators are missing from registry: {missing}"
+    assert (
+        not missing
+    ), f"These scaffold estimators are missing from registry: {missing}"
 
 
 def test_total_registered_estimator_count():

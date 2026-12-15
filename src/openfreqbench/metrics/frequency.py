@@ -33,6 +33,14 @@ class MetricConfig:
     event_persist_s: float = 0.02
     event_robust_k: float = 6.0
     response_hold_s: float = 0.05
+    # IEEE TVE limit (C37.118.1 Table 3: 1 % for both M- and P-class)
+    ieee_tve_limit_pct: float = 1.0
+    # Explicit event window overrides — use these to bypass heuristic detection
+    # when the scenario provides known event times (OFB-015)
+    event_start_s: float | None = None
+    event_end_s: float | None = None
+    # Enable relay-protection metrics in output (OFB-014)
+    enable_protection_metrics: bool = True
 
 
 def _to_1d(x: Any) -> np.ndarray:
@@ -89,7 +97,11 @@ def _mk_metric(
     return out
 
 
-def _align_causal(est: Any, ref: Any, latency_samples: int = 0) -> tuple[np.ndarray, np.ndarray]:
+def _align_causal(
+    est: Any,
+    ref: Any,
+    latency_samples: int = 0,
+) -> tuple[np.ndarray, np.ndarray]:
     e, r = _to_1d(est), _to_1d(ref)
     n = min(e.size, r.size)
     if n <= 0:
@@ -124,19 +136,18 @@ def _robust_event_index(
     f = _to_1d(f_true)
     if f.size < int(0.5 * fs):
         return None
-    
+
     # Baseline via median over first ~2 cycles to reject initialization discontinuities
-    f_base = float(np.median(f[:max(1, int(0.05 * fs))]))
-    
-    if r_true is not None:
-        dr = _to_1d(r_true)[:f.size]
-    else:
-        # Central difference mitigates phase-shifts from standard first-order numerical differentiation
-        dr = np.gradient(f) * fs
-        
-    is_ev = (np.abs(f - f_base) > freq_threshold_hz) | (np.abs(dr) > rocof_threshold_hzs)
+    f_base = float(np.median(f[: max(1, int(0.05 * fs))]))
+
+    # Centered differences reduce phase shifts when no reference derivative is available.
+    dr = _to_1d(r_true)[: f.size] if r_true is not None else np.gradient(f) * fs
+
+    is_ev = (np.abs(f - f_base) > freq_threshold_hz) | (
+        np.abs(dr) > rocof_threshold_hzs
+    )
     persist = max(1, int(max(0.0, persist_s) * fs))
-    
+
     for i in range(max(0, len(is_ev) - persist)):
         if np.all(is_ev[i : i + persist]):
             return i
@@ -198,7 +209,11 @@ def outlier_rate_abs(err: Any, thr: float) -> float:
 
 def rocof_series(f: Any, fs: float, smooth_w: int = 5) -> np.ndarray:
     f = _to_1d(f)
-    return np.diff(_moving_average(f, smooth_w)) * float(fs) if f.size >= 2 else np.array([])
+    return (
+        np.diff(_moving_average(f, smooth_w)) * float(fs)
+        if f.size >= 2
+        else np.array([])
+    )
 
 
 def rocof_error_rmse(f_est: Any, f_ref: Any, fs: float, smooth_w: int = 5) -> float:
@@ -238,7 +253,12 @@ def response_time(err: Any, fs: float, tol: float, hold_s: float) -> float:
     return float("nan")
 
 
-def trip_time_and_flag(f_est: Any, f_nom: float, fs: float, thr: float) -> tuple[bool, float]:
+def trip_time_and_flag(
+    f_est: Any,
+    f_nom: float,
+    fs: float,
+    thr: float,
+) -> tuple[bool, float]:
     f = _to_1d(f_est)
     if not f.size:
         return False, float("nan")
@@ -269,6 +289,7 @@ def overshoot_undershoot(f_est: Any, f_ref: Any) -> tuple[float, float]:
     d = fe[:n] - fr[:n]
     return float(np.max(d)), float(np.min(d))
 
+
 def compute_metrics(
     f_hat: Any,
     f_true: Any,
@@ -277,6 +298,8 @@ def compute_metrics(
     cfg: MetricConfig,
     scenario_id: str = "unknown",
     roco_f_true: Any | None = None,
+    phi_true: Any | None = None,
+    A_true: Any | None = None,
 ) -> dict[str, Any]:
     out = {}
     fs = float(cfg.fs_hz)
@@ -293,49 +316,84 @@ def compute_metrics(
         r_t_c = None
     wu = int(max(0.0, cfg.warm_up_s) * fs)
     r_t_eval = r_t_raw if roco_f_true is not None else None
-    ev_idx = _robust_event_index(f_t_raw, fs, cfg.event_persist_s, r_true=r_t_eval)
+    # OFB-015: use explicit event start when provided; fall back to heuristic
+    if cfg.event_start_s is not None:
+        ev_idx: int | None = max(0, int(cfg.event_start_s * fs))
+    else:
+        ev_idx = _robust_event_index(f_t_raw, fs, cfg.event_persist_s, r_true=r_t_eval)
 
     if f_h_c.size > wu + 2:
         # Compute full error arrays to avoid edge effects from masking
         err_full = f_h_c - f_t_c
         r1_full = rocof_series(f_h_c, fs, cfg.rocof_smooth_w)
-        r2_full = rocof_series(f_t_c, fs, cfg.rocof_smooth_w) if r_t_c is None else r_t_c[:r1_full.size]
+        r2_full = (
+            rocof_series(f_t_c, fs, cfg.rocof_smooth_w)
+            if r_t_c is None
+            else r_t_c[: r1_full.size]
+        )
         rn = min(r1_full.size, r2_full.size)
         rerr_full = r1_full[:rn] - r2_full[:rn]
 
         # Construct steady-state mask
         mask = np.ones(f_h_c.size, dtype=bool)
         mask[:wu] = False  # Exclude warmup
-        
+
         if ev_idx is not None:
-            # Segregate dynamic transient window from steady-state evaluation
+            # Segregate dynamic transient window from steady-state evaluation.
+            # OFB-015: use explicit event_end_s if provided, else derive from event_post_s.
             w0 = max(0, int(ev_idx - cfg.event_pre_s * fs))
-            w1 = min(n_total, int(ev_idx + cfg.event_post_s * fs))
+            w1 = (
+                min(n_total, int(cfg.event_end_s * fs))
+                if cfg.event_end_s is not None
+                else min(n_total, int(ev_idx + cfg.event_post_s * fs))
+            )
             w0_c = max(0, min(w0, f_h_c.size))
             w1_c = max(0, min(w1, f_h_c.size))
             if w1_c > w0_c:
                 mask[w0_c:w1_c] = False
-                
+
         err_ss = err_full[mask]
         err_dyn = err_full[~mask] if np.any(~mask) else np.array([])
-        
+
         # Apply matched mask to ROCOF (length is N-1 if available)
         rmask = mask[:rn] if rn > 0 else np.array([], dtype=bool)
         rerr_ss = rerr_full[rmask] if rmask.size > 0 else np.array([])
-        rerr_dyn = rerr_full[~rmask] if (rmask.size > 0 and np.any(~rmask)) else np.array([])
+        rerr_dyn = (
+            rerr_full[~rmask] if (rmask.size > 0 and np.any(~rmask)) else np.array([])
+        )
 
         out["RMSE_HZ"] = _mk_metric("RMSE_HZ", rmse(err_ss), scenario_id, "Hz")
         out["MAE_HZ"] = _mk_metric("MAE_HZ", mae(err_ss), scenario_id, "Hz")
         out["BIAS_HZ"] = _mk_metric("BIAS_HZ", bias(err_ss), scenario_id, "Hz")
-        out["MED_ABS_ERR_HZ"] = _mk_metric("MED_ABS_ERR_HZ", median_abs(err_ss), scenario_id, "Hz")
-        out["MAD_ABS_ERR_HZ"] = _mk_metric("MAD_ABS_ERR_HZ", mad_abs(err_ss), scenario_id, "Hz")
+        out["MED_ABS_ERR_HZ"] = _mk_metric(
+            "MED_ABS_ERR_HZ",
+            median_abs(err_ss),
+            scenario_id,
+            "Hz",
+        )
+        out["MAD_ABS_ERR_HZ"] = _mk_metric(
+            "MAD_ABS_ERR_HZ",
+            mad_abs(err_ss),
+            scenario_id,
+            "Hz",
+        )
 
         out["DYN_RMSE_HZ"] = _mk_metric("DYN_RMSE_HZ", rmse(err_dyn), scenario_id, "Hz")
         out["DYN_MAE_HZ"] = _mk_metric("DYN_MAE_HZ", mae(err_dyn), scenario_id, "Hz")
         out["DYN_BIAS_HZ"] = _mk_metric("DYN_BIAS_HZ", bias(err_dyn), scenario_id, "Hz")
-        out["DYN_MED_ABS_ERR_HZ"] = _mk_metric("DYN_MED_ABS_ERR_HZ", median_abs(err_dyn), scenario_id, "Hz")
-        out["DYN_MAD_ABS_ERR_HZ"] = _mk_metric("DYN_MAD_ABS_ERR_HZ", mad_abs(err_dyn), scenario_id, "Hz")
-        
+        out["DYN_MED_ABS_ERR_HZ"] = _mk_metric(
+            "DYN_MED_ABS_ERR_HZ",
+            median_abs(err_dyn),
+            scenario_id,
+            "Hz",
+        )
+        out["DYN_MAD_ABS_ERR_HZ"] = _mk_metric(
+            "DYN_MAD_ABS_ERR_HZ",
+            mad_abs(err_dyn),
+            scenario_id,
+            "Hz",
+        )
+
         fe_v = fe_max_mhz(err_ss)
         out["FE_MAX_MHZ"] = _mk_metric(
             "FE_MAX_MHZ",
@@ -393,7 +451,9 @@ def compute_metrics(
             threshold=cfg.ieee_rfe_limit_hzs,
             compliance_mode="leq",
         )
-        rfe_dyn_max = float(np.max(np.abs(rerr_dyn))) if rerr_dyn.size > 0 else float("nan")
+        rfe_dyn_max = (
+            float(np.max(np.abs(rerr_dyn))) if rerr_dyn.size > 0 else float("nan")
+        )
         out["DYN_RFE_MAX_ABS_HZS"] = _mk_metric(
             "DYN_RFE_MAX_ABS_HZS",
             rfe_dyn_max,
@@ -404,14 +464,22 @@ def compute_metrics(
         )
         out["RFE_OUTLIER_RATE"] = _mk_metric(
             "RFE_OUTLIER_RATE",
-            outlier_rate_abs(rerr_ss, cfg.ieee_rfe_limit_hzs) if rerr_ss.size > 0 else float("nan"),
+            (
+                outlier_rate_abs(rerr_ss, cfg.ieee_rfe_limit_hzs)
+                if rerr_ss.size > 0
+                else float("nan")
+            ),
             scenario_id,
             "1",
             meta={"thr_hzs": float(cfg.ieee_rfe_limit_hzs)},
         )
         out["DYN_RFE_OUTLIER_RATE"] = _mk_metric(
             "DYN_RFE_OUTLIER_RATE",
-            outlier_rate_abs(rerr_dyn, cfg.ieee_rfe_limit_hzs) if rerr_dyn.size > 0 else float("nan"),
+            (
+                outlier_rate_abs(rerr_dyn, cfg.ieee_rfe_limit_hzs)
+                if rerr_dyn.size > 0
+                else float("nan")
+            ),
             scenario_id,
             "1",
             meta={"thr_hzs": float(cfg.ieee_rfe_limit_hzs)},
@@ -442,6 +510,71 @@ def compute_metrics(
                 scenario_id,
                 "Hz",
             )
+
+        # ── TVE (OFB-011) ────────────────────────────────────────────────────
+        # Only computed when scenario provides non-NaN phasor truth (phi, A).
+        # Estimated phase is reconstructed by integrating f_h_c (frequency-
+        # derived TVE).  Evaluated over the steady-state window only so that
+        # transient phase accumulation does not inflate the metric.
+        if phi_true is not None and A_true is not None:
+            from openfreqbench.metrics.tve import (
+                compute_tve_array,
+                tve_max,
+                tve_outlier_rate,
+                tve_rmse,
+            )
+
+            phi_t_arr = _to_1d(phi_true)
+            A_t_arr = _to_1d(A_true)
+            n_c = f_h_c.size
+            n_tve = min(n_c, phi_t_arr.size, A_t_arr.size)
+            phi_t_c_tve = phi_t_arr[:n_tve]
+            A_t_c_tve = A_t_arr[:n_tve]
+            if (
+                n_tve > wu
+                and np.any(np.isfinite(phi_t_c_tve))
+                and np.any(np.isfinite(A_t_c_tve))
+            ):
+                # Reconstruct estimated phase from frequency integral
+                phi_est_c = np.empty(n_tve)
+                phi_est_c[0] = (
+                    float(phi_t_c_tve[0]) if np.isfinite(phi_t_c_tve[0]) else 0.0
+                )
+                phi_est_c[1:] = phi_est_c[0] + np.cumsum(f_h_c[: n_tve - 1]) * (
+                    2.0 * np.pi / fs
+                )
+                A_est_c = np.ones(
+                    n_tve,
+                )  # frequency-only estimators do not track amplitude
+                tve_full = compute_tve_array(A_est_c, phi_est_c, A_t_c_tve, phi_t_c_tve)
+                # Apply steady-state mask so transient window is excluded
+                tve_mask = mask[:n_tve] if mask.size >= n_tve else mask
+                tve_ss = (
+                    tve_full[tve_mask]
+                    if tve_mask.size > 0 and np.any(tve_mask)
+                    else tve_full
+                )
+                out["TVE_MAX_PCT"] = _mk_metric(
+                    "TVE_MAX_PCT",
+                    tve_max(tve_ss),
+                    scenario_id,
+                    "%",
+                    threshold=cfg.ieee_tve_limit_pct,
+                    compliance_mode="leq",
+                )
+                out["TVE_RMSE_PCT"] = _mk_metric(
+                    "TVE_RMSE_PCT",
+                    tve_rmse(tve_ss),
+                    scenario_id,
+                    "%",
+                )
+                out["TVE_OUTLIER_RATE"] = _mk_metric(
+                    "TVE_OUTLIER_RATE",
+                    tve_outlier_rate(tve_ss, cfg.ieee_tve_limit_pct),
+                    scenario_id,
+                    "1",
+                    meta={"thr_pct": float(cfg.ieee_tve_limit_pct)},
+                )
     else:
         for k in [
             "RMSE_HZ",
@@ -460,7 +593,11 @@ def compute_metrics(
 
     if ev_idx is not None and n_total > 0:
         w0 = max(0, int(ev_idx - cfg.event_pre_s * fs))
-        w1 = min(n_total, int(ev_idx + cfg.event_post_s * fs))
+        w1 = (
+            min(n_total, int(cfg.event_end_s * fs))
+            if cfg.event_end_s is not None
+            else min(n_total, int(ev_idx + cfg.event_post_s * fs))
+        )
         fhw, ftw = _align_causal(f_h_raw[w0:w1], f_t_raw[w0:w1], 0)
         if fhw.size > 10 and ftw.size > 10:
             n = min(fhw.size, ftw.size)
@@ -485,7 +622,12 @@ def compute_metrics(
             out["UNDERSHOOT_HZ"] = _mk_metric("UNDERSHOOT_HZ", un, scenario_id, "Hz")
             nm, nt = nadir_stats(fhw, ftw, fs)
             out["NADIR_ERR_HZ"] = _mk_metric("NADIR_ERR_HZ", nm, scenario_id, "Hz")
-            out["NADIR_TIME_ERR_MS"] = _mk_metric("NADIR_TIME_ERR_MS", nt, scenario_id, "ms")
+            out["NADIR_TIME_ERR_MS"] = _mk_metric(
+                "NADIR_TIME_ERR_MS",
+                nt,
+                scenario_id,
+                "ms",
+            )
             out["ROCOF_PEAK_ABS_TRUE_HZS"] = _mk_metric(
                 "ROCOF_PEAK_ABS_TRUE_HZS",
                 rocof_peak_abs(ftw, fs, cfg.rocof_smooth_w),
@@ -511,9 +653,19 @@ def compute_metrics(
                 scenario_id,
                 "s",
             )
-            out["EVENT_DETECTED"] = _mk_metric("EVENT_DETECTED", 1.0, scenario_id, "flag")
+            out["EVENT_DETECTED"] = _mk_metric(
+                "EVENT_DETECTED",
+                1.0,
+                scenario_id,
+                "flag",
+            )
         else:
-            out["EVENT_DETECTED"] = _mk_metric("EVENT_DETECTED", 1.0, scenario_id, "flag")
+            out["EVENT_DETECTED"] = _mk_metric(
+                "EVENT_DETECTED",
+                1.0,
+                scenario_id,
+                "flag",
+            )
     else:
         out["EVENT_DETECTED"] = _mk_metric("EVENT_DETECTED", 0.0, scenario_id, "flag")
 
@@ -533,6 +685,13 @@ def compute_metrics(
             "s",
             meta={"thr_hz": float(thr)},
         )
+
+    # ── Protection / relay metrics (OFB-014) ─────────────────────────────────
+    if cfg.enable_protection_metrics and f_h_c.size > 0:
+        from openfreqbench.metrics.protection import append_protection_metrics
+
+        err_for_protection = f_h_c - f_t_c
+        append_protection_metrics(out, err_for_protection, fs)
 
     tps = (float(exec_time_s) / float(n_total)) * 1e6 if n_total > 0 else float("nan")
     out["TIME_PER_SAMPLE_US"] = _mk_metric("TIME_PER_SAMPLE_US", tps, scenario_id, "us")

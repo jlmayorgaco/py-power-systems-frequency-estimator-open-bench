@@ -36,6 +36,7 @@ class ScenarioCfg(BaseModel):
     id: str
     params: dict[str, Any] = Field(default_factory=dict)
     mc_perturbations: dict[str, MCPerturbSpec] = Field(default_factory=dict)
+    plot_waveform_cycles: int | None = None  # None = show full waveform duration
 
 
 class EstimatorCfg(BaseModel):

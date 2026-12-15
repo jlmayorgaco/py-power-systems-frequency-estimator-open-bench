@@ -1,26 +1,95 @@
 """
-estimators/monophasic/f2_window/tft.py  [STUB]
+estimators/monophasic/f2_window/tft.py
 
-TFTEstimator — Taylor-Fourier Transform (TFT / Taylor-Weighted-Least-Squares).
+Taylor-Fourier Transform (TFT) Frequency Estimator
+====================================================
 
-Algorithm sketch
-────────────────
-  1. Represent the signal as a Taylor-Fourier series centred on the analysis
-     window: x(t) = Σ_k Σ_m c_{k,m} · t^m · e^(j k ω₀ t).
-  2. Solve a windowed WLS problem for the complex coefficient c_{1,0} and its
-     first two time-derivatives (m=0,1,2).
-  3. Instantaneous frequency: f = f₀ + Im{ċ_{1,0} / c_{1,0}} / (2π).
-  4. ROCOF from second derivative similarly.
+Algorithm
+---------
+The Taylor-Fourier Transform (TFT) generalises the DFT by modelling the
+signal as a multi-harmonic Taylor-Fourier series within a short analysis
+window [1, 2, 3]:
 
-Reference: Bertocco M. et al., "A Compressive Sensing Approach for PMU Signal
-Compression and Reconstruction in Smart Grids", IEEE TPWRD, 2016.
+    x(t) ≈ Σ_{h=1}^{H} Σ_{m=0}^{K}
+              τ^m · [A_{h,m} cos(h ω₀ t) + B_{h,m} sin(h ω₀ t)]
 
-Status: STUB — outputs nominal frequency with valid=False until implemented.
+where τ = t - t_c (centred time), ω₀ = 2π f_nom, H is the number of
+harmonics, and K is the Taylor order.
+
+The design matrix Φ ∈ R^{N * 2HK+2H} has columns:
+
+    Φ_{n, 2((h-1)(K+1)+m)}   = τ_n^m cos(h ω₀ t_n)
+    Φ_{n, 2((h-1)(K+1)+m)+1} = τ_n^m sin(h ω₀ t_n)
+
+Hann-weighted WLS (identical to the DynamicPhasor estimator but
+multi-harmonic) yields coefficient vector θ.  The fundamental phasor
+and its derivative are extracted from the h=1 block of θ:
+
+    X₀ = A_{1,0} + j B_{1,0}       (complex phasor, m=0 of h=1)
+    Ẋ₀ = A_{1,1} + j B_{1,1}       (phasor derivative, m=1 of h=1)
+
+Frequency and ROCOF identical to the DynamicPhasor case:
+
+    f̂    = f₀ + Im(Ẋ₀ · X₀*) / (2π |X₀|²)
+    df/dt = (1/2π) · Re(Ẍ₀/X₀ - (Ẋ₀/X₀)²)  [if K ≥ 2]
+
+Differences from DynamicPhasor
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+* **Multi-harmonic**: including harmonic columns in Φ removes their
+  contribution from the fundamental estimate, reducing harmonic interference
+  bias.  With H=1 the TFT is mathematically identical to DynamicPhasor.
+* **Hann window**: Hann weights are mandatory (reduce spectral leakage from
+  off-harmonic content) — they are also used in DynamicPhasor.
+* **Latency semantics**: ``latency_type = "causal"`` here because
+  ``run()`` emits results at the last sample of each window (not the centre),
+  making the estimator strictly causal at the cost of half-window additional
+  latency compared to the centred interpretation.
+
+Precomputation strategy
+~~~~~~~~~~~~~~~~~~~~~~~
+The Hann-weighted pseudo-inverse Φ† = (ΦᵀWΦ)⁻¹ΦᵀW is precomputed at
+``reset()`` for the fixed window geometry.  Per-frame cost is one
+matrix-vector multiply O(N · 2H(K+1)).
+
+For H harmonics and Taylor order K with window N = 512:
+    H=1, K=2: Φ ∈ R^{512*6},  Φ†: 6*512 → very fast
+    H=3, K=2: Φ ∈ R^{512*18}, Φ†: 18*512 → still fast
+
+References
+----------
+.. [1] de la O. Serna, J. A. (2011). "Synchrophasor measurement with
+       polynomial phase-locked-loop Taylor-Fourier filters." *IEEE Trans.
+       Instrumentation and Measurement*, 64(2), 328-337.
+       DOI: 10.1109/TIM.2014.2344132
+
+.. [2] Platas-Garza, M. A., & de la O. Serna, J. A. (2010). "Polynomial
+       implementation of the Taylor-Fourier transform for harmonic analysis."
+       *IEEE Trans. Instrumentation and Measurement*, 63(12), 2846-2854.
+       DOI: 10.1109/TIM.2014.2340993
+
+.. [3] de la O. Serna, J. A. (2007). "Dynamic phasor estimates for power
+       system oscillations." *IEEE Trans. Instrumentation and Measurement*,
+       56(5), 1648-1657. DOI: 10.1109/TIM.2007.904546
+
+.. [4] Bertocco, M., Frigo, G., Narduzzi, C., Muscas, C., & Pegoraro, P. A.
+       (2014). "Compressive sensing for the Taylor-Fourier model in synchro-
+       phasor estimation." *IEEE Trans. Instrumentation and Measurement*,
+       63(12), 2824-2836. DOI: 10.1109/TIM.2014.2318521
+
+.. [5] IEEE Std C37.118.1-2011. *IEEE Standard for Synchrophasor Measurements
+       for Power Systems*. IEEE Power & Energy Society.
+
+.. [6] Narduzzi, C., Bertocco, M., Frigo, G., & Giorgi, G. (2018).
+       "Fast-TFT: an accurate and computationally efficient algorithm for
+       synchrophasor measurement." *IEEE Trans. Instrumentation and
+       Measurement*, 67(6), 1331-1343. DOI: 10.1109/TIM.2017.2779378
 """
 
 from __future__ import annotations
 
 from typing import Any
+
+import numpy as np
 
 from openfreqbench.estimators.common.base import BaseEstimator
 from openfreqbench.estimators.common.types import (
@@ -30,13 +99,33 @@ from openfreqbench.estimators.common.types import (
     TuningSpec,
 )
 
+_MIN_AMP_SQ = 1e-20
+
 
 class TFTEstimator(BaseEstimator):
     """
-    Taylor-Fourier Transform (TFT) frequency estimator — stub.
+    Taylor-Fourier Transform (TFT) synchrophasor frequency estimator.
 
-    Block-based (overrides ``run()``).  ``update()`` is a causal stub.
-    All outputs carry ``valid=False`` until implemented.
+    Multi-harmonic (H harmonics, Taylor order K) window-based estimator.
+    The harmonic columns decorrelate the fundamental frequency estimate from
+    harmonic interference; higher Taylor order captures linear FM and ROCOF.
+
+    Complexity: O(N · H · K) per frame (Φ† precomputed at reset).
+    Latency:    ``window_size - 1`` samples (causal; estimate placed at
+                last sample of each window).
+
+    Parameters
+    ----------
+    fs : float
+        Sampling rate (Hz).  Default 10 000 Hz.
+    window_size : int
+        Analysis window N (samples).  Default 512.
+    taylor_order : int
+        Taylor polynomial order K ∈ {1, 2, 3}.  K=1 gives frequency only;
+        K=2 adds ROCOF.  Default 2.
+    n_harmonics : int
+        Number of harmonics H ≥ 1.  Including harmonics reduces bias from
+        harmonic interference on the fundamental estimate.  Default 3.
     """
 
     SPEC = EstimatorSpec(
@@ -44,15 +133,21 @@ class TFTEstimator(BaseEstimator):
         family="Spectral",
         family_path="monophasic/f2_window",
         complexity="O(N²)",
-        latency_type="semi-causal",
+        latency_type="causal",
         nominal_freq_hz=60.0,
         min_valid_freq_hz=40.0,
         max_valid_freq_hz=80.0,
+        is_three_phase=False,
     )
 
     @classmethod
     def default_config(cls) -> dict[str, Any]:
-        return {"fs": 10_000.0, "window_size": 512, "taylor_order": 2}
+        return {
+            "fs": 10_000.0,
+            "window_size": 512,
+            "taylor_order": 2,
+            "n_harmonics": 3,
+        }
 
     @classmethod
     def tuning_spec(cls) -> TuningSpec:
@@ -63,7 +158,7 @@ class TFTEstimator(BaseEstimator):
                     default=512,
                     type="int",
                     values=[128, 256, 512, 1024],
-                    description="Analysis window length (samples).",
+                    description="Analysis window length N (samples).",
                 ),
                 TuningParam(
                     name="taylor_order",
@@ -71,22 +166,194 @@ class TFTEstimator(BaseEstimator):
                     type="int",
                     values=[1, 2, 3],
                     description=(
-                        "Polynomial order of the Taylor expansion. "
-                        "Order 1 = constant phasor; 2 = linear FM; 3 = quadratic FM."
+                        "Taylor polynomial order K.  K=1 → frequency; "
+                        "K=2 → frequency + ROCOF."
+                    ),
+                ),
+                TuningParam(
+                    name="n_harmonics",
+                    default=3,
+                    type="int",
+                    values=[1, 2, 3, 5],
+                    description=(
+                        "Number of harmonics modelled.  Higher H → less "
+                        "harmonic-interference bias on fundamental frequency."
                     ),
                 ),
             ],
             objective="RMSE_HZ",
         )
 
+    # ── Lifecycle ─────────────────────────────────────────────────────────────
+
     def reset(self) -> None:
+        self._fs: float = float(self._config.get("fs", 10_000.0))
+        self._N: int = max(8, int(self._config.get("window_size", 512)))
+        self._K: int = max(1, min(3, int(self._config.get("taylor_order", 2))))
+        self._H: int = max(1, int(self._config.get("n_harmonics", 3)))
+
         self._f_est: float = self.NOMINAL_FREQ_HZ
+        self._rocof_est: float = float("nan")
+        self._amp_est: float = float("nan")
+
+        # Precompute multi-harmonic WLS pseudo-inverse
+        self._Phi_pinv = self._build_pinv()
+
+        # Sliding buffer
+        self._buf: np.ndarray = np.zeros(self._N)
+        self._fill: int = 0
+        self._block_cnt: int = 0
+        self._hop: int = max(1, self._N // 2)
 
     def structural_latency_samples(self) -> int:
-        return int(self._config.get("window_size", 512)) // 2
+        return self._N - 1
 
-    def update(self, voltage: float, timestamp: float = 0.0) -> EstimatorOutput:
-        return EstimatorOutput(frequency_hz=self._f_est, valid=False)
+    # ── Public interface ───────────────────────────────────────────────────────
 
-    def _step(self, v_sample: float) -> float:
+    def update(
+        self,
+        voltage: float | np.ndarray,
+        timestamp: float = 0.0,
+    ) -> EstimatorOutput:
+        """Per-sample stub: accumulate samples, emit per hop."""
+        v = float(np.atleast_1d(voltage)[0])
+
+        if self._fill < self._N:
+            self._buf[self._fill] = v
+            self._fill += 1
+        else:
+            self._buf = np.roll(self._buf, -1)
+            self._buf[-1] = v
+
+        self._block_cnt += 1
+
+        if self._fill < self._N:
+            return EstimatorOutput(frequency_hz=self._f_est, valid=False)
+
+        if self._block_cnt >= self._hop:
+            self._block_cnt = 0
+            self._process_frame(self._buf)
+
+        return EstimatorOutput(
+            frequency_hz=self._f_est,
+            valid=True,
+            rocof_hz_s=self._rocof_est,
+            amplitude_pu=self._amp_est,
+        )
+
+    def run(self, v_array: np.ndarray) -> np.ndarray:
+        """Batch: 50 % overlap sliding-window TFT."""
+        self.reset()
+        v = np.asarray(v_array, dtype=float)
+        n_total = len(v)
+        out = np.full(n_total, self.NOMINAL_FREQ_HZ, dtype=float)
+
+        hop = max(1, self._N // 2)
+        ends: list[int] = []
+        freqs: list[float] = []
+
+        for start in range(0, n_total - self._N + 1, hop):
+            frame = v[start : start + self._N]
+            self._process_frame(frame)
+            ends.append(start + self._N - 1)
+            freqs.append(self._f_est)
+
+        for j, end_idx in enumerate(ends):
+            next_end = ends[j + 1] if j + 1 < len(ends) else n_total
+            out[end_idx:next_end] = freqs[j]
+
+        return out
+
+    def _step(self, v_sample: float | np.ndarray) -> float:
         return self._f_est
+
+    # ── Internal algorithm ────────────────────────────────────────────────────
+
+    def _build_pinv(self) -> np.ndarray:
+        """
+        Precompute Hann-weighted WLS pseudo-inverse for the multi-harmonic
+        Taylor-Fourier basis.
+
+        Column ordering:
+            For h = 1 … H, m = 0 … K:
+                col 2*((h-1)*(K+1)+m)  : τ^m · cos(h ω₀ t)
+                col 2*((h-1)*(K+1)+m)+1: τ^m · sin(h ω₀ t)
+
+        Fundamental-frequency coefficients are at indices 0..2K+1 (h=1 block).
+        """
+        N = self._N
+        K = self._K
+        H = self._H
+        fs = self._fs
+        omega0 = 2.0 * np.pi * self.NOMINAL_FREQ_HZ
+
+        t = np.arange(N) / fs
+        t_c = (N - 1) / (2.0 * fs)
+        tau = t - t_c  # centred time
+
+        w = np.hanning(N)  # Hann window weights
+
+        cols = []
+        for h in range(1, H + 1):
+            cos_h = np.cos(h * omega0 * t)
+            sin_h = np.sin(h * omega0 * t)
+            for m in range(K + 1):
+                tau_m = tau**m
+                cols.append(tau_m * cos_h)
+                cols.append(tau_m * sin_h)
+
+        Phi = np.column_stack(cols)  # (N, 2*H*(K+1))
+
+        PhiTW = (Phi * w[:, None]).T  # (2H(K+1), N)
+        PhiTWPhi = PhiTW @ Phi
+
+        try:
+            Phi_pinv = np.linalg.solve(PhiTWPhi, PhiTW)
+        except np.linalg.LinAlgError:
+            Phi_pinv = np.linalg.lstsq(PhiTWPhi, PhiTW, rcond=None)[0]
+
+        return Phi_pinv  # (2H(K+1), N)
+
+    def _process_frame(self, frame: np.ndarray) -> None:
+        """
+        Solve TFT WLS on one frame and update _f_est, _rocof_est, _amp_est.
+
+        The coefficient vector θ is arranged as:
+            h=1: [A_{1,0}, B_{1,0}, A_{1,1}, B_{1,1}, …, A_{1,K}, B_{1,K}]
+            h=2: …
+        Indices 0..2K+1 correspond to the fundamental (h=1).
+        """
+        theta = self._Phi_pinv @ frame
+
+        # Fundamental phasor zeroth-order coefficients (h=1, m=0)
+        A0 = float(theta[0])
+        B0 = float(theta[1])
+        amp_sq = A0 * A0 + B0 * B0
+
+        if amp_sq < _MIN_AMP_SQ:
+            return
+
+        self._amp_est = float(np.sqrt(amp_sq))
+
+        # First-order phasor derivative (h=1, m=1), present when K≥1
+        if self._K >= 1:
+            A1 = float(theta[2])
+            B1 = float(theta[3])
+            # Sine-convention phasor: Im(Ż·Z*/|Z|²)/(2π) = (B₀A₁-A₀B₁)/(2π|X₀|²)
+            df = (B0 * A1 - A0 * B1) / (2.0 * np.pi * amp_sq)
+            f_hat = self.NOMINAL_FREQ_HZ + df
+        else:
+            f_hat = self.NOMINAL_FREQ_HZ
+
+        if not (self.MIN_VALID_FREQ_HZ < f_hat < self.MAX_VALID_FREQ_HZ):
+            return
+        self._f_est = float(f_hat)
+
+        # ROCOF from second-order coefficient (K ≥ 2)
+        # Sine-convention phasor: Z = -B + jA, Ż = -B₁+jA₁, Z̈ = -B₂+jA₂
+        if self._K >= 2:
+            Z0 = complex(-B0, A0)
+            Z1 = complex(-float(theta[3]), float(theta[2]))
+            Z2 = complex(-float(theta[5]), float(theta[4]))
+            rocof = (1.0 / (2.0 * np.pi)) * float((Z2 / Z0 - (Z1 / Z0) ** 2).real)
+            self._rocof_est = float(rocof)

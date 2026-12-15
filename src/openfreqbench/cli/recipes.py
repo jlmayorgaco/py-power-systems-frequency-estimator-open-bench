@@ -1,0 +1,204 @@
+"""Versioned study commands kept separate from the legacy suite interface."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+import json
+from pathlib import Path
+from typing import Annotated
+
+import typer
+import yaml
+
+from openfreqbench.application.identity import digest
+from openfreqbench.io.recipes import load_recipe
+from openfreqbench.io.trace_store import DirectoryTraceStore
+
+study = typer.Typer(
+    help="Plan, run, verify and re-evaluate a paired IBR study.",
+    no_args_is_help=True,
+)
+DEFAULT = Path(__file__).resolve().parents[1] / "recipes" / "paired_ibr.yaml"
+Recipe = Annotated[
+    Path | None,
+    typer.Argument(help="YAML recipe. Defaults to the packaged IBR study."),
+]
+Library = Annotated[
+    Path | None,
+    typer.Option(
+        "--library",
+        envvar="OFB_NATIVE_LIBRARY",
+        help="Trusted C++ library path.",
+    ),
+]
+Engine = Annotated[str | None, typer.Option("--engine", help="auto, python or native.")]
+Workers = Annotated[
+    int | None,
+    typer.Option("--workers", min=1, help="Maximum CPU workers for native batches."),
+]
+Runs = Annotated[
+    int | None,
+    typer.Option("--runs", min=1, help="Override the realization count."),
+]
+Output = Annotated[
+    Path | None,
+    typer.Option("--output", "-o", help="New study directory."),
+]
+
+
+@contextmanager
+def _errors() -> Iterator[None]:
+    try:
+        yield
+    except (
+        ValueError,
+        OSError,
+        KeyError,
+        TypeError,
+        AttributeError,
+        yaml.YAMLError,
+    ) as exc:
+        typer.echo(f"Study error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+
+@study.command("init")
+def init(path: Annotated[Path, typer.Argument()] = Path("paired_ibr.yaml")) -> None:
+    """Write a starter recipe without overwriting existing work."""
+    with _errors(), path.open("x", encoding="utf-8") as stream:
+        stream.write(DEFAULT.read_text(encoding="utf-8"))
+    typer.echo(str(path))
+
+
+@study.command("plan")
+def preview(
+    recipe: Recipe = None,
+    output: Output = None,
+    library: Library = None,
+    engine: Engine = None,
+    workers: Workers = None,
+    runs: Runs = None,
+) -> None:
+    """Print the complete effective plan as JSON without generating any signals."""
+    with _errors():
+        spec = load_recipe(
+            recipe or DEFAULT,
+            library=library,
+            engine=engine,
+            workers=workers,
+            runs=runs,
+        )
+        target = output or Path("artifacts") / spec.experiment_id
+        plan = spec.to_dict()
+        typer.echo(
+            json.dumps(
+                {
+                    **plan,
+                    "plan_sha256": digest(plan),
+                    "output": str(target),
+                    "output_exists": target.exists(),
+                },
+                allow_nan=False,
+                indent=2,
+            ),
+        )
+
+
+@study.command("run")
+def execute(
+    recipe: Recipe = None,
+    output: Output = None,
+    library: Library = None,
+    engine: Engine = None,
+    workers: Workers = None,
+    runs: Runs = None,
+) -> None:
+    """Run a paired study locally and write complete traces, plots and an offline report."""
+    from openfreqbench.runners.study import run_study
+
+    with _errors():
+        spec = load_recipe(
+            recipe or DEFAULT,
+            library=library,
+            engine=engine,
+            workers=workers,
+            runs=runs,
+        )
+        target = output or Path("artifacts") / spec.experiment_id
+        typer.echo(
+            f"{spec.experiment_id} | {spec.engine} | {spec.workers} workers | {spec.evaluations} evaluations",
+        )
+        path = run_study(spec, target, library=library)
+        typer.echo(f"{spec.rows} scores | {path}")
+
+
+@study.command("verify")
+def verify(folder: Path) -> None:
+    """Check stored identities, arrays, checksums and the original report."""
+    from openfreqbench.reports.study import verify_report
+
+    with _errors():
+        store = DirectoryTraceStore(folder / "evidence")
+        count = store.verify()
+        verify_report(folder / "report", store.metadata()["plan_sha256"])
+        typer.echo(f"Verified {count} trials and original report")
+
+
+@study.command("report")
+def report(
+    folder: Path,
+    output: Annotated[
+        Path,
+        typer.Option("--output", "-o", help="New directory for regenerated evidence."),
+    ],
+    window_ms: Annotated[
+        int | None,
+        typer.Option("--window-ms", min=1, help="Replace the middle window width."),
+    ] = None,
+) -> None:
+    """Recompute metrics and figures from saved predictions without a simulation."""
+    from openfreqbench.reports.study import make_report
+
+    with _errors():
+        store = DirectoryTraceStore(folder / "evidence")
+        typer.echo(str(make_report(store, output, window_ms=window_ms)))
+
+
+@study.command("inputs")
+def inputs(
+    folder: Path,
+    output: Annotated[
+        Path,
+        typer.Option("--output", "-o", help="New directory of input CSVs."),
+    ],
+) -> None:
+    """Export time, measured voltage and signal hashes for external estimators."""
+    from openfreqbench.runners.external import export_inputs
+
+    with _errors():
+        export_inputs(folder, output)
+        typer.echo(str(output))
+
+
+@study.command("compare")
+def compare(
+    folder: Path,
+    predictions: Annotated[
+        Path,
+        typer.Option("--predictions", help="One CSV per seed."),
+    ],
+    method: Annotated[
+        str,
+        typer.Option("--method", help="Candidate name and version."),
+    ],
+    output: Annotated[
+        Path,
+        typer.Option("--output", "-o", help="New comparison directory."),
+    ],
+) -> None:
+    """Compare offline frequency predictions with both saved study baselines."""
+    from openfreqbench.runners.external import compare_csv
+
+    with _errors():
+        typer.echo(str(compare_csv(folder, predictions, method, output)))

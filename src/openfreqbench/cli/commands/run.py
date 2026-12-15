@@ -5,7 +5,7 @@ from __future__ import annotations
 import contextlib
 from pathlib import Path
 import time
-from typing import Annotated
+from typing import Annotated, Any
 
 from rich.console import Console
 from rich.progress import Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
@@ -15,18 +15,27 @@ import typer
 from openfreqbench.core.checkpoint import CheckpointManager
 from openfreqbench.core.config_models import load_config
 from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
+from openfreqbench.estimators.common.base import BaseEstimator
 from openfreqbench.io.artifact_store import ArtifactIdentity, ArtifactStore
 from openfreqbench.metrics.frequency import MetricConfig
-from openfreqbench.runners.scenario_method_runner import ScenarioMethodResult, ScenarioMethodRunner
+from openfreqbench.runners.scenario_method_runner import (
+    ScenarioMethodResult,
+    ScenarioMethodRunner,
+)
+from openfreqbench.scenarios._base import ScenarioBase
 
 console = Console()
 
 
 def run_cmd(
     config: Annotated[Path, typer.Argument(help="Path to benchmark.yaml")],
-    dry_run: Annotated[bool, typer.Option("--dry-run", help="Validate config and exit.")] = False,
+    dry_run: Annotated[
+        bool,
+        typer.Option("--dry-run", help="Validate config and exit."),
+    ] = False,
     output: Annotated[
-        Path | None, typer.Option("--output", "-o", help="Override output directory."),
+        Path | None,
+        typer.Option("--output", "-o", help="Override output directory."),
     ] = None,
     plots: Annotated[
         bool,
@@ -50,7 +59,8 @@ def run_cmd(
         ),
     ] = False,
     status: Annotated[
-        bool, typer.Option("--status", help="Show checkpoint status and exit."),
+        bool,
+        typer.Option("--status", help="Show checkpoint status and exit."),
     ] = False,
 ) -> None:
     """Run a benchmark suite defined in a YAML configuration file."""
@@ -63,36 +73,50 @@ def run_cmd(
         console.print(f"[red]Config parse error:[/red] {exc}")
         raise typer.Exit(code=1) from exc
 
+    # Resolve names through metadata only, before opening checkpoints or prompting.
+    if not cfg.scenarios or not cfg.estimators:
+        console.print("[red]Config requires at least one scenario and estimator.[/red]")
+        raise typer.Exit(code=1)
+    try:
+        for scenario_cfg in cfg.scenarios:
+            ScenarioRegistry.get(scenario_cfg.id)
+        for estimator_cfg in cfg.estimators:
+            EstimatorRegistry.get(estimator_cfg.id)
+            if EstimatorRegistry.is_scaffold(estimator_cfg.id):
+                raise ValueError(
+                    f"Estimator {estimator_cfg.id!r} is an unimplemented scaffold",
+                )
+    except (KeyError, ValueError) as exc:
+        console.print(f"[red]Invalid suite:[/red] {exc}")
+        raise typer.Exit(code=1) from exc
+
     out_dir = output or Path(cfg.benchmark.output_dir)
-    store = ArtifactStore(out_dir)
     do_plots = plots or cfg.benchmark.plots
-
-    # ── Checkpoint setup ──────────────────────────────────────────────────────
-    checkpoint = CheckpointManager(out_dir)
-    n_total = len(cfg.scenarios) * len(cfg.estimators)
-
-    if status:
-        _print_checkpoint_status(checkpoint, n_total)
-        raise typer.Exit(code=0)
-
-    run_mode = checkpoint.startup_dialog(
-        config=cfg,
-        n_total=n_total,
-        auto_resume=resume,
-        auto_restart=restart,
-    )
-
     console.print(f"\n[bold cyan]OpenFreqBench[/bold cyan] — {cfg.benchmark.name}")
     console.print(f"  Scenarios : {[s.id for s in cfg.scenarios]}")
     console.print(f"  Estimators: {[e.id for e in cfg.estimators]}")
     console.print(f"  n_runs    : {cfg.benchmark.n_runs}")
     console.print(f"  plots     : {do_plots}")
     console.print(f"  output    : {out_dir}")
-    console.print(f"  mode      : {run_mode}\n")
 
     if dry_run:
         console.print("[yellow]Dry-run — exiting without execution.[/yellow]")
         return
+
+    checkpoint = CheckpointManager(out_dir)
+    n_total = len(cfg.scenarios) * len(cfg.estimators)
+    if status:
+        _print_checkpoint_status(checkpoint, n_total)
+        raise typer.Exit(code=0)
+
+    store = ArtifactStore(out_dir)
+    run_mode = checkpoint.startup_dialog(
+        config=cfg,
+        n_total=n_total,
+        auto_resume=resume,
+        auto_restart=restart,
+    )
+    console.print(f"  mode      : {run_mode}\n")
 
     metric_cfg = MetricConfig(
         fs_hz=cfg.metrics.fs_hz,
@@ -131,8 +155,14 @@ def run_cmd(
             ) as prog:
                 prog.add_task("running", total=None)
                 try:
-                    scenario = ScenarioRegistry.build(scen_cfg.id, scen_cfg.params or None)
-                    estimator = EstimatorRegistry.build(est_cfg.id, est_cfg.params or None)
+                    scenario = ScenarioRegistry.build(
+                        scen_cfg.id,
+                        scen_cfg.params or None,
+                    )
+                    estimator = EstimatorRegistry.build(
+                        est_cfg.id,
+                        est_cfg.params or None,
+                    )
                 except KeyError as exc:
                     console.print(f"[red]Registry error:[/red] {exc}")
                     checkpoint.mark_failed(est_cfg.id, scen_cfg.id, str(exc))
@@ -142,7 +172,7 @@ def run_cmd(
                 try:
                     runner = ScenarioMethodRunner(
                         n_runs=cfg.benchmark.n_runs,
-                        seed_start=cfg.benchmark.seed_start,
+                        master_seed=cfg.benchmark.seed_start,
                         cfg=metric_cfg,
                     )
                     result = runner.run(scenario, estimator)
@@ -163,7 +193,11 @@ def run_cmd(
             )
 
             # ── Build enhanced JSON report ─────────────────────────────────
-            report_data = _build_report(result, cfg.benchmark.n_runs, cfg.benchmark.seed_start)
+            report_data = _build_report(
+                result,
+                cfg.benchmark.n_runs,
+                cfg.benchmark.seed_start,
+            )
 
             plot_paths: list[Path] = []
             if do_plots:
@@ -174,6 +208,7 @@ def run_cmd(
                     out_dir=out_dir / result.scenario_id / result.method_id / "plots",
                     ts=ts,
                     metric_cfg=metric_cfg,
+                    waveform_n_cycles=scen_cfg.plot_waveform_cycles,
                 )
                 report_data["plots"] = [str(p) for p in plot_paths]
                 if plot_paths:
@@ -233,15 +268,21 @@ def _print_checkpoint_status(checkpoint: CheckpointManager, n_total: int) -> Non
         for pair, err in checkpoint.list_failed_pairs():
             console.print(f"    • {pair}: {err[:80]}")
     if checkpoint.in_progress:
-        console.print(f"  [yellow]In-progress: {checkpoint.in_progress.get('pair')}[/yellow]")
+        console.print(
+            f"  [yellow]In-progress: {checkpoint.in_progress.get('pair')}[/yellow]",
+        )
     console.print()
 
 
-def _build_report(result: ScenarioMethodResult, n_runs: int, seed_start: int) -> dict:
+def _build_report(
+    result: ScenarioMethodResult,
+    n_runs: int,
+    seed_start: int,
+) -> dict[str, Any]:
     """Build a rich JSON report including aggregated stats + per-seed key metrics."""
     per_seed = []
     for tr in result.traces:
-        row = {"seed": tr.seed}
+        row: dict[str, Any] = {"seed": tr.seed}
         for key in ("RMSE_HZ", "MAE_HZ", "BIAS_HZ", "FE_MAX_MHZ", "TIME_PER_SAMPLE_US"):
             v = tr.metrics.get(key, {})
             row[key] = v.get("value") if isinstance(v, dict) else None
@@ -260,12 +301,13 @@ def _build_report(result: ScenarioMethodResult, n_runs: int, seed_start: int) ->
 
 def _generate_plots(
     *,
-    scenario,
-    estimator,
+    scenario: ScenarioBase,
+    estimator: BaseEstimator,
     result: ScenarioMethodResult,
     out_dir: Path,
     ts: str,
     metric_cfg: MetricConfig,
+    waveform_n_cycles: int | None = 10,
 ) -> list[Path]:
     """Run a reference trace (seed=0), collect MC f_hats, generate 3 plots."""
     try:
@@ -301,6 +343,7 @@ def _generate_plots(
             scenario_id=result.scenario_id,
             method_id=result.method_id,
             f_nom=float(metric_cfg.f_nom),
+            waveform_n_cycles=waveform_n_cycles,
         )
         return paths
     except Exception as exc:

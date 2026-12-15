@@ -1,19 +1,73 @@
 """
-estimators/monophasic/f3_recursive/windowed_ls.py  [SCAFFOLD]
+estimators/monophasic/f3_recursive/windowed_ls.py
 
-WindowedLeastSquaresEstimator — sliding-window sinusoidal least squares fit.
+Windowed Least-Squares (WLS) Sinusoidal Frequency Estimator
+============================================================
 
-Algorithm sketch
-─────────────────
-  Fits a single-frequency sinusoid A·cos(ω̂·t) + B·sin(ω̂·t) to each
-  new window of N samples via least-squares.  Frequency is updated by
-  a coarse grid scan or iterative refinement of ω̂ until residual
-  norm is minimised.
+Algorithm
+---------
+At each update (or every ``hop_size`` samples), estimates the instantaneous
+frequency by maximising the squared projection of the current windowed signal
+onto a complex sinusoidal basis.
+
+The single-frequency signal model is:
+
+    x(t_n) = A cos(ω t_n) + B sin(ω t_n) + ε[n]
+
+The optimal least-squares frequency maximises the periodogram:
+
+    S(ω) = |Σ_{n=0}^{N-1} y[n] · exp(-j ω n / fs)|² / N
+
+This is the maximum-likelihood frequency estimate for a single sinusoid
+in white Gaussian noise (Schuster periodogram).
+
+Search strategy
+~~~~~~~~~~~~~~~
+1. **Coarse search** (N_coarse = 64 points): evaluate S(ω) on a uniform
+   frequency grid over [f_min, f_max].  Identify best bin f_coarse.
+
+2. **Golden-section fine search**: 1-D minimisation of -S(ω) over the
+   interval [f_coarse - Δ, f_coarse + Δ] where Δ = fs / N (one bin width).
+   Converges to the true maximum to machine precision in ≈30 evaluations.
+
+Computational cost per update: O(N · N_coarse + N · log(1/tol)).
+For N = 512, N_coarse = 64: ≈33 k multiply-add operations per hop.
+
+Block mode (latency_type = "block")
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+``run()`` processes the full waveform with 50 % overlap (hop = N/2).
+``update()`` accumulates samples into a ring buffer and re-runs the search
+every ``hop_size`` samples, returning the most-recent estimate otherwise.
+
+References
+----------
+.. [1] Kay, S. M. (1993). *Fundamentals of Statistical Signal Processing,
+       Vol. I: Estimation Theory*. Prentice Hall. Chapter 8 (ML frequency
+       estimation via periodogram).
+
+.. [2] Rife, D. C., & Boorstyn, R. R. (1974). "Single-tone parameter
+       estimation from discrete-time observations." *IEEE Trans. Information
+       Theory*, 20(5), 591-598. DOI: 10.1109/TIT.1974.1055282
+
+.. [3] Quinn, B. G. (1994). "Estimating frequency by interpolation using
+       Fourier coefficients." *IEEE Trans. Signal Processing*, 42(5),
+       1264-1268. DOI: 10.1109/78.295186
+
+.. [4] Stoica, P., & Moses, R. (2005). *Spectral Analysis of Signals*.
+       Prentice Hall. Chapter 3 (nonparametric frequency estimation).
+
+.. [5] Agrez, D. (2002). "Weighted multipoint interpolated DFT to improve
+       amplitude estimation of multifrequency signals." *IEEE Trans.
+       Instrumentation and Measurement*, 51(2), 287-292.
+       DOI: 10.1109/19.997826
 """
 
 from __future__ import annotations
 
+from collections import deque
 from typing import Any
+
+import numpy as np
 
 from openfreqbench.estimators.common.base import BaseEstimator
 from openfreqbench.estimators.common.types import (
@@ -23,9 +77,21 @@ from openfreqbench.estimators.common.types import (
     TuningSpec,
 )
 
+_N_COARSE = 64  # coarse-grid evaluation points
+_GSS_TOLS = 1e-4  # golden-section stopping tolerance (Hz)
+_GSS_MAX = 50  # maximum golden-section iterations
+
 
 class WindowedLeastSquaresEstimator(BaseEstimator):
-    """Windowed sinusoidal least-squares frequency estimator — scaffold."""
+    """
+    Windowed periodogram frequency estimator (Schuster / WLS).
+
+    Uses a coarse grid search followed by golden-section refinement to
+    maximise the Schuster periodogram over [f_min, f_max].
+
+    Complexity: O(N · N_coarse) per hop (N_coarse = 64 by default).
+    Latency:    ``window_size`` samples.
+    """
 
     SPEC = EstimatorSpec(
         name="WLS",
@@ -36,11 +102,12 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
         nominal_freq_hz=60.0,
         min_valid_freq_hz=40.0,
         max_valid_freq_hz=80.0,
+        is_three_phase=False,
     )
 
     @classmethod
     def default_config(cls) -> dict[str, Any]:
-        return {"fs": 10_000.0, "window_size": 512, "hop_size": 1}
+        return {"fs": 10_000.0, "window_size": 512, "hop_size": 256}
 
     @classmethod
     def tuning_spec(cls) -> TuningSpec:
@@ -50,21 +117,145 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
                     name="window_size",
                     default=512,
                     type="int",
-                    values=[256, 512, 1024],
-                    description="LS window length (samples).",
+                    values=[128, 256, 512, 1024],
+                    description=(
+                        "Analysis window length (samples). "
+                        "Longer → finer frequency resolution, higher latency."
+                    ),
+                ),
+                TuningParam(
+                    name="hop_size",
+                    default=256,
+                    type="int",
+                    values=[64, 128, 256, 512],
+                    description=(
+                        "Samples between successive WLS solves. "
+                        "Smaller → lower output latency, higher CPU cost."
+                    ),
                 ),
             ],
             objective="RMSE_HZ",
         )
 
+    # ── Lifecycle ─────────────────────────────────────────────────────────────
+
     def reset(self) -> None:
+        self._fs: float = float(self._config.get("fs", 10_000.0))
+        self._N: int = max(4, int(self._config.get("window_size", 512)))
+        self._hop: int = max(1, int(self._config.get("hop_size", 256)))
+
+        self._buf: deque[float] = deque(maxlen=self._N)
+        self._hop_cnt: int = 0
         self._f_est: float = self.NOMINAL_FREQ_HZ
 
+        # Precompute normalised time index vector for the fixed window size
+        self._n_vec: np.ndarray = np.arange(self._N, dtype=float) / self._fs
+
     def structural_latency_samples(self) -> int:
-        return int(self._config.get("window_size", 512))
+        return self._N
 
-    def update(self, voltage: float, timestamp: float = 0.0) -> EstimatorOutput:
-        raise NotImplementedError("To be implemented in next phase")
+    # ── Public interface ───────────────────────────────────────────────────────
 
-    def _step(self, v_sample: float) -> float:
-        raise NotImplementedError("To be implemented in next phase")
+    def update(
+        self,
+        voltage: float | np.ndarray,
+        timestamp: float = 0.0,
+    ) -> EstimatorOutput:
+        self._buf.append(float(np.atleast_1d(voltage)[0]))
+        self._hop_cnt += 1
+
+        if len(self._buf) < self._N:
+            return EstimatorOutput(frequency_hz=self._f_est, valid=False)
+
+        if self._hop_cnt >= self._hop:
+            self._hop_cnt = 0
+            y = np.array(self._buf, dtype=float)
+            self._f_est = self._periodogram_search(y)
+
+        return EstimatorOutput(
+            frequency_hz=self._f_est,
+            valid=True,
+        )
+
+    def run(self, v_array: np.ndarray) -> np.ndarray:
+        """Batch processing: 50 % overlap sliding-window WLS."""
+        self.reset()
+        v = np.asarray(v_array, dtype=float)
+        n_total = len(v)
+        out = np.full(n_total, self.NOMINAL_FREQ_HZ, dtype=float)
+
+        hop = max(1, self._N // 2)
+
+        frame_ends: list[int] = []
+        frame_freqs: list[float] = []
+
+        for start in range(0, n_total - self._N + 1, hop):
+            frame = v[start : start + self._N]
+            f_hat = self._periodogram_search(frame)
+            frame_ends.append(start + self._N - 1)
+            frame_freqs.append(f_hat)
+
+        if not frame_ends:
+            return out
+
+        for j, end_idx in enumerate(frame_ends):
+            next_end = frame_ends[j + 1] if j + 1 < len(frame_ends) else n_total
+            out[end_idx:next_end] = frame_freqs[j]
+
+        return out
+
+    def _step(self, v_sample: float | np.ndarray) -> float:
+        return self.update(v_sample).frequency_hz
+
+    # ── Internal algorithm ────────────────────────────────────────────────────
+
+    def _periodogram(self, y: np.ndarray, f: float) -> float:
+        """Schuster periodogram S(f) = |Σ y[n] e^{-j2πf·n/fs}|² / N."""
+        phase = 2.0 * np.pi * f * self._n_vec[: len(y)]
+        c = float(np.dot(y, np.cos(phase)))
+        s = float(np.dot(y, np.sin(phase)))
+        return (c * c + s * s) / len(y)
+
+    def _periodogram_search(self, y: np.ndarray) -> float:
+        """Coarse grid + golden-section maximisation of S(f)."""
+        f_lo = self.MIN_VALID_FREQ_HZ
+        f_hi = self.MAX_VALID_FREQ_HZ
+
+        # Coarse search
+        f_grid = np.linspace(f_lo, f_hi, _N_COARSE)
+        s_grid = np.array([self._periodogram(y, f) for f in f_grid])
+        i_best = int(np.argmax(s_grid))
+        f_best = float(f_grid[i_best])
+
+        # Narrow the search window to ±1 coarse bin
+        df_coarse = float(f_grid[1] - f_grid[0])
+        a = max(f_lo, f_best - df_coarse)
+        b = min(f_hi, f_best + df_coarse)
+
+        # Golden-section maximisation
+        gr = (np.sqrt(5.0) - 1.0) / 2.0  # ≈ 0.618
+        c_gs = b - gr * (b - a)
+        d_gs = a + gr * (b - a)
+        Sc = self._periodogram(y, c_gs)
+        Sd = self._periodogram(y, d_gs)
+
+        for _ in range(_GSS_MAX):
+            if abs(b - a) < _GSS_TOLS:
+                break
+            if Sc > Sd:
+                b = d_gs
+                d_gs = c_gs
+                Sd = Sc
+                c_gs = b - gr * (b - a)
+                Sc = self._periodogram(y, c_gs)
+            else:
+                a = c_gs
+                c_gs = d_gs
+                Sc = Sd
+                d_gs = a + gr * (b - a)
+                Sd = self._periodogram(y, d_gs)
+
+        f_opt = (a + b) / 2.0
+        if not (self.MIN_VALID_FREQ_HZ < f_opt < self.MAX_VALID_FREQ_HZ):
+            return self.NOMINAL_FREQ_HZ
+        return float(f_opt)

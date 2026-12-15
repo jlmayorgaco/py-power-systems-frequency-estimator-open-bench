@@ -3,4 +3,5 @@ message: "If you use this software, please cite it as below."
 authors:
   - family-names: "OpenFreqBench Contributors"
 title: "OpenFreqBench: Professional Q1 Grade Power System Frequency Estimator Benchmarking"
-url: "https://github.com/openfreqbench"
+url: "https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench"
+repository-code: "https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench"

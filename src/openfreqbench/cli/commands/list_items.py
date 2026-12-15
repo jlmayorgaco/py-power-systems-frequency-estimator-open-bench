@@ -21,18 +21,12 @@ def list_cmd(
         t = Table("Name", "Family", title="Registered Estimators")
         for name in EstimatorRegistry.list_names():
             cls = EstimatorRegistry.get(name)
-            is_stub = False
-            try:
-                # Dynamic stub probing
-                inst = cls()
-                inst._step(0.0)
-            except NotImplementedError:
-                is_stub = True
-            except Exception:
-                pass
-                
+            is_stub = EstimatorRegistry.is_scaffold(name)
             if is_stub:
-                t.add_row(f"[dim yellow]{name} (Not Implemented)[/dim yellow]", cls.FAMILY)
+                t.add_row(
+                    f"[dim yellow]{name} (Not Implemented)[/dim yellow]",
+                    cls.FAMILY,
+                )
             else:
                 t.add_row(f"[green]{name}[/green]", cls.FAMILY)
         console.print(t)
@@ -42,5 +36,7 @@ def list_cmd(
             t.add_row(name)
         console.print(t)
     if not show_est and not show_scen:
-        console.print(f"[red]Unknown kind {kind!r}. Use 'estimators', 'scenarios', or 'all'.[/red]")
+        console.print(
+            f"[red]Unknown kind {kind!r}. Use 'estimators', 'scenarios', or 'all'.[/red]",
+        )
         raise typer.Exit(code=1)

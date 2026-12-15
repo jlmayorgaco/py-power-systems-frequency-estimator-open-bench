@@ -35,15 +35,22 @@ class TraceRunner:
         self.cfg = cfg
         self._harness = TimingHarness()
 
-    def run(self, scenario: ScenarioBase, estimator: BaseEstimator, seed: int = 0) -> TraceResult:
+    def run(
+        self,
+        scenario: ScenarioBase,
+        estimator: BaseEstimator,
+        seed: int = 0,
+    ) -> TraceResult:
         scenario = scenario.set_montecarlo_tuning({"seed": seed})
         waveform: ScenarioOutput = scenario.build()
         cfg = self.cfg or MetricConfig(
             fs_hz=float(waveform.state.fs_hz),
             f_nom=float(waveform.state.f_nom_hz),
         )
-        if "fs" in estimator._params or hasattr(estimator, "_fs"):
-            estimator.set_params(fs=float(waveform.state.fs_hz))
+        # Inject the scenario's actual sampling frequency before running.
+        # All BaseEstimator subclasses must declare "fs" in default_config(),
+        # so reconfigure() always reaches the right internal attribute.
+        estimator.reconfigure({"fs": float(waveform.state.fs_hz)})
         f_hat, exec_time_s = self._harness.timed_run(estimator, waveform.v)
         latency = estimator.latency_samples
         metrics = compute_metrics(
@@ -53,6 +60,9 @@ class TraceRunner:
             latency_samples=latency,
             cfg=cfg,
             scenario_id=waveform.scenario_id,
+            roco_f_true=waveform.state.roco_f_true,
+            phi_true=waveform.state.phi,
+            A_true=waveform.state.A,
         )
         return TraceResult(
             scenario_id=waveform.scenario_id,

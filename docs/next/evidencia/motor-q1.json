@@ -1,0 +1,84 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+  "python": "3.13.9",
+  "numpy": "2.4.3",
+  "library_sha256": "ba4cd20279fd6f17680c98b59db0f88117ed63f12d5921f110dda330fe220154",
+  "source_sha256": "afd976872ec4664872bbccdd17af3b8b7cdd203510e42f59b3145bb7c3cbd8ee",
+  "scenario": "IBR_Fault_v1",
+  "methods": [
+    "ZeroCrossing",
+    "EKF_Freq"
+  ],
+  "master_seed": 42,
+  "samples": 16000,
+  "fs_hz": 10000.0,
+  "inputs": [
+    [
+      2684470948,
+      "81ea2e46296cbf55f50e7c212bc80e766d7eab8ca97144d91183b5324a1debce"
+    ],
+    [
+      4091952314,
+      "644b01c0536abca34747b8e691a3eab872b0c889bb0e75dd00dcf1c86562a117"
+    ],
+    [
+      233227757,
+      "027b94040a6ad449985706f4963d36cf9bc46bcad0b475d768c40a7ea404fa46"
+    ],
+    [
+      3276785861,
+      "10dddd47b6dcccf37a441275e16710e009d3f8396d393e8afc4fd6a094e36aa5"
+    ],
+    [
+      3644269654,
+      "797dc56e6b62a15d74957869629c7c9d2f00c6d7fd6aa5d0aeca0bc3ca55437e"
+    ],
+    [
+      1206282609,
+      "b9a2d5925b251b57267621dd4a1086438a46d7d8bea074380dea5a30436269ac"
+    ],
+    [
+      3543069911,
+      "5cada7e06e646ad5cf4ae3e2e269b5ffd8bf76345b7e579a26f16191b6ecc473"
+    ],
+    [
+      3479688010,
+      "88b2c9b46d4166b945941c60fa841af874b96f91ac0c1e28a3e77bb57bc5d1aa"
+    ]
+  ],
+  "absolute_tolerance_hz": 1e-08,
+  "max_trace_error_hz": {
+    "ZeroCrossing": 0.0,
+    "EKF_Freq": 8.526512829121202e-14
+  },
+  "max_score_error_hz": 2.842170943040401e-14,
+  "load_s": 0.0008753000292927027,
+  "first_sweep_s": {
+    "python": 3.2253463999950327,
+    "cpp": 0.01732139999512583
+  },
+  "warm_sweeps_s": {
+    "python": [
+      3.201528799952939,
+      3.2748336999793537,
+      3.1800622000009753,
+      3.218551199999638,
+      3.2027264999924228,
+      3.202084700053092
+    ],
+    "cpp": [
+      0.01788320002378896,
+      0.01548569998703897,
+      0.016912900027818978,
+      0.015435499954037368,
+      0.01644729997497052,
+      0.015101300028618425
+    ]
+  },
+  "median_s": {
+    "python": 3.2024056000227574,
+    "cpp": 0.015966499981004745
+  },
+  "ratio": 200.5702942932165
+}

@@ -17,11 +17,12 @@ frequency swings.  This is the canonical dynamic frequency tracking test.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import ClassVar
 
-from dataclasses import dataclass, field
+import numpy as np
 
-from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput
+from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput, ScenarioState
 
 
 @dataclass
@@ -41,13 +42,63 @@ class G3_E11_FM_Modulation(ScenarioBase):
     f_carrier: float = 60.0
     delta_f_hz: float = 0.5
     f_mod_hz: float = 2.0
+    A0: float = 1.0
+    phi0_rad: float = 0.0
     scenario_id: ClassVar[str] = "G3_E11_FM_Modulation"
 
     tuning_map: ClassVar[dict[str, str]] = {
-            "seed": "seed",
-            "delta_f_hz": "delta_f_hz",
-            "f_mod_hz": "f_mod_hz",
-        }
+        "seed": "seed",
+        "delta_f_hz": "delta_f_hz",
+        "f_mod_hz": "f_mod_hz",
+    }
 
     def build(self) -> ScenarioOutput:
-        raise NotImplementedError("To be implemented in next phase")
+        fs = float(self.fs_hz)
+        n = max(2, round(self.T_s * fs))
+        t = np.arange(n, dtype=float) / fs
+
+        # Analytical instantaneous frequency
+        f_true = float(self.f_carrier) + float(self.delta_f_hz) * np.sin(
+            2.0 * np.pi * float(self.f_mod_hz) * t,
+        )
+
+        # Analytical ROCOF: d/dt f(t) = delta_f * 2π * f_mod * cos(2π * f_mod * t)
+        roco_f_true = (
+            float(self.delta_f_hz)
+            * 2.0
+            * np.pi
+            * float(self.f_mod_hz)
+            * np.cos(2.0 * np.pi * float(self.f_mod_hz) * t)
+        )
+
+        # Phase-continuous integration (Euler forward)
+        dphi = 2.0 * np.pi * f_true / fs
+        phi = float(self.phi0_rad) + np.concatenate([[0.0], np.cumsum(dphi[:-1])])
+        A = np.full(n, float(self.A0))
+        v = (A * np.sin(phi)).reshape(-1, 1)
+
+        state = ScenarioState(
+            t=t,
+            fs_hz=fs,
+            f_nom_hz=float(self.f_carrier),
+            seed=int(self.seed),
+            f_true=f_true,
+            phi=phi,
+            A=A,
+            v=v,
+            roco_f_true=roco_f_true,
+            schema={
+                "scenario_id": self.scenario_id,
+                "seed": int(self.seed),
+                "fs_hz": fs,
+                "T_s": float(self.T_s),
+                "f_carrier": float(self.f_carrier),
+                "delta_f_hz": float(self.delta_f_hz),
+                "f_mod_hz": float(self.f_mod_hz),
+                "A0": float(self.A0),
+                "phi0_rad": float(self.phi0_rad),
+                "modifiers": [],
+            },
+        )
+        self.state = state
+        return ScenarioOutput(scenario_id=self.scenario_id, state=state)

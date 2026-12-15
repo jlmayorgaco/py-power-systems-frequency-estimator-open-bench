@@ -17,10 +17,11 @@ Algorithm
             sign  = +1 if k_adj > k_max else -1
             δ     = sign · |X[k_adj]| / (|X[k_max]| + |X[k_adj]|)
             f̂    = (k_max + δ) · fs / N
-  3. Each output sample is assigned the estimate of the nearest frame centre.
+  3. Each output sample holds the most recent completed frame's estimate
+     (zero-order hold; fully causal).
 
 Complexity:  O(N log N) per frame.
-Latency:     window_size // 2 samples (semi-causal).
+Latency:     window_size - 1 samples (fully causal).
 
 References
 ──────────
@@ -60,7 +61,7 @@ class IpDFTEstimator(BaseEstimator):
         family="Spectral",
         family_path="monophasic/f2_window",
         complexity="O(N log N)",
-        latency_type="semi-causal",
+        latency_type="causal",
         nominal_freq_hz=60.0,
         min_valid_freq_hz=40.0,
         max_valid_freq_hz=80.0,
@@ -94,7 +95,7 @@ class IpDFTEstimator(BaseEstimator):
         self._f_est: float = self.NOMINAL_FREQ_HZ
 
     def structural_latency_samples(self) -> int:
-        return int(self._config.get("window_size", 1024)) // 2
+        return int(self._config.get("window_size", 1024)) - 1
 
     def update(self, voltage: float, timestamp: float = 0.0) -> EstimatorOutput:
         """Sample-by-sample stub — delegates actual work to run()."""
@@ -116,22 +117,26 @@ class IpDFTEstimator(BaseEstimator):
         hop = max(1, ws // 2)
         hann = np.hanning(ws)
 
-        centres: list[int] = []
+        ends: list[int] = []
         freqs: list[float] = []
 
         for start in range(0, n - ws + 1, hop):
             frame = v[start : start + ws] * hann
             freqs.append(self._ipdft_frame(frame, fs))
-            centres.append(start + ws // 2)
+            ends.append(start + ws - 1)
 
-        if not centres:
+        if not ends:
             return out
 
-        centres_arr = np.array(centres, dtype=int)
+        # Zero-order hold: each frame's estimate is valid from its window-end
+        # to the next frame's window-end.  Samples before the first window-end
+        # keep the nominal value — no causal estimate is available yet.
+        ends_arr = np.array(ends, dtype=int)
         freqs_arr = np.array(freqs, dtype=float)
-        for i in range(n):
-            idx = int(np.argmin(np.abs(centres_arr - i)))
-            out[i] = freqs_arr[idx]
+        for j in range(len(ends_arr)):
+            i_start = ends_arr[j]
+            i_end = ends_arr[j + 1] if j + 1 < len(ends_arr) else n
+            out[i_start:i_end] = freqs_arr[j]
         return out
 
     # ── Internal algorithm ────────────────────────────────────────────────────

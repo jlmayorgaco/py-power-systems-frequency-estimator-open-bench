@@ -17,6 +17,7 @@ from openfreqbench.cli.commands.run import run_cmd
 from openfreqbench.cli.commands.scaffold import scaffold_cmd
 from openfreqbench.cli.commands.smoke import smoke_cmd
 from openfreqbench.cli.commands.status import status_cmd
+from openfreqbench.cli.recipes import study
 
 app = typer.Typer(
     name="ofb",
@@ -33,6 +34,7 @@ app.command("status")(status_cmd)
 app.command("scaffold")(scaffold_cmd)
 app.command("analyze")(analyze_cmd)
 app.command("smoke")(smoke_cmd)
+app.add_typer(study, name="study")
 
 
 @app.command("version")

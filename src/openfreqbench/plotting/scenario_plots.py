@@ -55,23 +55,27 @@ def plot_waveform(
     v: np.ndarray,
     out_path: Path,
     scenario_id: str = "",
-    n_cycles: int = 3,
+    n_cycles: int | None = 10,
     f_nom: float = 60.0,
 ) -> Path:
-    """Plot raw voltage waveform — first n_cycles cycles."""
-    fs = 1.0 / float(t[1] - t[0]) if len(t) > 1 else 10_000.0
-    samples_to_show = min(len(t), int(n_cycles / f_nom * fs) + 1)
+    """Plot raw voltage waveform — first n_cycles cycles, or full duration if n_cycles is None."""
+    if n_cycles is None:
+        samples_to_show = len(t)
+    else:
+        fs = 1.0 / float(t[1] - t[0]) if len(t) > 1 else 10_000.0
+        samples_to_show = min(len(t), int(n_cycles / f_nom * fs) + 1)
     t_ms = t[:samples_to_show] * 1e3  # seconds → ms
 
     fig, ax = plt.subplots(figsize=(_FIG_W, _FIG_H))
     ax.plot(t_ms, v[:samples_to_show], color=_C_HAT, linewidth=1.2, zorder=3)
     ax.axhline(0, color="#555555", linewidth=0.6, linestyle="--", zorder=2)
 
+    cycle_label = "full duration" if n_cycles is None else f"first {n_cycles} cycles"
     _apply_style(
         ax,
         xlabel="Time [ms]",
         ylabel="Voltage [pu]",
-        title=f"Waveform  v(t)   |   {scenario_id}   (seed=0, first {n_cycles} cycles)",
+        title=f"Waveform  v(t)   |   {scenario_id}   (seed=0, {cycle_label})",
     )
     ax.set_xlim(t_ms[0], t_ms[-1])
     ax.yaxis.set_major_formatter(mticker.FormatStrFormatter("%.2f"))
@@ -127,10 +131,25 @@ def plot_frequency_tracking(
     )
 
     # Ground truth
-    ax.plot(t_s, f_true_s, color=_C_TRUE, linewidth=1.8, linestyle="--", label="f_true", zorder=4)
+    ax.plot(
+        t_s,
+        f_true_s,
+        color=_C_TRUE,
+        linewidth=1.8,
+        linestyle="--",
+        label="f_true",
+        zorder=4,
+    )
 
     # Reference estimate (seed=0)
-    ax.plot(t_s, f_hat_s, color=_C_HAT, linewidth=1.2, label=f"{method_id} (seed=0)", zorder=5)
+    ax.plot(
+        t_s,
+        f_hat_s,
+        color=_C_HAT,
+        linewidth=1.2,
+        label=f"{method_id} (seed=0)",
+        zorder=5,
+    )
 
     ax.legend(fontsize=9, loc="upper right")
     _apply_style(
@@ -248,6 +267,7 @@ def generate_scenario_method_plots(
     scenario_id: str,
     method_id: str,
     f_nom: float = 60.0,
+    waveform_n_cycles: int | None = 10,
 ) -> list[Path]:
     """
     Generate and save the 3 standard plots to out_dir.
@@ -263,6 +283,7 @@ def generate_scenario_method_plots(
             v=v,
             out_path=out_dir / f"{prefix}_waveform.png",
             scenario_id=scenario_id,
+            n_cycles=waveform_n_cycles,
             f_nom=f_nom,
         ),
     )

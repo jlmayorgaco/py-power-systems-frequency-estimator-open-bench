@@ -1,16 +1,78 @@
 """
 estimators/monophasic/f3_recursive/rls.py
 
-Recursive Least Squares (RLS) AR(2) Decimated Estimator
-Ported from legacy_sgsma/estimators.py
+Recursive Least Squares (RLS) AR(2) Frequency Estimator
+========================================================
+
+Algorithm
+---------
+Models the power-system voltage as a stationary sinusoid satisfying an
+AR(2) difference equation:
+
+    y[n] = a₁ · y[n-1] + a₂ · y[n-2] + ε[n]
+
+For a noiseless sinusoid at angular frequency ω = 2πf:
+
+    a₁ = 2 cos(ω Tₑ),   a₂ = -1
+
+where Tₑ = decim / fs is the effective sampling period after optional
+downsampling by an integer factor ``decim``.
+
+A standard matrix RLS recursion (forgetting factor λ) estimates [a₁, a₂]
+from successive input pairs:
+
+    φ[n] = [y[n-1], y[n-2]]  (regression vector, built BEFORE storing y[n])
+    K[n]  = P[n-1] φ[n] / (λ + φ[n]ᵀ P[n-1] φ[n])
+    θ[n]  = θ[n-1] + K[n] (y[n] - φ[n]ᵀ θ[n-1])
+    P[n]  = (P[n-1] - K[n] φ[n]ᵀ P[n-1]) / λ
+
+Frequency is recovered from â₁:
+
+    f̂ = acos(â₁ / 2) / (2π Tₑ)
+
+A short moving-average post-filter on length ``win_smooth`` reduces
+estimation noise.
+
+Decimation note
+---------------
+Downsampling by ``decim`` before RLS update reduces computational load and
+extends the effective window without extra memory.  The nominal decimated
+period must satisfy Tₑ < 1 / (2 f_max) to avoid aliasing.
+
+Regression-vector convention
+-----------------------------
+The regression vector φ is formed from the **two most-recently processed
+(decimated) samples that precede the current observation**.  It is captured
+*before* the new observation is stored, so it never includes the current
+sample — this is the key causal correctness requirement.
+
+References
+----------
+.. [1] Haykin, S. (2002). *Adaptive Filter Theory* (4th ed.).
+       Prentice Hall. Chapter 9 (RLS algorithm).
+
+.. [2] Kay, S. M. (1988). *Modern Spectral Estimation: Theory and
+       Application*. Prentice Hall. Section 7.5 (AR frequency estimation).
+
+.. [3] Proakis, J. G., & Manolakis, D. G. (2007). *Digital Signal
+       Processing* (4th ed.). Pearson. Section 14.5.
+
+.. [4] Sidhu, T. S., Sachdev, M. S., & Wood, H. C. (1995). "Detection and
+       classification of power system faults using DSP techniques."
+       *IEEE Trans. Power Delivery*, 10(3), 1585-1591.
+
+.. [5] Dash, P. K., Pradhan, A. K., & Panda, G. (1999). "Frequency
+       estimation of distorted power systems signals using extended complex
+       Kalman filter." *IEEE Trans. Power Delivery*, 14(3), 761-767.
 """
 
 from __future__ import annotations
 
-import math
-import numpy as np
 from collections import deque
+import math
 from typing import Any
+
+import numpy as np
 
 from openfreqbench.estimators.common.base import BaseEstimator
 from openfreqbench.estimators.common.types import (
@@ -20,7 +82,28 @@ from openfreqbench.estimators.common.types import (
     TuningSpec,
 )
 
+
 class RLSEstimator(BaseEstimator):
+    """
+    RLS AR(2) frequency estimator with optional decimation and MA post-filter.
+
+    Complexity: O(1) per decimated sample (4-element matrix algebra).
+    Latency:    ``win_smooth * decim`` samples before first valid output.
+
+    Parameters
+    ----------
+    fs : float
+        Sampling rate (Hz).  Default 10 000 Hz.
+    lam : float
+        Forgetting factor λ ∈ (0, 1].  Larger → more noise averaging;
+        smaller → faster tracking.  Default 0.99.
+    win_smooth : int
+        Length of the MA post-filter on frequency estimates.  Default 20.
+    decim : int
+        Decimation factor (process every ``decim``-th sample).  Default 50.
+        Effective sample rate = fs / decim.
+    """
+
     SPEC = EstimatorSpec(
         name="RLS",
         family="Recursive",
@@ -36,7 +119,7 @@ class RLSEstimator(BaseEstimator):
     @classmethod
     def default_config(cls) -> dict[str, Any]:
         return {
-            "fs": 10000.0,
+            "fs": 10_000.0,
             "lam": 0.99,
             "win_smooth": 20,
             "decim": 50,
@@ -46,78 +129,141 @@ class RLSEstimator(BaseEstimator):
     def tuning_spec(cls) -> TuningSpec:
         return TuningSpec(
             params=[
-                TuningParam(name="lam", default=0.99, type="float", values=[0.98, 0.99, 0.995, 0.999], description="Forgetting factor lambda."),
-                TuningParam(name="win_smooth", default=20, type="int", values=[5, 20, 50], description="Smoothing MA window size."),
+                TuningParam(
+                    name="lam",
+                    default=0.99,
+                    type="float",
+                    values=[0.98, 0.99, 0.995, 0.999],
+                    description=(
+                        "Forgetting factor λ.  Larger → more noise averaging; "
+                        "smaller → faster transient tracking."
+                    ),
+                ),
+                TuningParam(
+                    name="win_smooth",
+                    default=20,
+                    type="int",
+                    values=[5, 10, 20, 50],
+                    description="MA post-filter length for frequency smoothing.",
+                ),
+                TuningParam(
+                    name="decim",
+                    default=50,
+                    type="int",
+                    values=[10, 20, 50, 100],
+                    description=(
+                        "Decimation factor before RLS update.  "
+                        "Effective rate = fs / decim."
+                    ),
+                ),
             ],
             objective="RMSE_HZ",
         )
 
+    # ── Lifecycle ─────────────────────────────────────────────────────────────
+
     def reset(self) -> None:
-        fs = float(self._config.get("fs", 10_000.0))
-        self.lam = float(self._config.get("lam", 0.99))
-        self.decim = int(self._config.get("decim", 50))
-        if self.decim < 1: self.decim = 1
-        
-        self._dt = 1.0 / fs
-        self.DT_eff = self.decim * self._dt
-        
+        fs: float = float(self._config.get("fs", 10_000.0))
+        self._lam: float = float(self._config.get("lam", 0.99))
+        self._decim: int = max(1, int(self._config.get("decim", 50)))
+        self._smooth_win: int = max(1, int(self._config.get("win_smooth", 20)))
+
+        self._dt_eff: float = self._decim / fs
+
+        # AR(2) initialisation at nominal frequency
         w0 = 2.0 * math.pi * self.NOMINAL_FREQ_HZ
-        a1_60 = 2.0 * math.cos(w0 * self.DT_eff)
-        self.theta = np.array([a1_60, -1.0], dtype=float)
-        
-        self.P = np.eye(2) * 10.0
-        self.y_buf = deque([0.0, 0.0], maxlen=2)
-        
-        self._cnt = 0
-        self.smooth_win = int(self._config.get("win_smooth", 20))
-        self.f_buf = deque(maxlen=self.smooth_win)
-        self._last_f = self.NOMINAL_FREQ_HZ
+        a1_init = 2.0 * math.cos(w0 * self._dt_eff)
+        # theta = [a₁, a₂]; a₂ initialised to -1 (ideal sinusoid value)
+        self._theta: np.ndarray = np.array([a1_init, -1.0], dtype=float)
+
+        # RLS covariance matrix — large initial value → fast initial adaptation
+        self._P: np.ndarray = np.eye(2, dtype=float) * 100.0
+
+        # Shift register for the two most recent *decimated* observations
+        # (maxlen=3 so after appending y[n] we can still retrieve y[n-1] and y[n-2])
+        self._y_sr: deque[float] = deque([0.0, 0.0, 0.0], maxlen=3)
+
+        self._decim_cnt: int = 0
+        self._f_buf: deque[float] = deque(maxlen=self._smooth_win)
+        self._last_f: float = self.NOMINAL_FREQ_HZ
 
     def structural_latency_samples(self) -> int:
-        return self.smooth_win * self.decim
+        return self._smooth_win * self._decim
 
-    def update(self, voltage: float | np.ndarray, timestamp: float = 0.0) -> EstimatorOutput:
+    # ── Public interface ───────────────────────────────────────────────────────
+
+    def update(
+        self,
+        voltage: float | np.ndarray,
+        timestamp: float = 0.0,
+    ) -> EstimatorOutput:
         z = float(np.atleast_1d(voltage)[0])
-        self._cnt += 1
-        if self._cnt < self.decim:
-            return EstimatorOutput(frequency_hz=self._last_f, valid=len(self.f_buf) >= self.smooth_win)
-        self._cnt = 0
 
-        self.y_buf.append(z)
-        if len(self.y_buf) < 2:
-            return EstimatorOutput(frequency_hz=self._last_f, valid=False)
+        # Decimation gate: only update the RLS filter every `_decim` samples
+        self._decim_cnt += 1
+        if self._decim_cnt < self._decim:
+            return EstimatorOutput(
+                frequency_hz=self._last_f,
+                valid=len(self._f_buf) >= self._smooth_win,
+            )
+        self._decim_cnt = 0
 
-        phi_raw = np.array([self.y_buf[1], self.y_buf[0]], dtype=float)
-        norm_phi = np.linalg.norm(phi_raw) + 1e-9
-        phi = phi_raw / norm_phi
-        d = z / norm_phi
+        self._rls_step(z)
 
-        y_pred = float(self.theta @ phi)
-        e = d - y_pred
-
-        Pphi = self.P @ phi
-        denom = self.lam + float(phi @ Pphi)
-        if denom <= 0.0: denom = 1e-9
-        
-        K = Pphi / denom
-        self.theta = self.theta + K * e
-        self.P = (self.P - np.outer(K, Pphi)) / self.lam
-        self.P = 0.5 * (self.P + self.P.T)
-
-        a1 = float(np.clip(self.theta[0], -1.9999, 1.9999))
-        val = float(np.clip(a1 / 2.0, -0.9999, 0.9999))
-        
-        try:
-            w = math.acos(val) / self.DT_eff
-            f_inst = w / (2.0 * math.pi)
-        except ValueError:
-            f_inst = self.NOMINAL_FREQ_HZ
-            
-        f_inst = float(np.clip(f_inst, 40.0, 80.0)) if np.isfinite(f_inst) else self.NOMINAL_FREQ_HZ
-        self.f_buf.append(f_inst)
-        self._last_f = float(np.mean(self.f_buf)) if len(self.f_buf) >= self.smooth_win else self.NOMINAL_FREQ_HZ
-
-        return EstimatorOutput(frequency_hz=self._last_f, valid=len(self.f_buf) >= self.smooth_win)
+        return EstimatorOutput(
+            frequency_hz=self._last_f,
+            valid=len(self._f_buf) >= self._smooth_win,
+        )
 
     def _step(self, v_sample: float | np.ndarray) -> float:
         return self.update(v_sample).frequency_hz
+
+    # ── Internal algorithm ────────────────────────────────────────────────────
+
+    def _rls_step(self, z: float) -> None:
+        """One RLS update step on a single decimated observation *z*."""
+        # Build φ = [y[n-1], y[n-2]] BEFORE storing y[n] = z.
+        # _y_sr contains [..., y[n-2], y[n-1]] (newest at index -1, maxlen=3).
+        phi = np.array([self._y_sr[-1], self._y_sr[-2]], dtype=float)
+
+        # Normalise regression vector for numerical stability
+        norm = float(np.linalg.norm(phi)) + 1e-12
+        phi_n = phi / norm
+        d = z / norm
+
+        # RLS innovation
+        y_pred = float(self._theta @ phi_n)
+        err = d - y_pred
+
+        # Kalman-gain update
+        Pphi = self._P @ phi_n
+        denom = self._lam + float(phi_n @ Pphi)
+        denom = max(denom, 1e-12)
+
+        K = Pphi / denom
+        self._theta = self._theta + K * err
+
+        # Joseph-form covariance update (numerically stable, maintains symmetry)
+        IKphi = np.eye(2) - np.outer(K, phi_n)
+        self._P = (IKphi @ self._P @ IKphi.T) / self._lam
+        self._P = 0.5 * (self._P + self._P.T)  # enforce symmetry
+
+        # Store current observation
+        self._y_sr.append(z)
+
+        # Recover frequency from â₁ = θ[0] ≈ 2 cos(ω Tₑ)
+        a1 = float(np.clip(self._theta[0], -1.9999, 1.9999))
+        arg = float(np.clip(a1 / 2.0, -1.0, 1.0))
+        try:
+            w = math.acos(arg) / self._dt_eff
+            f_inst = w / (2.0 * math.pi)
+        except ValueError:
+            f_inst = self.NOMINAL_FREQ_HZ
+
+        if not math.isfinite(f_inst):
+            f_inst = self.NOMINAL_FREQ_HZ
+        f_inst = float(np.clip(f_inst, self.MIN_VALID_FREQ_HZ, self.MAX_VALID_FREQ_HZ))
+
+        self._f_buf.append(f_inst)
+        if len(self._f_buf) >= self._smooth_win:
+            self._last_f = float(np.mean(self._f_buf))

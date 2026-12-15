@@ -1,0 +1,28 @@
+# Validación local del 15 de diciembre de 2026
+
+[Repetir el experimento](USO.md) · [Arquitectura](PLAN.md) · [Tablero](README.md)
+
+OpenFreqBench `0.2.0.dev0`, rama de trabajo `q1-arch-final` con cambios locales. El alcance es un estudio IBR de 60 Hz, con dos estimadores Q1 y una demostración de entrada externa. Se mantuvo P03 como referencia de lectura.
+
+## Resultado reproducible
+
+Se ejecutó `examples/paired_ibr.yaml` con la configuración de la [guía](USO.md), 32 ensayos, semilla maestra 42 y cuatro trabajadores nativos en Docker. Los dos métodos compartieron exactamente la misma tensión en cada ensayo. Se volvieron a comparar las 32 trazas, sus máscaras y las 192 puntuaciones entre dos ejecuciones, con resultados idénticos. Al recalcular la ventana intermedia a partir de las trazas conservamos los 64 identificadores de predicción y cambiaron los de evaluación.
+
+| Ventana después del evento | Media de RMSE EKF menos RMSE de cruce por cero, Hz | Intervalo bootstrap del 95 %, Hz | Pares válidos |
+|---|---:|---:|---:|
+| Primer ciclo | −0,594 | [−0,609, −0,580] | 32/32 |
+| 0 a 50 ms, reevaluación | −0,758 | [−0,767, −0,749] | 32/32 |
+| 0 a 100 ms | −0,518 | [−0,525, −0,512] | 32/32 |
+| 150 a 500 ms | +0,781 | [+0,777, +0,785] | 32/32 |
+
+La media se calcula sobre las diferencias de RMSE por semilla. El informe muestra también medianas, que pueden tener otros valores. El signo cambia durante la recuperación. Solo se modificó el ruido de medición. Las ventanas se solapan y las cifras describen esta falla y estas configuraciones. El EKF muestra oscilación prefalla que requiere [diagnóstico](tickets/NEXT-045.md) antes de generalizar.
+
+## Controles de entrega
+
+- `python -m pytest tests` con la biblioteca C++ habilitada en Windows y en Docker Linux pasó 1.365 pruebas en cada entorno. Dos advertencias de PI-GRU indican que se ejecutó un sustituto sin PyTorch. SciPy avisó de pérdida de precisión en una prueba previa con datos casi idénticos.
+- Se construyó el wheel puro y se instaló fuera del repositorio. Se probaron la versión, la receta empaquetada, la ruta Python, el informe, su reevaluación, la exportación y la comparación de un método externo.
+- La imagen de ejecución cargó el motor nativo y produjo un estudio sin red. Se verificaron sus archivos en Windows. Los CSV por ventana y estadísticas de la comparación externa coincidieron en Windows y Linux. El HTML externo difiere en los finales de línea y por ello también su hash. La función de Hilbert usa muestras futuras.
+- El flujo local de Docker se incorporó a [CI](../../.github/workflows/ci.yml). Las comprobaciones se ejecutaron localmente. Falta la ejecución alojada y la [matriz de compiladores](tickets/NEXT-064.md).
+- El filtro lineal corregido supera seis controles estacionarios. [NEXT-007](tickets/NEXT-007.md) registra los errores que persisten en escalones. Se excluyó de la comparación dinámica.
+- Pasó Ruff en los módulos y pruebas del estudio. El análisis global de `src` y `tests` registró 520 hallazgos de Ruff, 316 asociados a caracteres Unicode en docstrings o comentarios. Mypy registró 93 errores en 53 archivos del paquete. [NEXT-077](tickets/NEXT-077.md) y [NEXT-078](tickets/NEXT-078.md) conservan los criterios de corrección.
+- Falta reconciliar [los metadatos de licencia](tickets/NEXT-037.md) antes de publicar. La migración de los escenarios y algoritmos de P03 y la comprobación de perfiles normativos siguen abiertas.

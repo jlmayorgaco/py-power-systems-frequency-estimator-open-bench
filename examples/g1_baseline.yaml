@@ -1,11 +1,123 @@
 benchmark:
   name: g1_baseline
   output_dir: artifacts
-  n_runs: 100
-  seed_start: 0
+  n_runs: 10
+  plots: true
+
+metrics:
+  fs_hz: 10000.0
+  f_nom: 60.0
+  warm_up_s: 0.1
+  event_pre_s: 0.25
+  event_post_s: 2.50
+  ieee_fe_limit_mhz: 5.0
+  ieee_rfe_limit_hzs: 0.1
 
 scenarios:
-  - id: G1_E1_Pure_60Hz
+  # ==========================================
+  # GROUP 1: BASELINE & NOISE
+  # ==========================================
+  # --- Pure Signals ---
+  - id: G1_E1_Pure_50Hz
+    plot_waveform_cycles: 3
+    params:
+      fs_hz: 10000
+      T_s: 5.0
+
+  - id: G1_E1_1_Pure_60Hz
+    plot_waveform_cycles: 3
+    params:
+      fs_hz: 10000
+      T_s: 5.0
+
+  # --- Sweeping Continuous Noise ---
+  - id: G1_E2_Gaussian_Noise_Sweep
+    plot_waveform_cycles: null  # plot full T_s duration
+    params:
+      fs_hz: 10000
+      T_s: 0.5
+      noise_sigma_start: 0.0
+      noise_sigma_end: 0.20
+
+  # --- Fixed Gaussian Noise Levels ---
+  - id: G1_E2_Gaussian_Noise
+    plot_waveform_cycles: 3
+    params:
+      fs_hz: 10000
+      T_s: 5.0
+      noise_sigma: 0.001   # 0.1%
+
+  - id: G1_E2_Gaussian_Noise
+    plot_waveform_cycles: 3
+    params:
+      fs_hz: 10000
+      T_s: 5.0
+      noise_sigma: 0.01    # 1.0%
+
+  - id: G1_E2_Gaussian_Noise
+    plot_waveform_cycles: 3
+    params:
+      fs_hz: 10000
+      T_s: 5.0
+      noise_sigma: 0.05    # 5.0%
+
+  - id: G1_E2_Gaussian_Noise
+    plot_waveform_cycles: 3
+    params:
+      fs_hz: 10000
+      T_s: 5.0
+      noise_sigma: 0.10    # 10.0%
+
+  # ==========================================
+  # GROUP 2: FREQUENCY EVENTS (Steps & Ramps)
+  # ==========================================
+  - id: G2_E6_Freq_Step_60_to_59p5
+    plot_waveform_cycles: null
+    params:
+      fs_hz: 10000
+      T_s: 5.0
+
+  - id: G2_E7_Freq_Step_60_to_55
+    plot_waveform_cycles: null
+    params:
+      fs_hz: 10000
+      T_s: 5.0
+
+  - id: G2_E8_Fast_Ramp_plus5Hzs
+    plot_waveform_cycles: null
+    params:
+      fs_hz: 10000
+      T_s: 5.0
+
+  - id: G2_E9_Slow_Ramp_minus0p5Hzs
+    plot_waveform_cycles: null
+    params:
+      fs_hz: 10000
+      T_s: 5.0
+
+  # ==========================================
+  # GROUP 3: PHASE, MODULATION & IMPAIRMENTS
+  # ==========================================
+  - id: G3_E12_Phase_Jump
+    plot_waveform_cycles: null
+    params:
+      fs_hz: 10000
+      T_s: 5.0
+
+  - id: G3_E11_FM_Modulation
+    plot_waveform_cycles: null
+    params:
+      fs_hz: 10000
+      T_s: 5.0
+
+  - id: G3_E14_Noise_Harmonics
+    plot_waveform_cycles: 3
+    params:
+      fs_hz: 10000
+      T_s: 5.0
+
+  - id: G3_E13_Impulsive_Outliers
+    plot_waveform_cycles: null
     params:
       fs_hz: 10000
       T_s: 5.0
@@ -14,9 +126,5 @@ estimators:
   - id: ZeroCrossing
     params:
       filter_win: 5
-  - id: BaselinePassthrough
+  - id: Baseline_Passthrough
     params: {}
-
-metrics:
-  fs_hz: 10000
-  f_nom: 60

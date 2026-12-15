@@ -20,11 +20,12 @@ and exercises estimator pull-in range and large-signal tracking.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import ClassVar
 
-from dataclasses import dataclass, field
+import numpy as np
 
-from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput
+from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput, ScenarioState
 
 
 @dataclass
@@ -44,12 +45,54 @@ class G2_E7_Freq_Step_60_to_55(ScenarioBase):
     t_step: float = 0.5
     f_before: float = 60.0
     f_after: float = 55.0
+    A0: float = 1.0
+    phi0_rad: float = 0.0
     scenario_id: ClassVar[str] = "G2_E7_Freq_Step_60_to_55"
 
     tuning_map: ClassVar[dict[str, str]] = {
-            "seed": "seed",
-            "t_step": "t_step",
-        }
+        "seed": "seed",
+        "t_step": "t_step",
+    }
 
     def build(self) -> ScenarioOutput:
-        raise NotImplementedError("To be implemented in next phase")
+        fs = float(self.fs_hz)
+        n = max(2, round(self.T_s * fs))
+        t = np.arange(n, dtype=float) / fs
+
+        step_sample = max(1, min(round(self.t_step * fs), n - 1))
+
+        f_true = np.empty(n, dtype=float)
+        f_true[:step_sample] = float(self.f_before)
+        f_true[step_sample:] = float(self.f_after)
+
+        dphi = 2.0 * np.pi * f_true / fs
+        phi = float(self.phi0_rad) + np.concatenate([[0.0], np.cumsum(dphi[:-1])])
+        A = np.full(n, float(self.A0))
+        v = (A * np.sin(phi)).reshape(-1, 1)
+
+        state = ScenarioState(
+            t=t,
+            fs_hz=fs,
+            f_nom_hz=float(self.f_before),
+            seed=int(self.seed),
+            f_true=f_true,
+            phi=phi,
+            A=A,
+            v=v,
+            roco_f_true=np.zeros(n, dtype=float),
+            schema={
+                "scenario_id": self.scenario_id,
+                "seed": int(self.seed),
+                "fs_hz": fs,
+                "T_s": float(self.T_s),
+                "t_step": float(self.t_step),
+                "f_before": float(self.f_before),
+                "f_after": float(self.f_after),
+                "A0": float(self.A0),
+                "phi0_rad": float(self.phi0_rad),
+                "delta_f_hz": float(self.f_after) - float(self.f_before),
+                "modifiers": [],
+            },
+        )
+        self.state = state
+        return ScenarioOutput(scenario_id=self.scenario_id, state=state)

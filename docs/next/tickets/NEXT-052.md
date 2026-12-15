@@ -1,0 +1,38 @@
+---
+id: NEXT-052
+status: todo
+priority: P1
+agent: luna_science
+depends_on: [NEXT-009, NEXT-045, NEXT-046, NEXT-047, NEXT-048, NEXT-049, NEXT-051, NEXT-017]
+---
+# NEXT-052 Receta del piloto comparativo
+
+## Objetivo
+
+Definir una receta reproducible de seis métodos y ocho familias de escenarios. Declarar las expectativas y exclusiones de cada combinación antes de ejecutar la comparación.
+
+## Alcance
+
+Leer las fichas en `docs/next/validation/`, los registros en `src/openfreqbench/core/` y la CLI disponible en `src/openfreqbench/`. Escribir la receta en `docs/next/pilot.md` y pruebas en `tests/integration/test_pilot_recipe.py`. Excluir métodos sin validar y capacidades incompatibles con el protocolo.
+
+## Trabajo
+
+1. Confirmar los seis métodos elegibles y sus versiones.
+2. Enumerar seno, escalones, rampas y las cinco clases de perturbación según el catálogo aprobado.
+3. Crear también `examples/pilot_6x8.yaml` con la versión del protocolo y los 48 casos candidatos. Registrar por combinación la referencia, ventanas, cobertura y expectativa. Las señales sin evento necesitan una ventana estacionaria explícita.
+4. Documentar exclusiones, semillas y comando de ejecución mediante la CLI.
+
+## Aceptación
+
+- [ ] Contabilizar 48 combinaciones y justificar cada exclusión.
+- [ ] Verificar identidad de señales y referencias dentro de cada comparación.
+- [ ] Detectar mediante contraprueba una capacidad declarada sin validar.
+- [ ] Conservar resultados faltantes con su motivo y procedencia.
+
+## Verificación
+
+Ejecutar `python -m pytest tests/integration/test_pilot_recipe.py` cuando se incorpore la prueba.
+
+## Evidencia
+
+Pendiente.

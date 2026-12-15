@@ -20,11 +20,12 @@ least-squares methods.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import ClassVar
 
-from dataclasses import dataclass, field
+import numpy as np
 
-from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput
+from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput, ScenarioState
 
 
 @dataclass
@@ -42,15 +43,69 @@ class G3_E13_Impulsive_Outliers(ScenarioBase):
     fs_hz: float = 10_000.0
     T_s: float = 2.0
     seed: int = 42
+    f_nom: float = 60.0
+    A0: float = 1.0
+    phi0_rad: float = 0.0
     impulse_prob: float = 0.05
     impulse_sigma: float = 5.0
     scenario_id: ClassVar[str] = "G3_E13_Impulsive_Outliers"
 
     tuning_map: ClassVar[dict[str, str]] = {
-            "seed": "seed",
-            "impulse_prob": "impulse_prob",
-            "impulse_sigma": "impulse_sigma",
-        }
+        "seed": "seed",
+        "impulse_prob": "impulse_prob",
+        "impulse_sigma": "impulse_sigma",
+    }
 
     def build(self) -> ScenarioOutput:
-        raise NotImplementedError("To be implemented in next phase")
+        fs = float(self.fs_hz)
+        n = max(2, round(self.T_s * fs))
+        t = np.arange(n, dtype=float) / fs
+
+        f_true = np.full(n, float(self.f_nom))
+        phi = float(self.phi0_rad) + 2.0 * np.pi * float(self.f_nom) * t
+        A = np.full(n, float(self.A0))
+        v_clean = float(self.A0) * np.sin(phi)
+
+        # Bernoulli-Gaussian impulse noise: each sample corrupted independently
+        rng = np.random.default_rng(int(self.seed))
+        mask = rng.random(n) < float(self.impulse_prob)
+        n_impulses = int(np.sum(mask))
+        if n_impulses > 0:
+            magnitudes = float(self.impulse_sigma) * rng.exponential(
+                1.0,
+                size=n_impulses,
+            )
+            signs = rng.choice([-1.0, 1.0], size=n_impulses)
+            impulses = np.zeros(n, dtype=float)
+            impulses[mask] = magnitudes * signs
+        else:
+            impulses = np.zeros(n, dtype=float)
+
+        v = (v_clean + impulses).reshape(-1, 1)
+
+        state = ScenarioState(
+            t=t,
+            fs_hz=fs,
+            f_nom_hz=float(self.f_nom),
+            seed=int(self.seed),
+            f_true=f_true,
+            phi=phi,
+            A=A,
+            v=v,
+            roco_f_true=np.zeros(n, dtype=float),
+            schema={
+                "scenario_id": self.scenario_id,
+                "seed": int(self.seed),
+                "fs_hz": fs,
+                "T_s": float(self.T_s),
+                "f_nom": float(self.f_nom),
+                "A0": float(self.A0),
+                "phi0_rad": float(self.phi0_rad),
+                "impulse_prob": float(self.impulse_prob),
+                "impulse_sigma": float(self.impulse_sigma),
+                "n_impulses_seed0": n_impulses,
+                "modifiers": [],
+            },
+        )
+        self.state = state
+        return ScenarioOutput(scenario_id=self.scenario_id, state=state)

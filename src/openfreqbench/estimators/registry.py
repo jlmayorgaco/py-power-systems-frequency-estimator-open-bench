@@ -138,11 +138,29 @@ from openfreqbench.estimators.monophasic.f5_parametric.prony import PronyEstimat
 from openfreqbench.estimators.monophasic.f6_time_frequency.hilbert_freq import (
     HilbertFrequencyEstimator,
 )
-from openfreqbench.estimators.monophasic.f6_time_frequency.teager_kaiser import TeagerKaiserEstimator
+from openfreqbench.estimators.monophasic.f6_time_frequency.teager_kaiser import (
+    TeagerKaiserEstimator,
+)
 
 
 class EstimatorRegistry:
     _registry: ClassVar[dict[str, type[BaseEstimator]]] = {}
+    _scaffold_classes: ClassVar[frozenset[type[BaseEstimator]]] = frozenset(
+        {
+            PronyEstimator,
+            MUSICEstimator,
+            ESPRITEstimator,
+            HilbertFrequencyEstimator,
+            GRURegressorEstimator,
+            LSTMRegressorEstimator,
+            BiLSTMRegressorEstimator,
+            TemporalCNNEstimator,
+            TCNFrequencyEstimator,
+            TransformerRegressorEstimator,
+            ReservoirEchoStateEstimator,
+            MLPWindowRegressorEstimator,
+        },
+    )
 
     @classmethod
     def register(cls, estimator_cls: type[BaseEstimator]) -> type[BaseEstimator]:
@@ -157,6 +175,11 @@ class EstimatorRegistry:
                 f"Estimator {name!r} not registered. Available: {sorted(cls._registry)}",
             )
         return cls._registry[name]
+
+    @classmethod
+    def is_scaffold(cls, name: str) -> bool:
+        """Return whether the registered class is an unimplemented scaffold."""
+        return cls.get(name) in cls._scaffold_classes
 
     @classmethod
     def build(

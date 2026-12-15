@@ -7,6 +7,24 @@ on:
     branches: [main]
 
 jobs:
+  study:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the native library and Python package offline
+        run: |
+          docker build --target dev -t openfreqbench:dev .
+          docker run --rm --network none --entrypoint python openfreqbench:dev -m pytest tests --tb=short
+      - name: Check the installed CLI, study verification and rescoring
+        run: |
+          mkdir -p artifacts
+          docker compose build ofb
+          run_ofb() { docker compose run --rm --user "$(id -u):$(id -g)" ofb "$@"; }
+          run_ofb study run --engine native --runs 3 --workers 2 -o artifacts/ci
+          run_ofb study verify artifacts/ci
+          run_ofb study report artifacts/ci --window-ms 50 -o artifacts/ci-50
+          test -s artifacts/ci-50/index.html
+
   test:
     runs-on: ubuntu-latest
     strategy:

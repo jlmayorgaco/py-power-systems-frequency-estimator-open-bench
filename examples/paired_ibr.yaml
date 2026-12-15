@@ -1,0 +1,23 @@
+schema_version: 1
+experiment_id: ibr-fault
+scenario:
+  id: IBR_Fault_v1
+  parameters:
+    fs_hz: 10000
+    duration_s: 1.6
+    event_s: 0.5
+    nominal_hz: 60
+    mode: ramp
+    rocof_hz_s: -2
+    sag_pu: 0.75
+    dc_pu: 0.15
+    dc_tau_s: 0.03
+    noise_std_pu: 0.005
+methods:
+  - id: ZeroCrossing
+  - id: EKF_Freq
+master_seed: 42
+runs: 3
+protocol: event-v1
+window_ms: 100
+engine: auto

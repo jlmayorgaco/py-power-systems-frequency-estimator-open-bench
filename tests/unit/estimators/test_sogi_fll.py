@@ -22,10 +22,11 @@ from __future__ import annotations
 import math
 
 import numpy as np
+import pytest
+
 from openfreqbench.estimators._base import TuningSpec
 from openfreqbench.estimators._outputs import EstimatorOutput, EstimatorSpec
 from openfreqbench.estimators.monophasic.f0_pll.sogi_fll import SOGIFLLEstimator
-import pytest
 
 FS = 10_000.0
 F0 = 60.0
@@ -221,5 +222,30 @@ def test_set_params_triggers_reset():
     v = _sine(n=100)
     for x in v:
         est.step(x)
-    est.set_params(k=2.0)
-    assert est._alpha == 0.0  # reset to initial state
+    est.set_params(k_gain=2.0)
+    assert est._v_alpha == 0.0  # reset to initial state
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# n_samples counter
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+def test_n_samples_increments():
+    est = SOGIFLLEstimator()
+    est._fs_hint = FS
+    est.reset()
+    assert est._n_samples == 0
+    for x in _sine(n=50):
+        est.update(float(x))
+    assert est._n_samples == 50
+
+
+def test_reset_clears_n_samples():
+    est = SOGIFLLEstimator()
+    est._fs_hint = FS
+    est.reset()
+    for x in _sine(n=100):
+        est.update(float(x))
+    est.reset()
+    assert est._n_samples == 0

@@ -3,7 +3,7 @@ Unit tests for FFTPeakEstimator (canonical: monophasic/f2_window/fft_peak.py)
 
 Covers:
   - instantiation and reset
-  - latency_samples matches window_size // 2
+  - latency_samples matches window_size - 1 (fully causal)
   - run() returns same-length output as input
   - no NaN on clean 60 Hz signal
   - frequency accuracy on steady-state (within 0.1 Hz)
@@ -19,11 +19,11 @@ Covers:
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 # Also verify backward-compat re-export still works
 from openfreqbench.estimators.families.spectral import FFTPeakEstimator as FFTPeakAlias
 from openfreqbench.estimators.monophasic.f2_window.fft_peak import FFTPeakEstimator
-import pytest
 
 FS = 10_000.0
 F0 = 60.0
@@ -65,7 +65,7 @@ def test_backward_compat_alias():
 @pytest.mark.parametrize("ws", [64, 128, 256, 512])
 def test_latency_samples(ws):
     est = FFTPeakEstimator(params={"window_size": ws})
-    assert est.latency_samples == ws // 2
+    assert est.latency_samples == ws - 1
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -98,9 +98,9 @@ def test_no_nan_clean_signal():
     est._fs_hint = FS
     v = _sine()
     out = est.run(v)
-    assert np.all(np.isfinite(out)), (
-        f"NaN/inf in output at positions {np.where(~np.isfinite(out))[0]}"
-    )
+    assert np.all(
+        np.isfinite(out),
+    ), f"NaN/inf in output at positions {np.where(~np.isfinite(out))[0]}"
 
 
 def test_handles_zeros():
@@ -156,9 +156,9 @@ def test_accuracy_improves_with_larger_window():
         L = est.latency_samples
         errs.append(float(np.sqrt(np.mean((out[L:] - F0) ** 2))))
     # ws=2048 (finer resolution) should match or beat ws=1024
-    assert errs[1] <= errs[0] + 0.01, (
-        f"ws=2048 RMSE {errs[1]:.4f} Hz not ≤ ws=1024 RMSE {errs[0]:.4f} Hz"
-    )
+    assert (
+        errs[1] <= errs[0] + 0.01
+    ), f"ws=2048 RMSE {errs[1]:.4f} Hz not ≤ ws=1024 RMSE {errs[0]:.4f} Hz"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -237,6 +237,33 @@ def test_set_params_changes_window():
 
 def test_latency_updates_after_set_params():
     est = FFTPeakEstimator(params={"window_size": 256})
-    assert est.latency_samples == 128
+    assert est.latency_samples == 255
     est.set_params(window_size=512)
-    assert est.latency_samples == 256
+    assert est.latency_samples == 511
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Causal semantics regression
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+def test_causal_no_future_samples():
+    """Samples before the first window-end must carry the nominal frequency.
+
+    A causal estimator cannot produce an estimate until a full window of
+    data has arrived.  The first valid output index is ws - 1.  All prior
+    positions must remain at NOMINAL_FREQ_HZ (the pre-fill default), proving
+    that no future samples were used.
+    """
+    ws = 256
+    est = FFTPeakEstimator(params={"window_size": ws, "fs": FS})
+    out = est.run(_sine())
+    pre_window = out[: ws - 1]
+    assert np.all(pre_window == FFTPeakEstimator.NOMINAL_FREQ_HZ), (
+        f"Causal violation: output before first window-end (indices 0-{ws - 2}) "
+        f"should equal NOMINAL_FREQ_HZ={FFTPeakEstimator.NOMINAL_FREQ_HZ} Hz"
+    )
+    assert est.latency_samples == ws - 1, (
+        f"structural_latency_samples() should be ws-1={ws - 1}, "
+        f"got {est.latency_samples}"
+    )

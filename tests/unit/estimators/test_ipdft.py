@@ -3,7 +3,7 @@ Unit tests for IpDFTEstimator (monophasic/f2_window/ipdft.py)
 
 Covers:
   - instantiation and reset
-  - latency = window_size // 2
+  - latency = window_size - 1 (fully causal)
   - run() returns correct length
   - no NaN on clean signal
   - frequency accuracy < 2 Hz on steady-state
@@ -15,10 +15,11 @@ Covers:
 from __future__ import annotations
 
 import numpy as np
+import pytest
+
 from openfreqbench.estimators._base import TuningSpec
 from openfreqbench.estimators._outputs import EstimatorSpec
 from openfreqbench.estimators.monophasic.f2_window.ipdft import IpDFTEstimator
-import pytest
 
 FS = 10_000.0
 F0 = 60.0
@@ -48,9 +49,9 @@ def test_family_path():
 
 
 @pytest.mark.parametrize("ws", [256, 512, 1024, 2048])
-def test_latency_equals_half_window(ws):
+def test_latency_equals_window_minus_one(ws):
     est = IpDFTEstimator(params={"window_size": ws})
-    assert est.latency_samples == ws // 2
+    assert est.latency_samples == ws - 1
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -139,6 +140,30 @@ def test_tuning_ranges_nonempty():
 def test_default_in_grid():
     for p in IpDFTEstimator.tuning_ranges():
         assert p.default in p.generate_grid()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Causal semantics regression
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+def test_causal_no_future_samples():
+    """Samples before the first window-end must carry the nominal frequency.
+
+    A causal estimator cannot produce an estimate until a full window of
+    data has arrived.  The first valid output index is ws - 1.  All prior
+    positions must remain at NOMINAL_FREQ_HZ, proving no future samples
+    were used.
+    """
+    ws = 512
+    est = IpDFTEstimator(params={"window_size": ws, "fs": FS})
+    out = est.run(_sine())
+    pre_window = out[: ws - 1]
+    assert np.all(pre_window == IpDFTEstimator.NOMINAL_FREQ_HZ), (
+        f"Causal violation: output before first window-end (indices 0-{ws - 2}) "
+        f"should equal NOMINAL_FREQ_HZ={IpDFTEstimator.NOMINAL_FREQ_HZ} Hz"
+    )
+    assert est.latency_samples == ws - 1
 
 
 def test_descriptor_keys():

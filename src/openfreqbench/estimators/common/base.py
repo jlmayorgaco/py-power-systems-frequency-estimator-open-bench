@@ -122,7 +122,11 @@ class BaseEstimator(ABC):
         """Re-initialise all internal state to construction-time defaults."""
 
     @abstractmethod
-    def update(self, voltage: float | np.ndarray, timestamp: float = 0.0) -> EstimatorOutput:
+    def update(
+        self,
+        voltage: float | np.ndarray,
+        timestamp: float = 0.0,
+    ) -> EstimatorOutput:
         """
         Process one voltage sample and return a typed EstimatorOutput.
 
@@ -146,7 +150,14 @@ class BaseEstimator(ABC):
         Default configuration dict for this estimator class.
 
         Override to declare estimator-specific defaults.
-        Always include ``"fs"`` (sampling frequency in Hz).
+
+        **Contract**: the returned dict MUST include the key ``"fs"``
+        (sampling frequency in Hz).  The runner injects the scenario's
+        actual ``fs_hz`` via ``reconfigure({"fs": ...})`` before every
+        run; if ``"fs"`` is absent from ``default_config()``, the
+        injection will add it, but the estimator's ``reset()`` will not
+        have seen it during construction and may initialise with a wrong
+        default frequency.
 
         Example::
 

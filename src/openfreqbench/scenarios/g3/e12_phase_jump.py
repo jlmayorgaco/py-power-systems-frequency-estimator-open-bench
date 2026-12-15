@@ -21,11 +21,12 @@ exhibit a transient frequency spike of finite duration at the jump instant.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import ClassVar
 
-from dataclasses import dataclass, field
+import numpy as np
 
-from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput
+from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput, ScenarioState
 
 
 @dataclass
@@ -45,13 +46,55 @@ class G3_E12_Phase_Jump(ScenarioBase):
     f_nom: float = 60.0
     t_jump: float = 0.5
     jump_rad: float = 0.5236  # pi/6 ≈ 30 degrees
+    A0: float = 1.0
+    phi0_rad: float = 0.0
     scenario_id: ClassVar[str] = "G3_E12_Phase_Jump"
 
     tuning_map: ClassVar[dict[str, str]] = {
-            "seed": "seed",
-            "t_jump": "t_jump",
-            "jump_rad": "jump_rad",
-        }
+        "seed": "seed",
+        "t_jump": "t_jump",
+        "jump_rad": "jump_rad",
+    }
 
     def build(self) -> ScenarioOutput:
-        raise NotImplementedError("To be implemented in next phase")
+        fs = float(self.fs_hz)
+        n = max(2, round(self.T_s * fs))
+        t = np.arange(n, dtype=float) / fs
+
+        f_true = np.full(n, float(self.f_nom))
+
+        # Phase-continuous integration with a phase offset at t_jump
+        dphi = 2.0 * np.pi * float(self.f_nom) / fs
+        phi = float(self.phi0_rad) + dphi * np.arange(n, dtype=float)
+        jump_sample = max(1, min(round(self.t_jump * fs), n - 1))
+        phi[jump_sample:] += float(self.jump_rad)
+
+        A = np.full(n, float(self.A0))
+        v = (A * np.sin(phi)).reshape(-1, 1)
+
+        state = ScenarioState(
+            t=t,
+            fs_hz=fs,
+            f_nom_hz=float(self.f_nom),
+            seed=int(self.seed),
+            f_true=f_true,
+            phi=phi,
+            A=A,
+            v=v,
+            roco_f_true=np.zeros(n, dtype=float),
+            schema={
+                "scenario_id": self.scenario_id,
+                "seed": int(self.seed),
+                "fs_hz": fs,
+                "T_s": float(self.T_s),
+                "f_nom": float(self.f_nom),
+                "t_jump": float(self.t_jump),
+                "jump_rad": float(self.jump_rad),
+                "jump_deg": float(self.jump_rad) * 180.0 / np.pi,
+                "A0": float(self.A0),
+                "phi0_rad": float(self.phi0_rad),
+                "modifiers": [],
+            },
+        )
+        self.state = state
+        return ScenarioOutput(scenario_id=self.scenario_id, state=state)
