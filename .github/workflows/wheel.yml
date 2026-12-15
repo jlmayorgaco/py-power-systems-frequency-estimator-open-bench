@@ -1,0 +1,55 @@
+name: Installed Python distribution
+on:
+  push:
+    branches: [main, q1-arch-final, codex/openfreqbench-relaunch]
+    paths: ["src/**", "pyproject.toml", ".github/workflows/wheel.yml", "tests/integration/test_installed_wheel.py"]
+  pull_request:
+    branches: [main, q1-arch-final]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheel:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.10", "3.13"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Build package in isolated build environment
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel
+      - name: Install the wheel in a clean virtual environment
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/clean"
+          if [ -e "$RUNNER_TEMP/clean/Scripts/python.exe" ]; then
+            bin="$RUNNER_TEMP/clean/Scripts"
+          else
+            bin="$RUNNER_TEMP/clean/bin"
+          fi
+          "$bin/python" -m pip install dist/*.whl
+          cd "$RUNNER_TEMP"
+          unset PYTHONPATH OFB_NATIVE_LIBRARY
+          "$bin/python" -I -c 'import openfreqbench, pathlib, sys; print(openfreqbench.__file__); assert pathlib.Path(openfreqbench.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix).resolve())'
+          "$bin/ofb" version
+          "$bin/ofb" study run --engine python --runs 2 -o check
+          "$bin/ofb" study verify check
+          "$bin/python" -c 'import csv; assert len(list(csv.DictReader(open("check/report/windows.csv", encoding="utf-8")))) == 12'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.os }}-${{ matrix.python }}
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 7

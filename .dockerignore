@@ -19,6 +19,9 @@
 !tests/**/*.json
 !docs/
 !docs/next/
+!docs/next/**/*.md
+!docs/next/**/*.yaml
+!docs/next/**/*.json
 !docs/next/*.md
 !docs/next/tickets/
 !docs/next/tickets/*.md

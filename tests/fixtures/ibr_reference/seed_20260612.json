@@ -1,0 +1,34 @@
+{
+  "fixture_kind": "synthetic_reference_discrepancy",
+  "provenance": "P03 read-only summary inventory: per-method/per-seed source row hashes and relative source identifiers are in historical_rows_manifest.json. Raw result rows are excluded.",
+  "units": {
+    "time": "s",
+    "frequency": "Hz",
+    "phase": "rad",
+    "voltage": "p.u."
+  },
+  "parameters": {
+    "seed": 20260612,
+    "sample_time_s": 1.0678,
+    "event_s": 0.9678266048607786,
+    "elapsed_s": 0.09997339513922143,
+    "carrier_hz": 60.0,
+    "ramp_slope_hz_s": 2.570145151243162,
+    "imposed_historical_frequency_hz": 56.80127903921245,
+    "phase_modulation_rad": 0.05,
+    "phase_modulation_hz": 1.0,
+    "voltage_amplitude_pu": 0.5969894056675185
+  },
+  "procedure": "P03 source computes phase modulation pm_mag*cos(2*pi*pm_freq*t) and its frequency contribution -pm_mag*pm_freq*sin(2*pi*pm_freq*t). At t=1.0678 s this term is added both to imposed freq_post_hz (historical reference path) and to the ramp phase derivative (phase-consistent path). Construct voltage from phase once; changing reference metadata cannot change voltage.",
+  "expected": {
+    "historical_reference_hz": 56.780617460151255,
+    "phase_derived_reference_hz": 60.23628455770919,
+    "voltage_same_for_both_reference_labels": true,
+    "tolerance_hz": 0.001,
+    "reported_historical_rows": 510,
+    "reported_seed_count": 30,
+    "row_level_historical_data_available": false,
+    "aggregate_recalculation_status": "not recalculated: source summaries are indexed, but raw traces required to recompute metrics are unavailable",
+    "summary_row_index_available": true
+  }
+}

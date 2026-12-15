@@ -1,6 +1,6 @@
 ---
 id: NEXT-010
-status: todo
+status: doing
 priority: P0
 agent: luna_science
 depends_on: [NEXT-003]

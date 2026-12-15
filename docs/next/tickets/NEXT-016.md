@@ -1,6 +1,6 @@
 ---
 id: NEXT-016
-status: todo
+status: done
 priority: P0
 agent: luna_engine
 depends_on: [NEXT-012]
@@ -24,9 +24,9 @@ Modificar `src/openfreqbench/application/paired.py` y crear `tests/unit/applicat
 
 ## Aceptación
 
-- [ ] Tres semillas por dos métodos y un fallo arrojan seis intentos, cinco éxitos y dos pares completos.
-- [ ] El método fallido carece de puntuación y queda identificable en el resultado.
-- [ ] En modo estricto se propaga el error original. KeyboardInterrupt nunca se absorbe.
+- [x] Tres semillas por dos métodos y un fallo arrojan seis intentos, cinco éxitos y dos pares completos.
+- [x] El método fallido carece de puntuación y queda identificable en el resultado.
+- [x] En modo estricto se propaga el error original. KeyboardInterrupt nunca se absorbe.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Modificar `src/openfreqbench/application/paired.py` y crear `tests/unit/applicat
 
 ## Evidencia
 
-Pendiente. Registrar comando, resultado y limitaciones.
+En tests/unit/application/test_trial_failures.py y tests/integration/test_paired_ibr.py pasaron 11 pruebas. Se ejercitaron seis intentos, cinco éxitos, dos parejas, fallo de arranque, hueco, truncamiento, interrupción y propagación de errores. Las trazas restauradas y nativas conservan contadores.

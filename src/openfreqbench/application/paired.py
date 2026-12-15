@@ -130,18 +130,81 @@ class PairedTrial:
     case: EventCase
     signal_sha256: str
     predictions: tuple[Prediction, ...]
+    expected: int = 0
+    attempted: int = 0
+    succeeded: int = 0
+    failures: tuple[TrialFailure, ...] = ()
+
+    def __post_init__(self) -> None:
+        # Native batches and restored traces use the original three-argument constructor.
+        if self.expected == self.attempted == self.succeeded == 0:
+            size = len(self.predictions) + len(self.failures)
+            object.__setattr__(self, "expected", size)
+            object.__setattr__(self, "attempted", size)
+            object.__setattr__(self, "succeeded", len(self.predictions))
 
 
-def _samplewise(
+@dataclass(frozen=True)
+class TrialFailure:
+    """Bounded diagnostic for one method that could not produce a score."""
+
+    seed: int
+    method_id: str
+    stage: str
+    kind: str
+    error_type: str
+    diagnostic: str
+
+
+class _UpdateFailure(Exception):
+    def __init__(self, error: Exception, index: int):
+        self.error = error
+        self.index = index
+
+
+class _GapFailure(Exception):
+    def __init__(self, index: int):
+        self.index = index
+
+
+class _TruncatedFailure(Exception):
+    pass
+
+
+def _failure(
+    seed: int,
+    method: Method | BlockMethod,
+    stage: str,
+    error: Exception,
+) -> TrialFailure:
+    kind = (
+        "no_start"
+        if stage == "update:0"
+        else "truncated" if stage == "output" else "exception"
+    )
+    return TrialFailure(
+        seed,
+        method.name,
+        stage,
+        kind,
+        type(error).__name__,
+        str(error)[:240],
+    )
+
+
+def _samplewise_with_estimator(
     case: EventCase,
-    method: Method,
+    estimator: OnlineEstimator,
 ) -> tuple[NDArray[np.float64], NDArray[np.bool_]]:
-    estimator = method.create(case.fs_hz, case.nominal_hz)
-    estimator.reset()
     y = np.empty_like(case.t_s)
     valid = np.empty(y.shape, dtype=bool)
     for i, (t, voltage) in enumerate(zip(case.t_s, case.v_pu, strict=True)):
-        value = estimator.update(float(voltage), timestamp=float(t))
+        try:
+            value = estimator.update(float(voltage), timestamp=float(t))
+        except Exception as error:
+            raise _UpdateFailure(error, i) from error
+        if value is None:
+            raise _GapFailure(i)
         y[i] = value.frequency_hz
         valid[i] = value.valid and math.isfinite(y[i])
     return y, valid
@@ -149,19 +212,16 @@ def _samplewise(
 
 def _evaluate(
     case: EventCase,
-    method: Method | BlockMethod,
+    method: BlockMethod,
     spans: tuple[WindowSpan, ...],
 ) -> Prediction:
-    if isinstance(method, BlockMethod):
-        # Isolate other methods from an in-place kernel or a reused output buffer.
-        raw, mask = method.compute(case.v_pu.copy(), case.fs_hz, case.nominal_hz)
-        y = np.array(raw, dtype=np.float64, copy=True)
-        valid = np.asarray(mask)
-        backend = method.backend
-    else:
-        y, valid = _samplewise(case, method)
-        backend = "python-sample"
-    return score_prediction(case, method.name, backend, y, valid, spans)
+    # Isolate other methods from an in-place kernel or a reused output buffer.
+    raw, mask = method.compute(case.v_pu.copy(), case.fs_hz, case.nominal_hz)
+    y = np.array(raw, dtype=np.float64, copy=True)
+    valid = np.asarray(mask)
+    if y.shape != case.t_s.shape or valid.shape != case.t_s.shape:
+        raise _TruncatedFailure("expected one estimate and boolean per sample")
+    return score_prediction(case, method.name, method.backend, y, valid, spans)
 
 
 def resolve_windows(case: EventCase) -> tuple[WindowSpan, ...]:
@@ -195,8 +255,9 @@ def run_paired(
     seeds: Sequence[int],
     *,
     protocol: EvaluationProtocol | None = None,
+    continue_on_failure: bool = False,
 ) -> Iterator[PairedTrial]:
-    """Build once per seed. Only complete method sets are yielded. Errors propagate."""
+    """Build once per seed; strict mode propagates errors, continuation keeps successes."""
     methods, seeds = tuple(methods), tuple(seeds)
     names = [m.name for m in methods]
     if (
@@ -214,8 +275,68 @@ def run_paired(
         if case.seed != seed:
             raise ValueError("Source returned a different seed")
         spans = (protocol or EvaluationProtocol.event(case.nominal_hz)).resolve(case)
+        predictions: list[Prediction] = []
+        failures: list[TrialFailure] = []
+        attempted = 0
+        for method in methods:
+            attempted += 1
+            if isinstance(method, Method):
+                # Construction and reset can reject configuration; keep those
+                # errors outside the recoverable update boundary.
+                estimator = method.create(case.fs_hz, case.nominal_hz)
+                estimator.reset()
+                try:
+                    y, valid = _samplewise_with_estimator(case, estimator)
+                    prediction = score_prediction(
+                        case,
+                        method.name,
+                        "python-sample",
+                        y,
+                        valid,
+                        spans,
+                    )
+                except _UpdateFailure as wrapped:
+                    if not continue_on_failure:
+                        raise wrapped.error from None
+                    stage = f"update:{wrapped.index}"
+                    failures.append(_failure(seed, method, stage, wrapped.error))
+                    continue
+                except _GapFailure as gap:
+                    if not continue_on_failure:
+                        raise ValueError(
+                            f"{method.name}: missing output at sample {gap.index}",
+                        ) from None
+                    failures.append(
+                        TrialFailure(
+                            seed,
+                            method.name,
+                            f"update:{gap.index}",
+                            "gap",
+                            "MissingOutput",
+                            "Estimator returned no reading",
+                        ),
+                    )
+                    continue
+            else:
+                try:
+                    prediction = _evaluate(case, method, spans)
+                except _TruncatedFailure as error:
+                    if not continue_on_failure:
+                        raise ValueError(str(error)) from error
+                    failures.append(_failure(seed, method, "output", error))
+                    continue
+                except Exception as error:
+                    if not continue_on_failure:
+                        raise
+                    failures.append(_failure(seed, method, "compute", error))
+                    continue
+            predictions.append(prediction)
         yield PairedTrial(
             case,
             case.signal_sha256(),
-            tuple(_evaluate(case, method, spans) for method in methods),
+            tuple(predictions),
+            len(methods),
+            attempted,
+            len(predictions),
+            tuple(failures),
         )

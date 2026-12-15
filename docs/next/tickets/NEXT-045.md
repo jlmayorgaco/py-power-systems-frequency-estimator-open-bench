@@ -1,6 +1,6 @@
 ---
 id: NEXT-045
-status: todo
+status: done
 priority: P0
 agent: luna_science
 depends_on: [NEXT-005]
@@ -25,10 +25,10 @@ Leer `src/openfreqbench/estimators/monophasic/f1_kalman/ekf_freq.py` y `src/open
 
 ## Aceptación
 
-- [ ] Documentar resultados para ambos signos y las ventanas evaluadas.
-- [ ] Verificar que una salida nominal constante falla ante ambos escalones.
-- [ ] Identificar diferencias de implementación y evidencia pendiente.
-- [ ] Registrar el error prefalla y la causa demostrada o las hipótesis descartadas. Un cambio de algoritmo exige versión nueva y repetir paridad con el núcleo nativo.
+- [x] Documentar resultados para ambos signos y las ventanas evaluadas.
+- [x] Verificar que una salida nominal constante falla ante ambos escalones.
+- [x] Identificar diferencias de implementación y evidencia pendiente.
+- [x] Registrar el error prefalla y la causa demostrada o las hipótesis descartadas. Un cambio de algoritmo exige versión nueva y repetir paridad con el núcleo nativo.
 
 ## Verificación
 
@@ -36,4 +36,4 @@ Ejecutar `python -m pytest tests/regression/test_ekf_freq_pilot.py` tras crear l
 
 ## Evidencia
 
-Pendiente.
+5 pruebas del piloto en tests/regression/test_ekf_freq_pilot.py. En la semilla 2684470948 el RMSE prefalla fue 1,148184 Hz, 1,147776 sin ruido. La ficha reproduce las sensibilidades a amplitud y q/r, y distingue el EKF de P03. Sin ajustes al estimador.

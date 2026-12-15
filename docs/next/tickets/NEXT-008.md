@@ -1,6 +1,6 @@
 ---
 id: NEXT-008
-status: todo
+status: done
 priority: P0
 agent: luna_science
 depends_on: [NEXT-002]
@@ -24,10 +24,10 @@ Leer `docs/next/PLAN.md`, `src/openfreqbench/scenarios/g4/ibr_fault_v1.py` y la 
 
 ## Aceptación
 
-- [ ] Reproducir ambos valores con tolerancia declarada de 0,001 Hz.
-- [ ] Contabilizar 510 filas y treinta semillas antes de comparar agregados.
-- [ ] Incluir contraprueba que detecte una referencia incompatible con la fase.
-- [ ] Registrar diferencias y señalar cualquier evidencia histórica no disponible.
+- [x] Reproducir ambos valores con tolerancia declarada de 0,001 Hz.
+- [x] Contabilizar 510 filas y treinta semillas antes de comparar agregados.
+- [x] Incluir contraprueba que detecte una referencia incompatible con la fase.
+- [x] Registrar diferencias y señalar cualquier evidencia histórica no disponible.
 
 ## Verificación
 
@@ -35,4 +35,4 @@ Ejecutar `python -m pytest tests/regression/test_ibr_reference.py` después de c
 
 ## Evidencia
 
-Pendiente.
+Se verificaron 510 identidades únicas, 17 métodos y 30 semillas en los CSV de P03. El índice público guarda hashes sin redistribuir resultados. La semilla 20260612 reproduce 56,780617 y 60,236285 Hz. Tres pruebas de regresión pasan. Sin trazas compatibles no se recalcularon los agregados.

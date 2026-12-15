@@ -1,6 +1,6 @@
 ---
 id: NEXT-009
-status: todo
+status: done
 priority: P0
 agent: luna_science
 depends_on: [NEXT-005]
@@ -24,10 +24,10 @@ Leer `src/openfreqbench/estimators/monophasic/f3_recursive/zero_crossing.py`, `t
 
 ## Aceptación
 
-- [ ] Comparar frecuencia y validez para cada muestra de las rutas equivalentes.
-- [ ] Cubrir al menos un cruce espurio y una frontera de bloque.
-- [ ] Detectar mediante contraprueba una pérdida deliberada de estado entre bloques.
-- [ ] Identificar explícitamente el origen de cada resultado y documentar divergencias pendientes.
+- [x] Comparar frecuencia y validez para cada muestra de las rutas equivalentes.
+- [x] Cubrir al menos un cruce espurio y una frontera de bloque.
+- [x] Detectar mediante contraprueba una pérdida deliberada de estado entre bloques.
+- [x] Identificar explícitamente el origen de cada resultado y documentar divergencias pendientes.
 
 ## Verificación
 
@@ -35,4 +35,4 @@ Ejecutar `python -m pytest tests/regression/test_legacy_parity_zero_crossing.py`
 
 ## Evidencia
 
-Pendiente.
+5 pruebas de paridad de Q1 en tests/regression/test_legacy_parity_zero_crossing.py. Sin diferencia de frecuencia, contraprueba del reinicio correcta. La máscara solo existe en update. No establece equivalencia con los siete casos históricos de P03.

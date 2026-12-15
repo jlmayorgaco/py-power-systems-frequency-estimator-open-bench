@@ -81,4 +81,4 @@ For development install `python -m pip install -e ".[dev]"` and run `python -m p
 
 [Documentation](docs/index.md) · [Contribution guide](CONTRIBUTING.md) · [Citation metadata](CITATION.cff) · [License file](LICENSE)
 
-The repository's license file and historical packaging metadata disagree. Resolve [NEXT-037](docs/next/tickets/NEXT-037.md) before external distribution.
+OpenFreqBench is licensed under [Apache-2.0](LICENSE). The [package inventory](docs/next/package_provenance.md) identifies the wheel contents and third-party dependencies.

@@ -1,6 +1,6 @@
 ---
 id: NEXT-037
-status: todo
+status: done
 priority: P0
 agent: luna_review
 depends_on: []
@@ -20,12 +20,13 @@ Leer `pyproject.toml`, `README.md` y los avisos de licencia presentes. Escribir 
 3. Aplicar únicamente la decisión aprobada y añadir `tests/unit/test_package_provenance.py` para comprobar la coherencia de los metadatos. Separar versión de distribución, versión declarada por la CLI y versión de protocolo.
 
 ## Aceptación
-- [ ] Cada componente distribuido tiene procedencia y versión identificables.
-- [ ] La decisión incluye responsable y fecha de revisión.
-- [ ] Un componente sin permiso documentado queda señalado como bloqueo de distribución.
+- [x] Cada componente distribuido tiene procedencia y versión identificables.
+- [x] La decisión incluye responsable y fecha de revisión.
+- [x] Un componente sin permiso documentado queda señalado como bloqueo de distribución.
 
 ## Verificación
 `python -m pytest tests/unit/test_package_provenance.py`
 
 ## Evidencia
-Pendiente
+
+El dueño aprobó Apache-2.0 el 15 de diciembre de 2026. Se conservó LICENSE y se alineó pyproject.toml. Dos pruebas de procedencia correctas y wheel 0.2.0.dev0 verificado, con License-Expression Apache-2.0, texto completo e inventario de 247 archivos sin datos históricos.
