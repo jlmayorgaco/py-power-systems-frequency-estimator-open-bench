@@ -38,7 +38,7 @@ from openfreqbench.stats.models import HypothesisResult
 
 def _finite_1d(x: Any) -> np.ndarray:
     a = np.asarray(x, dtype=float).reshape(-1)
-    return a[np.isfinite(a)]
+    return np.asarray(a[np.isfinite(a)])
 
 
 def _scipy_unavailable(test: str, metric: str, *ns: int) -> HypothesisResult:

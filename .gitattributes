@@ -1,1 +1,8 @@
+* text=auto eol=lf
 *.sh text eol=lf
+*.png binary
+*.pdf binary
+*.xlsx binary
+*.parquet binary
+*.npz binary
+*.npy binary

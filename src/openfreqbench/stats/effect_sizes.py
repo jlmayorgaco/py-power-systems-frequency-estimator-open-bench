@@ -37,7 +37,7 @@ from openfreqbench.stats.models import EffectSizeResult
 
 def _finite_1d(x: Any) -> np.ndarray:
     a = np.asarray(x, dtype=float).reshape(-1)
-    return a[np.isfinite(a)]
+    return np.asarray(a[np.isfinite(a)])
 
 
 def _interpret_d(abs_d: float) -> str:

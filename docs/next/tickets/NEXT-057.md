@@ -1,6 +1,6 @@
 ---
 id: NEXT-057
-status: doing
+status: done
 priority: P2
 agent: luna_engine
 depends_on: [NEXT-012, NEXT-021]
@@ -24,9 +24,9 @@ Consultar `src/openfreqbench/scenarios/adapters/`. Crear `src/openfreqbench/adap
 
 ## Aceptación
 
-- [ ] Un CSV de 0,1 ms de paso identifica 10 kHz. Un tiempo duplicado se rechaza.
-- [ ] Sin referencia, RMSE y TVE no tienen valor numérico.
-- [ ] Dos instrumentos sobre la misma captura pueden producir una diferencia relativa identificada como tal.
+- [x] Un CSV de 0,1 ms de paso identifica 10 kHz. Un tiempo duplicado se rechaza.
+- [x] Sin referencia, RMSE y TVE no tienen valor numérico.
+- [x] Dos instrumentos sobre la misma captura pueden producir una diferencia relativa identificada como tal.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Consultar `src/openfreqbench/scenarios/adapters/`. Crear `src/openfreqbench/adap
 
 ## Evidencia
 
-Pendiente. Registrar comando, resultado y limitaciones.
+Cuatro pruebas de CSV y COMTRADE ASCII incluyen el muestreo de 10 kHz, tiempos duplicados, referencia no disponible y comparación relativa. Las capturas quedan restringidas a uso local.

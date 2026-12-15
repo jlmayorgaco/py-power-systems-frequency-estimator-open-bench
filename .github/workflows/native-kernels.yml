@@ -1,0 +1,136 @@
+name: Optional native kernels
+
+on:
+  push:
+    branches: [codex/openfreqbench-relaunch]
+  pull_request:
+    branches: [codex/openfreqbench-relaunch]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: Native ABI · ${{ matrix.os }} · Python ${{ matrix.python }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+        python: ["3.10", "3.13"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Record compiler and build native library (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cl 2>&1 | Out-File -FilePath artifacts-compiler.txt
+          python scripts/build_native.py --compiler cl
+          "OFB_NATIVE_LIBRARY=$((Resolve-Path build/native/ofb_kernels.dll).Path)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "flags: /std:c++17 /O2 /fp:strict /LD" | Out-File -FilePath artifacts-flags.txt
+      - name: Record compiler and build native library (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          g++ --version | tee artifacts-compiler.txt
+          python scripts/build_native.py --compiler g++
+          echo "OFB_NATIVE_LIBRARY=$PWD/build/native/ofb_kernels.so" >> "$GITHUB_ENV"
+          echo "flags: -std=c++17 -O3 -fno-fast-math -ffp-contract=off -fno-exceptions -fno-rtti -shared -fPIC" > artifacts-flags.txt
+      - name: Record compiler and build native library (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          clang++ --version | tee artifacts-compiler.txt
+          python scripts/build_native.py --compiler clang++
+          echo "OFB_NATIVE_LIBRARY=$PWD/build/native/ofb_kernels.dylib" >> "$GITHUB_ENV"
+          echo "flags: -std=c++17 -O3 -fno-fast-math -ffp-contract=off -fno-exceptions -fno-rtti -shared -fPIC" > artifacts-flags.txt
+      - name: Run native ABI and precision integration
+        shell: bash
+        run: |
+          python -m pytest -q tests/integration/test_native.py tests/integration/test_native_abi.py 2>&1 | tee artifacts-test.log
+          python -c "import hashlib, os; p=os.environ['OFB_NATIVE_LIBRARY']; print(hashlib.sha256(open(p,'rb').read()).hexdigest())" > artifacts-library-sha256.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-${{ matrix.os }}-py${{ matrix.python }}
+          path: |
+            artifacts-compiler.txt
+            artifacts-flags.txt
+            artifacts-test.log
+            artifacts-library-sha256.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+  pure-wheel:
+    name: Pure wheel without native library
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Build and install pure wheel
+        run: |
+          python -m pip install --upgrade pip build
+          pip install -e ".[dev]"
+          unset OFB_NATIVE_LIBRARY PYTHONPATH
+          python -m pytest -q tests/smoke/ tests/unit/ --tb=short
+          python -m build --wheel
+          python -m venv "$RUNNER_TEMP/pure"
+          "$RUNNER_TEMP/pure/bin/python" -m pip install dist/*.whl
+      - name: Run packaged example and read CSV without native loading
+        run: |
+          cd "$RUNNER_TEMP"
+          unset PYTHONPATH OFB_NATIVE_LIBRARY
+          "$RUNNER_TEMP/pure/bin/ofb" study run --engine python --runs 1 -o native-free-example
+          "$RUNNER_TEMP/pure/bin/ofb" study verify native-free-example
+          "$RUNNER_TEMP/pure/bin/python" -c 'import csv, pathlib, sys; p=pathlib.Path("native-free-example/report/windows.csv"); assert len(list(csv.DictReader(p.open(encoding="utf-8")))) > 0; import openfreqbench; assert "openfreqbench.adapters.native" not in sys.modules'
+
+  sanitizer:
+    name: Native address and undefined behavior sanitizers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build sanitizer library
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          g++ --version | tee sanitizer-compiler.txt
+          mkdir -p build/native
+          g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-fast-math -ffp-contract=off -fno-exceptions -fno-rtti -shared -fPIC native/ofb_kernels.cpp -o build/native/ofb_kernels_sanitized.so
+          echo "OFB_NATIVE_LIBRARY=$PWD/build/native/ofb_kernels_sanitized.so" >> "$GITHUB_ENV"
+          echo "flags: -fsanitize=address,undefined -fno-omit-frame-pointer -fno-fast-math -ffp-contract=off" > sanitizer-flags.txt
+      - name: Run native boundary suite under sanitizers
+        env:
+          ASAN_OPTIONS: detect_leaks=0:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        shell: bash
+        run: |
+          LD_PRELOAD="$(g++ -print-file-name=libasan.so)" python -m pytest -q tests/integration/test_native.py tests/integration/test_native_abi.py 2>&1 | tee sanitizer-test.log
+      - name: Hash diagnostic binary
+        run: sha256sum build/native/ofb_kernels_sanitized.so > sanitizer-sha256.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-sanitizer-ubuntu-py3.13
+          path: |
+            sanitizer-compiler.txt
+            sanitizer-flags.txt
+            sanitizer-test.log
+            sanitizer-sha256.txt
+          if-no-files-found: warn
+          retention-days: 14

@@ -2,7 +2,7 @@
 
 [Arquitectura y plan](PLAN.md) · [Instrucciones Luna](../../AGENTS.md)
 
-**78 tickets** · 44 cerrados · 14 en curso · 0 listos · 20 en espera · 0 bloqueados.
+**78 tickets** · 47 cerrados · 15 en curso · 0 listos · 16 en espera · 0 bloqueados.
 
 Elige un ticket listo por agente. Verifica las rutas de escritura antes de paralelizar. P0 cubre validez y contratos, P1 el piloto y P2 ampliaciones. La condición de listo solo depende del grafo. Las decisiones externas siguen pendientes.
 
@@ -41,10 +41,10 @@ Desde la raíz usa `python scripts/next_tickets.py --ready`. Tras actualizar un 
 | [NEXT-029](tickets/NEXT-029.md) | Separación del ajuste | P1 | `luna_science` | Cerrado | 005 |
 | [NEXT-030](tickets/NEXT-030.md) | Barridos pareados ATLAS | P1 | `luna_science` | En curso | 025, 029 |
 | [NEXT-031](tickets/NEXT-031.md) | Figura de falla IBR | P1 | `luna_evidence` | Cerrado | 015 |
-| [NEXT-032](tickets/NEXT-032.md) | Comparación visual de EKF y ZCD | P1 | `luna_evidence` | En curso | 031 |
+| [NEXT-032](tickets/NEXT-032.md) | Comparación visual de EKF y ZCD | P1 | `luna_evidence` | Cerrado | 031 |
 | [NEXT-033](tickets/NEXT-033.md) | Bandas y diferencias Monte Carlo | P1 | `luna_evidence` | Cerrado | 025, 015 |
 | [NEXT-034](tickets/NEXT-034.md) | Mapa de severidad y Pareto | P1 | `luna_evidence` | Pendiente | 030, 024 |
-| [NEXT-035](tickets/NEXT-035.md) | Informe HTML reproducible | P1 | `luna_evidence` | Pendiente | 032, 033 |
+| [NEXT-035](tickets/NEXT-035.md) | Informe HTML reproducible | P1 | `luna_evidence` | En curso | 032, 033 |
 | [NEXT-036](tickets/NEXT-036.md) | Exportación para IEEE | P1 | `luna_evidence` | Pendiente | 035 |
 | [NEXT-037](tickets/NEXT-037.md) | Procedencia y licencia del paquete | P0 | `luna_review` | Cerrado | — |
 | [NEXT-038](tickets/NEXT-038.md) | Wheel limpio y CI multiplataforma | P1 | `luna_engine` | Cerrado | 017, 037 |
@@ -59,14 +59,14 @@ Desde la raíz usa `python scripts/next_tickets.py --ready`. Tras actualizar un 
 | [NEXT-047](tickets/NEXT-047.md) | Validación temporal de TFT | P1 | `luna_science` | En curso | 005, 022 |
 | [NEXT-048](tickets/NEXT-048.md) | RLS fuera de frecuencia nominal | P1 | `luna_science` | En curso | 005 |
 | [NEXT-049](tickets/NEXT-049.md) | Integración de SOGI PLL | P1 | `luna_science` | En curso | 005, 037 |
-| [NEXT-050](tickets/NEXT-050.md) | Catálogo dinámico versionado | P1 | `luna_science` | En curso | 002 |
-| [NEXT-051](tickets/NEXT-051.md) | Perturbaciones aisladas del catálogo | P1 | `luna_science` | Pendiente | 050 |
+| [NEXT-050](tickets/NEXT-050.md) | Catálogo dinámico versionado | P1 | `luna_science` | Cerrado | 002 |
+| [NEXT-051](tickets/NEXT-051.md) | Perturbaciones aisladas del catálogo | P1 | `luna_science` | En curso | 050 |
 | [NEXT-052](tickets/NEXT-052.md) | Receta del piloto comparativo | P1 | `luna_science` | Pendiente | 009, 045, 046, 047, 048, 049, 051, 017 |
 | [NEXT-053](tickets/NEXT-053.md) | Contrastar hipótesis con el protocolo congelado | P1 | `luna_science` | Pendiente | 025, 052 |
 | [NEXT-054](tickets/NEXT-054.md) | Comparar dos reglas sobre las mismas predicciones | P1 | `luna_science` | Pendiente | 012, 015, 026 |
 | [NEXT-055](tickets/NEXT-055.md) | Alinear fasores y tasas de reporte de referencia | P2 | `luna_science` | Pendiente | 023, 028 |
 | [NEXT-056](tickets/NEXT-056.md) | Trazar requisitos y propuestas de perfiles PMU | P2 | `luna_science` | Pendiente | 054, 055 |
-| [NEXT-057](tickets/NEXT-057.md) | Consumir capturas reales con referencia opcional | P2 | `luna_engine` | En curso | 012, 021 |
+| [NEXT-057](tickets/NEXT-057.md) | Consumir capturas reales con referencia opcional | P2 | `luna_engine` | Cerrado | 012, 021 |
 | [NEXT-058](tickets/NEXT-058.md) | Trazar experimentos y figuras de P03 hasta sus datos | P0 | `luna_evidence` | Cerrado | 006 |
 | [NEXT-059](tickets/NEXT-059.md) | Inventariar métodos, métricas y escenarios de P03 | P0 | `luna_science` | Cerrado | 005 |
 | [NEXT-060](tickets/NEXT-060.md) | Probar núcleos C++ por bloque en Monte Carlo pareado | P0 | `luna_engine` | Cerrado | 004 |
@@ -75,11 +75,11 @@ Desde la raíz usa `python scripts/next_tickets.py --ready`. Tras actualizar un 
 | [NEXT-063](tickets/NEXT-063.md) | Identificar pares de P03 mediante archivos de contraste | P0 | `luna_science` | Cerrado | 009, 045, 059 |
 | [NEXT-064](tickets/NEXT-064.md) | Validar la biblioteca opcional en integración continua | P1 | `luna_engine` | En curso | 060 |
 | [NEXT-065](tickets/NEXT-065.md) | Reconstruir las seis filas de la Figura 1 | P1 | `luna_evidence` | En curso | 031, 058, 062 |
-| [NEXT-066](tickets/NEXT-066.md) | Reproducir los cinco paneles temporales de la Figura 2 | P1 | `luna_evidence` | Pendiente | 032, 033, 058 |
+| [NEXT-066](tickets/NEXT-066.md) | Reproducir los cinco paneles temporales de la Figura 2 | P1 | `luna_evidence` | En curso | 032, 033, 058 |
 | [NEXT-067](tickets/NEXT-067.md) | Completar la Figura 2 con distribución y fronteras de coste | P1 | `luna_evidence` | Pendiente | 034, 066 |
 | [NEXT-068](tickets/NEXT-068.md) | Reproducir mapas y análisis de sensibilidad de P03 | P1 | `luna_evidence` | Pendiente | 025, 035, 054, 058 |
 | [NEXT-069](tickets/NEXT-069.md) | Separar ajustes por objetivo y reproducción seleccionada | P1 | `luna_science` | En curso | 029, 015, 058 |
-| [NEXT-070](tickets/NEXT-070.md) | Distinguir simulación dinámica y sustitución sintética en IEEE 39 | P2 | `luna_science` | Pendiente | 057, 058 |
+| [NEXT-070](tickets/NEXT-070.md) | Distinguir simulación dinámica y sustitución sintética en IEEE 39 | P2 | `luna_science` | En curso | 057, 058 |
 | [NEXT-071](tickets/NEXT-071.md) | Reducir el tiempo del barrido IBR con CPU multinúcleo | P1 | `luna_engine` | Cerrado | 060, 061 |
 | [NEXT-072](tickets/NEXT-072.md) | Medir el EKF en OpenCL de doble precisión | P1 | `luna_engine` | Cerrado | 071 |
 | [NEXT-073](tickets/NEXT-073.md) | Extraer análisis, gráficos y reporte IBR fuera de los ejemplos | P1 | `luna_evidence` | Cerrado | 061, 071 |

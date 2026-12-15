@@ -7,12 +7,33 @@ class OpenFreqBenchError(Exception):
     """Base exception."""
 
 
+class ContextualError(OpenFreqBenchError):
+    """Failure with an optional estimator identifier."""
+
+    def __init__(self, message: str, *, estimator: str | None = None):
+        self.estimator = estimator
+        self.message = message
+        super().__init__(f"{estimator}: {message}" if estimator else message)
+
+
+class EstimationError(ContextualError):
+    """An estimator failed to produce a prediction."""
+
+
+class ProfilingError(ContextualError):
+    """A measurement failed independently of the estimator output."""
+
+
 class RegistryError(OpenFreqBenchError):
     """Raised when a registry lookup fails."""
 
 
-class ConfigError(OpenFreqBenchError):
+class ConfigError(ContextualError):
     """Raised for invalid benchmark configuration."""
+
+
+class ConfigurationError(ConfigError):
+    """An invalid configuration, compatible with existing ConfigError handlers."""
 
 
 class NumericalError(OpenFreqBenchError):

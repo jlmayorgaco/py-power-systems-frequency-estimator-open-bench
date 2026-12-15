@@ -137,7 +137,9 @@ class ResumeLedger:
         current = self.inspect(identity)
         if current.reusable:
             if not (
-                np.array_equal(current.frequency_hz, frequency, equal_nan=True)
+                current.frequency_hz is not None
+                and current.valid is not None
+                and np.array_equal(current.frequency_hz, frequency, equal_nan=True)
                 and np.array_equal(current.valid, mask)
             ):
                 raise ValueError(

@@ -1,6 +1,6 @@
 ---
 id: NEXT-050
-status: doing
+status: done
 priority: P1
 agent: luna_science
 depends_on: [NEXT-002]
@@ -24,10 +24,10 @@ Leer `src/openfreqbench/scenarios/g1/`, `src/openfreqbench/scenarios/g2/` y `src
 
 ## Aceptación
 
-- [ ] Identificar cada variante mediante un nombre y una versión estables.
-- [ ] Comprobar frecuencia y pendiente en interiores de cada segmento.
-- [ ] Detectar una referencia constante incorrecta durante una rampa.
-- [ ] Repetir la generación con la misma semilla y obtener señales idénticas.
+- [x] Identificar cada variante mediante un nombre y una versión estables.
+- [x] Comprobar frecuencia y pendiente en interiores de cada segmento.
+- [x] Detectar una referencia constante incorrecta durante una rampa.
+- [x] Repetir la generación con la misma semilla y obtener señales idénticas.
 
 ## Verificación
 
@@ -35,4 +35,4 @@ Ejecutar `python -m pytest tests/unit/scenarios/test_dynamic_catalog.py` al inco
 
 ## Evidencia
 
-Pendiente.
+Doce pruebas cubren el catálogo G1_DynamicCatalog_v1, las referencias analíticas por segmento, el control negativo de rampa y la repetibilidad a 50 y 60 Hz.

@@ -38,7 +38,7 @@ def _to_1d(x: Any) -> np.ndarray:
 
 def _finite_1d(x: Any) -> np.ndarray:
     a = _to_1d(x)
-    return a[np.isfinite(a)]
+    return np.asarray(a[np.isfinite(a)])
 
 
 # ── FE compliance ─────────────────────────────────────────────────────────────

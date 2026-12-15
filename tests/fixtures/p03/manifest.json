@@ -6,7 +6,7 @@
       "case_id": "sine",
       "kind": "stationary_sine",
       "trace_file": "sine.csv",
-      "trace_sha256": "55a7bce7df72c239646741330d4352d0a838ba26710a6db1b0ae9661d4703ae4",
+      "trace_sha256": "94a6a93227bc832da21d46ef46b40c7c8f2757f2539d7894597d56fdab56e7dc",
       "nominal_hz": 60.0,
       "fs_hz": 1000.0,
       "parameters": {
@@ -26,7 +26,7 @@
       "case_id": "ramp",
       "kind": "frequency_ramp",
       "trace_file": "ramp.csv",
-      "trace_sha256": "e26d83f1934fc5d164386fe14669b15efb18ddaab40ce57941f0e00c0a50aa6b",
+      "trace_sha256": "3bde396ec6b83f63d36786adb3cb0797c75614b82f473395d06b5f6d776ef314",
       "nominal_hz": 60.0,
       "fs_hz": 1000.0,
       "parameters": {
@@ -47,7 +47,7 @@
       "case_id": "phase_jump",
       "kind": "phase_jump",
       "trace_file": "phase_jump.csv",
-      "trace_sha256": "4a0c9c7d5670542a7eac0f6e10d7cf3a8a82a5bb8bac30df896afd6a559adf58",
+      "trace_sha256": "8ea909b6a0b3b55fd9d9e943a42aa710beb5f668a753d65d8263557f9a12ed9a",
       "nominal_hz": 60.0,
       "fs_hz": 1000.0,
       "parameters": {

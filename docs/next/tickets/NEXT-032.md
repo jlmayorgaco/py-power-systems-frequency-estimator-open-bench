@@ -1,6 +1,6 @@
 ---
 id: NEXT-032
-status: doing
+status: done
 priority: P1
 agent: luna_evidence
 depends_on: [NEXT-031]
@@ -20,12 +20,13 @@ Leer `src/openfreqbench/plotting/ibr_fault.py` y `src/openfreqbench/plotting/sce
 3. Representar muestras inválidas como huecos y documentar la convención en la leyenda.
 
 ## Aceptación
-- [ ] Cada método conserva su máscara y los errores se calculan solo donde hay datos válidos.
-- [ ] La figura identifica métodos, unidades y referencia.
-- [ ] Una prueba con tiempos incompatibles confirma que se rechaza la comparación.
+- [x] Cada método conserva su máscara y los errores se calculan solo donde hay datos válidos.
+- [x] La figura identifica métodos, unidades y referencia.
+- [x] Una prueba con tiempos incompatibles confirma que se rechaza la comparación.
 
 ## Verificación
 `python -m pytest tests/unit/plotting/test_estimator_comparison.py`
 
 ## Evidencia
-Pendiente
+
+Tres controles comprueban máscara por método, errores válidos, rechazo de relojes incompatibles y vectores no finitos. Se renderizó la realización 2684470948.
