@@ -34,7 +34,7 @@
 
 **0.4.0 in development** · [Measure against a separate reference](docs/guide/reference.md) · [Calibrator study](docs/guide/calibrator.md) · [Run the 40 × 28 matrix](docs/guide/matrix.md) · [Measured coverage](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/coverage/) · [Plan](docs/next/V0.4.0.md)
 
-The [SGSMA 2026 paper](https://doi.org/10.1109/SGSMA65955.2026.11618772) compares 16 estimators across 34 disturbances. The current registry coverage run is a separate, single-trial check. See [the manuscript and citation](docs/guide/research.md).
+The [SGSMA 2026 paper](https://doi.org/10.1109/SGSMA65955.2026.11618772) compares 16 estimators across 34 disturbances. The current registry coverage run is a separate, single-trial check. See [the study and citation](docs/guide/research.md).
 
 **Signed 0.3.0** · [Try the phase lab](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/lab/) · [Inspect field PMU agreement](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/field-pmu/) · [Browse methods and scenarios](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/catalog/) · [0.3.0 plan](docs/next/V0.3.0.md)
 

@@ -19,7 +19,12 @@ def test_research_links_and_experiment_context() -> None:
         assert f"{name}.md" in navigation and (GUIDE / f"{name}.md").is_file()
     assert 'href="research/#cite-the-paper"' in page
     research = (GUIDE / "research.md").read_text(encoding="utf-8")
-    assert "10.1109/SGSMA65955.2026.11618772" in research
+    doi = "https://doi.org/10.1109/SGSMA65955.2026.11618772"
+    assert f'href="{doi}"' in page
+    assert f"[doi]: {doi}" in research
+    for source in (page, research, (ROOT / "README.md").read_text(encoding="utf-8")):
+        assert not re.search(r"paper-p03[^\s)\"]*\.pdf", source, re.I)
+        assert "Read the manuscript (PDF)" not in source
     assert "16 estimators" in research and "34 simulated" in research
     assert "## Cite the paper" in research and "## Cite the software" in research
 
