@@ -167,6 +167,7 @@ def generate_frequency_ramp(
         raise ValueError("duration_s must produce at least two samples")
     t = np.arange(n_samples, dtype=float) / fs_hz
     raw_frequency = float(f0_hz) + float(rocof_hz_s) * t
+    rocof_true: NDArray[np.float64]
     if clip is None:
         f_true = raw_frequency
         rocof_true = np.full(n_samples, float(rocof_hz_s))

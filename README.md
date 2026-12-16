@@ -6,6 +6,8 @@ A local benchmark for power-system frequency estimators. Compare methods on the 
 
 [Guía en español](docs/next/USO.md) · [Architecture](docs/next/PLAN.md) · [P03 migration](docs/next/P03-CATALOGO.md) · [Roadmap](docs/next/README.md)
 
+[Two-trial PDF and Excel demo](examples/README.md) · [Developer guide](docs/guide/index.md)
+
 ## Run a paired study
 
 From the repository root, Docker builds the Python package and C++17 library. The study runs offline on your CPU. Compose mounts `examples/` read-only and writes results into `artifacts/`.
@@ -136,3 +138,37 @@ run `make dev` and `.venv-ofb/bin/python -m pip install -r docs/requirements.txt
 once. Then use `make lint type test`, `make docs` or
 `make bench-smoke OUT=artifacts/my-run` with a fresh output path.
 `make clean` removes local test and type caches and preserves research results.
+
+
+## Bring an algorithm or a signal
+
+Generate a standalone example, edit the estimator and rerun its tests.
+The estimator starter uses the FFT control until you replace its kernel.
+The scenario starter produces measured voltage and a separate reference.
+
+```sh
+ofb scaffold estimator GridTracker --project -o GridTracker
+ofb scaffold scenario GridEvent --project -o GridEvent
+python -m pytest GridTracker GridEvent
+```
+
+The flag-oriented `run_bench` entry point uses the same study parser as `ofb`.
+Use `--print-config` or `--dry-run` to preview, `--check-only` to validate
+a study or budget suite, and `--profiles` to record timings. Flags override
+`PFB_SEED`, `PFB_OUT`, `PFB_ENGINE`, `PFB_WORKERS` and `PFB_RUNS`, which
+override values provided by YAML or defaults. The standard output path is
+`artifacts/<experiment_id>`. Choose a new directory per run.
+`run_bench` exit codes are 2 for configuration errors, 3 for execution
+failures, 4 for I/O failures and 1 for unexpected exceptions. Use `-vv` for
+a traceback. `pyopenfreqbench` is an alias for `ofb`.
+
+```sh
+run_bench --suite examples/paired_ibr.yaml --seed 42 --print-config
+run_bench --suite examples/paired_ibr.yaml --engine python --profiles --out artifacts/paired
+```
+
+For Bash, run `source <(ofb completion --shell bash)` in the active shell.
+For Zsh, run `autoload -Uz compinit && compinit` then
+`source <(ofb completion --shell zsh)`. For Fish, run
+`ofb completion --shell fish | source`. Replace `ofb` with `run_bench` to
+enable completion for the flag-oriented command.

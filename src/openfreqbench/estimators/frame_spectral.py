@@ -16,6 +16,8 @@ from openfreqbench.estimators.base import EstimatorBase
 class FFTPeakEstimator(EstimatorBase):
     """Blackman-Harris peak with parabolic log-magnitude interpolation."""
 
+    expected_complexity = "O(N log N)"
+
     def estimate(self, frame: PMU_Input) -> PMU_Output:
         self.validate_frame(frame)
         nfft = 32 * self.window_size
@@ -42,6 +44,8 @@ class GoertzelEstimator(EstimatorBase):
     times the sample. Project both sides with the same taper and recurrence.
     The ratio estimates the tone frequency even when it is off the nominal bin.
     """
+
+    expected_complexity = "O(N)"
 
     def estimate(self, frame: PMU_Input) -> PMU_Output:
         self.validate_frame(frame)

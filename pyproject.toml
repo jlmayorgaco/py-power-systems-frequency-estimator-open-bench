@@ -62,6 +62,8 @@ dev = [
 # ---- Console scripts ----
 [project.scripts]
 ofb = "openfreqbench.cli.app:main"
+pyopenfreqbench = "openfreqbench.cli.app:main"
+run_bench = "openfreqbench.cli.run_bench:main"
 
 # -------------------------
 # setuptools packaging

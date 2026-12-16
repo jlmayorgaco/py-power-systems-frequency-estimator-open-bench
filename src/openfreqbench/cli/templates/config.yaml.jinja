@@ -1,11 +1,11 @@
 benchmark:
   name: {{ name }}
   output_dir: artifacts/{{ name }}
-  n_runs: {{ n_runs | default(100) }}
+  n_runs: {{ n_runs | default(1) }}
   seed_start: 0
 
 scenarios:
-  - id: {{ scenario_id | default("G1_E1_Pure_60Hz") }}
+  - id: {{ scenario_id | default("G1_E1_1_Pure_60Hz") }}
     params: {}
 
 estimators:

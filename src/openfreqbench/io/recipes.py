@@ -63,11 +63,17 @@ def load_recipe(
     engine: str | None = None,
     workers: int | None = None,
     runs: int | None = None,
+    master_seed: int | None = None,
 ) -> ExperimentSpec:
     """Resolve defaults and reject incompatible configurations before signal creation."""
     raw = yaml.load(Path(path).read_text(encoding="utf-8-sig"), Loader=_Loader)
     recipe = _Recipe.model_validate(raw)
-    overrides = {"engine": engine, "workers": workers, "runs": runs}
+    overrides = {
+        "engine": engine,
+        "workers": workers,
+        "runs": runs,
+        "master_seed": master_seed,
+    }
     recipe = _Recipe.model_validate(
         {
             **recipe.model_dump(),

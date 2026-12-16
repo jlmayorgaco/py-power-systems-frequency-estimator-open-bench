@@ -44,6 +44,10 @@ jobs:
           unset PYTHONPATH OFB_NATIVE_LIBRARY
           "$bin/python" -I -c 'import openfreqbench, pathlib, sys; print(openfreqbench.__file__); assert pathlib.Path(openfreqbench.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix).resolve())'
           "$bin/ofb" version
+          "$bin/pyopenfreqbench" --help
+          "$bin/run_bench" --version
+          "$bin/ofb" scaffold estimator MeterTest --project -o startup
+          test -s startup/test_meter_test.py
           "$bin/ofb" study run --engine python --runs 2 -o check
           "$bin/ofb" study verify check
           "$bin/python" -c 'import csv; assert len(list(csv.DictReader(open("check/report/windows.csv", encoding="utf-8")))) == 12'

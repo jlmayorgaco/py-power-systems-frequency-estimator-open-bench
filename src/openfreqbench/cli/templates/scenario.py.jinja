@@ -1,20 +1,20 @@
-"""{{ name }} scenario."""
-from __future__ import annotations
-from dataclasses import dataclass, field
-from typing import Dict
+"""{{ class_name }} supplies noise-free reference channels and noisy voltage."""
+
+from dataclasses import dataclass
 import numpy as np
-from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput, ScenarioState
+from openfreqbench.scenarios.generators import generate_frequency_step
 
 
-@dataclass
-class {{ class_name }}(ScenarioBase):
-    """{{ description }}"""
-    fs_hz: float = 10_000.0
-    T_s: float = 5.0
-    f_nom_hz: float = 60.0
-    seed: int = 0
-    scenario_id: str = "{{ scenario_id }}"
-    tuning_map: Dict[str, str] = field(default_factory=lambda: {"seed": "seed", "f": "f_nom_hz"})
+@dataclass(frozen=True)
+class {{ class_name }}:
+    fs_hz: float = 10000.0
+    duration_s: float = 1.0
+    seed: int = 42
 
-    def build(self) -> ScenarioOutput:
-        raise NotImplementedError
+    def build(self):
+        signal, truth = generate_frequency_step(
+            f0_hz=60, steps=[(self.duration_s/2, 1)], fs_hz=self.fs_hz,
+            duration_s=self.duration_s, seed=self.seed,
+        )
+        rng = np.random.default_rng(self.seed)
+        return signal + rng.normal(0, 0.001, signal.shape), truth

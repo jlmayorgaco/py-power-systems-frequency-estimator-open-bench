@@ -38,6 +38,8 @@ nav:
       - Machine profile: dev/profiling.md
       - Resource budgets: dev/fairness.md
       - Compute model: dev/clock.md
+      - TTE complexity calibration: dev/calibration.md
       - Reproducibility: dev/repro.md
       - Export and review: reports.md
       - CSV, Parquet and Excel: dev/tabular.md
+      - Performance diagnostics: dev/diagnostics.md

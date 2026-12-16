@@ -1,9 +1,16 @@
-"""Unit tests for {{ class_name }}."""
-import pytest
-from openfreqbench.scenarios.{{ group }}.{{ module_name }} import {{ class_name }}
+"""Verify reference convention and repeatability."""
+
+import json
+from pathlib import Path
+import numpy as np
+from {{ module_name }} import {{ class_name }}
 
 
-def test_builds():
-    sc = {{ class_name }}()
-    out = sc.build()
-    assert out.scenario_id == "{{ scenario_id }}"
+def test_truth_and_seed():
+    cfg = json.loads(Path(__file__).with_name("config.json").read_text(encoding="utf-8"))
+    a, truth = {{ class_name }}(**cfg).build()
+    b, _ = {{ class_name }}(**cfg).build()
+    np.testing.assert_array_equal(a, b)
+    assert truth["f_true_hz"].iloc[0] == 60
+    assert truth["f_true_hz"].iloc[-1] == 61
+    assert len(a) == len(truth)

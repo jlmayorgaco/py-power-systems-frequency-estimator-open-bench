@@ -61,6 +61,13 @@ jobs:
       - name: Lint, type check and test
         run: make lint type test PYBIN=python TEST_PATHS="tests/smoke/ tests/unit/"
 
+      - name: Run the headless PDF and Excel example
+        if: matrix.python-version == '3.12'
+        run: |
+          timeout 60s python examples/demo.py --output artifacts/demo
+          test -s artifacts/demo/ieee/report.pdf
+          test -s artifacts/demo/tables/report.xlsx
+
       - name: Profile noisy step and ramp controls
         run: make bench-smoke PYBIN=python OUT=artifacts/frame-smoke
       - name: Compare against the pinned frame reference

@@ -1,17 +1,19 @@
-"""Unit tests for {{ class_name }}."""
+"""Run with python -m pytest from the generated project."""
+
+import json
+from pathlib import Path
+
 import numpy as np
 import pytest
-from openfreqbench.estimators.{{ module_name }} import {{ class_name }}
-
-FS = 10_000.0
-V = np.sin(2 * np.pi * 60.0 * np.arange(int(FS)) / FS)
+from openfreqbench.core.pmu_frames import PMU_Input
+from {{ module_name }} import {{ class_name }}
 
 
-def test_instantiates():
-    est = {{ class_name }}()
-    assert est.NAME == "{{ name }}"
-
-
-def test_run_shape():
-    est = {{ class_name }}(params={"fs": FS})
-    assert est.run(V).shape == V.shape
+def test_isolated_tone():
+    cfg = json.loads(Path(__file__).with_name("config.json").read_text(encoding="utf-8"))
+    estimator = {{ class_name }}()
+    estimator.configure(**cfg)
+    time = np.arange(cfg["window_size"]) / cfg["fs_hz"]
+    voltage = np.sin(2 * np.pi * 60.0 * time)
+    frame = PMU_Input(float(time[-1] / 2), tuple(voltage))
+    assert estimator.update(frame).samples[0] == pytest.approx(60, abs=1e-3)

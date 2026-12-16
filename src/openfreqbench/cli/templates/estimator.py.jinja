@@ -1,28 +1,12 @@
-"""
-{{ name }} — {{ family }} frequency estimator.
+"""{{ class_name }} demonstrates a replaceable frequency estimation kernel."""
 
-Ported from: {{ source }}
-"""
-from __future__ import annotations
-from typing import List
-import numpy as np
-from openfreqbench.estimators._base import BaseEstimator, TuningParam
+from openfreqbench.core.pmu_frames import PMU_Input, PMU_Output
+from openfreqbench.estimators.frame_spectral import FFTPeakEstimator
 
 
-class {{ class_name }}(BaseEstimator):
-    NAME = "{{ name }}"
-    FAMILY = "{{ family }}"
+class {{ class_name }}(FFTPeakEstimator):
+    """Start from the shipped FFT control. Replace estimate with your algorithm."""
 
-    @classmethod
-    def tuning_ranges(cls) -> List[TuningParam]:
-        return []
-
-    def reset(self) -> None:
-        pass  # TODO: initialise internal state
-
-    @property
-    def latency_samples(self) -> int:
-        return 0
-
-    def _step(self, v_sample: float) -> float:
-        raise NotImplementedError
+    def estimate(self, frame: PMU_Input) -> PMU_Output:
+        # Input never includes the reference frequency or the scoring window.
+        return super().estimate(frame)

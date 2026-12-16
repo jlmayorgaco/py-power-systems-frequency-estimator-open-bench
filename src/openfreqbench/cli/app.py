@@ -21,6 +21,7 @@ from openfreqbench.cli.commands.scaffold import scaffold_cmd
 from openfreqbench.cli.commands.smoke import smoke_cmd
 from openfreqbench.cli.commands.status import status_cmd
 from openfreqbench.cli.recipes import study
+from openfreqbench.cli.run_bench import completion_cmd
 
 app = typer.Typer(
     name="ofb",
@@ -30,6 +31,7 @@ app = typer.Typer(
 )
 console = Console()
 
+app.command("completion")(completion_cmd)
 app.command("run")(run_cmd)
 app.command("fairness")(fairness_cmd)
 app.command("publish")(publish_cmd)
