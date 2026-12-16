@@ -95,7 +95,11 @@ OFB_API int ofb_ekf_v1(const double *v, size_t n, double fs, double *y,
         const double s = (h * a) * h + r;
         const double k0 = (a * h) / s;
         const double k1 = (c * h) / s;
-        phase = fmod(predicted + k0 * innovation, tau);
+        // Most updates already lie in the principal interval. fmod(x, tau)
+        // returns x there, so avoid the library call and retain the original
+        // reduction for negative, large or nonfinite values.
+        const double corrected = predicted + k0 * innovation;
+        phase = corrected >= 0 && corrected < tau ? corrected : fmod(corrected, tau);
         if (phase < 0) phase += tau;
         omega = clamp(omega + k1 * innovation, tau * (lo * 0.5), tau * (hi * 2.0));
 
