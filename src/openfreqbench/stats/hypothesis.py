@@ -36,7 +36,7 @@ import numpy as np
 from openfreqbench.stats.models import HypothesisResult
 
 
-def _finite_1d(x: Any) -> np.ndarray:
+def _finite_1d(x: Any) -> np.ndarray[Any, Any]:
     a = np.asarray(x, dtype=float).reshape(-1)
     return np.asarray(a[np.isfinite(a)])
 
@@ -218,7 +218,8 @@ def correct_pvalues(
             "n_tests": 0,
         }
 
-    p_corr: np.ndarray
+    p_corr: np.ndarray[Any, Any]
+    p_adj: np.ndarray[Any, Any]
 
     if method == "bonferroni":
         p_corr = np.minimum(p_raw * m, 1.0)

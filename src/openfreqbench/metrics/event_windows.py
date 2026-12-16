@@ -123,9 +123,9 @@ def score_window(
 
 def score_span(
     span: WindowSpan,
-    estimate: np.ndarray,
-    reference: np.ndarray | None,
-    mask: np.ndarray,
+    estimate: np.ndarray[Any, Any],
+    reference: np.ndarray[Any, Any] | None,
+    mask: np.ndarray[Any, Any],
 ) -> WindowScore:
     """Score aligned, validated arrays on an already resolved grid."""
     window, start, stop = span.window, span.start, span.stop

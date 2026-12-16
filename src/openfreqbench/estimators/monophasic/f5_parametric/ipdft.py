@@ -69,7 +69,7 @@ class IpDFTEstimator(BaseEstimator):
 
     def update(
         self,
-        voltage: float | np.ndarray,
+        voltage: float | np.ndarray[Any, Any],
         timestamp: float = 0.0,
     ) -> EstimatorOutput:
         z = float(np.atleast_1d(voltage)[0])
@@ -96,5 +96,5 @@ class IpDFTEstimator(BaseEstimator):
         f_out = float(np.clip(f_out, 40.0, 80.0))
         return EstimatorOutput(frequency_hz=f_out, valid=True)
 
-    def _step(self, v_sample: float | np.ndarray) -> float:
+    def _step(self, v_sample: float | np.ndarray[Any, Any]) -> float:
         return self.update(v_sample).frequency_hz

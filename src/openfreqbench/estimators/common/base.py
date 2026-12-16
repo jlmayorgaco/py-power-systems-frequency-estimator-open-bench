@@ -192,7 +192,7 @@ class BaseEstimator(ABC):
 
     # ── Batch processing (override for non-causal estimators) ─────────────────
 
-    def run(self, v_array: np.ndarray) -> np.ndarray:
+    def run(self, v_array: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
         """
         Process a full waveform, returning f_hat of the same length.
 
@@ -250,14 +250,14 @@ class BaseEstimator(ABC):
         """Backward-compat alias for ``_config`` used by legacy runner code."""
         return self._config
 
-    def step(self, v_sample: float | np.ndarray) -> float:
+    def step(self, v_sample: float | np.ndarray[Any, Any]) -> float:
         """Single-sample step returning a raw float (backward-compat)."""
         try:
             if isinstance(v_sample, np.ndarray) and v_sample.size > 1:
                 if not self.SPEC.is_three_phase:
                     return float("nan")
                 vector_update = cast(
-                    Callable[[np.ndarray, float], EstimatorOutput],
+                    Callable[[np.ndarray[Any, Any], float], EstimatorOutput],
                     self.update,
                 )
                 result = vector_update(v_sample, 0.0)

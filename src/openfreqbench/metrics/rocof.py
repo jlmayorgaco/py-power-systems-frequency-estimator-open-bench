@@ -28,11 +28,11 @@ import numpy as np
 # ── helpers ───────────────────────────────────────────────────────────────────
 
 
-def _to_1d(x: Any) -> np.ndarray:
+def _to_1d(x: Any) -> np.ndarray[Any, Any]:
     return np.asarray(x, dtype=float).reshape(-1)
 
 
-def _moving_average(a: np.ndarray, w: int) -> np.ndarray:
+def _moving_average(a: np.ndarray[Any, Any], w: int) -> np.ndarray[Any, Any]:
     """Uniform moving average with edge handling via 'same' convolution."""
     if w <= 1 or a.size == 0:
         return np.asarray(a.copy())
@@ -43,7 +43,7 @@ def _moving_average(a: np.ndarray, w: int) -> np.ndarray:
 # ── ROCOF estimation ──────────────────────────────────────────────────────────
 
 
-def compute_rocof(f: Any, fs: float, smooth_w: int = 1) -> np.ndarray:
+def compute_rocof(f: Any, fs: float, smooth_w: int = 1) -> np.ndarray[Any, Any]:
     """Compute the ROCOF series (Hz/s) from a frequency series.
 
     Uses ``np.gradient`` (second-order central differences) on the optionally
@@ -69,9 +69,9 @@ def compute_rocof(f: Any, fs: float, smooth_w: int = 1) -> np.ndarray:
 
 
 def _aligned_errors(
-    rocof_est: np.ndarray,
-    rocof_true: np.ndarray,
-) -> np.ndarray:
+    rocof_est: np.ndarray[Any, Any],
+    rocof_true: np.ndarray[Any, Any],
+) -> np.ndarray[Any, Any]:
     """Return the signed error array trimmed to the shorter length."""
     n = min(rocof_est.size, rocof_true.size)
     if n == 0:

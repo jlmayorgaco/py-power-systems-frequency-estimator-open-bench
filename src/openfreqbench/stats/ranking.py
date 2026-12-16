@@ -25,13 +25,14 @@ Metrics produced
 from __future__ import annotations
 
 from itertools import combinations
+from typing import Any
 
 import numpy as np
 
 from openfreqbench.stats.models import RankingResult
 
 
-def _rank_column(col: np.ndarray) -> np.ndarray:
+def _rank_column(col: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
     """Return ranks (1 = smallest) for a 1-D column, NaN → excluded."""
     finite_mask = np.isfinite(col)
     ranks = np.full(col.size, np.nan)
@@ -44,7 +45,7 @@ def _rank_column(col: np.ndarray) -> np.ndarray:
     return ranks
 
 
-def _spearman_rho(x: np.ndarray, y: np.ndarray) -> float:
+def _spearman_rho(x: np.ndarray[Any, Any], y: np.ndarray[Any, Any]) -> float:
     """Spearman rho between two rank vectors (NaN-safe via paired exclusion)."""
     mask = np.isfinite(x) & np.isfinite(y)
     xm, ym = x[mask], y[mask]
@@ -58,7 +59,7 @@ def _spearman_rho(x: np.ndarray, y: np.ndarray) -> float:
     return float(rho)
 
 
-def kendalls_w(rank_matrix: np.ndarray) -> float:
+def kendalls_w(rank_matrix: np.ndarray[Any, Any]) -> float:
     """Compute Kendall's W (coefficient of concordance).
 
     Args:
@@ -95,7 +96,7 @@ def kendalls_w(rank_matrix: np.ndarray) -> float:
     return float(min(s / denom, 1.0))
 
 
-def mean_pairwise_spearman(rank_matrix: np.ndarray) -> float:
+def mean_pairwise_spearman(rank_matrix: np.ndarray[Any, Any]) -> float:
     """Mean pairwise Spearman rho across all scenario pairs.
 
     Args:

@@ -95,7 +95,7 @@ class FFTPeakEstimator(BaseEstimator):
         """Sample-by-sample stub — delegates actual work to run()."""
         return EstimatorOutput(frequency_hz=self._f_est, valid=False)
 
-    def run(self, v_array: np.ndarray) -> np.ndarray:
+    def run(self, v_array: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
         """
         Process full waveform via sliding Hann-windowed FFT.
 
@@ -139,7 +139,7 @@ class FFTPeakEstimator(BaseEstimator):
 
     # ── Internal algorithm ────────────────────────────────────────────────────
 
-    def _fft_peak(self, frame: np.ndarray, fs: float) -> float:
+    def _fft_peak(self, frame: np.ndarray[Any, Any], fs: float) -> float:
         """Parabolic-interpolated FFT peak within the valid frequency band."""
         spectrum = np.abs(np.fft.rfft(frame))
         n = len(frame)

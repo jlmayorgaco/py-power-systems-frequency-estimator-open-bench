@@ -18,7 +18,7 @@ def digest(value: object) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def array_id(array: np.ndarray | None) -> str | None:
+def array_id(array: np.ndarray[Any, Any] | None) -> str | None:
     if array is None:
         return None
     kind = "bool" if array.dtype.kind == "b" else "<f8"

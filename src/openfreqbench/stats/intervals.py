@@ -35,7 +35,7 @@ from openfreqbench.stats.models import BootstrapCI
 _N_BOOT_DEFAULT = 500
 
 
-def _finite_1d(x: Any) -> np.ndarray:
+def _finite_1d(x: Any) -> np.ndarray[Any, Any]:
     a = np.asarray(x, dtype=float).reshape(-1)
     return np.asarray(a[np.isfinite(a)])
 

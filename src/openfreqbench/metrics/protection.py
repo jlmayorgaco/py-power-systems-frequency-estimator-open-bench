@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 
 
-def _to_1d(x: Any) -> np.ndarray:
+def _to_1d(x: Any) -> np.ndarray[Any, Any]:
     return np.asarray(x, dtype=float).reshape(-1)
 
 

@@ -123,7 +123,7 @@ class CKFEstimator(BaseEstimator):
 
     def update(
         self,
-        voltage: float | np.ndarray,
+        voltage: float | np.ndarray[Any, Any],
         timestamp: float = 0.0,
     ) -> EstimatorOutput:
         self._n_samples += 1

@@ -1,6 +1,6 @@
 ---
 id: NEXT-030
-status: doing
+status: done
 priority: P1
 agent: luna_science
 depends_on: [NEXT-025, NEXT-029]
@@ -20,12 +20,13 @@ Leer `src/openfreqbench/application/paired.py`, `src/openfreqbench/stats/paired_
 4. Agregar diferencias con bootstrap pareado y señalar comparaciones incompatibles.
 
 ## Aceptación
-- [ ] Tres magnitudes, dos signos y cuatro semillas producen 24 casos antes de multiplicar por métodos.
-- [ ] Dentro de cada caso ambos métodos reciben la misma huella de señal.
-- [ ] Una semilla de ajuste o una huella discrepante bloquea el contraste correspondiente.
+- [x] Tres magnitudes, dos signos y cuatro semillas producen 24 casos antes de multiplicar por métodos.
+- [x] Dentro de cada caso ambos métodos reciben la misma huella de señal.
+- [x] Una semilla de ajuste o una huella discrepante bloquea el contraste correspondiente.
 
 ## Verificación
 Ejecutar `python -m pytest tests/unit/application/test_atlas.py`.
 
 ## Evidencia
-Pendiente.
+
+Cuatro pruebas confirman 24 casos antes de multiplicar por método, la realización compartida y la exclusión de semillas fuera de prueba o hashes discrepantes.

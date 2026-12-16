@@ -168,10 +168,10 @@ class RLSVFFEstimator(BaseEstimator):
         # AR(2) initialisation at nominal frequency
         w0 = 2.0 * math.pi * self.NOMINAL_FREQ_HZ
         a1_init = 2.0 * math.cos(w0 * self._dt_eff)
-        self._theta: np.ndarray = np.array([a1_init, -1.0], dtype=float)
+        self._theta: np.ndarray[Any, Any] = np.array([a1_init, -1.0], dtype=float)
 
         # RLS covariance — large initial value for fast initialisation
-        self._P: np.ndarray = np.eye(2, dtype=float) * 100.0
+        self._P: np.ndarray[Any, Any] = np.eye(2, dtype=float) * 100.0
 
         # Shift register: 3 slots so φ = [y[n-1], y[n-2]] after storing y[n]
         self._y_sr: deque[float] = deque([0.0, 0.0, 0.0], maxlen=3)
@@ -187,7 +187,7 @@ class RLSVFFEstimator(BaseEstimator):
 
     def update(
         self,
-        voltage: float | np.ndarray,
+        voltage: float | np.ndarray[Any, Any],
         timestamp: float = 0.0,
     ) -> EstimatorOutput:
         z = float(np.atleast_1d(voltage)[0])
@@ -207,7 +207,7 @@ class RLSVFFEstimator(BaseEstimator):
             valid=len(self._f_buf) >= self._smooth_win,
         )
 
-    def _step(self, v_sample: float | np.ndarray) -> float:
+    def _step(self, v_sample: float | np.ndarray[Any, Any]) -> float:
         return self.update(v_sample).frequency_hz
 
     # ── Internal algorithm ────────────────────────────────────────────────────

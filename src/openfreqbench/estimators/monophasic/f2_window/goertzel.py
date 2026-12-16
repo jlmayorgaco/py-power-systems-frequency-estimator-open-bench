@@ -161,7 +161,7 @@ class GoertzelEstimator(BaseEstimator):
 
     def update(
         self,
-        voltage: float | np.ndarray,
+        voltage: float | np.ndarray[Any, Any],
         timestamp: float = 0.0,
     ) -> EstimatorOutput:
         """Per-sample stub: accumulate into block buffer, emit on full block."""
@@ -181,7 +181,7 @@ class GoertzelEstimator(BaseEstimator):
             valid=self._block_cnt == 0,
         )
 
-    def run(self, v_array: np.ndarray) -> np.ndarray:
+    def run(self, v_array: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
         """Batch: non-overlapping blocks, zero-order hold between blocks."""
         self.reset()
         v = np.asarray(v_array, dtype=float)
@@ -202,12 +202,12 @@ class GoertzelEstimator(BaseEstimator):
 
         return out
 
-    def _step(self, v_sample: float | np.ndarray) -> float:
+    def _step(self, v_sample: float | np.ndarray[Any, Any]) -> float:
         return self._f_est
 
     # ── Internal algorithm ────────────────────────────────────────────────────
 
-    def _estimate_block(self, block: np.ndarray) -> float:
+    def _estimate_block(self, block: np.ndarray[Any, Any]) -> float:
         """Goertzel + Jacobsen interpolation on one N-sample block."""
         X = [
             self._goertzel_complex(block, k, c)
@@ -219,7 +219,12 @@ class GoertzelEstimator(BaseEstimator):
             return self.NOMINAL_FREQ_HZ
         return f_hat
 
-    def _goertzel_complex(self, x: np.ndarray, k: int, coeff: float) -> complex:
+    def _goertzel_complex(
+        self,
+        x: np.ndarray[Any, Any],
+        k: int,
+        coeff: float,
+    ) -> complex:
         """
         Evaluate DFT bin k for block x using the Goertzel second-order recursion.
 

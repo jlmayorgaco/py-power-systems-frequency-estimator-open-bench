@@ -100,7 +100,7 @@ class VFFRLSEstimator(BaseEstimator):
 
     def update(
         self,
-        voltage: float | np.ndarray,
+        voltage: float | np.ndarray[Any, Any],
         timestamp: float = 0.0,
     ) -> EstimatorOutput:
         z = float(np.atleast_1d(voltage)[0])
@@ -119,7 +119,7 @@ class VFFRLSEstimator(BaseEstimator):
         phi_raw = np.array([self.y_buf[1], self.y_buf[0]], dtype=float)
         norm_phi = np.linalg.norm(phi_raw) + 1e-9
         phi = phi_raw / norm_phi
-        d = z / norm_phi
+        d = float(z / norm_phi)
 
         y_pred = float(self.theta @ phi)
         e = d - y_pred
@@ -168,5 +168,5 @@ class VFFRLSEstimator(BaseEstimator):
             valid=len(self.f_buf) >= self.smooth_win,
         )
 
-    def _step(self, v_sample: float | np.ndarray) -> float:
+    def _step(self, v_sample: float | np.ndarray[Any, Any]) -> float:
         return self.update(v_sample).frequency_hz

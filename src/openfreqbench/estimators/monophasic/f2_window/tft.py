@@ -200,7 +200,7 @@ class TFTEstimator(BaseEstimator):
         self._Phi_pinv = self._build_pinv()
 
         # Sliding buffer
-        self._buf: np.ndarray = np.zeros(self._N)
+        self._buf: np.ndarray[Any, Any] = np.zeros(self._N)
         self._fill: int = 0
         self._block_cnt: int = 0
         self._hop: int = max(1, self._N // 2)
@@ -212,7 +212,7 @@ class TFTEstimator(BaseEstimator):
 
     def update(
         self,
-        voltage: float | np.ndarray,
+        voltage: float | np.ndarray[Any, Any],
         timestamp: float = 0.0,
     ) -> EstimatorOutput:
         """Per-sample stub: accumulate samples, emit per hop."""
@@ -241,7 +241,7 @@ class TFTEstimator(BaseEstimator):
             amplitude_pu=self._amp_est,
         )
 
-    def run(self, v_array: np.ndarray) -> np.ndarray:
+    def run(self, v_array: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
         """Batch: 50 % overlap sliding-window TFT."""
         self.reset()
         v = np.asarray(v_array, dtype=float)
@@ -264,12 +264,12 @@ class TFTEstimator(BaseEstimator):
 
         return out
 
-    def _step(self, v_sample: float | np.ndarray) -> float:
+    def _step(self, v_sample: float | np.ndarray[Any, Any]) -> float:
         return self._f_est
 
     # ── Internal algorithm ────────────────────────────────────────────────────
 
-    def _build_pinv(self) -> np.ndarray:
+    def _build_pinv(self) -> np.ndarray[Any, Any]:
         """
         Precompute Hann-weighted WLS pseudo-inverse for the multi-harmonic
         Taylor-Fourier basis.
@@ -314,7 +314,7 @@ class TFTEstimator(BaseEstimator):
 
         return Phi_pinv  # (2H(K+1), N)
 
-    def _process_frame(self, frame: np.ndarray) -> None:
+    def _process_frame(self, frame: np.ndarray[Any, Any]) -> None:
         """
         Solve TFT WLS on one frame and update _f_est, _rocof_est, _amp_est.
 

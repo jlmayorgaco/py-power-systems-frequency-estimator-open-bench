@@ -40,7 +40,7 @@ _N_BOOTSTRAP = 500
 _PERCENTILES = (1, 5, 25, 50, 75, 95, 99)
 
 
-def _stat_block(a: np.ndarray, n_total: int) -> dict[str, Any]:
+def _stat_block(a: np.ndarray[Any, Any], n_total: int) -> dict[str, Any]:
     """Compute the full statistical block for a 1-D array of finite values."""
     n_valid = int(a.size)
     n_nan = n_total - n_valid
@@ -191,7 +191,7 @@ def compare_estimators(
     except ImportError:
         return {"error": "scipy not available for statistical comparison"}
 
-    def _extract(runs: list[dict[str, Any]]) -> np.ndarray:
+    def _extract(runs: list[dict[str, Any]]) -> np.ndarray[Any, Any]:
         vals = []
         for r in runs:
             entry = r.get(metric)

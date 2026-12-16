@@ -35,6 +35,7 @@ References
 
 from __future__ import annotations
 
+from collections import deque
 from typing import Any
 
 import numpy as np
@@ -52,8 +53,10 @@ class IpDFTEstimator(BaseEstimator):
     """
     Hann-windowed Interpolated DFT (IpDFT) frequency estimator.
 
-    Block-based: overrides ``run()`` for frame-level batch processing.
-    ``update()`` returns the last frame's estimate (causal stub).
+    Frames have length ``window_size`` and hop ``max(1, window_size // 2)``.
+    The first estimate becomes valid at input index ``window_size - 1`` and
+    is timestamped at that final input sample. ``update()`` preserves state
+    across arbitrary call partitions; ``run_with_mask()`` exposes availability.
     """
 
     SPEC = EstimatorSpec(
@@ -92,52 +95,59 @@ class IpDFTEstimator(BaseEstimator):
 
     def reset(self) -> None:
         self._window_size: int = int(self._config.get("window_size", 1024))
+        self._fs_hz: float = float(self._config.get("fs", 10_000.0))
+        if self._window_size < 2:
+            raise ValueError("window_size must be at least two samples")
+        if not np.isfinite(self._fs_hz) or self._fs_hz <= 0:
+            raise ValueError("fs must be finite and positive")
+        self._hop: int = max(1, self._window_size // 2)
+        self._samples: deque[float] = deque(maxlen=self._window_size)
+        self._sample_count: int = 0
+        self._next_frame_end: int = self._window_size - 1
         self._f_est: float = self.NOMINAL_FREQ_HZ
+        self._has_estimate: bool = False
 
     def structural_latency_samples(self) -> int:
         return int(self._config.get("window_size", 1024)) - 1
 
     def update(self, voltage: float, timestamp: float = 0.0) -> EstimatorOutput:
-        """Sample-by-sample stub — delegates actual work to run()."""
-        return EstimatorOutput(frequency_hz=self._f_est, valid=False)
+        """Consume one sample and publish only a completed causal frame."""
+        del timestamp  # Availability is the current sample index on the configured regular grid.
+        self._samples.append(float(voltage))
+        index = self._sample_count
+        self._sample_count += 1
+        if index == self._next_frame_end:
+            frame = np.asarray(self._samples, dtype=float)
+            self._f_est = self._ipdft_frame(
+                frame * np.hanning(self._window_size),
+                self._fs_hz,
+            )
+            self._has_estimate = True
+            self._next_frame_end += self._hop
+        return EstimatorOutput(frequency_hz=self._f_est, valid=self._has_estimate)
 
     def run(self, v_array: np.ndarray) -> np.ndarray:
-        """Process full waveform via sliding Hann-windowed IpDFT."""
+        """Return values on the input grid; use run_with_mask for scoring."""
+        estimates, _ = self.run_with_mask(v_array)
+        return estimates
+
+    def run_with_mask(self, v_array: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Return zero-order-held estimates and a mask aligned to input times.
+
+        The first valid output is at index ``window_size - 1``; each later
+        frame becomes available every half-window. Incomplete startup values
+        remain nominal and invalid rather than using future samples.
+        """
         self.reset()
         v = np.asarray(v_array, dtype=float)
-        n = len(v)
-        ws = self._window_size
-        fs = float(self._config.get("fs", 10_000.0))
-
-        out = np.full(n, self.NOMINAL_FREQ_HZ, dtype=float)
-        if n < ws:
-            out[:] = self._ipdft_frame(v, fs)
-            return out
-
-        hop = max(1, ws // 2)
-        hann = np.hanning(ws)
-
-        ends: list[int] = []
-        freqs: list[float] = []
-
-        for start in range(0, n - ws + 1, hop):
-            frame = v[start : start + ws] * hann
-            freqs.append(self._ipdft_frame(frame, fs))
-            ends.append(start + ws - 1)
-
-        if not ends:
-            return out
-
-        # Zero-order hold: each frame's estimate is valid from its window-end
-        # to the next frame's window-end.  Samples before the first window-end
-        # keep the nominal value — no causal estimate is available yet.
-        ends_arr = np.array(ends, dtype=int)
-        freqs_arr = np.array(freqs, dtype=float)
-        for j in range(len(ends_arr)):
-            i_start = ends_arr[j]
-            i_end = ends_arr[j + 1] if j + 1 < len(ends_arr) else n
-            out[i_start:i_end] = freqs_arr[j]
-        return out
+        output = [
+            self.update(float(sample), timestamp=index / self._fs_hz)
+            for index, sample in enumerate(v)
+        ]
+        return (
+            np.asarray([item.frequency_hz for item in output], dtype=float),
+            np.asarray([item.valid for item in output], dtype=bool),
+        )
 
     # ── Internal algorithm ────────────────────────────────────────────────────
 

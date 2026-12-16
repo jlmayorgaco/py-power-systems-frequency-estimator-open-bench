@@ -32,11 +32,11 @@ RFE_LIMIT_DYN_HZS: float = 2.3  # dynamic RFE limit (Hz/s)
 TVE_LIMIT_PCT: float = 1.0  # TVE limit (%) — same for SS and dynamic
 
 
-def _to_1d(x: Any) -> np.ndarray:
+def _to_1d(x: Any) -> np.ndarray[Any, Any]:
     return np.asarray(x, dtype=float).reshape(-1)
 
 
-def _finite_1d(x: Any) -> np.ndarray:
+def _finite_1d(x: Any) -> np.ndarray[Any, Any]:
     a = _to_1d(x)
     return np.asarray(a[np.isfinite(a)])
 

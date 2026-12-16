@@ -12,7 +12,7 @@ from typing import Any, ClassVar
 
 import numpy as np
 
-Array = np.ndarray
+Array = np.ndarray[Any, Any]
 
 
 def _cumtrapz(
@@ -164,7 +164,7 @@ class ScenarioModifiersMixin:
         noise_power = sig_power / (10.0 ** (snr_db / 10.0))
 
         if color == "brown":
-            w = rng.normal(0.0, 1.0, size=signal.shape)
+            w = np.asarray(rng.normal(0.0, 1.0, size=signal.shape))
             b = np.cumsum(w.reshape(-1))
             b -= np.mean(b)
             rms = float(np.sqrt(np.mean(b**2)))

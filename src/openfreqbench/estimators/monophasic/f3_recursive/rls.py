@@ -174,10 +174,10 @@ class RLSEstimator(BaseEstimator):
         w0 = 2.0 * math.pi * self.NOMINAL_FREQ_HZ
         a1_init = 2.0 * math.cos(w0 * self._dt_eff)
         # theta = [a₁, a₂]; a₂ initialised to -1 (ideal sinusoid value)
-        self._theta: np.ndarray = np.array([a1_init, -1.0], dtype=float)
+        self._theta: np.ndarray[Any, Any] = np.array([a1_init, -1.0], dtype=float)
 
         # RLS covariance matrix — large initial value → fast initial adaptation
-        self._P: np.ndarray = np.eye(2, dtype=float) * 100.0
+        self._P: np.ndarray[Any, Any] = np.eye(2, dtype=float) * 100.0
 
         # Shift register for the two most recent *decimated* observations
         # (maxlen=3 so after appending y[n] we can still retrieve y[n-1] and y[n-2])
@@ -194,7 +194,7 @@ class RLSEstimator(BaseEstimator):
 
     def update(
         self,
-        voltage: float | np.ndarray,
+        voltage: float | np.ndarray[Any, Any],
         timestamp: float = 0.0,
     ) -> EstimatorOutput:
         z = float(np.atleast_1d(voltage)[0])
@@ -215,7 +215,7 @@ class RLSEstimator(BaseEstimator):
             valid=len(self._f_buf) >= self._smooth_win,
         )
 
-    def _step(self, v_sample: float | np.ndarray) -> float:
+    def _step(self, v_sample: float | np.ndarray[Any, Any]) -> float:
         return self.update(v_sample).frequency_hz
 
     # ── Internal algorithm ────────────────────────────────────────────────────

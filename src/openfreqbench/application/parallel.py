@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
+from typing import Any
 
 import numpy as np
 from threadpoolctl import threadpool_limits
@@ -75,12 +76,12 @@ def run_paired_parallel(
                 assert cached.frequency_hz is not None and cached.valid is not None
 
                 def cached_compute(
-                    _voltage: np.ndarray,
+                    _voltage: np.ndarray[Any, Any],
                     _fs: float,
                     _nominal: float,
-                    y: np.ndarray = cached.frequency_hz,
-                    mask: np.ndarray = cached.valid,
-                ) -> tuple[np.ndarray, np.ndarray]:
+                    y: np.ndarray[Any, Any] = cached.frequency_hz,
+                    mask: np.ndarray[Any, Any] = cached.valid,
+                ) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any]]:
                     return y, mask
 
                 worker_methods.append(

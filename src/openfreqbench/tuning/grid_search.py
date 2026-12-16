@@ -26,8 +26,8 @@ class TuningRunner:
     def run(
         self,
         estimator: BaseEstimator,
-        v: np.ndarray,
-        f_true: np.ndarray,
+        v: np.ndarray[Any, Any],
+        f_true: np.ndarray[Any, Any],
         metric: str = "RMSE_HZ",
         scenario_id: str | None = None,
         allow_test_scenarios: bool = False,

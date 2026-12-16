@@ -182,7 +182,7 @@ class SOGIFLLEstimator(BaseEstimator):
 
     def update(
         self,
-        voltage: float | np.ndarray,
+        voltage: float | np.ndarray[Any, Any],
         timestamp: float = 0.0,
     ) -> EstimatorOutput:
         """
@@ -253,5 +253,5 @@ class SOGIFLLEstimator(BaseEstimator):
             amplitude_pu=math.sqrt(max(0.0, mag_avg)),
         )
 
-    def _step(self, v_sample: float | np.ndarray) -> float:
+    def _step(self, v_sample: float | np.ndarray[Any, Any]) -> float:
         return self.update(v_sample).frequency_hz

@@ -14,7 +14,7 @@ plot_metric_heatmap(result, metric, out_path)
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from matplotlib.axes import Axes
 
@@ -105,7 +105,7 @@ def plot_mc_distributions(
     for row, scen_id in enumerate(scenarios):
         ax = axes[row, 0]
 
-        all_data: list[np.ndarray] = []
+        all_data: list[np.ndarray[Any, Any]] = []
         colors: list[str] = []
         labels: list[str] = []
         any_data = False

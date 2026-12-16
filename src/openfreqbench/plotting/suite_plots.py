@@ -50,7 +50,10 @@ from openfreqbench.plotting.styles import (
 _MAX_PTS = 4_000  # max data points per line (for readable vector output)
 
 
-def _thin(arr: np.ndarray, max_pts: int = _MAX_PTS) -> tuple[np.ndarray, slice]:
+def _thin(
+    arr: np.ndarray[Any, Any],
+    max_pts: int = _MAX_PTS,
+) -> tuple[np.ndarray[Any, Any], slice]:
     n = len(arr)
     if n <= max_pts:
         return arr, slice(None)
@@ -58,15 +61,15 @@ def _thin(arr: np.ndarray, max_pts: int = _MAX_PTS) -> tuple[np.ndarray, slice]:
     return arr[::step], slice(None, None, step)
 
 
-def _ms(t: np.ndarray) -> np.ndarray:
+def _ms(t: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
     return t * 1e3
 
 
 def _mc_matrix(
-    f_hat_all: list[np.ndarray],
+    f_hat_all: list[np.ndarray[Any, Any]],
     n: int,
     latency: int,
-) -> np.ndarray:
+) -> np.ndarray[Any, Any]:
     """Stack MC runs into (n_runs, n) matrix with NaN padding."""
     L = max(0, latency)
     mat = np.full((len(f_hat_all), n), np.nan)

@@ -2,7 +2,7 @@
 
 [Arquitectura y plan](PLAN.md) · [Instrucciones Luna](../../AGENTS.md)
 
-**78 tickets** · 47 cerrados · 15 en curso · 0 listos · 16 en espera · 0 bloqueados.
+**78 tickets** · 50 cerrados · 14 en curso · 0 listos · 14 en espera · 0 bloqueados.
 
 Elige un ticket listo por agente. Verifica las rutas de escritura antes de paralelizar. P0 cubre validez y contratos, P1 el piloto y P2 ampliaciones. La condición de listo solo depende del grafo. Las decisiones externas siguen pendientes.
 
@@ -32,14 +32,14 @@ Desde la raíz usa `python scripts/next_tickets.py --ready`. Tras actualizar un 
 | [NEXT-020](tickets/NEXT-020.md) | Integración de funciones Python externas | P1 | `luna_engine` | Cerrado | 012 |
 | [NEXT-021](tickets/NEXT-021.md) | Importación de predicciones CSV | P1 | `luna_engine` | Cerrado | 012, 015 |
 | [NEXT-022](tickets/NEXT-022.md) | Declaración y validación de causalidad | P1 | `luna_engine` | Cerrado | 012 |
-| [NEXT-023](tickets/NEXT-023.md) | Tiempos de disponibilidad y plazos | P1 | `luna_engine` | En curso | 022 |
-| [NEXT-024](tickets/NEXT-024.md) | Coste por fase y repetición | P1 | `luna_engine` | Pendiente | 023 |
+| [NEXT-023](tickets/NEXT-023.md) | Tiempos de disponibilidad y plazos | P1 | `luna_engine` | Cerrado | 022 |
+| [NEXT-024](tickets/NEXT-024.md) | Coste por fase y repetición | P1 | `luna_engine` | En curso | 023 |
 | [NEXT-025](tickets/NEXT-025.md) | Bootstrap pareado por semilla | P1 | `luna_science` | Cerrado | 004 |
 | [NEXT-026](tickets/NEXT-026.md) | Establecimiento con censura | P1 | `luna_science` | En curso | 003 |
 | [NEXT-027](tickets/NEXT-027.md) | Distribución y colas del error | P1 | `luna_science` | En curso | 003 |
 | [NEXT-028](tickets/NEXT-028.md) | RoCoF nativo y derivado | P1 | `luna_science` | Cerrado | 002, 003 |
 | [NEXT-029](tickets/NEXT-029.md) | Separación del ajuste | P1 | `luna_science` | Cerrado | 005 |
-| [NEXT-030](tickets/NEXT-030.md) | Barridos pareados ATLAS | P1 | `luna_science` | En curso | 025, 029 |
+| [NEXT-030](tickets/NEXT-030.md) | Barridos pareados ATLAS | P1 | `luna_science` | Cerrado | 025, 029 |
 | [NEXT-031](tickets/NEXT-031.md) | Figura de falla IBR | P1 | `luna_evidence` | Cerrado | 015 |
 | [NEXT-032](tickets/NEXT-032.md) | Comparación visual de EKF y ZCD | P1 | `luna_evidence` | Cerrado | 031 |
 | [NEXT-033](tickets/NEXT-033.md) | Bandas y diferencias Monte Carlo | P1 | `luna_evidence` | Cerrado | 025, 015 |
@@ -57,14 +57,14 @@ Desde la raíz usa `python scripts/next_tickets.py --ready`. Tras actualizar un 
 | [NEXT-045](tickets/NEXT-045.md) | Validación del piloto EKF | P0 | `luna_science` | Cerrado | 005 |
 | [NEXT-046](tickets/NEXT-046.md) | Contrato por bloques de IpDFT | P1 | `luna_science` | En curso | 005, 022 |
 | [NEXT-047](tickets/NEXT-047.md) | Validación temporal de TFT | P1 | `luna_science` | En curso | 005, 022 |
-| [NEXT-048](tickets/NEXT-048.md) | RLS fuera de frecuencia nominal | P1 | `luna_science` | En curso | 005 |
+| [NEXT-048](tickets/NEXT-048.md) | RLS fuera de frecuencia nominal | P1 | `luna_science` | Cerrado | 005 |
 | [NEXT-049](tickets/NEXT-049.md) | Integración de SOGI PLL | P1 | `luna_science` | En curso | 005, 037 |
 | [NEXT-050](tickets/NEXT-050.md) | Catálogo dinámico versionado | P1 | `luna_science` | Cerrado | 002 |
 | [NEXT-051](tickets/NEXT-051.md) | Perturbaciones aisladas del catálogo | P1 | `luna_science` | En curso | 050 |
 | [NEXT-052](tickets/NEXT-052.md) | Receta del piloto comparativo | P1 | `luna_science` | Pendiente | 009, 045, 046, 047, 048, 049, 051, 017 |
 | [NEXT-053](tickets/NEXT-053.md) | Contrastar hipótesis con el protocolo congelado | P1 | `luna_science` | Pendiente | 025, 052 |
 | [NEXT-054](tickets/NEXT-054.md) | Comparar dos reglas sobre las mismas predicciones | P1 | `luna_science` | Pendiente | 012, 015, 026 |
-| [NEXT-055](tickets/NEXT-055.md) | Alinear fasores y tasas de reporte de referencia | P2 | `luna_science` | Pendiente | 023, 028 |
+| [NEXT-055](tickets/NEXT-055.md) | Alinear fasores y tasas de reporte de referencia | P2 | `luna_science` | En curso | 023, 028 |
 | [NEXT-056](tickets/NEXT-056.md) | Trazar requisitos y propuestas de perfiles PMU | P2 | `luna_science` | Pendiente | 054, 055 |
 | [NEXT-057](tickets/NEXT-057.md) | Consumir capturas reales con referencia opcional | P2 | `luna_engine` | Cerrado | 012, 021 |
 | [NEXT-058](tickets/NEXT-058.md) | Trazar experimentos y figuras de P03 hasta sus datos | P0 | `luna_evidence` | Cerrado | 006 |

@@ -1,6 +1,6 @@
 ---
 id: NEXT-048
-status: doing
+status: done
 priority: P1
 agent: luna_science
 depends_on: [NEXT-005]
@@ -24,10 +24,10 @@ Leer `src/openfreqbench/estimators/monophasic/f3_recursive/rls.py` y sus pruebas
 
 ## Aceptación
 
-- [ ] Informar RMSE y sesgo para cada frecuencia y fase.
-- [ ] Verificar seguimiento de ambos signos del escalón.
-- [ ] Rechazar mediante contraprueba la salida constante de 60 Hz.
-- [ ] Registrar cobertura y tolerancias antes de declarar el método apto.
+- [x] Informar RMSE y sesgo para cada frecuencia y fase.
+- [x] Verificar seguimiento de ambos signos del escalón.
+- [x] Rechazar mediante contraprueba la salida constante de 60 Hz.
+- [x] Registrar cobertura y tolerancias antes de declarar el método apto.
 
 ## Verificación
 
@@ -35,4 +35,4 @@ Ejecutar `python -m pytest tests/regression/test_rls_off_nominal.py` tras crear 
 
 ## Evidencia
 
-Pendiente.
+Seis pruebas con 59,4 y 60,6 Hz y fases 0 y π/3. Cobertura de 10 000 muestras, RMSE de régimen entre 0,0004596 y 0,0036906 Hz. Se mantienen los errores inmediatos de escalón y el control constante falla como corresponde.

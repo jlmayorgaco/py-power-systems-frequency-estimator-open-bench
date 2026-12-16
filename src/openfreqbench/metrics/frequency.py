@@ -43,11 +43,11 @@ class MetricConfig:
     enable_protection_metrics: bool = True
 
 
-def _to_1d(x: Any) -> np.ndarray:
+def _to_1d(x: Any) -> np.ndarray[Any, Any]:
     return np.asarray(x, dtype=float).reshape(-1)
 
 
-def _finite_1d(x: Any) -> np.ndarray:
+def _finite_1d(x: Any) -> np.ndarray[Any, Any]:
     a = _to_1d(x)
     return np.asarray(a[np.isfinite(a)])
 
@@ -101,7 +101,7 @@ def _align_causal(
     est: Any,
     ref: Any,
     latency_samples: int = 0,
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any]]:
     e, r = _to_1d(est), _to_1d(ref)
     n = min(e.size, r.size)
     if n <= 0:
@@ -114,7 +114,7 @@ def _align_causal(
     return ea[:m], ra[:m]
 
 
-def _moving_average(x: Any, w: int) -> np.ndarray:
+def _moving_average(x: Any, w: int) -> np.ndarray[Any, Any]:
     x = _to_1d(x)
     w = max(1, int(w))
     return x if (x.size == 0 or w == 1) else np.convolve(x, np.ones(w) / w, mode="same")
@@ -207,7 +207,7 @@ def outlier_rate_abs(err: Any, thr: float) -> float:
     return float(np.mean(np.abs(e) > float(thr))) if e.size else float("nan")
 
 
-def rocof_series(f: Any, fs: float, smooth_w: int = 5) -> np.ndarray:
+def rocof_series(f: Any, fs: float, smooth_w: int = 5) -> np.ndarray[Any, Any]:
     f = _to_1d(f)
     return (
         np.diff(_moving_average(f, smooth_w)) * float(fs)

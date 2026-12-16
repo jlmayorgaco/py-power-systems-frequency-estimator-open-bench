@@ -1,6 +1,6 @@
 ---
 id: NEXT-023
-status: doing
+status: done
 priority: P1
 agent: luna_engine
 depends_on: [NEXT-022]
@@ -24,9 +24,9 @@ Leer `src/openfreqbench/validation/causality.py` y los contratos de predicción 
 
 ## Aceptación
 
-- [ ] Una salida referida a 10 ms y disponible a 13 ms tiene 3 ms de retardo.
-- [ ] Con plazo de 2 ms esa salida incumple el plazo.
-- [ ] Una disponibilidad ausente queda sin clasificar y no cuenta como cumplimiento.
+- [x] Una salida referida a 10 ms y disponible a 13 ms tiene 3 ms de retardo.
+- [x] Con plazo de 2 ms esa salida incumple el plazo.
+- [x] Una disponibilidad ausente queda sin clasificar y no cuenta como cumplimiento.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Ejecutar `python -m pytest tests/unit/metrics/test_availability.py` después de 
 
 ## Evidencia
 
-Pendiente.
+Cuatro pruebas cubren 3 ms de retardo, plazo de 2 ms, salidas de bloque y ausencia de datos temporales. Se conservan los recuentos no clasificables.

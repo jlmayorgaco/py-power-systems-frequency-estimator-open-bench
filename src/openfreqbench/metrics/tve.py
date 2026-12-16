@@ -19,7 +19,7 @@ def compute_tve_array(
     phase_est_rad: Any,
     mag_true: Any,
     phase_true_rad: Any,
-) -> np.ndarray:
+) -> np.ndarray[Any, Any]:
     """
     Computes TVE line trace per IEEE C37.118.
     TVE = sqrt( (X_r - X_r_t)^2 + (X_i - X_i_t)^2 ) / |X_t|

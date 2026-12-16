@@ -10,6 +10,7 @@ Generates 3 publication-quality plots for one scenario x method MC run:
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 # ── matplotlib backend-safe import ────────────────────────────────────────────
 import matplotlib
@@ -51,8 +52,8 @@ def _save(fig: plt.Figure, path: Path) -> Path:
 
 
 def plot_waveform(
-    t: np.ndarray,
-    v: np.ndarray,
+    t: np.ndarray[Any, Any],
+    v: np.ndarray[Any, Any],
     out_path: Path,
     scenario_id: str = "",
     n_cycles: int | None = 10,
@@ -90,10 +91,10 @@ def plot_waveform(
 
 
 def plot_frequency_tracking(
-    t: np.ndarray,
-    f_true: np.ndarray,
-    f_hat_ref: np.ndarray,
-    f_hat_all: list[np.ndarray],
+    t: np.ndarray[Any, Any],
+    f_true: np.ndarray[Any, Any],
+    f_hat_ref: np.ndarray[Any, Any],
+    f_hat_all: list[np.ndarray[Any, Any]],
     latency: int,
     out_path: Path,
     scenario_id: str = "",
@@ -177,10 +178,10 @@ def plot_frequency_tracking(
 
 
 def plot_frequency_error(
-    t: np.ndarray,
-    f_true: np.ndarray,
-    f_hat_ref: np.ndarray,
-    f_hat_all: list[np.ndarray],
+    t: np.ndarray[Any, Any],
+    f_true: np.ndarray[Any, Any],
+    f_hat_ref: np.ndarray[Any, Any],
+    f_hat_all: list[np.ndarray[Any, Any]],
     latency: int,
     out_path: Path,
     scenario_id: str = "",
@@ -256,11 +257,11 @@ def plot_frequency_error(
 
 def generate_scenario_method_plots(
     *,
-    t: np.ndarray,
-    v: np.ndarray,
-    f_true: np.ndarray,
-    f_hat_ref: np.ndarray,
-    f_hat_all: list[np.ndarray],
+    t: np.ndarray[Any, Any],
+    v: np.ndarray[Any, Any],
+    f_true: np.ndarray[Any, Any],
+    f_hat_ref: np.ndarray[Any, Any],
+    f_hat_all: list[np.ndarray[Any, Any]],
     latency: int,
     out_dir: Path,
     ts: str,

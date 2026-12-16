@@ -18,7 +18,7 @@ except ImportError:
     _HAS_SCIPY = False
 
 
-def kruskal_wallis_h(*groups: np.ndarray) -> dict[str, Any]:
+def kruskal_wallis_h(*groups: np.ndarray[Any, Any]) -> dict[str, Any]:
     if not _HAS_SCIPY:
         return {"error": "scipy missing"}
     clean = [g for g in groups if len(g) >= 2]
@@ -29,8 +29,8 @@ def kruskal_wallis_h(*groups: np.ndarray) -> dict[str, Any]:
 
 
 def mann_whitney_u(
-    a: np.ndarray,
-    b: np.ndarray,
+    a: np.ndarray[Any, Any],
+    b: np.ndarray[Any, Any],
     alt: str = "two-sided",
 ) -> dict[str, Any]:
     if not _HAS_SCIPY:
@@ -41,7 +41,7 @@ def mann_whitney_u(
     return {"statistic": float(u), "p_value": float(p), "reject_H0": bool(p < 0.05)}
 
 
-def spearman_rho(a: np.ndarray, b: np.ndarray) -> dict[str, Any]:
+def spearman_rho(a: np.ndarray[Any, Any], b: np.ndarray[Any, Any]) -> dict[str, Any]:
     if not _HAS_SCIPY:
         return {"error": "scipy missing"}
     mask = np.isfinite(a) & np.isfinite(b)

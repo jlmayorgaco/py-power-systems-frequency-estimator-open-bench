@@ -162,7 +162,7 @@ class PIGRUEstimator(BaseEstimator):
 
     def update(
         self,
-        voltage: float | np.ndarray,
+        voltage: float | np.ndarray[Any, Any],
         timestamp: float = 0.0,
     ) -> EstimatorOutput:
         z = float(np.atleast_1d(voltage)[0])
@@ -183,5 +183,5 @@ class PIGRUEstimator(BaseEstimator):
 
         return EstimatorOutput(frequency_hz=self._f_est, valid=True)
 
-    def _step(self, v_sample: float | np.ndarray) -> float:
+    def _step(self, v_sample: float | np.ndarray[Any, Any]) -> float:
         return self.update(v_sample).frequency_hz

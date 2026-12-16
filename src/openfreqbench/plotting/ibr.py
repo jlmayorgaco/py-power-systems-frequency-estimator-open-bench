@@ -13,7 +13,7 @@ from openfreqbench.stats.ibr import EKF, ZC, window_label
 INK, BLUE, ORANGE, GREEN = "#182f47", "#1462aa", "#b64810", "#007469"
 
 
-def _series(trace: dict[str, Any], key: str, size: int) -> np.ndarray:
+def _series(trace: dict[str, Any], key: str, size: int) -> np.ndarray[Any, Any]:
     values = np.asarray(trace.get(key, np.full(size, np.nan)), dtype=float).reshape(-1)
     if values.size != size:
         raise ValueError(f"Trace length mismatch for {key}")

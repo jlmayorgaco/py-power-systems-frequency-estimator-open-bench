@@ -70,7 +70,7 @@ class TeagerKaiserEstimator(BaseEstimator):
 
     def update(
         self,
-        voltage: float | np.ndarray,
+        voltage: float | np.ndarray[Any, Any],
         timestamp: float = 0.0,
     ) -> EstimatorOutput:
         z = float(np.atleast_1d(voltage)[0])
@@ -114,5 +114,5 @@ class TeagerKaiserEstimator(BaseEstimator):
 
         return EstimatorOutput(frequency_hz=f_out, valid=is_valid)
 
-    def _step(self, v_sample: float | np.ndarray) -> float:
+    def _step(self, v_sample: float | np.ndarray[Any, Any]) -> float:
         return self.update(v_sample).frequency_hz

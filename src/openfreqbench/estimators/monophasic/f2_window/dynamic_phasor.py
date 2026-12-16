@@ -182,7 +182,7 @@ class DynamicPhasorEstimator(BaseEstimator):
         self._Phi_pinv, self._tau = self._build_pinv()
 
         # Ring buffer for incoming samples
-        self._buf: np.ndarray = np.zeros(self._N)
+        self._buf: np.ndarray[Any, Any] = np.zeros(self._N)
         self._fill: int = 0
         self._block_cnt: int = 0
         self._hop: int = max(1, self._N // 2)
@@ -194,7 +194,7 @@ class DynamicPhasorEstimator(BaseEstimator):
 
     def update(
         self,
-        voltage: float | np.ndarray,
+        voltage: float | np.ndarray[Any, Any],
         timestamp: float = 0.0,
     ) -> EstimatorOutput:
         """Per-sample accumulation; emits estimate once per hop."""
@@ -224,7 +224,7 @@ class DynamicPhasorEstimator(BaseEstimator):
             amplitude_pu=self._amp_est,
         )
 
-    def run(self, v_array: np.ndarray) -> np.ndarray:
+    def run(self, v_array: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
         """Batch: 50 % overlap sliding-window dynamic phasor."""
         self.reset()
         v = np.asarray(v_array, dtype=float)
@@ -248,12 +248,12 @@ class DynamicPhasorEstimator(BaseEstimator):
 
         return out
 
-    def _step(self, v_sample: float | np.ndarray) -> float:
+    def _step(self, v_sample: float | np.ndarray[Any, Any]) -> float:
         return self._f_est
 
     # ── Internal algorithm ────────────────────────────────────────────────────
 
-    def _build_pinv(self) -> tuple[np.ndarray, np.ndarray]:
+    def _build_pinv(self) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any]]:
         """
         Precompute the Hann-weighted WLS pseudo-inverse Φ† ∈ R^{2(K+1) * N}.
 
@@ -294,7 +294,7 @@ class DynamicPhasorEstimator(BaseEstimator):
 
         return Phi_pinv, tau
 
-    def _process_frame(self, frame: np.ndarray) -> None:
+    def _process_frame(self, frame: np.ndarray[Any, Any]) -> None:
         """Solve WLS on one frame and update _f_est, _rocof_est, _amp_est."""
         # θ = [A₀, B₀, A₁, B₁, ..., A_K, B_K]
         theta = self._Phi_pinv @ frame

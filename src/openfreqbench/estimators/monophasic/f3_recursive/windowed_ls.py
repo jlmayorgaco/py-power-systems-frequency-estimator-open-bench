@@ -149,7 +149,7 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
         self._f_est: float = self.NOMINAL_FREQ_HZ
 
         # Precompute normalised time index vector for the fixed window size
-        self._n_vec: np.ndarray = np.arange(self._N, dtype=float) / self._fs
+        self._n_vec: np.ndarray[Any, Any] = np.arange(self._N, dtype=float) / self._fs
 
     def structural_latency_samples(self) -> int:
         return self._N
@@ -158,7 +158,7 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
 
     def update(
         self,
-        voltage: float | np.ndarray,
+        voltage: float | np.ndarray[Any, Any],
         timestamp: float = 0.0,
     ) -> EstimatorOutput:
         self._buf.append(float(np.atleast_1d(voltage)[0]))
@@ -177,7 +177,7 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
             valid=True,
         )
 
-    def run(self, v_array: np.ndarray) -> np.ndarray:
+    def run(self, v_array: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
         """Batch processing: 50 % overlap sliding-window WLS."""
         self.reset()
         v = np.asarray(v_array, dtype=float)
@@ -204,19 +204,19 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
 
         return out
 
-    def _step(self, v_sample: float | np.ndarray) -> float:
+    def _step(self, v_sample: float | np.ndarray[Any, Any]) -> float:
         return self.update(v_sample).frequency_hz
 
     # ── Internal algorithm ────────────────────────────────────────────────────
 
-    def _periodogram(self, y: np.ndarray, f: float) -> float:
+    def _periodogram(self, y: np.ndarray[Any, Any], f: float) -> float:
         """Schuster periodogram S(f) = |Σ y[n] e^{-j2πf·n/fs}|² / N."""
         phase = 2.0 * np.pi * f * self._n_vec[: len(y)]
         c = float(np.dot(y, np.cos(phase)))
         s = float(np.dot(y, np.sin(phase)))
         return (c * c + s * s) / len(y)
 
-    def _periodogram_search(self, y: np.ndarray) -> float:
+    def _periodogram_search(self, y: np.ndarray[Any, Any]) -> float:
         """Coarse grid + golden-section maximisation of S(f)."""
         f_lo = self.MIN_VALID_FREQ_HZ
         f_hi = self.MAX_VALID_FREQ_HZ

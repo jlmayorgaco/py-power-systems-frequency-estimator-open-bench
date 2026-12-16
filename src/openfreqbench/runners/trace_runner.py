@@ -22,8 +22,8 @@ class TraceResult:
     scenario_id: str
     method_id: str
     seed: int
-    f_hat: np.ndarray
-    f_true: np.ndarray
+    f_hat: np.ndarray[Any, Any]
+    f_true: np.ndarray[Any, Any]
     exec_time_s: float
     latency_samples: int
     metrics: dict[str, Any]
