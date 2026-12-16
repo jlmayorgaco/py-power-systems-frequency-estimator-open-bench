@@ -2,7 +2,7 @@
 id: NEXT-050
 status: done
 priority: P1
-agent: luna_science
+area: science
 depends_on: [NEXT-002]
 ---
 # NEXT-050 Catálogo dinámico versionado

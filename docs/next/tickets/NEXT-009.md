@@ -2,7 +2,7 @@
 id: NEXT-009
 status: done
 priority: P0
-agent: luna_science
+area: science
 depends_on: [NEXT-005]
 ---
 # NEXT-009 Paridad de cruces por cero

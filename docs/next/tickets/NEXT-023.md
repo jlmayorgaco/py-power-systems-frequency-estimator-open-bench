@@ -2,7 +2,7 @@
 id: NEXT-023
 status: done
 priority: P1
-agent: luna_engine
+area: engine
 depends_on: [NEXT-022]
 ---
 # NEXT-023 Tiempos de disponibilidad y plazos

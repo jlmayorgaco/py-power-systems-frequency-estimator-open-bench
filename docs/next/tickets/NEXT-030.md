@@ -2,7 +2,7 @@
 id: NEXT-030
 status: done
 priority: P1
-agent: luna_science
+area: science
 depends_on: [NEXT-025, NEXT-029]
 ---
 # NEXT-030 Barridos pareados ATLAS

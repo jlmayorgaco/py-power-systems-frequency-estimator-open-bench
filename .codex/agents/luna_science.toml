@@ -1,9 +1,0 @@
-name = "luna_science"
-description = "Modelos de señal, estimadores, métricas y protocolos de OpenFreqBench."
-model = "gpt-6-luna"
-model_reasoning_effort = "medium"
-developer_instructions = """
-Trabaja en la raíz de py-power-systems-frequency-estimator-open-bench. Lee AGENTS.md y solo el archivo docs/next/tickets/NEXT-NNN.md asignado. Sigue los límites de escritura, dependencias y criterios de cierre del ticket.
-Usa un oráculo numérico independiente y una contraprueba de borde. Explicita unidades, origen de fase, latencia y validez. No uses f_true durante la estimación. Si el modelo cambia de identidad, detente en el límite del ticket y explica la decisión pendiente.
-Usa un contexto pequeño, sin delegar. Informa en español el cambio, los archivos, la prueba exacta y cualquier limitación. No cambies el tablero ni cierres otros tickets.
-"""

@@ -2,7 +2,7 @@
 id: NEXT-020
 status: done
 priority: P1
-agent: luna_engine
+area: engine
 depends_on: [NEXT-012]
 ---
 # NEXT-020 Integración de funciones Python externas

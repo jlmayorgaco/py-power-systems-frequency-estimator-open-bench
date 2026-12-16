@@ -2,7 +2,7 @@
 id: NEXT-057
 status: done
 priority: P2
-agent: luna_engine
+area: engine
 depends_on: [NEXT-012, NEXT-021]
 ---
 

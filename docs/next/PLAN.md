@@ -1,6 +1,6 @@
 # OpenFreqBench · Arquitectura y plan de ejecución
 
-Decisión de diseño del 15 de diciembre de 2026 para [py-power-systems-frequency-estimator-open-bench](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench). La integración parte de `q1-arch-final` en `03fd584` e incorpora los cambios locales de la revisión `b86c96f` relacionados con el motor y los experimentos. [Tablero](README.md) · [Seguimiento en GitHub](GITHUB.md) · [Cómo trabajar](../../AGENTS.md) · [Ejemplo ejecutable](../../examples/paired_ibr.py). El documento [anterior](../architecture.md) conserva contexto del diseño Q1. Este plan gobierna las piezas nuevas.
+Decisión de diseño del 15 de diciembre de 2026 para [py-power-systems-frequency-estimator-open-bench](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench). La integración parte de `q1-arch-final` en `03fd584` e incorpora los cambios locales de la revisión `b86c96f` relacionados con el motor y los experimentos. [Tablero](README.md) · [Seguimiento en GitHub](GITHUB.md) · [Cómo trabajar](../../CONTRIBUTING.md) · [Ejemplo ejecutable](../../examples/paired_ibr.py). El documento [anterior](../architecture.md) conserva contexto del diseño Q1. Este plan gobierna las piezas nuevas.
 
 **Decisión actual.** Rediseñar todo el flujo de investigación mediante sustituciones verificables. Conservar Python para el SDK, CLI, escenarios, métricas y análisis. Acelerar los bucles críticos mediante un motor C++17 intercambiable que se ejecuta localmente. La web se reserva para consultar y revisar resultados. [Decisión, mediciones y comandos](MOTOR.md) · [Pruebas multinúcleo y OpenCL](ACELERACION.md) · [99 entradas de P03](P03-CATALOGO.md) · [Procedencia de experimentos y paneles](P03-FIGURAS.md).
 
@@ -197,9 +197,9 @@ El horizonte describe el piloto. La migración científica completa y la reprodu
 3. **Reproducir y revisar P03.** NEXT-062 y 063 separan filas históricas y casos de contraste. NEXT-065 a 070 cubren las dos figuras principales, mapas, sensibilidad, ajuste por objetivo y entradas de red. La [matriz de experimentos](P03-FIGURAS.md) distingue pendientes y diagnósticos.
 4. **Autorizar el cambio de motor por versión y método.** NEXT-044 requiere perfiles de coste, contraste externo y CI. Si falla la paridad se conserva la ruta de referencia y el motivo. Retirar un corredor heredado exige una prueba de compatibilidad por cada entrada en uso y una receta de migración. La publicación web no bloquea el SDK.
 
-## 9. Pruebas y operación Luna
+## 9. Pruebas y revisión de contribuciones
 
-`python scripts/next_tickets.py --ready` selecciona por prioridad y dependencias. El coordinador evita colisiones de escritura y asigna un ticket a un perfil Luna. La evidencia de cierre registra comando, resultado y limitaciones. Cada cambio científico requiere un control conocido y una contraprueba. Los cambios de interfaz requieren un consumidor real en integración. La revisión de una ecuación no se delega al éxito de una prueba trivial.
+`python scripts/next_tickets.py --ready` selecciona por prioridad y dependencias. Cada ticket identifica su área de revisión. Los colaboradores acuerdan el alcance en la incidencia antes de modificar archivos compartidos. La evidencia de cierre registra comando, resultado y limitaciones. Cada cambio científico requiere un control conocido y una contraprueba. Los cambios de interfaz requieren un consumidor real en integración. La revisión de una ecuación no se delega al éxito de una prueba trivial.
 
 ```sh
 python -m pytest -q tests/unit/application tests/unit/metrics/test_event_windows.py tests/unit/scenarios/test_ibr_fault_v1.py

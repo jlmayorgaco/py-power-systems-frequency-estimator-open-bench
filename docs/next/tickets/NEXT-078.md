@@ -2,7 +2,7 @@
 id: NEXT-078
 status: done
 priority: P1
-agent: luna_review
+area: quality
 depends_on: [NEXT-077]
 ---
 

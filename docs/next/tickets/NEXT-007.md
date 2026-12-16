@@ -2,7 +2,7 @@
 id: NEXT-007
 status: done
 priority: P0
-agent: luna_science
+area: science
 depends_on: [NEXT-005]
 ---
 # NEXT-007 Revisión del filtro lineal de Kalman

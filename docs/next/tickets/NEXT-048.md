@@ -2,7 +2,7 @@
 id: NEXT-048
 status: done
 priority: P1
-agent: luna_science
+area: science
 depends_on: [NEXT-005]
 ---
 # NEXT-048 RLS fuera de frecuencia nominal

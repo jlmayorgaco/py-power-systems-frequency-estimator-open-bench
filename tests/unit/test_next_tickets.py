@@ -13,8 +13,8 @@ Ticket = BOARD["Ticket"]
 validate = BOARD["validate"]
 ready = BOARD["ready"]
 read_ticket = BOARD["read_ticket"]
-FIRST = Ticket("NEXT-001", "A", "P1", "luna_engine", "todo", ())
-SECOND = Ticket("NEXT-002", "B", "P0", "luna_engine", "todo", (FIRST.key,))
+FIRST = Ticket("NEXT-001", "A", "P1", "engine", "todo", ())
+SECOND = Ticket("NEXT-002", "B", "P0", "engine", "todo", (FIRST.key,))
 
 
 def test_dependency_must_close_before_priority_matters():
@@ -45,7 +45,7 @@ def test_checklist_and_evidence_required_for_closure(tmp_path):
 id: NEXT-001
 status: done
 priority: P0
-agent: luna_engine
+area: engine
 depends_on: []
 ---
 # NEXT-001 Work
@@ -64,19 +64,20 @@ python -m pytest tests
 2 passed
 """
     path.write_text(body, encoding="utf-8")
-    with pytest.raises(ValueError, match="agente"):
-        read_ticket(path, set())
-    assert read_ticket(path, {"luna_engine"}).status == "done"
+    assert read_ticket(path).status == "done"
     for bad in (body.replace("[x]", "[ ]"), body.replace("2 passed", "Pendiente.")):
         path.write_text(bad, encoding="utf-8")
         with pytest.raises(ValueError, match="cierre"):
-            read_ticket(path, {"luna_engine"})
+            read_ticket(path)
+
+    path.write_text(body.replace("area: engine", "area: unknown"), encoding="utf-8")
+    with pytest.raises(ValueError, match="área"):
+        read_ticket(path)
 
 
-def test_real_index_and_agent_profiles():
-    agents = {p.stem for p in (BOARD["ROOT"] / ".codex/agents").glob("luna_*.toml")}
+def test_real_index_and_areas():
     tickets = validate(
-        [read_ticket(p, agents) for p in (BOARD["BOARD"] / "tickets").glob("*.md")],
+        [read_ticket(p) for p in (BOARD["BOARD"] / "tickets").glob("*.md")],
     )
     index = (BOARD["BOARD"] / "README.md").read_text(encoding="utf-8")
     assert index == BOARD["render"](tickets)

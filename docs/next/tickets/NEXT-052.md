@@ -2,7 +2,7 @@
 id: NEXT-052
 status: done
 priority: P1
-agent: luna_science
+area: science
 depends_on: [NEXT-009, NEXT-045, NEXT-046, NEXT-047, NEXT-048, NEXT-049, NEXT-051, NEXT-017]
 ---
 # NEXT-052 Receta del piloto comparativo

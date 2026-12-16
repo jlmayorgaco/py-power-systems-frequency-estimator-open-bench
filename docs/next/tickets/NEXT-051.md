@@ -2,7 +2,7 @@
 id: NEXT-051
 status: done
 priority: P1
-agent: luna_science
+area: science
 depends_on: [NEXT-050]
 ---
 # NEXT-051 Perturbaciones aisladas del catálogo

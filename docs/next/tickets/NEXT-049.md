@@ -2,7 +2,7 @@
 id: NEXT-049
 status: done
 priority: P1
-agent: luna_science
+area: science
 depends_on: [NEXT-005, NEXT-037]
 ---
 # NEXT-049 Integración de SOGI PLL

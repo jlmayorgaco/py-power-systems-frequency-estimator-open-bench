@@ -2,7 +2,7 @@
 id: NEXT-008
 status: done
 priority: P0
-agent: luna_science
+area: science
 depends_on: [NEXT-002]
 ---
 # NEXT-008 Verificación de la referencia IBR histórica

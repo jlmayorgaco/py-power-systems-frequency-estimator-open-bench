@@ -22,6 +22,6 @@ predictions. The Pages workflow is opt-in. The documentation badge links to the
   5% improvement target at every SNR. The [diagnostic](next/validation/hybrid_diagnostic.md)
   explains how to check the 240 predictions from the two newer studies.
 - [Resource profile and measurement limits](next/validation/resources_v1.md)
-- [Work queue](next/README.md) and [contribution instructions](../AGENTS.md)
+- [Work queue](next/README.md) and [contribution instructions](../CONTRIBUTING.md)
 
 Earlier Q1 documents such as [architecture.md](architecture.md) describe the original suites. Use the versioned study guide for `ofb study`.

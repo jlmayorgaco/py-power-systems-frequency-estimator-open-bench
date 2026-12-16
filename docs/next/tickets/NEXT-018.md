@@ -2,7 +2,7 @@
 id: NEXT-018
 status: done
 priority: P1
-agent: luna_engine
+area: engine
 depends_on: [NEXT-015]
 ---
 # NEXT-018 Reanudación por identidad

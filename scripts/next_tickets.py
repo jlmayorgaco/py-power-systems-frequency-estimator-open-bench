@@ -14,6 +14,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 BOARD = ROOT / "docs/next"
 SECTIONS = ("Objetivo", "Alcance", "Trabajo", "Aceptación", "Verificación", "Evidencia")
+AREAS = frozenset({"science", "engine", "analysis", "quality"})
 STATES = {
     "todo": "Pendiente",
     "doing": "En curso",
@@ -27,23 +28,23 @@ class Ticket:
     key: str
     title: str
     priority: str
-    agent: str
+    area: str
     status: str
     needs: tuple[str, ...]
 
 
-def read_ticket(path: Path, agents: set[str]) -> Ticket:
+def read_ticket(path: Path) -> Ticket:
     raw = path.read_text(encoding="utf-8-sig")
     if not re.fullmatch(r"NEXT-\d{3}", path.stem) or not raw.startswith("---\n"):
         raise ValueError(f"{path.name}: identificador o cabecera inválidos")
     header, sep, body = raw[4:].partition("\n---\n")
     fields = yaml.safe_load(header)
-    expected = {"id", "priority", "agent", "status", "depends_on"}
+    expected = {"id", "priority", "area", "status", "depends_on"}
     if not sep or not isinstance(fields, dict) or set(fields) != expected:
         raise ValueError(f"{path.name}: revisar campos de la cabecera")
     key = path.stem
-    if fields["id"] != key or fields["agent"] not in agents:
-        raise ValueError(f"{key}: ID o agente desconocido")
+    if fields["id"] != key or fields["area"] not in AREAS:
+        raise ValueError(f"{key}: ID o área desconocida")
     status = fields["status"]
     if status not in STATES or fields["priority"] not in {"P0", "P1", "P2"}:
         raise ValueError(f"{key}: estado o prioridad desconocidos")
@@ -66,7 +67,7 @@ def read_ticket(path: Path, agents: set[str]) -> Ticket:
         " " in criteria or sections["Evidencia"].strip().lower().startswith("pendiente")
     ):
         raise ValueError(f"{key}: cierre sin evidencia o criterios pendientes")
-    return Ticket(key, title, fields["priority"], fields["agent"], status, tuple(needs))
+    return Ticket(key, title, fields["priority"], fields["area"], status, tuple(needs))
 
 
 def validate(tickets: list[Ticket]) -> dict[str, Ticket]:
@@ -104,13 +105,13 @@ def render(tickets: dict[str, Ticket]) -> str:
     lines = [
         "# OpenFreqBench · tablero de ejecución",
         "",
-        "[Arquitectura y plan](PLAN.md) · [Instrucciones Luna](../../AGENTS.md)",
+        "[Arquitectura y plan](PLAN.md) · [Guía de contribución](../../CONTRIBUTING.md)",
         "",
         f"**{len(tickets)} tickets** · {counts['done']} cerrados · {counts['doing']} en curso · "
         f"{len(queue)} listos · {counts['todo'] - len(queue)} en espera · "
         f"{counts['blocked']} bloqueados.",
         "",
-        "Elige un ticket listo por agente. Verifica las rutas de escritura antes de paralelizar. "
+        "Elige un ticket listo y comprueba su alcance antes de abrir una propuesta. "
         "P0 cubre validez y contratos, P1 el piloto y P2 ampliaciones. "
         "La condición de listo solo depende del grafo. Las decisiones externas siguen pendientes.",
         "",
@@ -118,7 +119,7 @@ def render(tickets: dict[str, Ticket]) -> str:
         "Tras actualizar un ticket regenera el índice con `python scripts/next_tickets.py --write`. "
         "Comprueba coherencia con `python scripts/next_tickets.py --check`.",
         "",
-        "| ID | Objetivo | Prioridad | Agente | Estado | Depende de |",
+        "| ID | Objetivo | Prioridad | Área | Estado | Depende de |",
         "|---|---|---|---|---|---|",
     ]
     for key, t in sorted(tickets.items()):
@@ -127,7 +128,7 @@ def render(tickets: dict[str, Ticket]) -> str:
         title = t.title.replace("|", "&#124;")
         lines.append(
             f"| [{key}](tickets/{key}.md) | {title} | {t.priority} | "
-            f"`{t.agent}` | {state} | {needs} |",
+            f"`{t.area}` | {state} | {needs} |",
         )
     return "\n".join(lines) + "\n"
 
@@ -138,20 +139,19 @@ def main() -> None:
     for flag in ("check", "write", "ready"):
         group.add_argument("--" + flag, action="store_true")
     args = parser.parse_args()
-    agents = {p.stem for p in (ROOT / ".codex/agents").glob("luna_*.toml")}
     try:
         paths = sorted((BOARD / "tickets").glob("*.md"))
-        tickets = validate([read_ticket(p, agents) for p in paths])
+        tickets = validate([read_ticket(p) for p in paths])
     except (ValueError, yaml.YAMLError) as error:
         parser.error(str(error))
     if args.ready:
         for t in ready(tickets):
-            print(f"{t.priority} {t.key} {t.agent}  {t.title}")
+            print(f"{t.priority} {t.key} {t.area}  {t.title}")
         return
     index = BOARD / "README.md"
     content = render(tickets)
     if args.write:
-        index.write_text(content, encoding="utf-8")
+        index.write_text(content, encoding="utf-8", newline="\n")
     elif not index.is_file() or index.read_text(encoding="utf-8") != content:
         parser.error(
             "Índice desactualizado. Ejecuta python scripts/next_tickets.py --write",

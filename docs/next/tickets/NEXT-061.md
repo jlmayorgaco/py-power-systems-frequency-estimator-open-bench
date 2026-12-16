@@ -2,7 +2,7 @@
 id: NEXT-061
 status: done
 priority: P0
-agent: luna_evidence
+area: analysis
 depends_on: [NEXT-004, NEXT-060]
 ---
 

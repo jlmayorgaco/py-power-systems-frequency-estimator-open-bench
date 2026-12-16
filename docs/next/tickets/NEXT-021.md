@@ -2,7 +2,7 @@
 id: NEXT-021
 status: done
 priority: P1
-agent: luna_engine
+area: engine
 depends_on: [NEXT-012, NEXT-015]
 ---
 # NEXT-021 Importación de predicciones CSV

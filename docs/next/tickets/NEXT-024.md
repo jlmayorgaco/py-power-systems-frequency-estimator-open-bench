@@ -2,7 +2,7 @@
 id: NEXT-024
 status: done
 priority: P1
-agent: luna_engine
+area: engine
 depends_on: [NEXT-023]
 ---
 # NEXT-024 Coste por fase y repetición

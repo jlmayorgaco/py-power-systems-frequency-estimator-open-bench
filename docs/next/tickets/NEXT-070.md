@@ -2,7 +2,7 @@
 id: NEXT-070
 status: done
 priority: P2
-agent: luna_science
+area: science
 depends_on: [NEXT-057, NEXT-058]
 ---
 

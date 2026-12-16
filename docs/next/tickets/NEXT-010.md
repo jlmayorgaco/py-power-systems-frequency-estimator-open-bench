@@ -2,7 +2,7 @@
 id: NEXT-010
 status: done
 priority: P0
-agent: luna_science
+area: science
 depends_on: [NEXT-003]
 ---
 # NEXT-010 Diagnóstico de faltantes en Prony

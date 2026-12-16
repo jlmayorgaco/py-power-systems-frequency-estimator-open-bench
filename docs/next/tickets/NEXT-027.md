@@ -2,7 +2,7 @@
 id: NEXT-027
 status: done
 priority: P1
-agent: luna_science
+area: science
 depends_on: [NEXT-003]
 ---
 # NEXT-027 Distribución y colas del error

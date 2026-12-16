@@ -2,7 +2,7 @@
 id: NEXT-028
 status: done
 priority: P1
-agent: luna_science
+area: science
 depends_on: [NEXT-002, NEXT-003]
 ---
 # NEXT-028 RoCoF nativo y derivado

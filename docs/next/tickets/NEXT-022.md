@@ -2,7 +2,7 @@
 id: NEXT-022
 status: done
 priority: P1
-agent: luna_engine
+area: engine
 depends_on: [NEXT-012]
 ---
 # NEXT-022 Declaración y validación de causalidad

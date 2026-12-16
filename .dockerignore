@@ -49,9 +49,6 @@
 !docs/next/*.md
 !docs/next/tickets/
 !docs/next/tickets/*.md
-!.codex/
-!.codex/agents/
-!.codex/agents/*.toml
 **/__pycache__/
 **/*.pyc
 **/*.pyd
