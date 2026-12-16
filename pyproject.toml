@@ -54,7 +54,8 @@ dev = [
   "wheel",
   "pytest-cov>=5",
   "ruff>=0.6",
-  "mypy>=1.8",
+  # Reproduce the release type checks across the supported NumPy versions.
+  "mypy==2.4.1",
   "pip-tools>=7.0",
   "types-PyYAML",
   "types-psutil",
