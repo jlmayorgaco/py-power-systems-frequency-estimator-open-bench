@@ -33,6 +33,22 @@ and meet all limits through `evaluate_fairness`. A missing method, dropped
 report, missing metric or exceeded limit is a failure. Report failed
 measurements and never select just the fastest repetition.
 
+### Acquisition-aware adapter, specified after the cold-frame preflight
+
+A cold SRF PLL reports an invalid phase until its declared two-cycle
+acquisition completes. A phase fit over all 2,000 cold-start outputs
+therefore includes invalid observations. Preserve this configuration and
+its failures. Run a second, separately labelled configuration under the
+same budget and input schedule. Pass the first `structural_latency_samples()`
+samples after each reset directly through the unmodified SRF PLL. At
+10 kHz and 60 Hz this is 333 samples. Fit phase on the remaining 1,667
+outputs of that same instance, with the represented instant at the center
+of the fit. Any invalid phase in that fit still invalidates the report.
+Count all 2,000 samples, the acquisition time and memory in the resource
+gate. Record the variant and acquisition count. All 24 independent frames
+must still produce a valid report. Repeat all other methods unchanged.
+Passing this profile cannot validate the original cold-frame fit.
+
 ## Cross-machine calibration · issue 139
 
 Preserve the existing MHz comparison, raw wall times and its failed
