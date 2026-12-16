@@ -11,10 +11,17 @@ from scripts import fetch_pmu_record as pmu
 def _pin(monkeypatch: pytest.MonkeyPatch, data: bytes) -> None:
     monkeypatch.setattr(pmu, "SIZE_BYTES", len(data))
     monkeypatch.setattr(pmu, "SHA256", hashlib.sha256(data).hexdigest())
-    monkeypatch.setattr(pmu, "MD5", hashlib.md5(data, usedforsecurity=False).hexdigest())
+    monkeypatch.setattr(
+        pmu,
+        "MD5",
+        hashlib.md5(data, usedforsecurity=False).hexdigest(),
+    )
 
 
-def test_download_verifies_and_preserves_existing_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_download_verifies_and_preserves_existing_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     data = b"pinned source bytes"
     _pin(monkeypatch, data)
     calls = []
@@ -36,7 +43,10 @@ def test_download_verifies_and_preserves_existing_file(tmp_path: Path, monkeypat
     assert len(calls) == 1
 
 
-def test_corrupt_download_does_not_create_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_corrupt_download_does_not_create_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     _pin(monkeypatch, b"good")
     monkeypatch.setattr(pmu, "urlopen", lambda *args, **kwargs: io.BytesIO(b"evil"))
     path = tmp_path / "pmu.csv"

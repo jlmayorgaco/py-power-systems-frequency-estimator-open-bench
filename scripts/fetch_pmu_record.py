@@ -42,8 +42,16 @@ def fetch_record(path: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group(required=True)
-    action.add_argument("--download", action="store_true", help="Fetch the pinned Zenodo file")
-    action.add_argument("--verify", action="store_true", help="Verify an existing local file")
+    action.add_argument(
+        "--download",
+        action="store_true",
+        help="Fetch the pinned Zenodo file",
+    )
+    action.add_argument(
+        "--verify",
+        action="store_true",
+        help="Verify an existing local file",
+    )
     parser.add_argument("--output", type=Path, default=DEFAULT_PATH)
     args = parser.parse_args()
     try:

@@ -1,0 +1,30 @@
+{
+  "schema": "ofb-field-agreement-v1",
+  "nominal_hz": 50.0,
+  "report_rate_hz": 50,
+  "channel": "VA:Angle group 1 (degrees)",
+  "comparator": "Reported Frequency (Hz), interpolated at midpoint",
+  "frames": 30001,
+  "missing_frames": 0,
+  "gap_count": 0,
+  "boundary_midpoints": 4,
+  "gap_excluded_midpoints": 0,
+  "pairs": 29996,
+  "methods": {
+    "increment": {
+      "measurement_age_ms": 10,
+      "bias_mhz": 2.2317790529561205e-05,
+      "mae_mhz": 0.4002853158198694,
+      "rms_mhz": 8.043042455120133,
+      "p95_abs_mhz": 0.6861111111149398
+    },
+    "slope5": {
+      "measurement_age_ms": 50,
+      "bias_mhz": 3.0096605507091652e-05,
+      "mae_mhz": 0.7366150208916727,
+      "rms_mhz": 5.521355736826174,
+      "p95_abs_mhz": 1.5423611111131663
+    }
+  },
+  "sha256": "66ee6e3003d4bc5376048bf7866975327e477d3fc7e5f1616810613928629777"
+}

@@ -42,8 +42,8 @@ at position 26. The record has 30,001 rows from 21:25:00 to 21:35:00 on 25 Octob
 2022. All observed intervals are 20 ms, giving 50 reports per second.
 
 Timestamps have the form `DD/MM/YYYY HH:MM:SS.mmm` and are returned without a
-timezone because the file does not declare one. Voltage magnitudes and
-`Dfrequency` are retained in source units. Angle values span approximately
+timezone because the file does not declare one. Voltage magnitudes retain the source units. The reader validates
+`Dfrequency` but excludes it from the comparison. Angle values span approximately
 −180 to 180 and are interpreted as degrees by the reader. The header does not
 explicitly state units, the identity of the repeated channel groups or a
 timezone. Treat the frequency column as a PMU measurement in Hz and disclose

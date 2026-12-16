@@ -15,6 +15,7 @@ from openfreqbench.cli.commands.doctor import doctor_cmd
 from openfreqbench.cli.commands.fairness import fairness_cmd
 from openfreqbench.cli.commands.list_items import list_cmd
 from openfreqbench.cli.commands.pilot import pilot_app
+from openfreqbench.cli.commands.pmu import pmu_cmd
 from openfreqbench.cli.commands.publish import publish_cmd
 from openfreqbench.cli.commands.run import run_cmd
 from openfreqbench.cli.commands.scaffold import scaffold_cmd
@@ -34,6 +35,7 @@ console = Console()
 app.command("completion")(completion_cmd)
 app.command("run")(run_cmd)
 app.command("fairness")(fairness_cmd)
+app.command("pmu")(pmu_cmd)
 app.command("publish")(publish_cmd)
 app.command("list")(list_cmd)
 app.command("doctor")(doctor_cmd)
