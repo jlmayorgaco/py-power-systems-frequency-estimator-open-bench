@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block htmltitle %}<title>OpenFreqBench · Power system frequency estimation</title>{% endblock %}
 {% block extrahead %}
-<link rel="preload" href="{{ 'assets/manrope.woff2' | url }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ 'assets/manrope-800.woff2' | url }}" as="font" type="font/woff2" crossorigin>
 {% endblock %}
 {% block container %}
 <div class="md-content ofb-home" data-md-component="content">
@@ -57,7 +57,7 @@
   </section>
   <section class="ofb-reproduce" aria-labelledby="local-title">
     <div><h2 id="local-title">Run it locally.</h2><p>Install the <a href="getting-started/">signed package</a> in a fresh Python environment. These commands save both trials, verify their traces and score a new 50 ms window.</p>
-      <a class="ofb-link" href="https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/v0.2.0/">Version 0.2.0 guide <span aria-hidden="true">→</span></a></div>
+      <a class="ofb-link" href="https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/v0.3.0/">Version 0.3.0 guide <span aria-hidden="true">→</span></a></div>
     <div class="ofb-terminal" data-ui>
       <div><span>Python 3.10–3.13</span><button type="button" id="copy" hidden>Copy commands</button></div>
       <pre><code id="commands">ofb study run --engine python --runs 2 --workers 1 -o first
@@ -93,7 +93,7 @@ ofb study report first --window-ms 50 -o first-50ms</code></pre>
 {% endblock %}
 {% block footer %}
 <footer class="ofb-end" data-md-component="footer">
-  <div><strong>OpenFreqBench</strong><a href="{{ config.repo_url }}">GitHub</a><a href="{{ config.repo_url }}/blob/main/LICENSE">Apache 2.0</a><a href="{{ config.repo_url }}/blob/main/CITATION.cff">Cite the project</a></div>
+  <div><strong>OpenFreqBench</strong><a href="{{ config.repo_url }}">GitHub</a><a href="https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/v0.2.0/">0.2.0 archive</a><a href="{{ config.repo_url }}/blob/main/LICENSE">Apache 2.0</a><a href="{{ config.repo_url }}/blob/main/CITATION.cff">Cite the project</a></div>
   <a href="contributing/">Contribute <span aria-hidden="true">↗</span></a>
 </footer>
 {% endblock %}

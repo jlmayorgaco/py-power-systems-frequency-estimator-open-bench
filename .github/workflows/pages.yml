@@ -38,19 +38,15 @@ jobs:
         run: |
           set -euo pipefail
           sha="$(git ls-remote origin 'refs/tags/v0.3.0^{}' | cut -f1)"
-          if [[ "$GITHUB_REF" == refs/tags/v0.3.0 ]]; then
-            test "$sha" = "$(git rev-parse HEAD)"
-          fi
+          test "$sha" = "e5ae332663589e83259305c4d2da462203463edf"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-      - name: Check out the 0.3.0 guide once tagged
-        if: steps.current.outputs.sha != ''
+      - name: Check out the signed 0.3.0 guide
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.current.outputs.sha }}
           path: build/current-release
           persist-credentials: false
       - name: Preserve the versioned 0.3.0 guide across deployments
-        if: steps.current.outputs.sha != ''
         working-directory: build/current-release
         run: |
           set -euo pipefail
@@ -105,6 +101,4 @@ jobs:
         run: |
           python -m scripts.check_pages "$PAGE_URL"
           python -m scripts.check_pages "${PAGE_URL%/}/v0.2.0/" build/site/v0.2.0
-          if [[ -d build/site/v0.3.0 ]]; then
-            python -m scripts.check_pages "${PAGE_URL%/}/v0.3.0/" build/site/v0.3.0
-          fi
+          python -m scripts.check_pages "${PAGE_URL%/}/v0.3.0/" build/site/v0.3.0

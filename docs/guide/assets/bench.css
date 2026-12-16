@@ -2,8 +2,36 @@
   font-family: Manrope;
   font-style: normal;
   font-display: swap;
-  font-weight: 200 800;
-  src: url(manrope.woff2) format("woff2");
+  font-weight: 400;
+  src: url(manrope-400.woff2) format("woff2");
+}
+@font-face {
+  font-family: Manrope;
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url(manrope-500.woff2) format("woff2");
+}
+@font-face {
+  font-family: Manrope;
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(manrope-600.woff2) format("woff2");
+}
+@font-face {
+  font-family: Manrope;
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(manrope-700.woff2) format("woff2");
+}
+@font-face {
+  font-family: Manrope;
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+  src: url(manrope-800.woff2) format("woff2");
 }
 :root {
   --ink: #112e50;
