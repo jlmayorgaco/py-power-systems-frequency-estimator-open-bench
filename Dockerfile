@@ -23,6 +23,7 @@ COPY tests/ tests/
 COPY examples/ examples/
 COPY docs/next/ docs/next/
 COPY docs/guide/ docs/guide/
+COPY docs/overrides/ docs/overrides/
 COPY mkdocs.yml .pre-commit-config.yaml ./
 COPY .github/ .github/
 RUN python -m pip install --no-cache-dir -e '.[dev]'

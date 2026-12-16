@@ -13,11 +13,16 @@ docs_dir: docs/guide
 site_dir: build/site
 theme:
   name: material
+  custom_dir: docs/overrides
+  logo: assets/brand.png
+  favicon: assets/brand.png
   language: en
   font: false
   features:
     - navigation.footer
     - search.highlight
+extra_css:
+  - assets/bench.css
 plugins:
   - search
   - mkdocstrings:
@@ -34,6 +39,8 @@ nav:
   - Overview: index.md
   - Getting Started:
       - Local experiment: getting-started.md
+      - Phase lab: lab.md
+      - Methods and scenarios: catalog.md
       - Field PMU study: field-pmu.md
       - Changes: changelog.md
   - Developer Docs:
@@ -55,6 +62,8 @@ nav:
       - Timing batches: dev/buffered.md
       - Reproducibility: dev/repro.md
       - Export and review: reports.md
+      - Paired effects: paired-effects.md
+      - Review a submission: exchange.md
       - CSV, Parquet and Excel: dev/tabular.md
       - Performance diagnostics: dev/diagnostics.md
       - File reference and figures: dev/artifact-reference.md

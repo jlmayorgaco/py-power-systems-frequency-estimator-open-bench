@@ -10,6 +10,8 @@ Each deployed page displays its build identifier near the end of the page. Versi
 
 After deployment the workflow downloads the landing page, Getting Started and the versioned CSS and JavaScript linked from the landing page. It compares each response with the corresponding local file and retries stale copies for up to six attempts. A successful deployment check requires matching bytes.
 
+The homepage reads a fixed extract of the two-trial Python study. To regenerate the interactive figure and all six mean RMSE values, follow the [local experiment](../getting-started.md) and run `python -m scripts.build_guide_trace first` from the source checkout. The first trace covers −40 to +100 ms at 10 kHz. The chart displays 1,401 observations rounded to five decimal places. Window means use the full stored scores. The offline figure remains available without scripting. Manrope is bundled under the [SIL Open Font License](../assets/manrope-license.txt).
+
 To validate locally, run the following from the repository root.
 
 ```console

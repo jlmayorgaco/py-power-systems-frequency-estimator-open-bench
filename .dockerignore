@@ -11,6 +11,8 @@
 !native/*.cpp
 !scripts/
 !scripts/*.py
+!scripts/*.cjs
+!native/*.wat
 !examples/
 !examples/*.py
 !examples/*.yaml
@@ -24,6 +26,8 @@
 !tests/fixtures/**/*.csv
 !docs/
 !docs/guide/
+!docs/overrides/
+!docs/overrides/**
 !docs/requirements.txt
 !Makefile
 !mkdocs.yml

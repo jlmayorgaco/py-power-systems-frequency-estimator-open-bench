@@ -1,13 +1,13 @@
-# Compare frequency estimators on the same waveform
+---
+template: home.html
+title: OpenFreqBench
+description: Compare power system frequency estimators on shared voltage samples. Inspect a fault, reproduce the study or check phase and frequency agreement on field PMU data.
+hide:
+  - toc
+---
 
-OpenFreqBench generates a voltage trace once per seed, feeds each method the same samples and scores the predictions against a separate reference. Reuse the evidence to change an evaluation window without running the estimator again.
+# Same fault. Two estimators.
 
-[OpenFreqBench v0.2.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.2.0) · [Run a local study](getting-started.md) · [Integrate an estimator](dev/estimators.md) · [Read the figures](reports.md)
+Compare power system frequency estimators on the same voltage samples, from the first cycle of a fault through recovery.
 
-For a reproduction tied to the release, read the [guide for the signed tag][archive].
-
-[archive]: https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/v0.2.0/
-
-The initial paired experiment uses a 60 Hz nominal frequency, 10 kHz sampling and a single voltage channel. It measures algorithm behaviour on specified test signals. A physical PMU also has acquisition, synchronization and delivery requirements outside this study.
-
-Use the search field or press `/` to search. The [Python reference](api.md) lists the main interfaces.
+[Run the experiment](getting-started.md) · [Browse the catalog](catalog.md) · [Field PMU study](field-pmu.md) · [Reading a report](reports.md) · [Python API](api.md)

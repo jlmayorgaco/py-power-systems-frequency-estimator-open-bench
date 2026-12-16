@@ -1,0 +1,22 @@
+<header class="md-header ofb-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Main">
+    <a class="ofb-logo" href="{{ nav.homepage.url | url }}" aria-label="OpenFreqBench home" data-md-component="logo">
+      <span class="ofb-mark"><img alt="" src="{{ 'assets/brand.png' | url }}" width="720" height="548"></span>
+      <span>OpenFreqBench</span>
+    </a>
+    <div class="md-header__title" data-md-component="header-title" hidden>
+      <span data-md-component="header-topic">{{ page.title if page else config.site_name }}</span>
+    </div>
+    <div class="ofb-nav">
+      <a href="{{ 'getting-started/' | url }}">Guide</a>
+      <a href="{{ 'catalog/' | url }}">Catalog</a>
+      <a href="{{ 'field-pmu/' | url }}">Field study</a>
+      <a href="{{ 'lab/' | url }}">Phase lab</a>
+      <a href="{{ 'api/' | url }}">API</a>
+    </div>
+    <label class="md-header__button md-icon" for="__search" aria-label="Search documentation">{% include ".icons/material/magnify.svg" %}</label>
+    {% include "partials/search.html" %}
+    <a class="ofb-github" href="{{ config.repo_url }}" aria-label="OpenFreqBench on GitHub">{% include ".icons/fontawesome/brands/github.svg" %}<span>GitHub</span></a>
+    <label class="md-header__button md-icon" for="__drawer" aria-label="Browse guide">{% include ".icons/material/menu.svg" %}</label>
+  </nav>
+</header>
