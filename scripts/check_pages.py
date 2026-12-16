@@ -75,4 +75,5 @@ def verify(site: Path, base_url: str, attempts: int = 6) -> None:
 
 
 if __name__ == "__main__":
-    verify(Path("build/site"), sys.argv[1])
+    directory = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("build/site")
+    verify(directory, sys.argv[1])

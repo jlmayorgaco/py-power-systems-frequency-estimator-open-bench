@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
     environment:
@@ -32,13 +33,50 @@ jobs:
       - run: python -m mkdocs build --strict
       - name: Add visible release identifier and version cache keys
         run: python scripts/site_version.py --site-dir build/site
+      - name: Check out the signed release guide
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/v0.2.0
+          path: build/released
+          persist-credentials: false
+      - name: Keep the released guide accessible across main updates
+        working-directory: build/released
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "c2fb7a7d6f49ed245367453416b01996f50532a9"
+          out="$GITHUB_WORKSPACE/build/site/v0.2.0"
+          sed -i '/^site_url:/s|/$|/v0.2.0/|' mkdocs.yml
+          python -m mkdocs build --strict --site-dir "$out"
+          python scripts/site_version.py --site-dir "$out" --ref-type tag --ref-name v0.2.0
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - id: upload
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: build/site
+          name: github-pages-${{ github.run_attempt }}
+      - name: Wait for the exact upload to become visible
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..12}; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+              --jq '.artifacts[] | [.id, .name] | @tsv' | \
+              grep -Fxq "$(printf '%s\t%s' "$ARTIFACT_ID" "github-pages-$GITHUB_RUN_ATTEMPT")"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Pages artifact $ARTIFACT_ID is missing from the run" >&2
+          exit 1
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
       - name: Confirm the public guide and cache keys match this build
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
-        run: python -m scripts.check_pages "$PAGE_URL"
+        run: |
+          python -m scripts.check_pages "$PAGE_URL"
+          python -m scripts.check_pages "${PAGE_URL%/}/v0.2.0/" build/site/v0.2.0

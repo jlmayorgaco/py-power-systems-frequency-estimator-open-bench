@@ -33,6 +33,7 @@ def test_pages_workflow_is_opt_in_and_limited_to_main_and_version_tags() -> None
     assert workflow["permissions"] == {"contents": "read"}
     assert job["permissions"] == {
         "contents": "read",
+        "actions": "read",
         "pages": "write",
         "id-token": "write",
     }
@@ -57,6 +58,14 @@ def test_pages_workflow_builds_versioned_site_and_deploys_only_uploaded_artifact
     assert "mkdocs build --strict" in commands
     assert "python scripts/site_version.py --site-dir build/site" in commands
     assert "pull_request_target" not in workflow
+    upload = next(step for step in steps if step.get("id") == "upload")
+    deploy = next(step for step in steps if step.get("id") == "deployment")
+    assert upload["with"]["name"] == deploy["with"]["artifact_name"]
+    assert "github.run_attempt" in upload["with"]["name"]
+    assert "ARTIFACT_ID" in commands and "GITHUB_RUN_ATTEMPT" in commands
+    assert "git rev-parse HEAD" in commands
+    assert "--ref-type tag --ref-name v0.2.0" in commands
+    assert "build/site/v0.2.0" in commands
 
 
 def test_pages_docs_explain_pr_preview_and_opt_in_gate() -> None:

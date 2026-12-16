@@ -2,7 +2,9 @@
 
 The guide is built with MkDocs Material. CI runs `mkdocs build --strict` and uploads the resulting site as a `documentation` artifact, including on pull requests. Download that artifact to preview a proposed documentation change without publishing it.
 
-The GitHub Pages workflow is opt-in and disabled by default. A repository administrator must set the repository variable `OFB_ENABLE_PAGES` to the exact string `true`. Only after that change will pushes to `main` and tags matching `v*` build and deploy the site. Pull requests do not trigger deployment. The workflow grants `contents: read` globally and `pages: write` plus `id-token: write` only to the deployment job, using GitHub's Pages artifact and deploy actions.
+The GitHub Pages workflow is opt-in and disabled by default. A repository administrator must set the repository variable `OFB_ENABLE_PAGES` to the exact string `true`. Only after that change will pushes to `main` and tags matching `v*` build and deploy the site. Pull requests do not trigger deployment. The workflow grants `contents: read` globally. Only the deployment job has `actions: read`, `pages: write` and `id-token: write`. Each attempt uploads an artifact with a distinct name. Deployment waits until the artifact ID and name appear together in the run.
+
+The public root follows the latest deployment. The `v0.2.0/` directory comes from a separate checkout of the signed tag at commit `c2fb7a7`. The job checks the full revision, builds that guide with its own canonical URL and verifies both copies after deployment.
 
 Each deployed page displays its build identifier near the end of the page. Versioned builds use the pushed tag and require an exact match with `__version__` in `src/openfreqbench/_version.py`. A `main` build uses `main-` plus the short commit SHA. Relative CSS and JavaScript URLs receive a matching `v` query parameter. Existing query parameters and fragments are retained, and absolute URLs remain unchanged. Repeating the stamp replaces the previous identifier and cache key.
 
