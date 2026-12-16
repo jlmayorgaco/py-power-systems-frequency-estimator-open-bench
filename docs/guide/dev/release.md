@@ -1,6 +1,6 @@
 # Release rehearsal runbook
 
-This checkout provides a **rehearsal only**. The workflow builds and verifies
+The default release workflow is a **rehearsal only**. It builds and verifies
 sdist/wheel artifacts, stores them as temporary GitHub Actions artifacts for
 seven days, and prepares local notes/SBOM metadata. It does not create tags,
 publish a GitHub Release, deploy, or sign artifacts. A published release needs
@@ -145,3 +145,27 @@ The current workflow does not request `contents: write`, create a tag, or call
 the Releases API. Signing, public distribution of the SBOM, and deployment are
 not enabled. Review generated notes, checksums, wheel/sdist contents, and SBOM
 before any separately authorized publication step.
+
+
+## Optional GitHub draft after approval
+
+The separate `draft.yml` workflow is disabled by default. After reviewing
+the stable version and the tag, restrict the `release-draft` environment
+to reviewed deployments from `main`. Protect tags and require a reviewer.
+An authorized maintainer can then enable `OFB_ENABLE_DRAFTS=true` and
+dispatch the workflow on `main` with the existing `vX.Y.Z` tag and the
+successful tag rehearsal run ID. Run it within seven days of the rehearsal.
+
+The job verifies the repository, workflow, tag target and commit. It selects
+the Python 3.12 rehearsal's universal wheel and source archive. The offline
+gate checks the exact files, checksums, metadata and notes. Only then can
+the workflow create an unpublished GitHub draft. It never creates a tag,
+overwrites a release, signs artifacts or publishes packages. If the assets
+expire or disagree with the tag, stop and review the tagged build. Check the
+contributors and breaking changes in the draft before any publication.
+
+For a separately signed candidate, verify the maintainer's trusted key
+fingerprint outside this repository. Use `git verify-tag vX.Y.Z` for a signed
+tag and `gpg --verify SHA256SUMS.asc SHA256SUMS` for a detached signature
+before checking the hashes from the parent of `dist/` with
+`sha256sum -c dist/SHA256SUMS`. The rehearsal produces unsigned checksums.

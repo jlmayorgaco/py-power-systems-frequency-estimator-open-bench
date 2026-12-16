@@ -162,3 +162,33 @@ The local Windows comparison of `522eb03` against `8682f6d` observed
 +3.45%) and 23.52 vs 23.33 ms for zero crossing (−0.80%). This experiment
 compares two versions of the Python implementation on identical inputs.
 Keep it separate from Python versus native speed measurements.
+
+## Compare CI runner machines
+
+On each Ubuntu Python 3.12 runner, install the package with `python -m pip
+install -e .`, set `OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1`, and
+`MKL_NUM_THREADS=1`, then run:
+
+```sh
+python scripts/machine_trial.py measure --output machine.json
+```
+
+The fixed workload is `examples/paired_ibr.yaml`, Python engine, one worker,
+master seed 42, and its 24-seed schedule. Per-method observations time one full
+estimator call and omit scoring and file output. The record includes the suite
+SHA-256, seeds, counts, and non-identifying CPU/RAM fields. CPU clock is stored
+only when explicitly read from Linux `/proc/cpuinfo` or psutil; it is not
+inferred from the CPU model.
+
+Compare runner artifacts with:
+
+```sh
+python scripts/machine_trial.py compare --source runner-a.json --reference runner-b.json --output comparison.json
+```
+
+The script normalizes each source mean by the explicitly measured CPU clock
+using `normalize_tte_ns`, then reports per-method pass/fail for a ±10% deviation
+from the reference mean. Missing clock data yields `inconclusive`; incompatible
+workloads and malformed observations are errors. Clock-only normalization is
+coarse and does not adjust for architecture, turbo behavior, thermal state, or
+system load, so the result is an observation rather than a portability claim.

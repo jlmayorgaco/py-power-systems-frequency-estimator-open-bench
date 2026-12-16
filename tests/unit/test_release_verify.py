@@ -1,11 +1,14 @@
 """Release artifact verification is offline and checks embedded metadata."""
 
+import hashlib
 from io import BytesIO
+import json
 from pathlib import Path
 import tarfile
 import zipfile
 
 import pytest
+from scripts.release_gate import verify_candidate
 from scripts.release_verify import verify_dist
 
 
@@ -13,11 +16,11 @@ def _artifacts(directory: Path, *, version: str = "0.2.0.dev0") -> None:
     wheel = directory / f"openfreqbench-{version}-py3-none-any.whl"
     with zipfile.ZipFile(wheel, "w") as archive:
         archive.writestr(
-            "openfreqbench-0.2.0.dev0.dist-info/METADATA",
+            f"openfreqbench-{version}.dist-info/METADATA",
             f"Metadata-Version: 2.1\nName: openfreqbench\nVersion: {version}\n",
         )
         archive.writestr(
-            "openfreqbench-0.2.0.dev0.dist-info/WHEEL",
+            f"openfreqbench-{version}.dist-info/WHEEL",
             "Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
         )
     sdist = directory / f"openfreqbench-{version}.tar.gz"
@@ -56,3 +59,39 @@ def test_verify_requires_both_artifact_types(tmp_path: Path) -> None:
     (tmp_path / "only.txt").write_text("placeholder", encoding="utf8")
     with pytest.raises(ValueError, match="wheel and one sdist"):
         verify_dist(tmp_path, expected_version="0.2.0.dev0")
+
+
+def test_draft_gate_matches_tag_commit_and_all_checksums(tmp_path):
+    commit = "a" * 40
+    _artifacts(tmp_path, version="0.2.0")
+    manifest = verify_dist(
+        tmp_path,
+        expected_version="0.2.0",
+        git_sha=commit,
+        tag="v0.2.0",
+    )
+    draft = {"git_sha": commit, "notes_markdown": "Notes", "version": "0.2.0"}
+    for name, content in {
+        "release-artifacts.json": json.dumps(manifest),
+        "CHANGELOG.md": "Changes",
+        "release-notes-draft.md": "Notes",
+        "release-draft.json": json.dumps(draft),
+        "openfreqbench.cdx.json": "{}",
+    }.items():
+        (tmp_path / name).write_text(content, encoding="utf8")
+    digests = [
+        f"{hashlib.sha256(p.read_bytes()).hexdigest()}  dist/{p.name}"
+        for p in tmp_path.iterdir()
+    ]
+    (tmp_path / "SHA256SUMS").write_text("\n".join(digests), encoding="utf8")
+    verify_candidate(tmp_path, "v0.2.0", commit)
+    with pytest.raises(ValueError, match="manifest"):
+        verify_candidate(tmp_path, "v0.2.0", "b" * 40)
+    with pytest.raises(ValueError, match="stable"):
+        verify_candidate(tmp_path, "v0.2.0.dev0", commit)
+    (tmp_path / "CHANGELOG.md").write_text("tampered", encoding="utf8")
+    with pytest.raises(ValueError, match="checksum"):
+        verify_candidate(tmp_path, "v0.2.0", commit)
+    (tmp_path / "unexpected").touch()
+    with pytest.raises(ValueError, match="Unexpected"):
+        verify_candidate(tmp_path, "v0.2.0", commit)

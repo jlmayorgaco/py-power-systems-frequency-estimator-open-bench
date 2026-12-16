@@ -22,8 +22,8 @@ cross-machine guarantees.
 
 | Method | Category and identity | Latency evidence or assumption | Relevant checks |
 | --- | --- | --- | --- |
-| FFTPeakEstimator | Windowed spectral FFT baseline; `test_fft_peak.py` | Algorithmic group delay for the symmetric window is `(N−1)/(2 fs)`. The smoke recipe uses `N=240`, `fs=2400 Hz` (49.79 ms). `avg_tte_ms` is separately observed wall service time. | `test_fft_peak.py`, `scripts/profile_estimators.py`; FE p95 and finite interval-slope error in profile CSV. |
-| GoertzelEstimator | Narrowband Goertzel projection of the sinusoidal recurrence; `test_goertzel.py` | Same symmetric window group-delay assumption as FFTPeak. `avg_tte_ms` is a separate wall measurement. | `test_goertzel.py`, `scripts/profile_estimators.py`; 10/20/30 dB fixed-seed smoke rows. |
+| FFTPeakEstimator | Windowed spectral FFT baseline; `test_frame_controls.py` | Algorithmic group delay for the symmetric window is `(N−1)/(2 fs)`. The smoke recipe uses `N=240`, `fs=2400 Hz` (49.79 ms). `avg_tte_ms` is separately observed wall service time. | `test_frame_controls.py`, `scripts/profile_estimators.py`; FE p95 and finite interval-slope error in profile CSV. |
+| GoertzelEstimator | Narrowband Goertzel projection of the sinusoidal recurrence; `test_frame_controls.py` | Same symmetric window group-delay assumption as FFTPeak. `avg_tte_ms` is a separate wall measurement. | `test_frame_controls.py`, `scripts/profile_estimators.py`; 10/20/30 dB fixed-seed smoke rows. |
 | ZeroCrossing | Time-domain Q1; pilot recipe validation `NEXT-009` | Instrumented scalar `update_wall_tte_ns.p95` is service time only. End-to-end latency remains unavailable without per-frame `t_delivery`. | `test_zero_crossing.py`, `test_zero_crossing` parity/noise check, `test_pilot_stability.py`. |
 | EKF_Freq | State-space Kalman tracker; `NEXT-045` | Instrumented update service time is reported. No delivery timestamp is stored, so fairness latency is unavailable. | `test_ekf_freq.py`, `test_ekf_freq_pilot.py`, `test_pilot_stability.py`. |
 | IpDFT | Causal interpolated DFT; `NEXT-046` | The recipe validates steady sine only. Its profile TTE does not establish represented-time delay or end-to-end delivery latency. | `test_ipdft.py`, `test_pilot_recipe.py`. |
@@ -65,7 +65,7 @@ algorithmic latency.
 30, 20, and 10 dB SNR and checks finite FE and interval-slope metrics. It also
 checks deterministic results for the same pilot seed and verifies that
 unavailable RoCoF, delivery latency, and per-method RSS stay unevaluable.
-Existing `test_fft_peak.py`, `test_goertzel.py`, six method-specific test files,
+Existing `test_frame_controls.py`, six method-specific test files,
 and `test_pilot_recipe.py` cover estimator behavior and recipe validation.
 
 Fairness uses the delivery p95 and per-run RSS from
@@ -73,3 +73,22 @@ Fairness uses the delivery p95 and per-run RSS from
 values from update times or algorithmic window delay. Until the producer stores
 delivery timestamps and estimator-scoped RSS, those fairness columns remain
 unavailable rather than pass/fail assertions.
+
+
+## Stationary noise diagnostic
+
+Run `python scripts/evaluate_stability.py --output artifacts/stability`.
+At each SNR (10, 20 and 30 dB) all twelve controls receive the same
+two-second 60 Hz record. Each level has its own fixed seed. Seven reporting
+instants are scored after 600 ms warm-up. A frequency difference over 200 ms
+measures an average slope. Only adjacent valid reports contribute.
+`--max-missing` sets the missing fraction allowed per method, default zero.
+
+Inspect `report.md`, `scores.csv` and the individual observations in
+`report.json`. CPU times below the clock resolution are unavailable.
+The numbers include updates over the whole record. Different window
+supports and reporting rates preclude interpreting these as delivery times.
+The 10 dB RLS run hit a 40–80 Hz range boundary at all seven scoring
+instants. Its RMSE was 20 Hz while the slope error was zero. Finiteness
+and a flat trace alone cannot establish accuracy. This diagnostic does
+not change the six-method pilot eligibility matrix.

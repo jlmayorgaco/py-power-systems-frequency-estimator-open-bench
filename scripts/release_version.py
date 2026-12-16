@@ -8,7 +8,7 @@ import re
 import sys
 
 _VERSION_LINE = re.compile(
-    r'^[ \t]*__version__[ \t]*=[ \t]*"(?P<version>\d+\.\d+\.\d+\.dev0)"[ \t]*$',
+    r'^[ \t]*__version__[ \t]*=[ \t]*"(?P<version>\d+\.\d+\.\d+(?:\.dev0)?)"[ \t]*$',
     re.MULTILINE,
 )
 
@@ -20,7 +20,7 @@ def read_version(path: Path) -> tuple[str, str]:
     ]
     if len(matches) != 1:
         raise ValueError(
-            f"expected exactly one __version__ = X.Y.Z.dev0 line in {path}",
+            f"expected exactly one __version__ = X.Y.Z[.dev0] line in {path}",
         )
     return matches[0].group("version"), text
 

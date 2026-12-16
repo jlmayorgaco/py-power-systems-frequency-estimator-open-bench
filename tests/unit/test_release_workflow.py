@@ -31,3 +31,17 @@ def test_public_dependency_audit_covers_tags_and_manual_opt_in() -> None:
     assert "github.ref_type == 'tag'" in job["if"]
     assert "pip-audit . --progress-spinner off" in content
     assert "upload-artifact" not in job["steps"][-1].get("uses", "")
+
+
+def test_remote_draft_has_explicit_opt_in_and_no_publication():
+    path = Path(__file__).parents[2] / ".github/workflows/draft.yml"
+    content = path.read_text(encoding="utf8")
+    workflow = yaml.load(content, Loader=yaml.BaseLoader)
+    assert set(workflow["on"]) == {"workflow_dispatch"}
+    job = workflow["jobs"]["draft"]
+    assert "vars.OFB_ENABLE_DRAFTS == 'true'" in job["if"]
+    assert "refs/heads/main" in job["if"]
+    assert job["environment"] == "release-draft"
+    assert "--draft --verify-tag" in content
+    assert "gh release edit" not in content
+    assert content.index("scripts.release_gate") < content.index("gh release create")

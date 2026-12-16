@@ -8,7 +8,7 @@
 
 A local benchmark for power-system frequency estimators. Compare methods on the same voltage realizations, inspect the transient and recalculate errors from saved predictions.
 
-[Guía en español](docs/next/USO.md) · [Architecture](docs/next/PLAN.md) · [P03 migration](docs/next/P03-CATALOGO.md) · [Roadmap](docs/next/README.md)
+[Guía en español](docs/next/USO.md) · [Architecture](docs/next/PLAN.md) · [P03 migration](docs/next/P03-CATALOGO.md) · [Roadmap](docs/next/README.md) · [GitHub milestones](docs/next/GITHUB.md)
 
 [Two-trial PDF and Excel demo](examples/README.md) · [Developer guide](docs/guide/index.md) · [OpenDSS 13-node example](docs/guide/dev/ieee13.md) · [Analysis notebook](docs/notebooks/analysis.ipynb)
 

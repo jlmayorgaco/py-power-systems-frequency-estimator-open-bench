@@ -52,6 +52,7 @@ jobs:
           PACKAGE_TAG: ${{ inputs.package_tag }}
         run: |
           args=()
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then PACKAGE_TAG="$GITHUB_REF_NAME"; fi
           if [[ -n "$PACKAGE_TAG" ]]; then args+=(--tag "$PACKAGE_TAG"); fi
           expected_version="$(PYTHONPATH=src python -c 'from openfreqbench import __version__; print(__version__)')"
           python scripts/release_verify.py dist \

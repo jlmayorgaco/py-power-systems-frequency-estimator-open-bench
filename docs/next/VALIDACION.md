@@ -16,7 +16,23 @@ La [evaluación de aceleración](acceleration_evaluation.md) acota la ganancia
 observada a este equipo y estudio. Las simulaciones nuevas de P03 mantienen
 su propia procedencia. Las trazas históricas ausentes siguen sin recuperarse.
 
+En el [diagnóstico de ruido](../guide/dev/baseline-evidence.md) hubo 36
+combinaciones de método y nivel, con siete lecturas finitas por combinación.
+A 10 dB, las siete lecturas de RLS alcanzaron 80 Hz frente a los 60 Hz de
+referencia. El [ensayo híbrido](validation/hybrid_experiment.md) cumplió
+la mejora objetivo en uno de los tres niveles. Ambos estudios usan señales
+sintéticas y conservan los errores además de los recuentos de fallos.
+
+La rama de integración supera Ruff en `src` y `tests` y mypy en el paquete.
+Los [flujos de GitHub](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions?query=branch%3Acodex%2Fopenfreqbench-relaunch)
+ejecutan pruebas de Docker, ruedas instaladas y el motor nativo. El paquete
+declara Apache-2.0 conforme al archivo LICENSE. El [mapa de incidencias](GITHUB.md)
+separa las comprobaciones de la rama y la validación externa pendiente.
+
 ## Registro anterior del estudio IBR
+
+Este registro conserva el diagnóstico inicial. Los fallos de herramientas,
+la licencia y las tareas pendientes de aquel corte se refieren a Q1.
 
 OpenFreqBench `0.2.0.dev0`, rama de trabajo `q1-arch-final` con cambios locales. El alcance es un estudio IBR de 60 Hz, con dos estimadores Q1 y una demostración de entrada externa. Se mantuvo P03 como referencia de lectura.
 

@@ -18,6 +18,8 @@ This measures processing time for a window (batch) of real frames, with two mono
 
 ## Local overhead measurement
 
+The hosted comparison on [the relaunch branch](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/runs/49691933895) used 11 repetitions and observed 0.247% overhead. Timing variation is machine-dependent.
+
 Run the standalone measurement from the repository root:
 
 ```powershell

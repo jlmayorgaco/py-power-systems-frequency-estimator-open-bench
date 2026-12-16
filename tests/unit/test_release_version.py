@@ -55,3 +55,12 @@ def test_tag_guard_compares_only_supplied_value_to_package_version() -> None:
 def test_rejects_non_dev_versions() -> None:
     with pytest.raises(ValueError, match=r"preserves \.dev0"):
         bumped_version("0.2.0", "patch")
+
+
+def test_stable_tag_can_be_checked_after_an_authorized_version_promotion(tmp_path):
+    path = tmp_path / "_version.py"
+    path.write_text('__version__ = "0.2.0"\n', encoding="utf8")
+    assert check_tag("v0.2.0", read_version(path)[0])
+    with pytest.raises(ValueError):
+        bump_version_file(path, "patch", dry_run=False)
+    assert read_version(path)[0] == "0.2.0"

@@ -129,3 +129,28 @@ El [contraste de ventanas](study/frequency-step.md) usa 16 semillas con ruido
 distinto, dos signos y dos ventanas. Es una prueba exploratoria separada.
 Los [perfiles de PMU](profiles/pmu.md) documentan qué falta para aplicar un
 criterio normativo.
+
+
+## Repetir los controles desde el repositorio
+
+Usa carpetas de salida nuevas. La demostración genera el informe local y las
+tablas. El ejemplo de la red descarga los insumos públicos descritos en la
+[guía de OpenDSS](../guide/dev/ieee13.md).
+
+```sh
+python -m pip install -e ".[tables,opendss]"
+python examples/demo.py --output artifacts/demo
+python scripts/evaluate_stability.py --output artifacts/stability
+python scripts/ieee13_case.py --output artifacts/regulator
+```
+
+En `artifacts/stability/report.md` mira las siete lecturas de cada combinación
+en `report.json` si el error de pendiente es pequeño y el de frecuencia es
+grande. A 10 dB, RLS entrega 80 Hz en las siete lecturas de una señal de 60 Hz.
+El error de pendiente vale cero aunque el error de frecuencia sea de 20 Hz.
+
+El [ensayo híbrido](validation/hybrid_experiment.md) se reproduce con
+`python scripts/study_hybrid.py`. El script escribe
+`artifacts/hybrid-study/results.json` con las mismas semillas. Guarda una
+copia antes de repetirlo. Repetir las semillas sirve para reproducir las
+cifras y no aporta nuevas observaciones independientes.

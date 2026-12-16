@@ -1,0 +1,56 @@
+name: Prepare approved release draft
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing stable release tag (vX.Y.Z)
+        required: true
+        type: string
+      rehearsal:
+        description: Successful Release package rehearsal run ID for that tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  draft:
+    if: vars.OFB_ENABLE_DRAFTS == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: release-draft
+    permissions:
+      actions: read
+      contents: write
+    env:
+      TAG: ${{ inputs.tag }}
+      RUN_ID: ${{ inputs.rehearsal }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Match a successful tagged build to the current tag target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run.json
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$TAG" --jq .sha)"
+          jq -e --arg sha "$sha" --arg tag "$TAG" --arg repo "$GITHUB_REPOSITORY" '
+            .path == ".github/workflows/release.yml" and .event == "push" and
+            .head_repository.full_name == $repo and .head_branch == $tag and
+            .head_sha == $sha and .conclusion == "success"' run.json
+          gh run download "$RUN_ID" -n release-rehearsal-py3.12 -D dist
+      - name: Verify unmodified checksums, notes, package and commit
+        run: python -m scripts.release_gate dist "$TAG" "$(jq -r .head_sha run.json)"
+      - name: Attach verified assets to a new unpublished draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$TAG" --jq .sha)" = "$(jq -r .head_sha run.json)"
+          gh release create "$TAG" --draft --verify-tag --title "OpenFreqBench $TAG" \
+            --notes-file dist/release-notes-draft.md dist/*
