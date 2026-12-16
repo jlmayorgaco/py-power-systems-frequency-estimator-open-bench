@@ -23,6 +23,7 @@ COPY tests/ tests/
 COPY examples/ examples/
 COPY docs/next/ docs/next/
 COPY docs/guide/ docs/guide/
+COPY mkdocs.yml ./
 COPY .codex/agents/ .codex/agents/
 COPY .github/ .github/
 RUN python -m pip install --no-cache-dir -e '.[dev]'
@@ -33,7 +34,7 @@ CMD ["--help"]
 FROM dev AS workspace
 RUN apt-get update && apt-get install -y --no-install-recommends git make \
     && rm -rf /var/lib/apt/lists/*
-COPY Makefile mkdocs.yml ./
+COPY Makefile ./
 COPY docs/requirements.txt docs/requirements.txt
 RUN python -m pip install --no-cache-dir -r docs/requirements.txt
 ENTRYPOINT []
