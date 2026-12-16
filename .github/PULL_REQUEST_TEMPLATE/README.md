@@ -1,6 +1,9 @@
 # 🧩 Pull Request Templates
 
-When opening a PR, you’ll be prompted to pick one:
+The default checklist is in [PULL_REQUEST_TEMPLATE.md](../PULL_REQUEST_TEMPLATE.md).
+For a specialized checklist, append `?template=estimator.md` to the new pull
+request URL, or use `&template=estimator.md` when it already has a query.
+Replace the file name with one from the table.
 
 | Template | Use for |
 |-----------|---------|

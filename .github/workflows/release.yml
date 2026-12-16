@@ -91,17 +91,9 @@ jobs:
           version="$(python -c 'from openfreqbench import __version__; print(__version__)')"
           previous="$(git describe --tags --match 'v*' --abbrev=0 HEAD^ 2>/dev/null || git rev-parse 9ddaff0)"
           echo "previous=$previous" >> "$GITHUB_OUTPUT"
-          args=()
-          while IFS= read -r record; do
-            args+=(--commit "$record")
-          done < <(git log --format='%H:%s' --extended-regexp --grep='^[a-z]+(\([^)]+\))?!?: ' "$previous..HEAD")
-          if (( ${#args[@]} )); then
-            python scripts/release_changelog.py --version "$version" --date "$(git show -s --format=%cs HEAD)" \
-              --repository "$CHANGE_REPO" --previous-tag "$previous" \
-              "${args[@]}" --output dist/CHANGELOG.md
-          else
-            cp CHANGELOG.md dist/CHANGELOG.md
-          fi
+          python scripts/release_changelog.py --version "$version" --date "$(git show -s --format=%cs HEAD)" \
+            --repository "$CHANGE_REPO" --previous-tag "$previous" \
+            --from-git "$(git rev-parse "$previous^{commit}")" "$GITHUB_SHA" --output dist/CHANGELOG.md
       - name: Generate release notes draft from repository metadata
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,4 +1,7 @@
 # .pre-commit-config.yaml — OpenFreqBench baseline hooks
+minimum_pre_commit_version: "3.2.0"
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
 default_language_version:
   python: python3
 
@@ -27,6 +30,15 @@ repos:
     hooks:
       - id: ruff
         args: [--fix]   # auto-fix what it safely can
+
+  - repo: local
+    hooks:
+      - id: conventional-commit
+        name: Check commit subject and body
+        language: system
+        entry: python scripts/contribution.py --message-file
+        stages: [commit-msg]
+        always_run: true
 
 # Optional global excludes to speed up hooks
 exclude: |

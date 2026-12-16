@@ -1,0 +1,38 @@
+name: Contribution checks
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  conventions:
+    if: github.event.deleted != true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check topic branch
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+        env:
+          TOPIC: ${{ github.head_ref || github.ref_name }}
+        run: python scripts/contribution.py --branch "$TOPIC"
+      - name: Check pull request title
+        if: github.event_name == 'pull_request'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: python scripts/contribution.py --title "$TITLE"
+      - name: Check new commit messages
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python scripts/contribution.py --range "$BASE" "$HEAD"

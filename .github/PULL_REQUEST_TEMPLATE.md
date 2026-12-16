@@ -1,6 +1,8 @@
 ## Purpose and linked issue
 
-Describe the user-visible change, scope and related issue number.
+<!-- Example title: fix(metrics): align frequency error with frame timestamps -->
+Link the issue and explain the observable change. Note any migration steps.
+For a scientific claim, include a small reproducible example and the prior result.
 
 ## Verification
 

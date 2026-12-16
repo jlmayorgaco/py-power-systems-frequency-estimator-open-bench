@@ -1,7 +1,7 @@
 """Render Keep a Changelog Markdown from caller-supplied commit records.
 
-No git history is read or modified. Pass commits as ``--commit SHA:MESSAGE``
-or call :func:`render_changelog` with a sequence of ``(sha, message)`` pairs.
+Supply records via --commit SHA:MESSAGE or read a Git range with
+--from-git BASE HEAD to include breaking changes in commit bodies.
 """
 
 from __future__ import annotations
@@ -12,12 +12,14 @@ from datetime import date
 from pathlib import Path
 import re
 import sys
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
+
+if TYPE_CHECKING or __package__:
+    from .contribution import HEADER, read_commits
+else:
+    from contribution import HEADER, read_commits
 
 CommitKind = Literal["breaking", "added", "fixed", "changed"]
-_HEADER = re.compile(
-    r"^(?P<type>[a-z]+)(?:\([^)]+\))?(?P<breaking>!)?:\s*(?P<subject>.+)$",
-)
 _SHA = re.compile(r"^[a-fA-F0-9]{7,64}$")
 
 
@@ -35,12 +37,12 @@ def _parse_commit(sha: str, message: str) -> Change:
     lines = message.strip().splitlines()
     if not lines:
         raise ValueError("commit message cannot be empty")
-    match = _HEADER.fullmatch(lines[0].strip())
+    match = HEADER.fullmatch(lines[0].strip())
     if match is None:
         raise ValueError(f"not a Conventional Commit header: {lines[0]!r}")
     body = "\n".join(lines[1:])
     note_match = re.search(
-        r"^BREAKING CHANGE:\s*(.+(?:\n(?:[ \t].*)?)*)",
+        r"^BREAKING[ -]CHANGE:\s*(.+(?:\n(?:[ \t].*)?)*)",
         body,
         re.MULTILINE,
     )
@@ -127,11 +129,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--date", required=True, type=date.fromisoformat)
     parser.add_argument("--previous-tag", required=True)
     parser.add_argument("--repository", required=True)
-    parser.add_argument("--commit", action="append", default=[], metavar="SHA:MESSAGE")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--commit", action="append", default=[], metavar="SHA:MESSAGE")
+    source.add_argument("--from-git", nargs=2, metavar=("BASE", "HEAD"))
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     commits: list[tuple[str, str]] = []
     try:
+        if args.from_git:
+            commits = [
+                (sha, message)
+                for sha, message in read_commits(*args.from_git)
+                if HEADER.fullmatch(message.partition("\n")[0])
+            ]
         for raw in args.commit:
             sha, separator, message = raw.partition(":")
             if not separator:
