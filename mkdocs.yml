@@ -37,6 +37,10 @@ plugins:
             show_root_heading: true
 nav:
   - Overview: index.md
+  - Research:
+      - Benchmark paper and citation: research.md
+      - Results by scenario: coverage.md
+      - Run the matrix: matrix.md
   - Getting Started:
       - Local experiment: getting-started.md
       - Phase lab: lab.md

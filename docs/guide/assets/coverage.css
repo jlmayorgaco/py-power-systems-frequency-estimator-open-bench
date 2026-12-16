@@ -1,0 +1,125 @@
+#coverage {
+  container-type: inline-size;
+  margin: 1.25rem 0;
+  font-family: var(--md-text-font);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+#coverage-csv { font-weight: 700; }
+#coverage-csv:focus-visible, #coverage-case:focus-visible {
+  outline: 3px solid var(--md-accent-fg-color);
+  outline-offset: 4px;
+}
+
+#coverage-controls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .7rem;
+  background: var(--ice);
+  padding: .8rem .9rem .4rem;
+  font-weight: 700;
+}
+
+#coverage-case {
+  width: 100%;
+  min-height: 44px;
+  padding: .45rem;
+  border: 1px solid #537187;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  appearance: auto;
+}
+
+#coverage-status {
+  background: var(--ice);
+  font-size: .75rem;
+  line-height: 1.55;
+  margin: 0;
+  padding: .45rem .9rem .8rem;
+}
+
+.coverage-table {
+  width: 100%;
+  border-spacing: 0;
+  font-size: .73rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}
+
+.coverage-table caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.coverage-table th, .coverage-table td {
+  padding: .58rem .45rem;
+  text-align: right;
+  border-bottom: 1px solid #cadbe3;
+}
+
+.coverage-table th { font-weight: 700; }
+.coverage-table :is(th, td):nth-child(-n+2) { text-align: left; }
+.coverage-table thead th {
+  position: sticky;
+  top: 86px;
+  color: white;
+  background: var(--navy);
+  border-bottom: 3px solid var(--cyan);
+}
+
+.coverage-table tbody tr:hover { background: var(--ice); }
+.coverage-table [data-status="scored"] td:nth-child(2) { color: #376818; font-weight: 700; }
+.coverage-table [data-status="observed"] td:nth-child(2) { color: #006386; font-weight: 700; }
+.coverage-table td span { display: none; }
+
+@media (max-width: 959px) {
+  .coverage-table thead th { top: 70px; }
+}
+
+/* The guide's sidebars can leave a narrow article even on a wide screen. */
+@container (max-width: 30rem) {
+  #coverage-controls {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .3rem;
+    padding: .6rem .6rem .3rem;
+  }
+  #coverage-status { padding: .3rem .6rem .6rem; }
+  .coverage-table, .coverage-table tbody { display: block; }
+  .coverage-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .coverage-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, .85fr) repeat(2, minmax(0, 1.1fr));
+    gap: .55rem .3rem;
+    padding: .85rem 0;
+    border-bottom: 1px solid #adc6d1;
+  }
+  .coverage-table tbody { border-top: 3px solid var(--cyan); }
+  .coverage-table tbody th { font-size: .8rem; grid-column: span 2; }
+  .coverage-table tbody th, .coverage-table tbody td {
+    padding: 0;
+    border: 0;
+    align-self: end;
+  }
+  .coverage-table tbody td:nth-child(2) { text-align: right; align-self: start; }
+  .coverage-table tbody td:nth-child(3) { text-align: left; }
+  .coverage-table td span {
+    display: block;
+    font-size: .65rem;
+    color: #415d75;
+    margin-bottom: .15rem;
+  }
+}

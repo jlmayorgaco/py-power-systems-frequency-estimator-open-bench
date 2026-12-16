@@ -1,5 +1,7 @@
 # Local experiment
 
+The signed 0.3.0 release supports the paired example below. The [40 × 28 matrix](matrix.md) and [separate reference command](reference.md) require a 0.4.0 source checkout.
+
 Use Python 3.10–3.13 and a fresh virtual environment. Download the [release assets][downloads] and follow the [signature verification instructions](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/README.md#verify-a-signed-release). Use the version shown on the release page if it differs from this checkout. From the download folder, run the following commands.
 
 ```bash

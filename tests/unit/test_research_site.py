@@ -1,0 +1,39 @@
+"""Offline contracts for the research entry points and phasor illustration."""
+
+from pathlib import Path
+import re
+import xml.etree.ElementTree as ET
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+GUIDE = ROOT / "docs" / "guide"
+OVERRIDES = ROOT / "docs" / "overrides"
+
+
+def test_research_links_and_experiment_context() -> None:
+    page = (OVERRIDES / "home.html").read_text(encoding="utf-8")
+    navigation = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+    for name in ("research", "coverage", "reference", "calibrator", "matrix"):
+        assert f'href="{name}/' in page
+        assert f"{name}.md" in navigation and (GUIDE / f"{name}.md").is_file()
+    assert 'href="research/#cite-the-paper"' in page
+    research = (GUIDE / "research.md").read_text(encoding="utf-8")
+    assert "10.1109/SGSMA65955.2026.11618772" in research
+    assert "16 estimators" in research and "34 simulated" in research
+    assert "## Cite the paper" in research and "## Cite the software" in research
+
+
+def test_static_projection_matches_balanced_sixty_hz_phases() -> None:
+    chart = ET.parse(OVERRIDES / "partials" / "phasors.html")
+    waves = chart.findall(".//{*}path[@class='phase-wave']")
+    assert len(waves) == 3
+    for k, wave in enumerate(waves):
+        points = np.asarray(
+            re.findall(r"[ML]([0-9.]+) ([0-9.]+)", wave.attrib["d"]),
+            dtype=float,
+        )
+        t = np.linspace(0, 0.020, 241)
+        y = 192 - 129 * np.sin(2 * np.pi * 60 * t + np.deg2rad(37 - 120 * k))
+        np.testing.assert_allclose(points[:, 0], 345 + 390 * t / 0.020, atol=0.0051)
+        np.testing.assert_allclose(points[:, 1], y, atol=0.0051)

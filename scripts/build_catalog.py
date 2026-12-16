@@ -51,14 +51,14 @@ def build_catalog() -> dict:
                 "status": (
                     "paired study"
                     if paired
-                    else "scaffold" if scaffold else "registered, unverified"
+                    else "scaffold" if scaffold else "matrix run"
                 ),
                 "source": source_path(cls),
                 "latency": spec.latency_type,
                 "nominal_hz": spec.nominal_freq_hz,
                 "dependencies": (
-                    "Model assets and training required"
-                    if spec.family in {"DataDriven", "Data-Driven"}
+                    "PyTorch and a compatible frequency checkpoint"
+                    if name == "PI_GRU"
                     else "Python package dependencies"
                 ),
                 "evidence": (
@@ -68,9 +68,9 @@ def build_catalog() -> dict:
                     "Default variant in the 60 Hz IBR paired study."
                     if paired
                     else (
-                        "Registered scaffold; no runnable claim."
+                        "No runnable implementation."
                         if scaffold
-                        else "Registration alone does not establish valid output or study compatibility."
+                        else "Check coverage before comparing scores across methods."
                     )
                 ),
             },
@@ -89,20 +89,16 @@ def build_catalog() -> dict:
                 "status": (
                     "paired study"
                     if paired
-                    else (
-                        "external data required"
-                        if external
-                        else "registered, unverified"
-                    )
+                    else ("observed only" if external else "matrix run")
                 ),
                 "source": source_path(cls),
                 "limitation": (
                     "Only the declared paired methods and recipe are supported by the study CLI."
                     if paired
                     else (
-                        "Requires a separately supplied playback file."
+                        "Case 7 replay has no frequency reference. Supply the simulation CSV."
                         if external
-                        else "Not accepted by the paired study recipe; check the implementation and parameters."
+                        else "One representative matrix case per trial."
                     )
                 ),
             },
@@ -122,9 +118,9 @@ def build_catalog() -> dict:
             "id": "KIOS-PMU1",
             "kind": "field",
             "input": "50 Hz PMU CSV",
-            "status": "checkout workflow",
+            "status": "field comparison",
             "source": "src/openfreqbench/io/field_pmu.py",
-            "limitation": "Phase-derived and instrument frequency agreement; no ground truth.",
+            "limitation": "Phase-derived and instrument frequency agreement without ground truth.",
             "command": "ofb pmu <CSV>",
         },
     }
@@ -151,7 +147,7 @@ def render_entries(catalog: dict) -> str:
         )
         lines.append(
             f'<li data-catalog-entry data-kind="{kind}"><strong>{title}</strong> '
-            f"<span>({kind} · {family} · {status} · {detail})</span>. {description} "
+            f"<span>{family} · {status} · {detail}</span> {description} "
             f'<a href="{source}">Source</a>{evidence_link}</li>',
         )
     return '<ul id="catalog-entries">\n' + "\n".join(lines) + "\n</ul>"

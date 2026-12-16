@@ -31,6 +31,8 @@
       count.textContent = visible === 0 ? "No matching entries." :
         visible + " of " + entries.length + " entries shown.";
     }
+    const selection = new URLSearchParams(globalThis.location?.search || "").get("kind");
+    if (["method", "scenario", "field"].includes(selection)) kind.value = selection;
     query.addEventListener("input", update);
     kind.addEventListener("change", update);
     update();

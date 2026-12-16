@@ -1,13 +1,13 @@
 ---
 template: home.html
 title: OpenFreqBench
-description: Compare power system frequency estimators on shared voltage samples. Inspect a fault, reproduce the study or check phase and frequency agreement on field PMU data.
+description: An open-source benchmark for power-system frequency estimators. Explore the SGSMA paper, reproduce a grid fault and review estimator coverage and field measurements.
 hide:
   - toc
 ---
 
-# Same fault. Two estimators.
+# Grid frequency benchmark
 
-Compare power system frequency estimators on the same voltage samples, from the first cycle of a fault through recovery.
+OpenFreqBench compares estimators on the same voltage samples and reporting windows.
 
-[Run the experiment](getting-started.md) · [Browse the catalog](catalog.md) · [Field PMU study](field-pmu.md) · [Reading a report](reports.md) · [Python API](api.md)
+[Run a benchmark](getting-started.md) · [Paper and citation](research.md) · [Coverage](coverage.md) · [Methods and scenarios](catalog.md) · [Field PMU study](field-pmu.md) · [Independent reference](reference.md)

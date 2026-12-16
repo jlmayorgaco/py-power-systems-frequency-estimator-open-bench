@@ -1,16 +1,61 @@
 {% extends "base.html" %}
-{% block htmltitle %}<title>OpenFreqBench · Power system frequency estimation</title>{% endblock %}
+{% block htmltitle %}<title>OpenFreqBench · Grid frequency benchmark</title>{% endblock %}
 {% block extrahead %}
 <link rel="preload" href="{{ 'assets/manrope-800.woff2' | url }}" as="font" type="font/woff2" crossorigin>
 {% endblock %}
 {% block container %}
 <div class="md-content ofb-home" data-md-component="content">
-  <section class="ofb-hero" aria-labelledby="same-fault">
+  <section class="ofb-hero" aria-labelledby="home-title">
     <div class="ofb-intro">
-      <h1 id="same-fault">Same fault.<br>Two estimators.</h1>
-      <p>Compare grid frequency estimators on identical voltage samples, from the first cycle of a fault through recovery.</p>
-      <a class="ofb-action" href="getting-started/">Run the experiment <span aria-hidden="true">→</span></a>
-      <a class="ofb-release" href="{{ config.repo_url }}/releases/latest">Latest release</a>
+      <h1 id="home-title">Grid frequency<br>benchmark</h1>
+      <p>OpenFreqBench is an open-source toolkit for comparing frequency estimators on identical voltage samples. Reproduce grid disturbances, measure errors and share the evidence.</p>
+      <div class="intro-links">
+        <a class="ofb-action" href="getting-started/">Run a benchmark <span aria-hidden="true">→</span></a>
+        <a class="ofb-release" href="research/">Read the paper <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+    <figure class="phase-art" data-ui>
+      <div id="phasors">{% include "partials/phasors.html" %}</div>
+      <figcaption>
+        <span>Voltage over 20 ms</span>
+        <span class="phase-picker" role="group" aria-label="Nominal frequency" hidden>
+          <button type="button" aria-pressed="false">50 Hz</button><button type="button" aria-pressed="true">60 Hz</button>
+        </span>
+        <span class="plot-time">Time (ms)</span><output id="cycle">16.67 ms per cycle</output>
+      </figcaption>
+    </figure>
+  </section>
+  <section class="ofb-goals" aria-labelledby="purpose">
+    <div>
+      <h2 id="purpose">Why compare on <br>the same signal?</h2>
+      <p>A change in the noise, the sample clock or the scoring window can reverse a result. OpenFreqBench fixes those choices so another lab can test your method under the same conditions.</p>
+    </div>
+    <div class="inventory">
+      <a href="catalog/?kind=method#browse-the-catalog"><strong>40</strong><span>Estimators</span></a>
+      <a href="catalog/?kind=scenario#browse-the-catalog"><strong>28</strong><span>Scenarios</span></a>
+      <a href="coverage/"><strong>1,120</strong><span>Cases run</span></a>
+      <a class="ofb-link" href="coverage/">Inspect the coverage study <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+  <section class="ofb-paper" aria-labelledby="paper-title">
+    <div class="paper-title">
+      <h2 id="paper-title">The SGSMA 2026 study</h2>
+      <cite><a href="https://github.com/jlmayorgaco/paper-P03-sgsma-frequency-estimators-benchmark/blob/09235d213af96e319c5d5048b967ecb4507a4961/2026149998.pdf">Benchmarking Dynamic Frequency Estimators for Low-Inertia IBR Grids: A Latency–Robustness Trade-off Analysis</a></cite>
+      <p>Jorge Luis Mayorga Taborda, Yessica Africano Rodriguez and Fernando Jimenez</p>
+      <p>Universidad de los Andes · Bogotá, Colombia</p>
+    </div>
+    <div class="paper-findings">
+      <p>The paper compares 16 estimators across 34 simulated disturbances, with 60 Monte Carlo trials per pair. In the composite event, the PLL had the lowest average RMSE. IpDFT spent the least time above the 0.5 Hz error threshold.</p>
+      <a class="ofb-link" href="https://github.com/jlmayorgaco/paper-P03-sgsma-frequency-estimators-benchmark/blob/09235d213af96e319c5d5048b967ecb4507a4961/2026149998.pdf">Read the PDF <span aria-hidden="true">↗</span></a>
+      <a class="ofb-link" href="research/#cite-the-paper">Cite the paper <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+  <section class="fault-study" aria-labelledby="fault-title">
+    <div>
+      <h2 id="fault-title">One fault, <br>two estimates</h2>
+      <p>At zero milliseconds the voltage drops and its phase jumps by 45°. Move the cursor to see how the extended Kalman filter and zero crossing respond to the same fault.</p>
+      <p>This interactive example shows the first of two synthetic trials. The paper uses a separate protocol.</p>
+      <a href="getting-started/" class="ofb-link">Reproduce this example <span aria-hidden="true">→</span></a>
     </div>
     <figure class="scope" data-ui aria-label="Synthetic IBR fault, first trial">
       <div class="scope-top"><strong>Fault response</strong><span>60 Hz · 10 kHz sampling</span></div>
@@ -38,7 +83,7 @@
   </section>
   <section class="ofb-pair" aria-labelledby="window-title">
     <div>
-      <h2 id="window-title">Change the window.</h2>
+      <h2 id="window-title">When does the result change?</h2>
       <p>Which estimate tracks the reference more closely? The answer changes as the disturbance settles. Select a window to compare the mean RMSE across two trials.</p>
       <a class="ofb-link" href="reports/">How to read the report <span aria-hidden="true">→</span></a>
     </div>
@@ -55,8 +100,28 @@
       <p>Mean of trial RMSE values in Hz. Lower is better. <a href="assets/figure-01.svg">Full figure</a></p>
     </div>
   </section>
+  <section class="ofb-comparison" aria-labelledby="references">
+    <h2 id="references">What is the reference?</h2>
+    <div class="references-body">
+      <article>
+        <h3>In a substation</h3>
+        <p>Two ways of estimating frequency from phase differ from the same PMU’s frequency channel by 0.400 and 0.737 mHz on average. Both channels may share clock and filtering errors.</p>
+        <a class="ofb-link" href="field-pmu/">See the 29,996 observations <span aria-hidden="true">→</span></a>
+      </article>
+      <article>
+        <h3>In the laboratory</h3>
+        <p>A separate source supplied a 50 Hz setpoint. The lab marked the test as failed. We kept all 246 comparable instants to show what we can learn from that record and where its limits lie.</p>
+        <a class="ofb-link" href="calibrator/">Inspect the calibrator study <span aria-hidden="true">→</span></a>
+      </article>
+      <article>
+        <h3>In your own study</h3>
+        <p>Bring two records with a shared clock. Only the phase samples enter the estimators. A separate frequency record lets you check differences at the same instants.</p>
+        <a class="ofb-link" href="reference/">Prepare the two inputs <span aria-hidden="true">→</span></a>
+      </article>
+    </div>
+  </section>
   <section class="ofb-reproduce" aria-labelledby="local-title">
-    <div><h2 id="local-title">Run it locally.</h2><p>Install the <a href="getting-started/">signed package</a> in a fresh Python environment. These commands save both trials, verify their traces and score a new 50 ms window.</p>
+    <div><h2 id="local-title">Reproduce the study</h2><p>Install the <a href="getting-started/">signed package</a> in a fresh Python environment. These commands save both trials, verify their traces and score a new 50 ms window.</p>
       <a class="ofb-link" href="https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/v0.3.0/">Version 0.3.0 guide <span aria-hidden="true">→</span></a></div>
     <div class="ofb-terminal" data-ui>
       <div><span>Python 3.10–3.13</span><button type="button" id="copy" hidden>Copy commands</button></div>
@@ -66,34 +131,19 @@ ofb study report first --window-ms 50 -o first-50ms</code></pre>
       <p>Open <code>first/report/index.html</code> and <code>first-50ms/index.html</code>.</p>
     </div>
   </section>
-  <section class="ofb-pair ofb-field" aria-labelledby="study-title">
-    <div>
-      <h2 id="study-title">Inside a real PMU record.</h2>
-      <p>How closely does the voltage angle track the instrument’s frequency channel? Compare two phase methods over ten minutes of substation reports. This measures agreement with the instrument.</p>
-      <a class="ofb-link" href="field-pmu/">Explore the field study <span aria-hidden="true">→</span></a>
-      <div class="metric-view" data-ui>
-      <table class="ofb-data" aria-label="Mean absolute difference versus the reported frequency over 29,996 instants">
-        <thead><tr><th>Phase method</th><th>Age</th><th>Mean absolute<br>difference</th></tr></thead>
-        <tbody><tr><td>Increment</td><td>10 ms</td><td>0.400 mHz</td></tr>
-        <tr><td>Five-frame slope</td><td>50 ms</td><td>0.737 mHz</td></tr></tbody>
-      </table>
-      </div>
-    </div>
-    <div class="ofb-index">
-      <a href="lab/">Run the phase lab <span>→</span></a>
-      <a href="catalog/">Methods and scenarios <span>→</span></a>
-      <a href="dev/estimators/">Add an estimator <span>→</span></a>
-      <a href="paired-effects/">Paired uncertainty <span>→</span></a>
-      <a href="dev/repro/">Replication checklist <span>→</span></a>
-      <a href="exchange/">Share a study <span>→</span></a>
-      <a href="api/">Python API <span>→</span></a>
-    </div>
-  </section>
+  <nav class="ofb-index" aria-label="Continue exploring">
+    <a href="lab/">Run the phase lab <span aria-hidden="true">→</span></a>
+    <a href="matrix/">Run the full matrix <span aria-hidden="true">→</span></a>
+    <a href="dev/estimators/">Add an estimator <span aria-hidden="true">→</span></a>
+    <a href="paired-effects/">Compare paired trials <span aria-hidden="true">→</span></a>
+    <a href="api/">Python API <span aria-hidden="true">→</span></a>
+    <a href="exchange/">Share a study <span aria-hidden="true">→</span></a>
+  </nav>
 </div>
 {% endblock %}
 {% block footer %}
 <footer class="ofb-end" data-md-component="footer">
-  <div><strong>OpenFreqBench</strong><a href="{{ config.repo_url }}">GitHub</a><a href="https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/v0.2.0/">0.2.0 archive</a><a href="{{ config.repo_url }}/blob/main/LICENSE">Apache 2.0</a><a href="{{ config.repo_url }}/blob/main/CITATION.cff">Cite the project</a></div>
+  <div><strong>OpenFreqBench</strong><a href="{{ config.repo_url }}/releases/latest">Latest release</a><a href="https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/v0.3.0/">0.3.0 guide</a><a href="https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/v0.2.0/">0.2.0 guide</a><a href="{{ config.repo_url }}/blob/main/LICENSE">Apache 2.0</a><a href="research/#cite-the-software">Cite the software</a></div>
   <a href="contributing/">Contribute <span aria-hidden="true">↗</span></a>
 </footer>
 {% endblock %}
@@ -101,4 +151,5 @@ ofb study report first --window-ms 50 -o first-50ms</code></pre>
 {{ super() }}
 <script src="assets/fault.js"></script>
 <script src="assets/scope.js"></script>
+<script src="assets/phases.js"></script>
 {% endblock %}
