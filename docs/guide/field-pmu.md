@@ -17,7 +17,7 @@ The increment gives the smaller typical difference and requires less waiting. Th
 
 ## Reproduce the comparison
 
-These commands require a **source checkout** with the field workflow. The signed 0.2.0 wheel predates this command. From the repository root, use Python 3.10–3.13 with a fresh virtual environment.
+The 0.3.0 package includes the PMU command. The acquisition and independent audit scripts require a **source checkout**. From the repository root, use Python 3.10–3.13 with a fresh virtual environment.
 
 ```sh
 python -m pip install -e .

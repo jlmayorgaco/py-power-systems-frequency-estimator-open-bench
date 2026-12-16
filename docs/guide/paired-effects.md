@@ -1,6 +1,6 @@
 # Paired effects and uncertainty
 
-This command requires the development checkout. Compare the RMSE of two methods on the same saved trials. The effect is candidate minus baseline in Hz, so a negative value favors the candidate. Each window reports planned, observed and eligible pairs, exclusions and the mean difference. A percentile bootstrap resamples whole pairs with the specified seed and confidence level. An interval requires at least two eligible pairs. A single trial cannot support a significance claim.
+This command requires OpenFreqBench 0.3.0 or later. Compare the RMSE of two methods on the same saved trials. The effect is candidate minus baseline in Hz, so a negative value favors the candidate. Each window reports planned, observed and eligible pairs, exclusions and the mean difference. A percentile bootstrap resamples whole pairs with the specified seed and confidence level. An interval requires at least two eligible pairs. A single trial cannot support a significance claim.
 
 The command verifies the study evidence and recomputes window scores from its saved predictions and reference. Missing or failed scores remain visible in the pair export and never become zero differences. Additional methods in the study are listed in the JSON output and are outside the selected comparison. The interval describes resampling of the available paired trials and can be unstable with few seeds.
 

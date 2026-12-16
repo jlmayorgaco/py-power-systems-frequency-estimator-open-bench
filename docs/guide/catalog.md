@@ -16,7 +16,7 @@ Use a new output directory. The [recipe](https://github.com/jlmayorgaco/py-power
 
 ## Field recordings
 
-The field workflow is available from a source checkout with its environment installed. Supply a local KIOS PMU1 CSV matching the [field format and provenance guide](field-pmu.md).
+The field workflow is available in OpenFreqBench 0.3.0. Supply a local KIOS PMU1 CSV matching the [field format and provenance guide](field-pmu.md).
 
 ```sh
 ofb pmu recording.csv

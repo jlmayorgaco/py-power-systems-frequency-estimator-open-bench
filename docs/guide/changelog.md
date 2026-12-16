@@ -1,4 +1,10 @@
-# OpenFreqBench 0.2.0
+# Changes
+
+## OpenFreqBench 0.3.0
+
+Explore the [local WebAssembly lab](lab.md), [catalog](catalog.md) and [field PMU study](field-pmu.md). [Compare verified traces](paired-effects.md) and [export a submission](exchange.md). The native EKF skips redundant phase reduction. CPU measurements varied across runs.
+
+## OpenFreqBench 0.2.0
 
 This version adds paired IBR studies, verified portable traces, an optional native CPU adapter, uncertainty estimates, offline reports and a private export preview. It separates sample validity, reference time and availability. Package metadata identifies Apache-2.0. The adapted SOGI-PLL component retains its MIT notice.
 

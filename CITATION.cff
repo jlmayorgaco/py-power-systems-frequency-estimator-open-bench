@@ -3,7 +3,7 @@ message: "If you use this software, please cite it as below."
 authors:
   - name: "OpenFreqBench Contributors"
 title: "OpenFreqBench: Reproducible benchmarks for power-system frequency estimation"
-version: "0.2.0"
+version: "0.3.0"
 date-released: 2026-12-16
 license: Apache-2.0
 url: "https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench"

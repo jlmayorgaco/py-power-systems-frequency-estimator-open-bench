@@ -66,6 +66,9 @@ def test_pages_workflow_builds_versioned_site_and_deploys_only_uploaded_artifact
     assert "git rev-parse HEAD" in commands
     assert "--ref-type tag --ref-name v0.2.0" in commands
     assert "build/site/v0.2.0" in commands
+    assert "build/site/v0.3.0" in commands
+    assert "--ref-type tag --ref-name v0.3.0" in commands
+    assert "refs/tags/v0.3.0^{}" in commands
 
 
 def test_pages_docs_explain_pr_preview_and_opt_in_gate() -> None:

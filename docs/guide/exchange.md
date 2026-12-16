@@ -4,7 +4,7 @@ The local submission contains a small claim about a verified synthetic IBR study
 
 ## Preview and export
 
-Create a study and its private bundle in new directories from a development checkout. Version 0.2.0 provides only the preview.
+Create a study and its private bundle in new directories using OpenFreqBench 0.3.0 or later. Version 0.2.0 provides only the preview.
 
 ```sh
 ofb study run --engine python --runs 2 --workers 1 -o study-example

@@ -1,5 +1,15 @@
 # OpenFreqBench changelog
 
+## [0.3.0] - 2026-12-16
+
+### Added
+
+- Validate frequency agreement on a pinned KIOS field record with `ofb pmu`. Report data age and common support. The instrument channel is a comparator.
+- Explore a paired fault study, a catalog of registered methods and scenarios, and a local WebAssembly phase calculation on [GitHub Pages](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/).
+- Use `ofb compare` to recompute paired RMSE effects from verified traces. Choose the bootstrap seed, confidence level and resample count.
+- Export a small synthetic claim with `ofb publish --dry-run --export`. Check it against the original private bundle with `--verify`.
+- Avoid unnecessary phase reductions in the native EKF kernel. [Paired timings](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/7e8bd84/docs/next/validation/native-030.md) show modest CPU changes and variable elapsed time.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added

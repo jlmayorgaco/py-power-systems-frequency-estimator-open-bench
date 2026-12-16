@@ -10,7 +10,7 @@
       <h1 id="same-fault">Same fault.<br>Two estimators.</h1>
       <p>Compare grid frequency estimators on identical voltage samples, from the first cycle of a fault through recovery.</p>
       <a class="ofb-action" href="getting-started/">Run the experiment <span aria-hidden="true">→</span></a>
-      <a class="ofb-release" href="{{ config.repo_url }}/releases/tag/v0.2.0">Download v0.2.0</a>
+      <a class="ofb-release" href="{{ config.repo_url }}/releases/latest">Latest release</a>
     </div>
     <figure class="scope" data-ui aria-label="Synthetic IBR fault, first trial">
       <div class="scope-top"><strong>Fault response</strong><span>60 Hz · 10 kHz sampling</span></div>
@@ -57,7 +57,7 @@
   </section>
   <section class="ofb-reproduce" aria-labelledby="local-title">
     <div><h2 id="local-title">Run it locally.</h2><p>Install the <a href="getting-started/">signed package</a> in a fresh Python environment. These commands save both trials, verify their traces and score a new 50 ms window.</p>
-      <a class="ofb-link" href="v0.2.0/">Version 0.2.0 guide <span aria-hidden="true">→</span></a></div>
+      <a class="ofb-link" href="https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/v0.2.0/">Version 0.2.0 guide <span aria-hidden="true">→</span></a></div>
     <div class="ofb-terminal" data-ui>
       <div><span>Python 3.10–3.13</span><button type="button" id="copy" hidden>Copy commands</button></div>
       <pre><code id="commands">ofb study run --engine python --runs 2 --workers 1 -o first
@@ -71,11 +71,13 @@ ofb study report first --window-ms 50 -o first-50ms</code></pre>
       <h2 id="study-title">Inside a real PMU record.</h2>
       <p>How closely does the voltage angle track the instrument’s frequency channel? Compare two phase methods over ten minutes of substation reports. This measures agreement with the instrument.</p>
       <a class="ofb-link" href="field-pmu/">Explore the field study <span aria-hidden="true">→</span></a>
-      <table class="ofb-data" data-ui aria-label="Mean absolute difference versus the reported frequency over 29,996 instants">
+      <div class="metric-view" data-ui>
+      <table class="ofb-data" aria-label="Mean absolute difference versus the reported frequency over 29,996 instants">
         <thead><tr><th>Phase method</th><th>Age</th><th>Mean absolute<br>difference</th></tr></thead>
         <tbody><tr><td>Increment</td><td>10 ms</td><td>0.400 mHz</td></tr>
         <tr><td>Five-frame slope</td><td>50 ms</td><td>0.737 mHz</td></tr></tbody>
       </table>
+      </div>
     </div>
     <div class="ofb-index">
       <a href="lab/">Run the phase lab <span>→</span></a>

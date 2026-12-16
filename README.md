@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/ci.yml"><img alt="Continuous integration" src="https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.2.0"><img alt="Release v0.2.0" src="https://img.shields.io/badge/release-v0.2.0-245780"></a>
+  <a href="https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.3.0"><img alt="Release v0.3.0" src="https://img.shields.io/badge/release-v0.3.0-245780"></a>
   <a href="https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/"><img alt="Documentation" src="https://img.shields.io/badge/docs-online-227357"></a>
   <a href="pyproject.toml"><img alt="Python 3.10 through 3.13" src="https://img.shields.io/badge/Python-3.10%E2%80%933.13-245780"></a>
   <a href="docs/next/MOTOR.md"><img alt="Optional C++17 engine" src="https://img.shields.io/badge/C%2B%2B17-optional-245780"></a>
@@ -32,16 +32,18 @@
 
 **Which estimator tracks the fault better?** In this example, the extended Kalman filter (EKF) had lower root mean square error (RMSE) over the first 100 ms. Zero crossing had lower error from 150 to 500 ms. The plot shows one trial, and the table averages two. [Explore a 32-trial study](docs/guide/dev/artifact-reference.md).
 
+**New in 0.3.0** · [Try the phase lab](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/lab/) · [Inspect field PMU agreement](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/field-pmu/) · [Browse methods and scenarios](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/catalog/) · [0.3.0 plan](docs/next/V0.3.0.md)
+
 ## Getting started
 
-Use **Python 3.10–3.13** on Windows, macOS or Linux. The first run needs only a CPU. [Release notes and signed downloads](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.2.0) · [Installation guide](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/getting-started/)
+Use **Python 3.10–3.13** on Windows, macOS or Linux. The first run needs only a CPU. [Release notes and signed downloads](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.3.0) · [Installation guide](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/getting-started/)
 
 ### 1. Install OpenFreqBench
 
-Download the [Python wheel](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/download/v0.2.0/openfreqbench-0.2.0-py3-none-any.whl) and [verify the release](#verify-a-signed-release). In a fresh virtual environment, run this command from the download folder.
+Download the [Python wheel](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/download/v0.3.0/openfreqbench-0.3.0-py3-none-any.whl) and [verify the release](#verify-a-signed-release). In a fresh virtual environment, run this command from the download folder.
 
 ```sh
-python -m pip install ./openfreqbench-0.2.0-py3-none-any.whl
+python -m pip install ./openfreqbench-0.3.0-py3-none-any.whl
 ```
 
 [Set up a virtual environment](docs/cli-recipes.md#quickstart-with-a-downloaded-wheel) · [Run with Docker](docs/cli-recipes.md#docker-compose)
@@ -50,7 +52,7 @@ python -m pip install ./openfreqbench-0.2.0-py3-none-any.whl
 <summary>Install from source to run the repository examples</summary>
 
 ```sh
-git clone --branch v0.2.0 --depth 1 https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench.git openfreqbench
+git clone --branch v0.3.0 --depth 1 https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench.git openfreqbench
 cd openfreqbench
 python -m venv .venv
 ```
@@ -126,7 +128,7 @@ Use [`CITATION.cff`](CITATION.cff) to cite OpenFreqBench. Record the exact commi
 
 ## Verify a signed release
 
-Download all nine [release assets](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.2.0) into `dist/`. The two source archives generated automatically by GitHub are separate. The signed source distribution is `openfreqbench-0.2.0.tar.gz`.
+Download all nine [release assets](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.3.0) into `dist/`. The two source archives generated automatically by GitHub are separate. The signed source distribution is `openfreqbench-0.3.0.tar.gz`.
 
 Run the checks from a regular clone with the matching annotated tag. If Gitsign cannot resolve a tag in a linked worktree, use a fresh clone with its own `.git` directory. Development builds are unsigned.
 Use [Gitsign](https://github.com/sigstore/gitsign) and
@@ -134,7 +136,7 @@ Use [Gitsign](https://github.com/sigstore/gitsign) and
 the signer identity and issuer before installing.
 
 ```sh
-tag=v0.2.0
+tag=v0.3.0
 issuer=https://token.actions.githubusercontent.com
 workflow=https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/.github/workflows
 gitsign verify-tag "$tag" --certificate-identity "$workflow/sign-tag.yml@refs/heads/main" --certificate-oidc-issuer "$issuer"

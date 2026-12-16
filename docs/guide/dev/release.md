@@ -30,7 +30,7 @@ For a manual tag string check, compare the supplied value against the package
 version. This command does not inspect or create Git tags:
 
 ```powershell
-.venv-ofb/Scripts/python.exe scripts/release_version.py check-tag v0.2.0
+.venv-ofb/Scripts/python.exe scripts/release_version.py check-tag v0.3.0
 ```
 
 ## 2. Run the offline release tests

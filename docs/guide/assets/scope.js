@@ -107,6 +107,16 @@
   }
   switches.forEach((button, index) => button.addEventListener("click", () => compare(index)));
   if (windows) compare(1);
+  if (window.IntersectionObserver && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("ofb-show");
+        observer.unobserve(entry.target);
+      }
+    });
+    document.querySelectorAll(".ofb-pair > div, .ofb-reproduce > div").forEach(node => observer.observe(node));
+  }
   if (navigator.clipboard) {
     const copy = find("copy");
     copy.hidden = false;
