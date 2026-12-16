@@ -1,0 +1,72 @@
+{
+  "basis": "cpu_clock_mhz",
+  "calibration": {
+    "basis": "stationary_calibration_throughput",
+    "methods": {
+      "EKF_Freq": {
+        "normalized_source": {
+          "basis": "stationary_calibration_throughput",
+          "correction_factor": 0.9992685082246247,
+          "measured_tte_ns": 300995225,
+          "normalized_tte_ns": 300775049,
+          "reference_samples_per_s": 53185.02927989946,
+          "source": "normalized_estimate",
+          "source_samples_per_s": 53146.12486840812
+        },
+        "reference_mean_ns": 301065322,
+        "relative_delta": -0.000964152889053094,
+        "source_mean_ns": 300995225,
+        "status": "pass",
+        "tolerance": 0.1
+      },
+      "ZeroCrossing": {
+        "normalized_source": {
+          "basis": "stationary_calibration_throughput",
+          "correction_factor": 0.9872071361776805,
+          "measured_tte_ns": 20368549,
+          "normalized_tte_ns": 20107977,
+          "reference_samples_per_s": 798366.1021902998,
+          "source": "normalized_estimate",
+          "source_samples_per_s": 788152.7133646233
+        },
+        "reference_mean_ns": 19920309,
+        "relative_delta": 0.009420938199302028,
+        "source_mean_ns": 20368549,
+        "status": "pass",
+        "tolerance": 0.1
+      }
+    },
+    "status": "pass"
+  },
+  "methods": {
+    "EKF_Freq": {
+      "normalized_source": {
+        "basis": "cpu_clock_mhz",
+        "correction_factor": 1.1831574074074074,
+        "measured_tte_ns": 300995225,
+        "normalized_tte_ns": 356124730,
+        "source": "normalized_estimate"
+      },
+      "reference_mean_ns": 301065322,
+      "relative_delta": 0.18288193284512522,
+      "source_mean_ns": 300995225,
+      "status": "fail",
+      "tolerance": 0.1
+    },
+    "ZeroCrossing": {
+      "normalized_source": {
+        "basis": "cpu_clock_mhz",
+        "correction_factor": 1.1831574074074074,
+        "measured_tte_ns": 20368549,
+        "normalized_tte_ns": 24099200,
+        "source": "normalized_estimate"
+      },
+      "reference_mean_ns": 19920309,
+      "relative_delta": 0.20978043061480622,
+      "source_mean_ns": 20368549,
+      "status": "fail",
+      "tolerance": 0.1
+    }
+  },
+  "schema": "ofb-machine-trial-comparison-v1"
+}

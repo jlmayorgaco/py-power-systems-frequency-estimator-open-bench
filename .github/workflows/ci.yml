@@ -87,6 +87,28 @@ jobs:
             artifacts/regulator/snapshots.csv
             artifacts/regulator/provenance.json
 
+  resource-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - name: Measure 24 paced reports per control with the PLL acquisition interval
+        run: python -m scripts.fairness_trial --pll-acquisition --output artifacts/resources
+      - name: Recheck all measured limits with the installed CLI
+        run: >-
+          ofb fairness --suite examples/suites/resource_v1.yaml
+          --summary artifacts/resources/summary.csv --report-compliance
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resource-observations
+          path: artifacts/resources/
+          if-no-files-found: error
+
   machine-trial:
     runs-on: ubuntu-latest
     strategy:

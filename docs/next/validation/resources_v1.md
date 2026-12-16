@@ -49,6 +49,41 @@ gate. Record the variant and acquisition count. All 24 independent frames
 must still produce a valid report. Repeat all other methods unchanged.
 Passing this profile cannot validate the original cold-frame fit.
 
+### Measured delivery on the Windows reference workstation
+
+The initial run failed with 0/24 valid SRF PLL frames. The acquisition-aware
+variant passed all 288 reports on the same waveform. Both runs used
+SHA-256 `adf68ae3275987a3f325bb566993670c600d9b4c18877106f7218169f7cc4939`.
+The counts below are per method. Latency and RSS refer to the acquired
+run. The maximum resident memory includes the Python interpreter.
+
+| Estimator | Cold fit valid | Acquired run valid | p95 ms | Peak MB |
+| --- | ---: | ---: | ---: | ---: |
+| ZeroCrossing | 24 | 24 | 3.987 | 154.427 |
+| EKF_Freq | 24 | 24 | 68.720 | 154.194 |
+| IpDFT | 24 | 24 | 2.839 | 154.501 |
+| TFT | 24 | 24 | 17.078 | 154.812 |
+| RLS | 24 | 24 | 18.139 | 154.501 |
+| SOGI_PLL | 24 | 24 | 15.789 | 154.730 |
+| FFTPeakEstimator | 24 | 24 | 102.199 | 156.025 |
+| GoertzelEstimator | 24 | 24 | 101.497 | 154.845 |
+| SRF_PLL.phase | 0 | 24 | 109.365 | 155.116 |
+| IpDFT.frame | 24 | 24 | 128.215 | 155.116 |
+| TaylorFourier.frame | 24 | 24 | 132.527 | 155.333 |
+| KalmanPhasor.frame | 24 | 24 | 109.820 | 153.502 |
+
+In the first SRF frame the represented instant moved from 0.09995 s to
+0.1166 s. The observation still spanned all 2,000 samples. The validity
+and resource checks say nothing about frequency accuracy. Keep the
+per-frame data for inspection. Process startup is reported separately.
+
+```sh
+python -m scripts.fairness_trial --output artifacts/cold
+# Expected nonzero exit for the full cold phase fit.
+python -m scripts.fairness_trial --pll-acquisition --output artifacts/acquired
+ofb fairness --suite examples/suites/resource_v1.yaml --summary artifacts/acquired/summary.csv --report-compliance
+```
+
 ## Cross-machine calibration · issue 139
 
 Preserve the existing MHz comparison, raw wall times and its failed
@@ -71,3 +106,22 @@ tolerance, or selection of the fastest runner. The profile applies to
 these implementations and execution conditions only. It cannot measure
 a code regression when the code used for calibration also changes.
 The same-host regression comparison stays independent.
+
+### Independent two-runner trial
+
+[Run 49729622985](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/runs/49729622985/job/153192833320)
+measured two isolated Ubuntu VMs using one Python worker and one numerical
+thread per library. All 24 pairs of noise seeds matched between machines.
+The 24 calibration seeds were disjoint from the 24 IBR seeds. The table
+compares source time to reference time. Negative values mean faster source.
+
+| Method | Raw | Clock corrected | Throughput corrected |
+| --- | ---: | ---: | ---: |
+| EKF_Freq | −0.0233% | +18.2882% | −0.0964% |
+| ZeroCrossing | +2.2502% | +20.9780% | +0.9421% |
+
+Both raw differences were already within the target on this pair. Clock
+correction made the comparison worse. The separate throughput correction
+met the target. This is evidence for these runners, not an estimate of
+universal portability. The raw profiles remain available in the
+`normalized-vm-study` artifact during its retention period.
