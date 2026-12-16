@@ -17,8 +17,9 @@ def _interval(
     differences: list[float],
     seed: int,
     n_resamples: int,
+    confidence: float = 0.95,
 ) -> tuple[float, float]:
-    """Compute a 95% percentile interval with bounded draw matrices."""
+    """Compute a percentile interval with bounded draw matrices."""
     rng = np.random.default_rng(seed)
     values = np.asarray(differences, dtype=float)
     scale = float(np.max(np.abs(values)))
@@ -39,7 +40,8 @@ def _interval(
                 size = min(_MAX_DRAWS, n - offset)
                 total += float((values[rng.integers(n, size=size)] / n).sum())
             means[start] = total
-    low, high = np.percentile(means, [2.5, 97.5])
+    tail = 2.5 if confidence == 0.95 else (1 - confidence) * 50
+    low, high = np.percentile(means, [tail, 100 - tail])
     return float(np.clip(low, -1, 1) * scale), float(np.clip(high, -1, 1) * scale)
 
 
@@ -80,12 +82,13 @@ def bootstrap_rows(
     seed: int = 42,
     n_resamples: int = 2000,
     methods: tuple[str, str] = _METHODS,
+    confidence: float = 0.95,
 ) -> dict[str, dict[str, Any]]:
     """Bootstrap the first method minus the second, paired by seed and window.
 
     Observed counts seeds with both rows, regardless of validity. Eligible
     counts pairs with matching provenance, status ok and finite nonnegative
-    RMSE. The 95% percentile interval requires at least two eligible seeds.
+    RMSE. The percentile interval (95% by default) requires at least two eligible seeds.
     Missing windows cannot be inferred from an empty input, so it returns {}.
     """
     if len(methods) != 2 or len(set(methods)) != 2 or not all(methods):
@@ -99,6 +102,8 @@ def bootstrap_rows(
         raise ValueError("Bootstrap seed must be a nonnegative integer")
     if type(n_resamples) is not int or n_resamples < 1:
         raise ValueError("n_resamples must be a positive integer")
+    if not math.isfinite(confidence) or not 0 < confidence < 1:
+        raise ValueError("Confidence must be between zero and one")
     expected = set(planned)
     windows: dict[str, dict[int, dict[str, Mapping[str, Any]]]] = {}
     for row in rows:
@@ -135,7 +140,7 @@ def bootstrap_rows(
                 assert delta is not None
                 differences.append(delta)
         low, high = (
-            _interval(differences, seed, n_resamples)
+            _interval(differences, seed, n_resamples, confidence)
             if len(differences) >= 2
             else (None, None)
         )

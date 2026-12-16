@@ -11,6 +11,7 @@ import typer
 
 from openfreqbench._version import __version__
 from openfreqbench.cli.commands.analyze import analyze_cmd
+from openfreqbench.cli.commands.compare import compare_cmd
 from openfreqbench.cli.commands.doctor import doctor_cmd
 from openfreqbench.cli.commands.fairness import fairness_cmd
 from openfreqbench.cli.commands.list_items import list_cmd
@@ -38,6 +39,7 @@ app.command("fairness")(fairness_cmd)
 app.command("pmu")(pmu_cmd)
 app.command("publish")(publish_cmd)
 app.command("list")(list_cmd)
+app.command("compare")(compare_cmd)
 app.command("doctor")(doctor_cmd)
 app.command("status")(status_cmd)
 app.command("scaffold")(scaffold_cmd)
