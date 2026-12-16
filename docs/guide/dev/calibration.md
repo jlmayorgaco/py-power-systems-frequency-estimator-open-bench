@@ -192,3 +192,20 @@ from the reference mean. Missing clock data yields `inconclusive`; incompatible
 workloads and malformed observations are errors. Clock-only normalization is
 coarse and does not adjust for architecture, turbo behavior, thermal state, or
 system load, so the result is an observation rather than a portability claim.
+
+The `measure` command also records 24 independent stationary 60 Hz noisy
+signals, with the same sampling rate, duration, Python estimators and worker
+count as the IBR trial. Calibration uses a disjoint seed schedule. The order
+of calibration and IBR, and of the two methods, alternates per realization.
+Every duration is retained. The per-method throughput is the total number of
+calibration samples divided by the total calibration execution time; IBR times
+never enter that rate. The rate is specific to this workload and implementation.
+
+`compare` retains the original MHz results in `methods` and adds
+`calibration.methods` and `calibration.status` for the independent throughput
+correction. The latter is `pass` only when both methods meet ±10%, `fail` when
+any fails, and `inconclusive` when calibration is absent and no method fails.
+Older records remain readable and have inconclusive calibration results.
+Mismatched calibration descriptions or invalid observations are rejected.
+The throughput index is measured in samples/s. Compare records only for
+matching code and execution settings.

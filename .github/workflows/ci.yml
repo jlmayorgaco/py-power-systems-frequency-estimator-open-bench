@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, "q*"]
+    branches: [main, "q*", "codex/v*"]
   pull_request:
     branches: [main]
 
@@ -136,6 +136,23 @@ jobs:
           name: normalized-vm-study
           path: profiles/
           if-no-files-found: error
+      - name: Summarize independent calibration and clock-only correction
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          from pathlib import Path
+          import json
+          report = json.loads(Path("profiles/comparison.json").read_text())
+          calibrated = report["calibration"]
+          print("## Machine comparison")
+          print("| Method | MHz | Calibration | Within ±10% |")
+          print("| --- | ---: | ---: | :---: |")
+          assert set(calibrated["methods"]) == {"EKF_Freq", "ZeroCrossing"}
+          for name, data in calibrated["methods"].items():
+              clock = report["methods"][name].get("relative_delta")
+              before = f"{clock:+.2%}" if clock is not None else "unavailable"
+              print(f"| {name} | {before} | {data['relative_delta']:+.2%} | {data['status']} |")
+          print("The correction uses separate stationary records. Retain raw times for regression analysis.")
+          PY
 
   test:
     runs-on: ubuntu-latest

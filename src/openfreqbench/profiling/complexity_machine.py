@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterable, Mapping
+from fractions import Fraction
 import json
 import math
 from pathlib import Path
@@ -12,6 +13,36 @@ from typing import Any, Literal
 import numpy as np
 
 NormalizationBasis = Literal["cpu_clock_mhz", "specint_score"]
+
+
+def calibration_throughput(samples_per_run: int, times_ns: Iterable[int]) -> Fraction:
+    """Return measured samples per second over all calibration runs."""
+    times = tuple(times_ns)
+    if type(samples_per_run) is not int or samples_per_run <= 0 or not times:
+        raise ValueError("calibration requires positive sample and run counts")
+    if any(type(t) is not int or t <= 0 for t in times):
+        raise ValueError("calibration requires positive integer durations")
+    return Fraction(samples_per_run * len(times) * 1_000_000_000, sum(times))
+
+
+def normalize_tte_by_throughput_ns(
+    tte_ns: int,
+    source_rate: Fraction,
+    reference_rate: Fraction,
+) -> dict[str, int | float | str]:
+    """Scale a measured time using independent workload calibration rates."""
+    if type(tte_ns) is not int or tte_ns < 0 or source_rate <= 0 or reference_rate <= 0:
+        raise ValueError("expected nonnegative time and positive calibration rates")
+    factor = source_rate / reference_rate
+    return {
+        "measured_tte_ns": tte_ns,
+        "normalized_tte_ns": round(tte_ns * factor),
+        "correction_factor": float(factor),
+        "source_samples_per_s": float(source_rate),
+        "reference_samples_per_s": float(reference_rate),
+        "basis": "stationary_calibration_throughput",
+        "source": "normalized_estimate",
+    }
 
 
 def aggregate_machine_profiles(
