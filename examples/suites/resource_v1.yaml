@@ -1,0 +1,14 @@
+name: OFB-resource-v1
+scenarios:
+  - id: independent_200ms_frames
+    fs_hz: 10000
+    duration_s: 4.8
+    nominal_hz: 60
+    seed: 974001
+    parameters:
+      snr_db: 20
+      samples_per_frame: 2000
+budgets:
+  window_s: 0.2
+  latency_ms_p95: 300
+  rss_peak_mb: 256
