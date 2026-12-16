@@ -1,14 +1,10 @@
 # OpenFreqBench documentation
 
-[![Latest release](https://img.shields.io/github/v/release/jlmayorgaco/py-power-systems-frequency-estimator-open-bench?label=latest%20release)](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases)
-[![Documentation build](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/pages.yml/badge.svg?branch=main)](guide/index.md)
-
-Start with [the local workflow](../README.md) or the [Spanish guide](next/USO.md).
-Version 0.2.0 is in preparation and the current source reports `0.2.0.dev0`.
-The [wheel quickstart](../README.md#quickstart-with-a-downloaded-wheel) runs a
-two-trial Python study outside the checkout and verifies and reanalyses its saved
-predictions. The Pages workflow is opt-in. The documentation badge links to the
-[local guide](guide/index.md).
+Start with [Getting started](../README.md#getting-started) to run a verified
+two-trial study. Open the [researcher guide](guide/index.md) for the method
+interfaces and the [CLI recipes](cli-recipes.md) for Docker, native builds,
+wheel installation and exports. The [Spanish guide](next/USO.md) covers the
+full workflow in Spanish.
 
 - [Local verification and limitations](next/VALIDACION.md)
 - [Architecture and contracts](next/PLAN.md)
