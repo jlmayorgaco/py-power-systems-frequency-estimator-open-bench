@@ -44,8 +44,30 @@ will be selected from its outcomes.
 
 ## Results
 
-Pending the single held-out run. The study writes
-`artifacts/hybrid-adaptive/results.json` with calibration and holdout evidence.
+The registered study ran once. All 96 calibration records and all 96 holdouts
+produced valid estimates for all three comparators and the blend. There were
+zero failures. The target was **not met at any SNR**.
+
+| SNR | FFTPeak raw MAE (Hz) | PLL raw MAE (Hz) | EKF raw MAE (Hz) | Blend MAE (Hz) | Best raw | Gain vs best raw |
+| ---: | ---: | ---: | ---: | ---: | --- | ---: |
+| 10 dB | 0.0758679 | 0.00441999 | 0.00411284 | 0.00419815 | EKF | −2.07% |
+| 20 dB | 0.0778158 | 0.00120235 | 0.00124895 | 0.00133771 | PLL | −11.26% |
+| 30 dB | 0.0774946 | 0.000439018 | 0.000428990 | 0.000426240 | EKF | +0.64% |
+
+Relative to the best bias corrected individual, gains were −1.21%, −3.50%
+and +0.93% at 10, 20 and 30 dB respectively. The mean weights
+`[FFTPeak, SRF_PLL, EKF_Freq]` were `[0.0232, 0.2540, 0.7228]`,
+`[0.0111, 0.5705, 0.4184]` and `[0.0000, 0.4574, 0.5426]` respectively.
+The raw FFT peak showed a roughly 0.077 Hz MAE across offsets; its calibrated
+MAE remained roughly 0.025–0.027 Hz. The covariance model therefore assigned
+it little or no weight. The blend did not improve reliably over the stronger
+phase trackers. No parameters were changed after observing the holdout.
+
+`artifacts/hybrid-adaptive/results.json` stores the model coefficients,
+calibration and holdout records, seeds, true frequencies for scoring, raw and
+corrected estimates, SNR estimates, weights, failures and aggregate metrics.
+Run `python scripts/study_hybrid_adaptive.py` in a clean output location to
+reproduce; the script refuses to overwrite existing evidence.
 
 ## Scope
 
