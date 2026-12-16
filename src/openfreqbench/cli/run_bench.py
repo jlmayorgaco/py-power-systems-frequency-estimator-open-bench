@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
+import sys
 from typing import Annotated
 
 import typer
@@ -139,9 +141,48 @@ def run(
                 err=True,
             )
         phase = "execution"
+        from rich.console import Console
+        from rich.progress import BarColumn, Progress, TextColumn, TimeRemainingColumn
+
         from openfreqbench.runners.study import run_study
 
-        result = run_study(spec, output, library=library, profiles=profiles)
+        interactive = sys.stderr.isatty() and not os.environ.get("CI")
+        terminal = Console(
+            stderr=True,
+            no_color=not interactive,
+            force_terminal=interactive,
+        )
+        with Progress(
+            TextColumn("{task.description}"),
+            BarColumn(),
+            TextColumn("{task.completed}/{task.total}"),
+            TimeRemainingColumn(),
+            console=terminal,
+            disable=not interactive,
+            transient=True,
+        ) as progress:
+            tasks = {
+                m.id: progress.add_task(m.id, total=len(spec.seeds))
+                for m in spec.methods
+            }
+
+            def completed(method: str, realization: int) -> None:
+                if interactive:
+                    progress.advance(tasks[method])
+                if verbose:
+                    terminal.log(
+                        f"{method} | seed={realization} | completed",
+                        highlight=False,
+                        markup=False,
+                    )
+
+            result = run_study(
+                spec,
+                output,
+                library=library,
+                profiles=profiles,
+                on_evaluation=completed if interactive or verbose else None,
+            )
         typer.echo(str(result))
     except Exception as exc:
         if verbose >= 2:

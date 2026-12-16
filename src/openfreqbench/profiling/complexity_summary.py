@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass
 from typing import Literal, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 from openfreqbench.profiling.complexity import ProfileSource, fit_complexity
 
@@ -76,7 +77,7 @@ def summarize_complexity(
             source,
         )
 
-    candidates: dict[str, np.ndarray] = {
+    candidates: dict[str, NDArray[np.float64]] = {
         "O(1)": np.ones_like(x),
         "O(N)": x,
         "O(N log N)": x * np.log(x),

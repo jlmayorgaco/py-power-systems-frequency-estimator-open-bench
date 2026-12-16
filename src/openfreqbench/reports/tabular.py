@@ -526,6 +526,59 @@ def write_methods_appendix(
     return destination
 
 
+def _appendix_source(
+    metadata: dict[str, Any],
+    run_file: Path | None,
+    summary: Path | None,
+) -> dict[str, Any]:
+    """Bind an optional observed machine card to the exact saved plan and code."""
+    if summary is not None:
+        import pyarrow.parquet as pq
+
+        score_table = pq.read_table(summary, columns=["estimator_id", "window", "seed"])
+        header = score_table.schema.metadata or {}
+        expected = {
+            (m["id"], w["key"], seed)
+            for seed in metadata["plan"]["seeds"]
+            for m in metadata["plan"]["methods"]
+            for w in metadata["plan"]["protocol"]["windows"]
+        }
+        actual = {
+            (r["estimator_id"], r["window"], r["seed"]) for r in score_table.to_pylist()
+        }
+        if (
+            header.get(b"suite_sha") != metadata["plan_sha256"].encode("ascii")
+            or expected != actual
+            or len(expected) != len(score_table)
+        ):
+            raise ValueError(
+                "Summary and methods appendix have different plans or score identities",
+            )
+    if run_file is None:
+        return metadata
+    run = json.loads(run_file.read_text(encoding="utf-8"))
+    if (
+        not isinstance(run, dict)
+        or run.get("schema") != "ofb-run-v1"
+        or run.get("suite_sha256") != metadata["plan_sha256"]
+        or run.get("code_sha256") != metadata["provenance"]["code_sha256"]
+        or run.get("realization_seeds") != metadata["plan"]["seeds"]
+        or not isinstance(run.get("machine"), dict)
+    ):
+        raise ValueError(
+            "Profiling manifest does not match the study plan, code and seeds",
+        )
+    machine = {
+        key: run["machine"][key]
+        for key in ("cpu", "os", "numpy", "python", "ram_bytes")
+        if key in run["machine"]
+    }
+    return {
+        **metadata,
+        "provenance": {**metadata["provenance"], "machine_card": machine},
+    }
+
+
 def export_tables(
     store: TraceStore | DirectoryTraceStore,
     output: Path,
@@ -533,6 +586,7 @@ def export_tables(
     parquet: bool = False,
     xlsx: bool = False,
     round_digits: int | None = None,
+    run_file: Path | None = None,
 ) -> TabularExportPaths:
     """Export deterministic score and sample tables from a verified trace store.
 
@@ -560,8 +614,13 @@ def export_tables(
             _write_summary_parquet(store, pending, metadata, export_time)
         if xlsx:
             _write_workbook(store, pending, metadata)
+        appendix = _appendix_source(
+            metadata,
+            run_file,
+            pending / "summary.parquet" if parquet else None,
+        )
         (pending / "methods.md").write_text(
-            methods_appendix_markdown(metadata),
+            methods_appendix_markdown(appendix),
             encoding="utf-8",
             newline="\n",
         )

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import math
 
 import numpy as np
-from numpy.typing import ArrayLike
+from numpy.typing import ArrayLike, NDArray
 import pandas as pd
 
 
@@ -32,7 +32,7 @@ class TruthValidationReport:
     windowing: str
 
 
-def _delta(values: np.ndarray, tolerance: float, excluded: int) -> MetricDelta:
+def _delta(values: NDArray[np.float64], tolerance: float, excluded: int) -> MetricDelta:
     finite = np.isfinite(values)
     checked = values[finite]
     if checked.size == 0:

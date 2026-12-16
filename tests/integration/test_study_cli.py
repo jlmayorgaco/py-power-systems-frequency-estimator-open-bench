@@ -100,7 +100,7 @@ def test_native_study_preserves_order_and_missing_coverage(tmp_path, native):
 
 def test_table_exports_verify_saved_evidence(tmp_path):
     source = tmp_path / "source"
-    command("run", "--engine", "python", "--runs", 1, "-o", source)
+    command("run", "--engine", "python", "--runs", 1, "--profiles", "-o", source)
     single = tmp_path / "csv"
     command("tables", source, "-o", single)
     assert {item.name for item in single.iterdir()} == {"summary.csv", "methods.md"}
@@ -113,6 +113,17 @@ def test_table_exports_verify_saved_evidence(tmp_path):
         "frames.parquet",
         "report.xlsx",
     }
+    assert "ram_bytes" in (for_table / "methods.md").read_text(encoding="utf-8")
+    run_file = source / "run.json"
+    saved = run_file.read_text(encoding="utf-8")
+    run_file.write_text(
+        json.dumps({**json.loads(saved), "suite_sha256": "wrong"}),
+        encoding="utf-8",
+    )
+    mismatch = tmp_path / "mismatch"
+    rejected = runner.invoke(app, ["study", "tables", str(source), "-o", str(mismatch)])
+    assert rejected.exit_code == 1 and not mismatch.exists()
+    run_file.write_text(saved, encoding="utf-8")
     next((source / "evidence" / "traces").glob("*.npz")).write_bytes(b"corrupt")
     invalid = tmp_path / "rejected"
     result = runner.invoke(app, ["study", "tables", str(source), "-o", str(invalid)])

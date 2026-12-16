@@ -78,6 +78,22 @@ def measure(output: Path, *, repetitions: int = 15) -> None:
         "validation": cv,
     }
     with new_directory(output) as stage:
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+
+        table = pa.Table.from_pylist(
+            [row.as_dict() for row in section.classifications.values()],
+        )
+        pq.write_table(
+            table.replace_schema_metadata(
+                {
+                    b"schema_version": b"ofb-complexity-v1",
+                    b"source": b"measured",
+                    b"interpretation": b"heuristic, machine-specific",
+                },
+            ),
+            stage / "summary.parquet",
+        )
         (stage / "calibration.json").write_text(
             json.dumps(record, indent=2, allow_nan=False),
             encoding="utf-8",

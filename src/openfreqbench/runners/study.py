@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 import platform
 from typing import Any
@@ -49,6 +51,7 @@ def run_study(
     *,
     library: Path | None = None,
     profiles: bool = False,
+    on_evaluation: Callable[[str, int], None] | None = None,
 ) -> Path:
     """Execute once, persist every trial, and render only from the saved evidence."""
     from openfreqbench.reports.study import make_report
@@ -58,7 +61,15 @@ def run_study(
         from openfreqbench.profiling.run_manifest import RunProfile
 
         profiler = RunProfile()
-    measure = profiler.measure if profiler else None
+
+    @contextmanager
+    def observed(method: str, seed: int) -> Iterator[None]:
+        with profiler.measure(method, seed) if profiler else nullcontext():
+            yield
+        if on_evaluation:
+            on_evaluation(method, seed)
+
+    measure = observed if profiler or on_evaluation else None
     scenario = IbrFaultV1.from_parameters(dict(plan.parameters))
     names = tuple(m.id for m in plan.methods)
     if plan.engine == "native":

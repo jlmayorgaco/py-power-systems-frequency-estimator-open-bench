@@ -145,6 +145,13 @@ class EKFFreqEstimator(BaseEstimator):
 
     # ── Internal EKF algorithm ─────────────────────────────────────────────────
 
+    def _measurement_jacobian(
+        self,
+        predicted_phase_rad: float,
+    ) -> np.ndarray[Any, np.dtype[np.float64]]:
+        """Return the 1-by-2 voltage measurement Jacobian at predicted phase."""
+        return np.array([[self._A * math.cos(predicted_phase_rad), 0.0]])
+
     def _ekf_step(self, v: float) -> float:
         Ts = self._Ts
         q_w = self._q_w
@@ -167,7 +174,7 @@ class EKFFreqEstimator(BaseEstimator):
         z_pred = A * math.sin(phi_pred)
         innov = v - z_pred
 
-        H = np.array([[A * math.cos(phi_pred), 0.0]])
+        H = self._measurement_jacobian(phi_pred)
 
         S = float((H @ P_pred @ H.T).item()) + r
         K = (P_pred @ H.T) / S

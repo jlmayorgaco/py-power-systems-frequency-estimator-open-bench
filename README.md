@@ -1,5 +1,9 @@
 # OpenFreqBench
 
+[![CI](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/ci.yml/badge.svg?branch=codex%2Fopenfreqbench-relaunch)](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/ci.yml)
+[![Wheel tests](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/wheel.yml/badge.svg?branch=codex%2Fopenfreqbench-relaunch)](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/wheel.yml)
+[![Native kernels](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/native-kernels.yml/badge.svg?branch=codex%2Fopenfreqbench-relaunch)](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/native-kernels.yml)
+
 [Official repository](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench) · [Issue tracker](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues)
 
 A local benchmark for power-system frequency estimators. Compare methods on the same voltage realizations, inspect the transient and recalculate errors from saved predictions.
@@ -153,7 +157,7 @@ python -m pytest GridTracker GridEvent
 ```
 
 The flag-oriented `run_bench` entry point uses the same study parser as `ofb`.
-Use `--print-config` or `--dry-run` to preview, `--check-only` to validate
+Progress is shown per estimator on an interactive terminal. The `-v` option emits plain completion lines in CI. Use `--print-config` or `--dry-run` to preview, `--check-only` to validate
 a study or budget suite, and `--profiles` to record timings. Flags override
 `PFB_SEED`, `PFB_OUT`, `PFB_ENGINE`, `PFB_WORKERS` and `PFB_RUNS`, which
 override values provided by YAML or defaults. The standard output path is

@@ -281,6 +281,9 @@ def tables(
                 output,
                 parquet=parquet,
                 xlsx=xlsx,
+                run_file=(
+                    folder / "run.json" if (folder / "run.json").is_file() else None
+                ),
             )
         except (ImportError, RuntimeError) as error:
             raise ValueError(str(error)) from error

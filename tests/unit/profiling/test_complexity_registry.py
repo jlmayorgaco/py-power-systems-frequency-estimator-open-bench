@@ -37,3 +37,16 @@ def test_registry_rejects_unknown_and_duplicate_metadata() -> None:
         collect_complexity_metadata([BadEstimator])
     with pytest.raises(ValueError, match="duplicate"):
         collect_complexity_metadata([SameA, SameB])
+
+
+def test_both_frame_controls_declare_complexity():
+    from openfreqbench.estimators.frame_spectral import (
+        FFTPeakEstimator,
+        GoertzelEstimator,
+    )
+
+    entries = collect_complexity_metadata((FFTPeakEstimator, GoertzelEstimator))
+    assert [(row.estimator, row.expected_complexity) for row in entries] == [
+        ("FFTPeakEstimator", "O(N log N)"),
+        ("GoertzelEstimator", "O(N)"),
+    ]

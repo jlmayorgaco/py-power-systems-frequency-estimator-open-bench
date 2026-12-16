@@ -80,3 +80,32 @@ def test_exit_codes_and_trace_visibility(monkeypatch, failure, code):
         result = runner.invoke(bench, ["--suite", str(DEFAULT), *verbosity])
         assert result.exit_code == code
         assert ("Traceback" in result.output) == (verbosity == ["-vv"])
+
+
+def test_ci_verbose_progress_reports_success_without_control_sequences(
+    tmp_path,
+    monkeypatch,
+):
+    monkeypatch.setenv("CI", "1")
+
+    def run(plan, output, *, library, profiles, on_evaluation):
+        for method in plan.methods:
+            on_evaluation(method.id, plan.seeds[0])
+        return output
+
+    monkeypatch.setattr("openfreqbench.runners.study.run_study", run)
+    result = runner.invoke(
+        bench,
+        [
+            "--suite",
+            str(DEFAULT),
+            "--runs",
+            "1",
+            "--out",
+            str(tmp_path / "check"),
+            "-v",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    assert result.output.count("completed") == 2 and "\x1b" not in result.output
+    assert "ZeroCrossing" in result.output and "EKF_Freq" in result.output

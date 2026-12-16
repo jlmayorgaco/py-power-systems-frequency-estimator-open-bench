@@ -27,7 +27,13 @@ def run(output: Path) -> float:
         model = from_store(store)
         render_html(model, stage / "index.html")
         export_ieee(model, stage / "ieee", width_mm=180)
-        export_tables(store, stage / "tables", xlsx=True, parquet=True)
+        export_tables(
+            store,
+            stage / "tables",
+            xlsx=True,
+            parquet=True,
+            run_file=stage / "study" / "run.json",
+        )
         for item in (
             "index.html",
             "tables/report.xlsx",

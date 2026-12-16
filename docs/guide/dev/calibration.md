@@ -142,7 +142,7 @@ The script warms up each control, alternates their order and times `update`
 with a monotonic clock. Both controls see the same 60 Hz tone at 2400 Hz.
 Nine window sizes run in a seeded order. `calibration.json` contains the
 raw samples, medians, source information, machine record, fit and validation
-scores. `methods.md` lists theoretical costs. `report.pdf` and `timing.png`
+scores. `methods.md` lists theoretical costs. Install `.[tables]` for the typed `summary.parquet` export. Each row records the fitted coefficients, heuristic class and confidence diagnostics for one method. `report.pdf` and `timing.png`
 show measured medians and fitted curves. A low held-out R² is evidence
 against extrapolating this linear model. Run on an idle host and preserve
 the machine record when comparing results.

@@ -16,6 +16,10 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -r docs/requirements.txt
       - run: python -m mkdocs build --strict
+      - run: test -s build/site/sitemap.xml
+      - run: python -m pip install codespell
+      - run: codespell --ignore-words docs/dictionary.txt --skip "*.svg,*.png" docs/guide
+      - run: python scripts/check_guide_links.py
       - uses: actions/upload-artifact@v4
         with:
           name: documentation
@@ -67,6 +71,22 @@ jobs:
           timeout 60s python examples/demo.py --output artifacts/demo
           test -s artifacts/demo/ieee/report.pdf
           test -s artifacts/demo/tables/report.xlsx
+
+      - name: Execute the Parquet analysis notebook twice
+        if: matrix.python-version == '3.12'
+        run: |
+          python -m pip install nbconvert ipykernel
+          python scripts/execute_notebook.py --tables artifacts/demo/tables --output artifacts/analysis.ipynb
+          python scripts/execute_notebook.py --tables artifacts/demo/tables --output artifacts/second.ipynb
+          cmp artifacts/analysis.png artifacts/second.png
+      - uses: actions/upload-artifact@v4
+        if: matrix.python-version == '3.12'
+        with:
+          name: paired-analysis
+          path: |
+            artifacts/analysis.ipynb
+            artifacts/analysis.png
+          if-no-files-found: error
 
       - name: Profile noisy step and ramp controls
         run: make bench-smoke PYBIN=python OUT=artifacts/frame-smoke

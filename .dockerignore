@@ -31,7 +31,12 @@
 !.github/PULL_REQUEST_TEMPLATE.md
 !.github/ISSUE_TEMPLATE/
 !.github/ISSUE_TEMPLATE/*.yml
+!.github/workflows/
+!.github/workflows/release.yml
 !docs/guide/**/*.md
+!docs/guide/dev/*.svg
+!docs/guide/assets/
+!docs/guide/assets/**
 !docs/next/
 !docs/next/**/*.md
 !docs/next/**/*.yaml

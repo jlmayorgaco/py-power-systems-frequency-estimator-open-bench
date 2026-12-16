@@ -1,4 +1,11 @@
 site_name: OpenFreqBench
+site_url: https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/
+site_author: Jorge Luis Mayorga Taborda
+validation:
+  links:
+    anchors: warn
+    unrecognized_links: warn
+    not_found: warn
 site_description: Reproducible frequency estimation experiments on local hardware
 repo_url: https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench
 edit_uri: edit/codex/openfreqbench-relaunch/docs/guide/
@@ -37,9 +44,12 @@ nav:
   - Reports:
       - Machine profile: dev/profiling.md
       - Resource budgets: dev/fairness.md
+      - Budget examples: dev/fairness-examples.md
       - Compute model: dev/clock.md
       - TTE complexity calibration: dev/calibration.md
       - Reproducibility: dev/repro.md
       - Export and review: reports.md
       - CSV, Parquet and Excel: dev/tabular.md
       - Performance diagnostics: dev/diagnostics.md
+      - File reference and figures: dev/artifact-reference.md
+      - Paired notebook: notebook.md
