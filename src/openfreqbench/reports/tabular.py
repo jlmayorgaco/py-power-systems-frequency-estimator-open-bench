@@ -535,7 +535,13 @@ def _appendix_source(
     if summary is not None:
         import pyarrow.parquet as pq
 
-        score_table = pq.read_table(summary, columns=["estimator_id", "window", "seed"])
+        # A dataset scan can keep an asynchronous file handle alive after
+        # read_table returns. Windows then rejects the staging directory rename.
+        with summary.open("rb") as stream:
+            score_table = pq.ParquetFile(stream).read(
+                columns=["estimator_id", "window", "seed"],
+                use_threads=False,
+            )
         header = score_table.schema.metadata or {}
         expected = {
             (m["id"], w["key"], seed)

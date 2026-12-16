@@ -35,6 +35,35 @@ def verified_store(tmp_path):
     return store
 
 
+def test_summary_reader_closes_before_publication(
+    verified_store,
+    tmp_path,
+    monkeypatch,
+):
+    """Even a retained reference must not keep the staged Parquet file open."""
+    handles = []
+    original_open = Path.open
+    original_rename = Path.rename
+
+    def record_open(path, *args, **kwargs):
+        stream = original_open(path, *args, **kwargs)
+        if path.name == "summary.parquet" and stream.mode == "rb":
+            handles.append(stream)
+        return stream
+
+    destination = tmp_path / "published"
+
+    def check_handles(path, target):
+        if target == destination:
+            assert handles and all(stream.closed for stream in handles)
+        return original_rename(path, target)
+
+    monkeypatch.setattr(Path, "open", record_open)
+    monkeypatch.setattr(Path, "rename", check_handles)
+    export_tables(verified_store, destination, parquet=True)
+    assert handles and (destination / "summary.parquet").is_file()
+
+
 def _md5(path) -> str:
     return hashlib.md5(path.read_bytes()).hexdigest()
 
