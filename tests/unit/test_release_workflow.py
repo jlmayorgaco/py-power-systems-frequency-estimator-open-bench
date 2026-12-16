@@ -24,6 +24,33 @@ def test_release_workflow_has_read_only_permissions_and_no_publish_step() -> Non
     assert "GITHUB_TOKEN" not in content
 
 
+def test_draft_wheel_runs_the_documented_example_before_upload() -> None:
+    path = Path(__file__).parents[2] / ".github/workflows/release.yml"
+    workflow = yaml.load(path.read_text(encoding="utf8"), Loader=yaml.BaseLoader)
+    steps = workflow["jobs"]["build-and-verify"]["steps"]
+    index = next(
+        i for i, step in enumerate(steps) if "first-50ms" in step.get("run", "")
+    )
+    assert steps[index]["if"] == "matrix.python-version == '3.12'"
+    assert any(
+        "actions/upload-artifact" in s.get("uses", "") for s in steps[index + 1 :]
+    )
+    commands = steps[index]["run"]
+    checks = [
+        "python -m venv",
+        "pip install dist/*.whl",
+        'cd "$work"',
+        "pip check",
+        "study run --engine python --runs 2 --workers 1 -o first",
+        "study verify first",
+        "study report first --window-ms 50 -o first-50ms",
+        "test -s first/report/index.html",
+        "test -s first-50ms/index.html",
+    ]
+    positions = [commands.index(check) for check in checks]
+    assert positions == sorted(positions)
+
+
 def test_public_dependency_audit_covers_tags_and_manual_opt_in() -> None:
     path = Path(__file__).parents[2] / ".github/workflows/release.yml"
     content = path.read_text(encoding="utf8")

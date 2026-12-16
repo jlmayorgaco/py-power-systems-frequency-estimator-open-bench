@@ -47,9 +47,11 @@ fresh output directories for each run and report.
 
 The [hybrid estimator](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/92)
 did not reach the 5% improvement target at every SNR in
-either the [stationary study](docs/next/validation/hybrid_experiment.md) or the
+either the [stationary study](docs/next/validation/hybrid_adaptive.md) or the
 [ramp study](docs/next/validation/hybrid_ramp.md). The ramp blend also trailed
-the best raw individual at 10, 20 and 30 dB on the mixed panel. The studies
+the best raw individual at 10, 20 and 30 dB on the mixed panel. The
+[reproducible diagnostic](docs/next/validation/hybrid_diagnostic.md)
+checks the recorded predictions and quantifies the shared errors. The studies
 cover synthetic signals and do not establish field performance. The
 [resource profile](docs/next/validation/resources_v1.md) measures local software
 replay and defines its delivery and memory budgets. It provides no PMU

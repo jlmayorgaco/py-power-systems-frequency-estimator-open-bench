@@ -64,7 +64,10 @@ $version = .venv-ofb/Scripts/python.exe -c "from openfreqbench import __version_
 `release_verify.py` checks wheel/sdist metadata and pure-Python wheel tags,
 computes SHA-256 digests, and writes `release-artifacts.json`. Install the wheel
 into an isolated target and confirm the installed package version before
-reviewing the artifact:
+reviewing the artifact. CI also installs the exact Python 3.12 release wheel
+in a clean virtual environment outside the checkout. It checks dependencies,
+runs the two-trial example, verifies the study and renders a second report
+with a 50 ms window. Both HTML reports must exist before upload.
 
 ```powershell
 $wheel = (Get-ChildItem dist/*.whl | Select-Object -First 1).FullName

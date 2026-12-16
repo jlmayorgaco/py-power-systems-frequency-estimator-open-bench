@@ -71,6 +71,8 @@ jobs:
                   assert row[key] is not None and math.isfinite(row[key]), (row["method"], key)
               assert row["cpu_ms_per_record"] > 0 and row["wall_ms_per_record"] > 0
           PY
+      - name: Recalculate hybrid scores and fixed-weight diagnostics from held-out predictions
+        run: python scripts/hybrid_diagnostic.py > artifacts/hybrid-diagnostic.json
       - name: Compare paired Python timing on this same runner
         run: |
           mkdir -p build/host-reference
@@ -83,6 +85,7 @@ jobs:
           path: |
             artifacts/host/*.json
             artifacts/overhead.json
+            artifacts/hybrid-diagnostic.json
             artifacts/stability/
             artifacts/regulator/snapshots.csv
             artifacts/regulator/provenance.json

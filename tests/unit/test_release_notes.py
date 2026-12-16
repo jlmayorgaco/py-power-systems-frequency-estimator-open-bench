@@ -74,6 +74,17 @@ def test_missing_curated_version_uses_generated_changelog_without_old_releases()
     assert "Current" in notes and "Old" not in notes
 
 
+def test_curated_highlights_preserve_generated_breaking_changes() -> None:
+    notes = render_release_notes(
+        "## [0.2.0]\n### Breaking Changes\n- Change units\n- Drop old format\n",
+        version="0.2.0",
+        curated_changelog="## [0.2.0]\n### Added\n- Feature\n### Breaking Changes\n- Change units\n",
+    )
+    summary = notes.partition("### Full Changelog")[0]
+    assert "Feature" in summary and "Drop old format" in summary
+    assert summary.count("Change units") == 1
+
+
 def test_duplicate_curated_versions_are_rejected() -> None:
     with pytest.raises(ValueError, match="duplicate changelog sections"):
         render_release_notes(

@@ -24,4 +24,6 @@
 - The supported CLI is `ofb`. The `pyopenfreqbench` alias and `run_bench` accept installed-package workflows.
 - Existing outputs are preserved by the study workflow. Use a fresh directory for each export.
 
-[Compare the original working tree with the validated relaunch commit](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/compare/9ddaff0...8ae24db)
+### Breaking Changes
+
+- Source builds now require `setuptools>=77.0.3` for SPDX license metadata. Update pinned build environments before installing the source archive. The minimum Python version remains 3.10.

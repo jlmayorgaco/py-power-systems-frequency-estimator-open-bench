@@ -64,6 +64,23 @@ jobs:
         run: |
           python -m pip install --no-deps dist/*.whl
           python -c 'import openfreqbench; from importlib.metadata import version; assert openfreqbench.__version__ == version("openfreqbench"); print(openfreqbench.__version__)'
+      - name: Exercise the exact candidate wheel outside the checkout
+        if: matrix.python-version == '3.12'
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/ofb-quickstart.XXXXXXXX")"
+          python -m venv "$work/clean"
+          bin="$work/clean/bin"
+          "$bin/python" -m pip install dist/*.whl
+          cd "$work"
+          unset PYTHONPATH OFB_NATIVE_LIBRARY
+          "$bin/python" -m pip check
+          "$bin/python" -I -c 'import pathlib, sys, openfreqbench as ofb; assert pathlib.Path(ofb.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix).resolve())'
+          "$bin/ofb" study run --engine python --runs 2 --workers 1 -o first
+          "$bin/ofb" study verify first
+          "$bin/ofb" study report first --window-ms 50 -o first-50ms
+          test -s first/report/index.html
+          test -s first-50ms/index.html
       - name: Generate local dependency SBOM
         run: python scripts/release_sbom.py --wheel dist/*.whl --output dist/openfreqbench.cdx.json
       - name: Prepare changelog from reviewed conventional subjects
@@ -77,7 +94,7 @@ jobs:
           args=()
           while IFS= read -r record; do
             args+=(--commit "$record")
-          done < <(git log -n 100 --format='%H:%s' --extended-regexp --grep='^[a-z]+(\([^)]+\))?!?: ' "$previous..HEAD")
+          done < <(git log --format='%H:%s' --extended-regexp --grep='^[a-z]+(\([^)]+\))?!?: ' "$previous..HEAD")
           if (( ${#args[@]} )); then
             python scripts/release_changelog.py --version "$version" --date "$(git show -s --format=%cs HEAD)" \
               --repository "$CHANGE_REPO" --previous-tag "$previous" \

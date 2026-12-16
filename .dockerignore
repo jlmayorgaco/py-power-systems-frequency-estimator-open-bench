@@ -45,6 +45,7 @@
 !docs/next/**/*.md
 !docs/next/**/*.yaml
 !docs/next/**/*.json
+!docs/next/validation/records/hybrid-*.csv
 !docs/next/*.md
 !docs/next/tickets/
 !docs/next/tickets/*.md

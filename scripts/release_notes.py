@@ -95,6 +95,10 @@ def render_release_notes(
     )
     if curated is not None:
         highlights, breaking = _curated_sections(curated)
+        # Curated highlights must never hide an automatically detected API break.
+        breaking = list(
+            dict.fromkeys([*breaking, *_section(changelog, "Breaking Changes")]),
+        )
     else:
         highlights = [
             *_section(changelog, "Added"),

@@ -133,3 +133,8 @@ The clock correction gave −47.21% and −48.10%. Independent calibration
 gave −0.62% and −1.59%. The [Linux resource job](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/runs/49730611476/job/153195576572)
 returned 288 valid reports across 12 methods. The largest p95 was
 127.50 ms and the largest process peak was 169.17 MB.
+
+On a [third VM pair](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/runs/49731557615/job/153199123709)
+EKF and zero crossing took 48.63% and 21.93% longer on the source host.
+Clock correction left gaps of 40.71% and 15.43%. Throughput correction
+reduced the differences to 1.20% and 1.30% for this workload.

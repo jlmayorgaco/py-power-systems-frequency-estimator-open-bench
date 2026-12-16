@@ -11,6 +11,8 @@ for each study before interpreting the rows.
   ratio from one. A negative result means the blend was worse. Weights
   multiply the corrected predictions. The ramp file also retains an
   equal-weight comparison.
+  The [post hoc diagnostic](../hybrid_diagnostic.md) verifies these CSV
+  records and compares the measured gains with fixed-weight optima.
 - [Resource trials](../resources_v1.md) retain every report in both
   configurations, including invalid PLL outputs. Use
   `1000 * (finish_elapsed_s - represented_s)` for latency in ms. Keep
