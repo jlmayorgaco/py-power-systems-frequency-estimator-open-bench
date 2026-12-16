@@ -21,4 +21,4 @@
 - The supported CLI is `ofb`. The `pyopenfreqbench` alias and `run_bench` accept installed-package workflows.
 - Existing outputs are preserved by the study workflow. Use a fresh directory for each export.
 
-[Compare the integration branch with the original working tree](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/compare/9ddaff0...codex/openfreqbench-relaunch)
+[Compare the original working tree with the validated relaunch commit](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/compare/9ddaff0...8ae24db)

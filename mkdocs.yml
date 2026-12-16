@@ -8,7 +8,7 @@ validation:
     not_found: warn
 site_description: Reproducible frequency estimation experiments on local hardware
 repo_url: https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench
-edit_uri: edit/codex/openfreqbench-relaunch/docs/guide/
+edit_uri: edit/main/docs/guide/
 docs_dir: docs/guide
 site_dir: build/site
 theme:

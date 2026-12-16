@@ -2,9 +2,9 @@ name: Optional native kernels
 
 on:
   push:
-    branches: [codex/openfreqbench-relaunch]
+    branches: [main]
   pull_request:
-    branches: [codex/openfreqbench-relaunch]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

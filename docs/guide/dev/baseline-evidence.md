@@ -54,7 +54,7 @@ treated as a fairness pass.
 
 See [metric definitions](fairness.md) and
 [resource budget examples](fairness-examples.md) for the exact p95 delivery
-latency and RSS requirements. The current [pilot results](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/codex/openfreqbench-relaunch/docs/next/pilot.md)
+latency and RSS requirements. The current [pilot results](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/docs/next/pilot.md)
 explain the validation matrix and exclusions. The existing
 [estimator lifecycle guide](estimators.md) describes update timing and
 algorithmic latency.

@@ -1,10 +1,10 @@
 name: Installed Python distribution
 on:
   push:
-    branches: [main, q1-arch-final, codex/openfreqbench-relaunch]
+    branches: [main]
     paths: ["src/**", "pyproject.toml", ".github/workflows/wheel.yml", "tests/integration/test_installed_wheel.py"]
   pull_request:
-    branches: [main, q1-arch-final]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

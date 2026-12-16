@@ -2,7 +2,7 @@
 
 [Repetir el experimento](USO.md) · [Arquitectura](PLAN.md) · [Tablero](README.md)
 
-## Rama de integración `codex/openfreqbench-relaunch`
+## Integración en `main`
 
 El [piloto](pilot.md) distingue 13 celdas con evidencia de entrada y 35
 exploratorias. Se obtuvieron 39 resultados elegibles y 144 en la matriz completa
@@ -23,8 +23,8 @@ referencia. El [ensayo híbrido](validation/hybrid_experiment.md) cumplió
 la mejora objetivo en uno de los tres niveles. Ambos estudios usan señales
 sintéticas y conservan los errores además de los recuentos de fallos.
 
-La rama de integración supera Ruff en `src` y `tests` y mypy en el paquete.
-Los [flujos de GitHub](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions?query=branch%3Acodex%2Fopenfreqbench-relaunch)
+La revisión integrada supera Ruff en `src` y `tests` y mypy en el paquete.
+Los [flujos de GitHub](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions?query=branch%3Amain)
 ejecutan pruebas de Docker, ruedas instaladas y el motor nativo. El paquete
 declara Apache-2.0 conforme al archivo LICENSE. El [mapa de incidencias](GITHUB.md)
 separa las comprobaciones de la rama y la validación externa pendiente.

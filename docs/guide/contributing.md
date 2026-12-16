@@ -1,6 +1,6 @@
 # Contributing to OpenFreqBench
 
-Read the [code of conduct](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/codex/openfreqbench-relaunch/CODE_OF_CONDUCT.md) and [execution plan](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/codex/openfreqbench-relaunch/docs/next/PLAN.md). Pick one issue and state the public behaviour you intend to change. Use synthetic examples for regression tests. Keep third-party recordings and personal identifiers out of the repository.
+Read the [code of conduct](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/CODE_OF_CONDUCT.md) and [execution plan](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/docs/next/PLAN.md). Pick one issue and state the public behaviour you intend to change. Use synthetic examples for regression tests. Keep third-party recordings and personal identifiers out of the repository.
 
 ## Set up a checkout
 
@@ -15,10 +15,10 @@ python -m pytest tests/smoke
 
 ## Pull requests
 
-1. Branch from the current integration branch. For the relaunch use `codex/openfreqbench-relaunch` and name your branch `feature/<issue>-<topic>` or `fix/<issue>-<topic>`.
+1. Branch from `main` and name your branch `feature/<issue>-<topic>` or `fix/<issue>-<topic>`.
 2. Make one focused change. Add a positive control and a failure case. Record the input, seed, units and tolerance behind a changed result.
 3. Run the checks below. Run `pre-commit run` on staged changes, review automated edits and stage the reviewed files again.
-4. Push your branch to your fork. Open a draft pull request against the integration branch. Link the issue, describe the change in behaviour, list verification commands and attach a small reproducible example.
+4. Push your branch to your fork. Open a draft pull request against `main`. Link the issue, describe the change in behaviour, list verification commands and attach a small reproducible example.
 5. Check the CI results. Python matrix jobs check lint, types and tests. The Docker job builds the native engine, runs tests offline and checks study verification and rescoring. Address failures and request review before merge.
 
 ```sh
@@ -54,4 +54,4 @@ def frequency_delta(estimate_hz: float, reference_hz: float) -> float:
     return estimate_hz - reference_hz
 ```
 
-Implement `reset` and `update` using [BaseEstimator](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/codex/openfreqbench-relaunch/src/openfreqbench/estimators/common/base.py). Describe structural delay and invalid warm-up samples. Check prefix causality and repeated resets. For a new scenario, implement `ScenarioBase.build` and verify the frequency reference against the phase derivative away from jumps. Follow [the ticket board](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/codex/openfreqbench-relaunch/docs/next/README.md) for integration and evidence.
+Implement `reset` and `update` using [BaseEstimator](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/src/openfreqbench/estimators/common/base.py). Describe structural delay and invalid warm-up samples. Check prefix causality and repeated resets. For a new scenario, implement `ScenarioBase.build` and verify the frequency reference against the phase derivative away from jumps. Follow [the ticket board](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/docs/next/README.md) for integration and evidence.

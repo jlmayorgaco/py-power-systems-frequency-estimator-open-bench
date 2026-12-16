@@ -15,10 +15,10 @@ python -m pytest tests/smoke
 
 ## Pull requests
 
-1. Branch from the current integration branch. For the relaunch use `codex/openfreqbench-relaunch` and name your branch `feature/<issue>-<topic>` or `fix/<issue>-<topic>`.
+1. Branch from `main` and name your branch `feature/<issue>-<topic>` or `fix/<issue>-<topic>`.
 2. Make one focused change. Add a positive control and a failure case. Record the input, seed, units and tolerance behind a changed result.
 3. Run the checks below. Run `pre-commit run` on staged changes, review automated edits and stage the reviewed files again.
-4. Push your branch to your fork. Open a draft pull request against the integration branch. Link the issue, describe the change in behaviour, list verification commands and attach a small reproducible example.
+4. Push your branch to your fork. Open a draft pull request against `main`. Link the issue, describe the change in behaviour, list verification commands and attach a small reproducible example.
 5. Check the CI results. Python matrix jobs check lint, types and tests. The Docker job builds the native engine, runs tests offline and checks study verification and rescoring. Address failures and request review before merge.
 
 ```sh

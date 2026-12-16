@@ -1,8 +1,8 @@
 # OpenFreqBench
 
-[![CI](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/ci.yml/badge.svg?branch=codex%2Fopenfreqbench-relaunch)](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/ci.yml)
-[![Wheel tests](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/wheel.yml/badge.svg?branch=codex%2Fopenfreqbench-relaunch)](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/wheel.yml)
-[![Native kernels](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/native-kernels.yml/badge.svg?branch=codex%2Fopenfreqbench-relaunch)](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/native-kernels.yml)
+[![CI](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/ci.yml)
+[![Wheel tests](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/wheel.yml/badge.svg?branch=main)](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/wheel.yml)
+[![Native kernels](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/native-kernels.yml/badge.svg?branch=main)](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/native-kernels.yml)
 
 [Official repository](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench) · [Issue tracker](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues)
 

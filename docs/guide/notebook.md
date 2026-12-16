@@ -1,6 +1,6 @@
 # Inspect the paired results
 
-The [executed Python notebook](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/codex/openfreqbench-relaunch/docs/notebooks/analysis.ipynb)
+The [executed Python notebook](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/docs/notebooks/analysis.ipynb)
 reads the demonstration's Parquet file, pairs by seed, waveform digest and
 window, filters out incomplete measurements and plots the RMSE differences.
 

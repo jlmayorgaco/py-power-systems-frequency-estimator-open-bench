@@ -2,7 +2,7 @@ name: Release package rehearsal
 
 on:
   push:
-    branches: [codex/openfreqbench-relaunch]
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
     inputs:

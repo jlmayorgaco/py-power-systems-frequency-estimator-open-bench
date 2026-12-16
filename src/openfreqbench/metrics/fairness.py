@@ -11,7 +11,7 @@ import pandas as pd
 from openfreqbench.scenarios.suite import Budgets
 
 UNITS = {"window_s": "s", "latency_ms_p95": "ms", "rss_peak_mb": "MB"}
-GUIDE = "https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/codex/openfreqbench-relaunch/docs/guide/dev/fairness.md#resource-budgets"
+GUIDE = "https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/docs/guide/dev/fairness.md#resource-budgets"
 
 
 @dataclass(frozen=True)

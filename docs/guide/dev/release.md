@@ -6,7 +6,7 @@ seven days, and prepares local notes/SBOM metadata. It does not create tags,
 publish a GitHub Release, deploy, or sign artifacts. A published release needs
 separate authorization from the repository owner.
 
-Inspect the [Release package rehearsal](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/codex/openfreqbench-relaunch/.github/workflows/release.yml) before running it.
+Inspect the [Release package rehearsal](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/.github/workflows/release.yml) before running it.
 
 ## 1. Check the current version
 
@@ -109,7 +109,7 @@ and hashes as input; it does not read Git or overwrite `CHANGELOG.md`.
 
 ## 5. Rehearse through GitHub Actions
 
-On the `codex/openfreqbench-relaunch` branch, the workflow runs automatically.
+On the `main` branch, the workflow runs automatically.
 It can also be started manually from the workflow page. The optional
 `package_tag` input checks a supplied string against `_version.py` without
 creating a tag. The default run generates a verified wheel, sdist, local SBOM,

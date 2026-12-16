@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, "q*", "codex/openfreqbench-relaunch"]
+    branches: [main, "q*"]
   pull_request:
-    branches: [main, q1-arch-final]
+    branches: [main]
 
 jobs:
   guide:
