@@ -66,14 +66,18 @@ def _mock_git(
         if args[:3] == ["git", "rev-parse", "--path-format=absolute"]:
             return str(objects).encode()
         if args[:2] == ["git", "init"]:
-            (Path(args[-1]) / "objects/info").mkdir(parents=True)
+            assert "--bare" not in args
+            (Path(args[-1]) / ".git/objects/info").mkdir(parents=True)
         if args[:2] == ["git", "hash-object"]:
             assert data is not None
             return (
                 hashlib.sha1(f"tag {len(data)}\0".encode() + data).hexdigest().encode()
             )
-        if args[0] == "gitsign" and reject:
-            raise subprocess.CalledProcessError(1, args)
+        if args[0] == "gitsign":
+            alternate = (cwd / ".git/objects/info/alternates").read_bytes()
+            assert alternate == objects.as_posix().encode("utf8") + b"\n"
+            if reject:
+                raise subprocess.CalledProcessError(1, args)
         return b""
 
     monkeypatch.setattr(verifier, "_run", run)

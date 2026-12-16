@@ -113,11 +113,13 @@ def verify_signed_tag(
     object_id = hashlib.sha1(f"tag {len(data)}\0".encode() + data).hexdigest()
     with tempfile.TemporaryDirectory(prefix="ofb-tag-verify-") as temporary:
         base = Path(temporary)
-        isolated = base / "verify.git"
-        _run(["git", "init", "--bare", "--template=", str(isolated)], base)
-        (isolated / "objects/info/alternates").write_text(
+        # Gitsign resolves tag names from a work tree. Never check out its files.
+        isolated = base / "verify"
+        _run(["git", "init", "--template=", str(isolated)], base)
+        (isolated / ".git/objects/info/alternates").write_text(
             Path(objects).as_posix() + "\n",
             encoding="utf8",
+            newline="\n",
         )
         stored = (
             _run(["git", "hash-object", "-w", "-t", "tag", "--stdin"], isolated, data)
@@ -168,7 +170,10 @@ def main() -> int:
             sha=args.sha,
             install=args.install,
         )
-    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+    except subprocess.CalledProcessError as exc:
+        reason = (exc.stderr or b"").decode("utf8", errors="replace").strip()
+        parser.error(reason or str(exc))
+    except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(
         f"Verified tag object {oid}"
