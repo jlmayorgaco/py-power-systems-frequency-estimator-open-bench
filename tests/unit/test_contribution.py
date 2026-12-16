@@ -2,6 +2,7 @@
 
 from datetime import date
 from pathlib import Path
+import re
 import subprocess
 
 import pytest
@@ -106,6 +107,17 @@ def test_full_history_keeps_migration_instructions(monkeypatch, tmp_path, marker
     text = out.read_text(encoding="utf8")
     assert "### Breaking Changes" in text and "use frequency_hz" in text
     assert "historical subject" not in text
+
+
+def test_actions_are_pinned_to_full_revisions():
+    workflows = ROOT / ".github/workflows"
+    for path in workflows.glob("*.yml"):
+        workflow = yaml.load(path.read_text(encoding="utf8"), Loader=yaml.BaseLoader)
+        for job in workflow["jobs"].values():
+            for step in job.get("steps", []):
+                action = step.get("uses", "")
+                if action and not action.startswith("./"):
+                    assert re.fullmatch(r"[^@ ]+@[0-9a-f]{40}", action), (path, action)
 
 
 def test_commit_hook_and_read_only_ci_use_the_same_checker():

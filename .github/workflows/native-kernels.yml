@@ -21,12 +21,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
-      - uses: ilammy/msvc-dev-cmd@v1
-        if: runner.os == 'Windows'
       - name: Install test dependencies
         run: |
           python -m pip install --upgrade pip
@@ -35,6 +33,11 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          $locator = Join-Path "${env:ProgramFiles(x86)}" 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $locator -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'Visual C++ build tools are missing' }
+          & (Join-Path $vs 'Common7\Tools\Launch-VsDevShell.ps1') -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          Get-Command cl.exe -ErrorAction Stop
           cl 2>&1 | Out-File -FilePath artifacts-compiler.txt
           python scripts/build_native.py --compiler cl
           "OFB_NATIVE_LIBRARY=$((Resolve-Path build/native/ofb_kernels.dll).Path)" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -60,7 +63,7 @@ jobs:
         run: |
           python -m pytest -q tests/integration/test_native.py tests/integration/test_native_abi.py 2>&1 | tee artifacts-test.log
           python -c "import hashlib, os; p=os.environ['OFB_NATIVE_LIBRARY']; print(hashlib.sha256(open(p,'rb').read()).hexdigest())" > artifacts-library-sha256.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: native-${{ matrix.os }}-py${{ matrix.python }}
@@ -76,8 +79,8 @@ jobs:
     name: Pure wheel without native library
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.10"
       - name: Build and install pure wheel
@@ -101,8 +104,8 @@ jobs:
     name: Native address and undefined behavior sanitizers
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
       - name: Build sanitizer library
@@ -123,7 +126,7 @@ jobs:
           LD_PRELOAD="$(g++ -print-file-name=libasan.so)" python -m pytest -q tests/integration/test_native.py tests/integration/test_native_abi.py 2>&1 | tee sanitizer-test.log
       - name: Hash diagnostic binary
         run: sha256sum build/native/ofb_kernels_sanitized.so > sanitizer-sha256.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: native-sanitizer-ubuntu-py3.13

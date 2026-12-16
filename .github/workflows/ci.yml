@@ -13,8 +13,8 @@ jobs:
   guide:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - run: python -m pip install -r docs/requirements.txt
@@ -23,14 +23,14 @@ jobs:
       - run: python -m pip install codespell
       - run: codespell --ignore-words docs/dictionary.txt --skip "*.svg,*.png" docs/guide
       - run: python scripts/check_guide_links.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: documentation
           path: build/site
   study:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Test the native library and Python package offline
         run: |
           docker build --target dev -t openfreqbench:dev .
@@ -51,10 +51,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - run: python -m pip install -e ".[opendss,tables]"
@@ -81,7 +81,7 @@ jobs:
           mkdir -p build/host-reference
           git archive 8682f6d4b213c7585f3b643ae26a90b2e4411954 -- src/openfreqbench | tar -x -C build/host-reference
           python scripts/compare_host.py --reference-src build/host-reference/src --output artifacts/host
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: numerical-and-timing-checks
@@ -97,8 +97,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - run: python -m pip install -e .
@@ -108,7 +108,7 @@ jobs:
         run: >-
           ofb fairness --suite examples/suites/resource_v1.yaml
           --summary artifacts/resources/summary.csv --report-compliance
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: resource-observations
@@ -125,8 +125,8 @@ jobs:
       OPENBLAS_NUM_THREADS: "1"
       MKL_NUM_THREADS: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - run: python -m pip install -e .
@@ -134,7 +134,7 @@ jobs:
         env:
           TRIAL: ${{ matrix.trial }}
         run: python scripts/machine_trial.py measure --output "$TRIAL.json"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: machine-${{ matrix.trial }}
           path: ${{ matrix.trial }}.json
@@ -144,12 +144,12 @@ jobs:
     runs-on: ubuntu-latest
     needs: machine-trial
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - run: python -m pip install -e .
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: machine-*
           path: profiles/
@@ -159,7 +159,7 @@ jobs:
           python scripts/machine_trial.py compare
           --source profiles/source.json --reference profiles/reference.json
           --output profiles/comparison.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: normalized-vm-study
           path: profiles/
@@ -190,10 +190,10 @@ jobs:
         python-version: ["3.10", "3.11", "3.12"]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -219,7 +219,7 @@ jobs:
           python scripts/execute_notebook.py --tables artifacts/demo/tables --output artifacts/analysis.ipynb
           python scripts/execute_notebook.py --tables artifacts/demo/tables --output artifacts/second.ipynb
           cmp artifacts/analysis.png artifacts/second.png
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.python-version == '3.12'
         with:
           name: paired-analysis
@@ -232,7 +232,7 @@ jobs:
         run: make bench-smoke PYBIN=python OUT=artifacts/frame-smoke
       - name: Compare against the pinned frame reference
         run: sh scripts/repro_check.sh --left tests/fixtures/frame-golden.json --right artifacts/frame-smoke/summary.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: frame-profile-${{ matrix.python-version }}
           path: artifacts/frame-smoke

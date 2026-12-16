@@ -32,12 +32,8 @@
 !.github/ISSUE_TEMPLATE/
 !.github/ISSUE_TEMPLATE/*.yml
 !.github/workflows/
-!.github/workflows/release.yml
-!.github/workflows/contributions.yml
+!.github/workflows/*.yml
 !.pre-commit-config.yaml
-!.github/workflows/pages.yml
-!.github/workflows/draft.yml
-!.github/workflows/sign-tag.yml
 !.github/release.yml
 !docs/guide/**/*.md
 !docs/guide/dev/*.svg

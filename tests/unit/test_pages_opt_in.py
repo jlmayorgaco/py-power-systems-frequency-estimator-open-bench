@@ -49,8 +49,10 @@ def test_pages_workflow_builds_versioned_site_and_deploys_only_uploaded_artifact
     steps = job["steps"]
     assert isinstance(steps, list)
     actions = [step.get("uses", "") for step in steps]
-    assert "actions/upload-pages-artifact@v3" in actions
-    assert "actions/deploy-pages@v4" in actions
+    assert any(
+        action.startswith("actions/upload-pages-artifact@") for action in actions
+    )
+    assert any(action.startswith("actions/deploy-pages@") for action in actions)
     commands = "\n".join(str(step.get("run", "")) for step in steps)
     assert "mkdocs build --strict" in commands
     assert "python scripts/site_version.py --site-dir build/site" in commands

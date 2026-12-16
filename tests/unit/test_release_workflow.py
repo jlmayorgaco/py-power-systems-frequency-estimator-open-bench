@@ -12,7 +12,7 @@ def test_release_workflow_has_read_only_permissions_and_no_publish_step() -> Non
     assert workflow["permissions"] == {"contents": "read"}
     assert "workflow_dispatch" in workflow["on"]
     assert workflow["on"]["push"]["branches"] == ["main"]
-    assert "actions/upload-artifact@v4" in content
+    assert "actions/upload-artifact@" in content
     assert "scripts/release_build.py" in content
     assert "--curated-changelog CHANGELOG.md" in content
     assert ".commits[].author.login" in content
