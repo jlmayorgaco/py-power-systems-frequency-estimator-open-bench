@@ -102,7 +102,7 @@ class KoopmanRKDPMUEstimator(BaseEstimator):
         return self._n - 1
 
     def _mode(self) -> float | None:
-        data = np.asarray(self._history)
+        data = np.asarray(self._history, dtype=float)
         data -= np.mean(data)
         scale = np.std(data)
         if scale < 1e-12:

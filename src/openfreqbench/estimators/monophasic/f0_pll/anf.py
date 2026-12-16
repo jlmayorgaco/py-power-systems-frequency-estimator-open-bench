@@ -6,10 +6,10 @@ ANFEstimator — Adaptive Notch Filter (ANF) frequency estimator.
 Algorithm
 ─────────
 Second-order IIR notch filter with pseudogradient frequency adaptation
-following the Regalia (1991) improved formulation.
+in direct form II. The phase increment is θ = ω̂/fs radians per sample.
 
 Notch transfer function in the z-domain:
-    H(z) = (1 - 2c·z⁻¹ + z⁻²) / (1 - 2r·c·z⁻¹ + r²·z⁻²),   c ≜ cos(ω̂)
+    H(z) = (1 - 2c·z⁻¹ + z⁻²) / (1 - 2r·c·z⁻¹ + r²·z⁻²),   c ≜ cos(θ)
 
 Direct-form II state equations (one multiply-accumulate unit cell):
     w[n]  = v[n] + 2r·c·w[n-1] - r²·w[n-2]
@@ -18,10 +18,10 @@ Direct-form II state equations (one multiply-accumulate unit cell):
 At resonance (ω̂ → ω_true), the notch annihilates the fundamental and
 y[n] → noise floor.  The reconstructed fundamental is x[n] = v[n] - y[n].
 
-Pseudogradient adaptation (Regalia 1991, Theorem 1):
-    ∂y[n]/∂ω̂ ≈ -2 sin(ω̂[n-1]) · w[n-1]        (pseudogradient)
-    ω̂[n] = ω̂[n-1] - μ · y[n] · ∂y[n]/∂ω̂
-           = ω̂[n-1] + μ · y[n] · 2 sin(ω̂[n-1]) · w[n-1]
+Pseudogradient descent with the gain specified in angular frequency units:
+    ∂y[n]/∂θ ≈ 2 sin(θ[n-1]) · w[n-1]        (pseudogradient)
+    ω̂[n] = ω̂[n-1] - μ · y[n] · ∂y[n]/∂θ
+           = ω̂[n-1] - μ · y[n] · 2 sin(θ[n-1]) · w[n-1]
     ω̂[n] = clip(ω̂[n], ω_min, ω_max)
 
 Amplitude estimation uses a first-order IIR on the instantaneous energy
@@ -32,7 +32,7 @@ of the reconstructed signal x[n]:
 Parameters
 ──────────
     fs  — sampling frequency [Hz]
-    mu  — pseudogradient step size (1e-3 appropriate at fₛ = 10 kHz)
+    mu  — pseudogradient step size (0.05 appropriate at fₛ = 10 kHz)
     r   — pole radius controlling the notch bandwidth:
            3-dB bandwidth ≈ 2(1-r)·fₛ/π  [Hz]
            r = 0.98 → ~127 Hz;  r = 0.995 → ~32 Hz
@@ -98,7 +98,7 @@ class ANFEstimator(BaseEstimator):
 
     @classmethod
     def default_config(cls) -> dict[str, Any]:
-        return {"fs": 10_000.0, "mu": 1e-3, "r": 0.98}
+        return {"fs": 10_000.0, "mu": 0.05, "r": 0.98}
 
     @classmethod
     def tuning_spec(cls) -> TuningSpec:
@@ -106,7 +106,7 @@ class ANFEstimator(BaseEstimator):
             params=[
                 TuningParam(
                     name="mu",
-                    default=1e-3,
+                    default=0.05,
                     type="float",
                     range=(1e-5, 0.1, 10),
                     description=(
@@ -135,7 +135,7 @@ class ANFEstimator(BaseEstimator):
     def reset(self) -> None:
         fs = float(self._config.get("fs", 10_000.0))
         self._fs = fs
-        self._mu = float(self._config.get("mu", 1e-3))
+        self._mu = float(self._config.get("mu", 0.05))
         self._r = float(self._config.get("r", 0.98))
 
         self._omega: float = _TWO_PI * self.NOMINAL_FREQ_HZ  # ω̂ [rad/s]
@@ -169,8 +169,8 @@ class ANFEstimator(BaseEstimator):
         v = float(np.atleast_1d(voltage)[0])
 
         r = self._r
-        c = math.cos(self._omega)
-        s = math.sin(self._omega)
+        c = math.cos(self._omega / self._fs)
+        s = math.sin(self._omega / self._fs)
 
         # ── Step 1: IIR notch filter (direct-form II) ─────────────────────────
         w_n = v + 2.0 * r * c * self._w1 - r * r * self._w2  # inner state
@@ -178,8 +178,8 @@ class ANFEstimator(BaseEstimator):
         x_n = v - y_n  # reconstructed fundamental
 
         # ── Step 2: pseudogradient frequency adaptation ───────────────────────
-        # dω̂ = μ · y[n] · 2·sin(ω̂[n-1]) · w[n-1]
-        omega_new = self._omega + self._mu * y_n * 2.0 * s * self._w1
+        # The derivative of -2 cos(θ) w[n-1] has positive sign.
+        omega_new = self._omega - self._mu * y_n * 2.0 * s * self._w1
         omega_new = float(
             np.clip(
                 omega_new,

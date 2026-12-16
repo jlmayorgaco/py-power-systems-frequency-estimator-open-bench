@@ -12,7 +12,7 @@ Algorithm
 
   2. Extract frequency from the inter-sample phase difference:
        phase_diff[n] = arg(X[n] · conj(X[n-1]))
-       f̂[n] = f_nom + mean(phase_diff, window=N_avg) · fs / (2π)
+       f̂[n] = mean(phase_diff, window=N_avg) · fs / (2π)
 
   3. Output is held at the nominal frequency until the sliding buffer is full.
 
@@ -101,7 +101,10 @@ class RDFTEstimator(BaseEstimator):
         self._avg = avg
 
         # Nominal DFT bin and rotation factor
-        k0 = max(1, round(self.NOMINAL_FREQ_HZ * N / fs))
+        k0 = max(
+            1,
+            round(float(self._config.get("nominal_hz", self.NOMINAL_FREQ_HZ)) * N / fs),
+        )
         self._k0 = k0
         angle = 2.0 * math.pi * k0 / N
         self._W = complex(math.cos(angle), math.sin(angle))
@@ -109,7 +112,7 @@ class RDFTEstimator(BaseEstimator):
         # State
         self._buf: deque[float] = deque([0.0] * N, maxlen=N)
         self._X: complex = 0j
-        self._X_prev: complex = 0j
+        self._tracking = False
         self._n: int = 0
         self._f_est: float = self.NOMINAL_FREQ_HZ
         self._phase_diffs: deque[float] = deque(maxlen=avg)
@@ -120,7 +123,8 @@ class RDFTEstimator(BaseEstimator):
     def update(self, voltage: float, timestamp: float = 0.0) -> EstimatorOutput:
         f = self._step(float(voltage))
         valid = (
-            self._n > self.structural_latency_samples()
+            self._tracking
+            and self._n > self.structural_latency_samples()
             and self.MIN_VALID_FREQ_HZ <= f <= self.MAX_VALID_FREQ_HZ
         )
         return EstimatorOutput(frequency_hz=f, valid=valid)
@@ -136,17 +140,21 @@ class RDFTEstimator(BaseEstimator):
         X_new = (self._X + v - oldest) * self._W
 
         if self._n > self._N:
-            if abs(self._X_prev) > 1e-10 and abs(X_new) > 1e-10:
-                pd = X_new * self._X_prev.conjugate()
+            if abs(self._X) > 1e-10 and abs(X_new) > 1e-10:
+                pd = X_new * self._X.conjugate()
                 phase_diff = math.atan2(pd.imag, pd.real)
                 self._phase_diffs.append(phase_diff)
 
+            else:
+                self._phase_diffs.clear()
+                self._tracking = False
+
             if self._phase_diffs:
                 avg_pd = sum(self._phase_diffs) / len(self._phase_diffs)
-                f_raw = self.NOMINAL_FREQ_HZ + avg_pd * self._fs / (2.0 * math.pi)
+                f_raw = avg_pd * self._fs / (2.0 * math.pi)
                 if self.MIN_VALID_FREQ_HZ < f_raw < self.MAX_VALID_FREQ_HZ:
                     self._f_est = f_raw
+                    self._tracking = True
 
-        self._X_prev = self._X
         self._X = X_new
         return self._f_est

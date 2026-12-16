@@ -15,6 +15,7 @@ from openfreqbench.cli.commands.compare import compare_cmd
 from openfreqbench.cli.commands.doctor import doctor_cmd
 from openfreqbench.cli.commands.fairness import fairness_cmd
 from openfreqbench.cli.commands.list_items import list_cmd
+from openfreqbench.cli.commands.matrix import matrix_app
 from openfreqbench.cli.commands.pilot import pilot_app
 from openfreqbench.cli.commands.pmu import pmu_cmd
 from openfreqbench.cli.commands.publish import publish_cmd
@@ -49,6 +50,7 @@ app.command("analyze")(analyze_cmd)
 app.command("smoke")(smoke_cmd)
 app.add_typer(study, name="study")
 app.add_typer(pilot_app, name="pilot")
+app.add_typer(matrix_app, name="matrix")
 
 
 @app.command("version")

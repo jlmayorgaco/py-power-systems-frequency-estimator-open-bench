@@ -28,6 +28,7 @@ References
 
 from __future__ import annotations
 
+from collections import deque
 from typing import Any
 
 import numpy as np
@@ -86,14 +87,36 @@ class FFTPeakEstimator(BaseEstimator):
 
     def reset(self) -> None:
         self._window_size: int = int(self._config.get("window_size", 512))
+        if self._window_size < 4:
+            raise ValueError("FFTPeak requires at least four samples")
         self._f_est: float = self.NOMINAL_FREQ_HZ
+        self._samples: deque[float] = deque(maxlen=self._window_size)
+        self._hann = np.hanning(self._window_size)
+        self._count = 0
+        self._available = False
 
     def structural_latency_samples(self) -> int:
         return int(self._config.get("window_size", 512)) - 1
 
     def update(self, voltage: float, timestamp: float = 0.0) -> EstimatorOutput:
-        """Sample-by-sample stub — delegates actual work to run()."""
-        return EstimatorOutput(frequency_hz=self._f_est, valid=False)
+        """Process a causal frame on the same grid as the batch implementation."""
+        if not np.isfinite(voltage):
+            self.reset()
+            return EstimatorOutput(frequency_hz=self._f_est, valid=False)
+        self._samples.append(voltage)
+        self._count += 1
+        n = self._window_size
+        if self._count >= n and (self._count - n) % (n // 2) == 0:
+            frame = np.asarray(self._samples) * self._hann
+            fs = float(self._config["fs"])
+            self._available = (
+                bool(np.ptp(self._samples) > 0)
+                and np.ceil(self.MIN_VALID_FREQ_HZ * n / fs) * fs / n
+                < self.MAX_VALID_FREQ_HZ
+            )
+            if self._available:
+                self._f_est = self._fft_peak(frame, fs)
+        return EstimatorOutput(frequency_hz=self._f_est, valid=bool(self._available))
 
     def run(self, v_array: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
         """
