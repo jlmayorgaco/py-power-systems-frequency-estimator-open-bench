@@ -1,4 +1,4 @@
-# Validación local del 15 de diciembre de 2026
+# Validación local del 16 de diciembre de 2026
 
 [Repetir el experimento](USO.md) · [Arquitectura](PLAN.md) · [Tablero](README.md)
 
@@ -32,8 +32,16 @@ individual en cada nivel de ruido. Un valor negativo indica mayor error.
 | --- | ---: | ---: | ---: | ---: |
 | [Estacionario](validation/hybrid_adaptive.md) | 96 | −2,07 % | −11,26 % | +0,64 % |
 | [Con rampas y tramos estacionarios](validation/hybrid_ramp.md) | 144 | −12,80 % | −7,67 % | −6,78 % |
+| [Fusión de fase con historial](validation/hybrid_phase.md) | 1.728 | +15,29 % | +18,66 % | +24,94 % |
 
-Las 240 predicciones fueron válidas. Los [archivos CSV](validation/records/README.md)
+En la fusión de fase, los 1.728 registros fueron válidos. Frente a los
+controles individuales que también aprovechan el historial, la ganancia
+fue del 7,81 %, 12,68 % y 11,71 %. Frente a la misma fusión con pesos
+uniformes, fue del 1,20 %, 1,52 % y 1,67 %. La estimación representa
+un instante 249,95 ms anterior a su disponibilidad. La evaluación cubre
+tonos y rampas suaves en ruido blanco gaussiano.
+
+Las 240 predicciones de los dos estudios anteriores fueron válidas. Los [archivos CSV](validation/records/README.md)
 permiten recalcular los resultados sin repetir las simulaciones. El
 [diagnóstico posterior](validation/hybrid_diagnostic.md) separa los errores
 medidos de los límites calculados con acceso a las referencias.

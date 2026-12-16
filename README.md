@@ -100,7 +100,7 @@ The comparison uses both baselines from the first study. For a streaming estimat
 
 Two trials illustrate the workflow. A general ranking requires independent signals, an explicit tuning policy and a prespecified scoring protocol. The software evaluates algorithms on defined inputs. It does not certify physical phasor measurement units (PMUs).
 
-The [experimental hybrid](docs/next/validation/hybrid_diagnostic.md) fell short of its target of 5% lower mean absolute error than the best individual estimator at each noise level. The [240 saved predictions](docs/next/validation/records/README.md) let you check the result independently. See [validation limits](docs/next/VALIDACION.md) and the [reproduction checklist](docs/guide/dev/repro.md) before making a performance claim.
+The [phase fusion experiment](docs/next/validation/hybrid_phase.md) reduced mean absolute frequency error by 15–25% against the best original individual control on 1,728 synthetic records. It uses up to one second of history and reports a frame 249.95 ms old. Gains over individual history controls were 8–13% after rounding. The [earlier frequency blends](docs/next/validation/hybrid_diagnostic.md) missed their target. See [validation limits](docs/next/VALIDACION.md) and the [reproduction checklist](docs/guide/dev/repro.md).
 
 ## Contributing
 

@@ -1,4 +1,7 @@
-# Why the hybrid remains experimental
+# Why the frequency blends remain experimental
+
+A later [phase fusion study](hybrid_phase.md) tests a different method with
+longer phase history. Its independent observations are reported separately.
 
 The two new studies for [issue 92](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/92)
 produced valid predictions on all 240 evaluation records. Neither reached

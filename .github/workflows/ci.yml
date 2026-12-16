@@ -75,7 +75,9 @@ jobs:
               assert row["cpu_ms_per_record"] > 0 and row["wall_ms_per_record"] > 0
           PY
       - name: Recalculate hybrid scores and fixed-weight diagnostics from held-out predictions
-        run: python scripts/hybrid_diagnostic.py > artifacts/hybrid-diagnostic.json
+        run: |
+          python scripts/hybrid_diagnostic.py > artifacts/hybrid-diagnostic.json
+          python -m scripts.study_hybrid_phase --audit docs/next/validation/records/hybrid-phase.csv > artifacts/hybrid-phase.json
       - name: Compare paired Python timing on this same runner
         run: |
           mkdir -p build/host-reference
@@ -89,6 +91,7 @@ jobs:
             artifacts/host/*.json
             artifacts/overhead.json
             artifacts/hybrid-diagnostic.json
+            artifacts/hybrid-phase.json
             artifacts/stability/
             artifacts/regulator/snapshots.csv
             artifacts/regulator/provenance.json

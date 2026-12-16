@@ -33,8 +33,10 @@ incidencias y las tareas relacionadas en la rama de integración.
    10 dB. Los [dos ensayos posteriores](validation/hybrid_diagnostic.md)
    conservaron las 240 predicciones de evaluación y tampoco cumplieron la
    meta de [#92](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/92) en las tres bandas. Para auditar los datos
-   guardados, ejecuta `python scripts/hybrid_diagnostic.py`. Una variante
-   nueva necesita un protocolo previo y datos independientes.
+   guardados, ejecuta `python scripts/hybrid_diagnostic.py`. La [fusión
+   de fase](validation/hybrid_phase.md) cumplió el criterio en una
+   evaluación posterior con 1.728 registros independientes. La historia
+   temporal y el control uniforme ayudan a interpretar la ganancia.
 4. Comprueba los [límites de recursos](validation/resources_v1.md) de
    [#94](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/94). Contrasta los resultados del arranque en frío con
    los que reservan 333 muestras para la adquisición del PLL. Ambos usan
