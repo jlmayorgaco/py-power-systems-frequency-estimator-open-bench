@@ -1,0 +1,32 @@
+"""Release workflow remains a read-only rehearsal with artifact outputs only."""
+
+from pathlib import Path
+
+import yaml
+
+
+def test_release_workflow_has_read_only_permissions_and_no_publish_step() -> None:
+    path = Path(__file__).parents[2] / ".github/workflows/release.yml"
+    content = path.read_text(encoding="utf8")
+    workflow = yaml.load(content, Loader=yaml.BaseLoader)
+    assert workflow["permissions"] == {"contents": "read"}
+    assert "workflow_dispatch" in workflow["on"]
+    assert "codex/openfreqbench-relaunch" in content
+    assert "actions/upload-artifact@v4" in content
+    assert content.count("PACKAGE_TAG: ${{ inputs.package_tag }}") == 2
+    assert 'check-tag "${{ inputs.package_tag }}"' not in content
+    assert "actions/create-release" not in content
+    assert "contents: write" not in content
+    assert "gh release create" not in content
+    assert "GITHUB_TOKEN" not in content
+
+
+def test_public_dependency_audit_is_dispatch_only_and_optional() -> None:
+    path = Path(__file__).parents[2] / ".github/workflows/release.yml"
+    content = path.read_text(encoding="utf8")
+    workflow = yaml.load(content, Loader=yaml.BaseLoader)
+    job = workflow["jobs"]["dependency-audit"]
+    assert "workflow_dispatch" in job["if"]
+    assert "inputs.run_dependency_audit" in job["if"]
+    assert "pip-audit . --progress-spinner off" in content
+    assert "upload-artifact" not in job["steps"][-1].get("uses", "")

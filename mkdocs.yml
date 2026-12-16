@@ -39,6 +39,7 @@ nav:
       - Estimators: dev/estimators.md
       - Scenarios and CSV: dev/scenarios.md
       - Contributing: contributing.md
+      - Release rehearsal: dev/release.md
   - API Reference:
       - Python interfaces: api.md
   - Reports:
@@ -47,6 +48,7 @@ nav:
       - Budget examples: dev/fairness-examples.md
       - Compute model: dev/clock.md
       - TTE complexity calibration: dev/calibration.md
+      - Timing batches: dev/buffered.md
       - Reproducibility: dev/repro.md
       - Export and review: reports.md
       - CSV, Parquet and Excel: dev/tabular.md

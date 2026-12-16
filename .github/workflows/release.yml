@@ -1,0 +1,123 @@
+name: Release package rehearsal
+
+on:
+  push:
+    branches: [codex/openfreqbench-relaunch]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      package_tag:
+        description: Optional tag string to validate against the package version
+        required: false
+        type: string
+        default: ""
+      run_dependency_audit:
+        description: Query public vulnerability advisories for declared package dependencies
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-verify:
+    name: Build and install check (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install build tools
+        run: python -m pip install --upgrade build setuptools wheel
+      - name: Match a pushed version tag to package metadata
+        if: github.ref_type == 'tag'
+        run: python scripts/release_version.py check-tag "$GITHUB_REF_NAME"
+      - name: Check optional supplied tag
+        if: ${{ inputs.package_tag != '' }}
+        env:
+          PACKAGE_TAG: ${{ inputs.package_tag }}
+        run: python scripts/release_version.py check-tag "$PACKAGE_TAG"
+      - name: Build wheel and source archive
+        run: python -m build --sdist --wheel --outdir dist .
+      - name: Verify artifact metadata and record provenance
+        env:
+          PACKAGE_TAG: ${{ inputs.package_tag }}
+        run: |
+          args=()
+          if [[ -n "$PACKAGE_TAG" ]]; then args+=(--tag "$PACKAGE_TAG"); fi
+          expected_version="$(PYTHONPATH=src python -c 'from openfreqbench import __version__; print(__version__)')"
+          python scripts/release_verify.py dist \
+            --expected-version "$expected_version" \
+            --git-sha "$GITHUB_SHA" \
+            --manifest dist/release-artifacts.json \
+            "${args[@]}"
+      - name: Install built wheel and confirm package version
+        run: |
+          python -m pip install --no-deps dist/*.whl
+          python -c 'import openfreqbench; from importlib.metadata import version; assert openfreqbench.__version__ == version("openfreqbench"); print(openfreqbench.__version__)'
+      - name: Generate local dependency SBOM
+        run: python scripts/release_sbom.py --wheel dist/*.whl --output dist/openfreqbench.cdx.json
+      - name: Prepare changelog from reviewed conventional subjects
+        env:
+          CHANGE_REPO: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          version="$(python -c 'from openfreqbench import __version__; print(__version__)')"
+          previous="$(git describe --tags --match 'v*' --abbrev=0 HEAD^ 2>/dev/null || git rev-parse 9ddaff0)"
+          args=()
+          while IFS= read -r record; do
+            args+=(--commit "$record")
+          done < <(git log -n 100 --format='%H:%s' --extended-regexp --grep='^[a-z]+(\([^)]+\))?!?: ' "$previous..HEAD")
+          if (( ${#args[@]} )); then
+            python scripts/release_changelog.py --version "$version" --date "$(git show -s --format=%cs HEAD)" \
+              --repository "$CHANGE_REPO" --previous-tag "$previous" \
+              "${args[@]}" --output dist/CHANGELOG.md
+          else
+            cp CHANGELOG.md dist/CHANGELOG.md
+          fi
+      - name: Generate release notes draft from repository metadata
+        env:
+          RELEASE_ACTOR: ${{ github.actor }}
+        run: |
+          version="$(PYTHONPATH=src python -c 'from openfreqbench import __version__; print(__version__)')"
+          python scripts/release_notes.py --version "$version" \
+            --changelog dist/CHANGELOG.md --contributor "$RELEASE_ACTOR" \
+            --output dist/release-notes-draft.md
+      - name: Assemble unpublished release draft
+        run: >-
+          python scripts/release_draft.py
+          --artifacts dist/release-artifacts.json
+          --notes dist/release-notes-draft.md
+          --sbom dist/openfreqbench.cdx.json
+          --output dist/release-draft.json
+      - name: Create artifact checksums
+        run: sha256sum dist/CHANGELOG.md dist/*.whl dist/*.tar.gz dist/release-artifacts.json dist/openfreqbench.cdx.json dist/release-notes-draft.md dist/release-draft.json > dist/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-rehearsal-py${{ matrix.python-version }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  dependency-audit:
+    name: Optional public advisory audit
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_dependency_audit }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Audit declared dependencies against public advisories
+        run: |
+          python -m pip install --upgrade pip-audit
+          pip-audit . --progress-spinner off
