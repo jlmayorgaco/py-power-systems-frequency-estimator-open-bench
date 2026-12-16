@@ -16,9 +16,11 @@ predictions. The Pages workflow is opt-in. The documentation badge links to the
 - [CPU scheduling and OpenCL measurements](next/ACELERACION.md)
 - [P03 methods, scenarios and metrics](next/P03-CATALOGO.md)
 - [P03 experiments and figure sources](next/P03-FIGURAS.md)
-- [Stationary hybrid experiment](next/validation/hybrid_experiment.md) and
-  [ramp hybrid experiment](next/validation/hybrid_ramp.md). Neither met the
-  5% improvement target at every SNR.
+- [Initial hybrid study](next/validation/hybrid_experiment.md),
+  [stationary calibration](next/validation/hybrid_adaptive.md) and
+  [mixed ramp experiment](next/validation/hybrid_ramp.md). None met the
+  5% improvement target at every SNR. The [diagnostic](next/validation/hybrid_diagnostic.md)
+  explains how to check the 240 predictions from the two newer studies.
 - [Resource profile and measurement limits](next/validation/resources_v1.md)
 - [Work queue](next/README.md) and [contribution instructions](../AGENTS.md)
 

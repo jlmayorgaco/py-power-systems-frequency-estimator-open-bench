@@ -28,14 +28,20 @@ incidencias y las tareas relacionadas en la rama de integración.
 2. Revisa la [migración de P03](P03-CATALOGO.md), la [matriz del piloto](pilot.md)
    y el [contraste de ventanas](study/frequency-step.md). Las filas exploratorias
    se mantienen aparte de las comparaciones elegibles.
-3. Revisa la [estabilidad bajo ruido](../guide/dev/baseline-evidence.md) y el
-   [experimento del estimador híbrido](validation/hybrid_experiment.md). La meta
-   de [#92](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/92) se alcanzó solo a 10 dB. Registra otro protocolo
-   y nuevas semillas de prueba antes de ajustar una variante.
-4. Para [#94](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/94) se necesitan presupuestos explícitos y datos
-   de entrega y memoria por método. Para [#139](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/139) se necesita
-   contrastar la corrección en dos equipos con una referencia común. Un ensayo
-   de regresión en un solo equipo responde a otra pregunta.
+3. Revisa la [estabilidad bajo ruido](../guide/dev/baseline-evidence.md).
+   El [primer híbrido](validation/hybrid_experiment.md) superó el 5 % solo a
+   10 dB. Los [dos ensayos posteriores](validation/hybrid_diagnostic.md)
+   conservaron las 240 predicciones de evaluación y tampoco cumplieron la
+   meta de [#92](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/92) en las tres bandas. Para auditar los datos
+   guardados, ejecuta `python scripts/hybrid_diagnostic.py`. Una variante
+   nueva necesita un protocolo previo y datos independientes.
+4. Comprueba los [límites de recursos](validation/resources_v1.md) de
+   [#94](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/94). Contrasta los resultados del arranque en frío con
+   los que reservan 333 muestras para la adquisición del PLL. Ambos usan
+   un máximo de 2.000 muestras y conservan los registros inválidos.
+5. Para [#139](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/139), usa los [perfiles de las dos máquinas](validation/records/README.md)
+   y reproduce la corrección con señales de calibración independientes.
+   Conserva los tiempos originales para detectar regresiones en un mismo equipo.
 
 ## Distribución
 

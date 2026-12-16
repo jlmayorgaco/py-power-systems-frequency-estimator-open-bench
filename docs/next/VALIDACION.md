@@ -19,9 +19,33 @@ su propia procedencia. Las trazas históricas ausentes siguen sin recuperarse.
 En el [diagnóstico de ruido](../guide/dev/baseline-evidence.md) hubo 36
 combinaciones de método y nivel, con siete lecturas finitas por combinación.
 A 10 dB, las siete lecturas de RLS alcanzaron 80 Hz frente a los 60 Hz de
-referencia. El [ensayo híbrido](validation/hybrid_experiment.md) cumplió
-la mejora objetivo en uno de los tres niveles. Ambos estudios usan señales
-sintéticas y conservan los errores además de los recuentos de fallos.
+referencia. El [primer ensayo híbrido](validation/hybrid_experiment.md)
+cumplió la mejora objetivo en uno de los tres niveles.
+
+### Evaluación para 0.2.0
+
+El híbrido sigue siendo experimental. El objetivo era reducir el error
+absoluto medio de frecuencia al menos un 5 % frente al mejor método
+individual en cada nivel de ruido. Un valor negativo indica mayor error.
+
+| Ensayo sintético | Registros de evaluación | 10 dB | 20 dB | 30 dB |
+| --- | ---: | ---: | ---: | ---: |
+| [Estacionario](validation/hybrid_adaptive.md) | 96 | −2,07 % | −11,26 % | +0,64 % |
+| [Con rampas y tramos estacionarios](validation/hybrid_ramp.md) | 144 | −12,80 % | −7,67 % | −6,78 % |
+
+Las 240 predicciones fueron válidas. Los [archivos CSV](validation/records/README.md)
+permiten recalcular los resultados sin repetir las simulaciones. El
+[diagnóstico posterior](validation/hybrid_diagnostic.md) separa los errores
+medidos de los límites calculados con acceso a las referencias.
+
+La [prueba de recursos](validation/resources_v1.md) incluyó 12 métodos.
+Con la adquisición del PLL dentro del presupuesto se obtuvieron 288 de
+288 mediciones válidas en Windows y otras 288 en Linux. La prueba inicial
+aún conserva los 24 fallos del PLL en frío. La calibración de tiempos
+mantuvo las diferencias entre máquinas dentro del 10 % en las tres
+comparaciones documentadas. Estas cifras describen una reproducción
+por software con señales sintéticas. La conformidad de una PMU física
+requiere pruebas adicionales.
 
 La revisión integrada supera Ruff en `src` y `tests` y mypy en el paquete.
 Los [flujos de GitHub](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions?query=branch%3Amain)
