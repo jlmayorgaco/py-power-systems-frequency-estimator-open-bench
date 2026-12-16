@@ -101,7 +101,11 @@ def stamp_site(site: Path, version: str) -> int:
             raise ValueError(f"Missing body closing tag in {page}")
         source = BADGE.sub("", source)
         source = ASSET.sub(lambda match: _cache_asset(match, version), source)
-        page.write_text(source.replace("</body>", badge + "</body>"), encoding="utf-8")
+        page.write_text(
+            source.replace("</body>", badge + "</body>"),
+            encoding="utf-8",
+            newline="\n",
+        )
     return len(pages)
 
 

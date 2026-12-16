@@ -35,7 +35,9 @@ python scripts/verify_signed_tag.py tag.object --tag v0.2.0 --sha <commit>
 ```
 
 The verifier checks the object headers, HEAD and both committed and local
-package versions. It checks the signature in a temporary Git repository using
+package versions. It checks the signature in an isolated Git working directory without checking out files.
+The temporary repository reads the original Git objects through an alternates
+file with LF endings on every platform. The verifier requires
 the pinned workflow identity and GitHub Actions issuer. Sigstore trust data
 may require network access during verification. Review the target and verified
 identity before requesting installation.

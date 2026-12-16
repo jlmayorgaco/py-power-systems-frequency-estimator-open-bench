@@ -93,7 +93,7 @@ def test_versions_require_a_safe_matching_release_tag(tmp_path: Path) -> None:
 def test_stamp_preserves_absolute_links_and_is_idempotent(tmp_path: Path) -> None:
     index = tmp_path / "index.html"
     index.write_text(
-        '<html><body><link href="assets/main.css?theme=dark&amp;v=old#frag">'
+        '<html><body>\r\n<link href="assets/main.css?theme=dark&amp;v=old#frag">'
         '<script src="../assets/app.js"></script>'
         '<a href="https://example.com/a.css">external</a>'
         '<a href="//example.com/a.js">network</a>'
@@ -102,6 +102,7 @@ def test_stamp_preserves_absolute_links_and_is_idempotent(tmp_path: Path) -> Non
         encoding="utf-8",
     )
     assert stamp_site(tmp_path, "main-0123456") == 1
+    assert b"\r\n" not in index.read_bytes()
     first = index.read_text(encoding="utf-8")
     assert "assets/main.css?theme=dark&amp;v=main-0123456#frag" in first
     assert "../assets/app.js?v=main-0123456" in first
