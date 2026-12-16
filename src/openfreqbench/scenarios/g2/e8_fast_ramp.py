@@ -24,6 +24,7 @@ from typing import ClassVar
 import numpy as np
 
 from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput, ScenarioState
+from openfreqbench.scenarios.common.envelopes import linear_ramp
 
 
 @dataclass
@@ -58,26 +59,19 @@ class G2_E8_Fast_Ramp_plus5Hzs(ScenarioBase):
         n = max(2, round(self.T_s * fs))
         t = np.arange(n, dtype=float) / fs
 
-        s0 = max(1, min(round(self.t_ramp_start * fs), n - 1))
-        s1 = max(s0 + 1, min(round(self.t_ramp_end * fs), n))
-
         f_end = float(self.f_start) + float(self.rocof_hz_s) * (
             self.t_ramp_end - self.t_ramp_start
         )
-
-        f_true = np.empty(n, dtype=float)
-        f_true[:s0] = float(self.f_start)
-        t_rel = t[s0:s1] - self.t_ramp_start
-        f_true[s0:s1] = float(self.f_start) + float(self.rocof_hz_s) * t_rel
-        f_true[s1:] = f_end
-
-        dphi = 2.0 * np.pi * f_true / fs
-        phi = float(self.phi0_rad) + np.concatenate([[0.0], np.cumsum(dphi[:-1])])
+        f_true, phi, roco_f_true = linear_ramp(
+            t,
+            self.t_ramp_start,
+            self.t_ramp_end,
+            self.f_start,
+            self.rocof_hz_s,
+            self.phi0_rad,
+        )
         A = np.full(n, float(self.A0))
         v = (A * np.sin(phi)).reshape(-1, 1)
-
-        roco_f_true = np.zeros(n, dtype=float)
-        roco_f_true[s0:s1] = float(self.rocof_hz_s)
 
         state = ScenarioState(
             t=t,
@@ -99,6 +93,7 @@ class G2_E8_Fast_Ramp_plus5Hzs(ScenarioBase):
                 "rocof_hz_s": float(self.rocof_hz_s),
                 "t_ramp_start": float(self.t_ramp_start),
                 "t_ramp_end": float(self.t_ramp_end),
+                "event_times_s": [self.t_ramp_start, self.t_ramp_end],
                 "A0": float(self.A0),
                 "phi0_rad": float(self.phi0_rad),
                 "modifiers": [],

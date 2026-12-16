@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput
+from openfreqbench.scenarios.g1.e3_gaussian_noise import G1_E3_Gaussian_Noise
 
 
 @dataclass
@@ -50,4 +51,18 @@ class G5_E20_SNR_Sweep(ScenarioBase):
     }
 
     def build(self) -> ScenarioOutput:
-        raise NotImplementedError("To be implemented in next phase")
+        self.state = (
+            G1_E3_Gaussian_Noise(
+                fs_hz=self.fs_hz,
+                T_s=self.T_s,
+                seed=self.seed,
+                noise_sigma=self.sweep_value,
+            )
+            .build()
+            .state
+        )
+        self.state.schema.update(
+            scenario_id=self.scenario_id,
+            sweep_value=self.sweep_value,
+        )
+        return ScenarioOutput(self.scenario_id, self.state)

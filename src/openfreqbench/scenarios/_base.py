@@ -72,6 +72,16 @@ class ScenarioOutput:
         return self.state.f_true
 
     @property
+    def sample_valid(self) -> Array:
+        """Flag finite observations at their original timestamps."""
+        return np.isfinite(self.t) & np.isfinite(self.v).all(axis=1)
+
+    @property
+    def reference_valid(self) -> Array:
+        """Flag usable frequency references separately from observation validity."""
+        return np.isfinite(self.t) & np.isfinite(self.f_true)
+
+    @property
     def meta(self) -> dict[str, Any]:
         return {"scenario_id": self.scenario_id, "schema": self.state.schema}
 

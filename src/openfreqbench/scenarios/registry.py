@@ -162,7 +162,6 @@ ScenarioRegistry.register(G1_E2_Pure_60Hz)
 ScenarioRegistry.register(G2_E1_FreqStep)
 ScenarioRegistry.register(G2_E2_FreqRamp)
 
-# ── Scaffold scenario registrations (build() raises NotImplementedError) ──────
 ScenarioRegistry.register(G1_E3_Gaussian_Noise)
 ScenarioRegistry.register(G1_E4_Gaussian_Noise_Sweep)
 ScenarioRegistry.register(G2_E4_Voltage_Mag_Step_1pct)

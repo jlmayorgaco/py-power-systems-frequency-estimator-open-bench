@@ -33,7 +33,7 @@ class G3_E11_FM_Modulation(ScenarioBase):
     delta_f_hz = 0.5 Hz and f_mod_hz = 2 Hz produce a sinusoidal frequency
     oscillation representative of inter-area power swings.  The ground-truth
     instantaneous frequency is analytically known, enabling exact RMSE
-    calculation.  Phase continuity is maintained by numerical integration.
+    calculation. Phase follows the exact integral of the sinusoidal modulation.
     """
 
     fs_hz: float = 10_000.0
@@ -71,9 +71,14 @@ class G3_E11_FM_Modulation(ScenarioBase):
             * np.cos(2.0 * np.pi * float(self.f_mod_hz) * t)
         )
 
-        # Phase-continuous integration (Euler forward)
-        dphi = 2.0 * np.pi * f_true / fs
-        phi = float(self.phi0_rad) + np.concatenate([[0.0], np.cumsum(dphi[:-1])])
+        phi = self.phi0_rad + 2 * np.pi * self.f_carrier * t
+        if self.f_mod_hz:
+            phi += (
+                2
+                * self.delta_f_hz
+                / self.f_mod_hz
+                * np.sin(np.pi * self.f_mod_hz * t) ** 2
+            )
         A = np.full(n, float(self.A0))
         v = (A * np.sin(phi)).reshape(-1, 1)
 

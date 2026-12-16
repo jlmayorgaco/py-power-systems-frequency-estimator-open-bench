@@ -20,11 +20,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar
 
-from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput
+from openfreqbench.scenarios.g2.e4_voltage_mag_step_1pct import (
+    G2_E4_Voltage_Mag_Step_1pct,
+)
 
 
 @dataclass
-class G2_E5_Voltage_Mag_Step_10pct(ScenarioBase):
+class G2_E5_Voltage_Mag_Step_10pct(G2_E4_Voltage_Mag_Step_1pct):
     """
     Pure 60 Hz sine with an abrupt 10% voltage magnitude step at t_step seconds.
 
@@ -34,17 +36,5 @@ class G2_E5_Voltage_Mag_Step_10pct(ScenarioBase):
     and analytic-signal based estimators.
     """
 
-    fs_hz: float = 10_000.0
-    T_s: float = 2.0
-    seed: int = 42
-    t_step: float = 0.5
     delta_pu: float = 0.10
     scenario_id: ClassVar[str] = "G2_E5_Voltage_Mag_Step_10pct"
-
-    tuning_map: ClassVar[dict[str, str]] = {
-        "seed": "seed",
-        "t_step": "t_step",
-    }
-
-    def build(self) -> ScenarioOutput:
-        raise NotImplementedError("To be implemented in next phase")

@@ -67,6 +67,12 @@ class UnbalancedSagScenario(ScenarioBase):
             A=mag_a,
             v=v_3ph,
             roco_f_true=rocof,
-            schema={"scenario_id": self.scenario_id, "seed": self.seed},
+            schema={
+                "scenario_id": self.scenario_id,
+                "seed": self.seed,
+                "event_times_s": [0.5, 1.0],
+                "sag_phases": ["B", "C"],
+                "phase_convention": "cosine",
+            },
         )
         return ScenarioOutput(scenario_id=self.scenario_id, state=state)

@@ -19,7 +19,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar
 
-from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput
+import numpy as np
+
+from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput, ScenarioState
+from openfreqbench.scenarios.common.timebase import check_seed, make_time
 
 
 @dataclass
@@ -48,4 +51,34 @@ class G3_E10_AM_Modulation(ScenarioBase):
     }
 
     def build(self) -> ScenarioOutput:
-        raise NotImplementedError("To be implemented in next phase")
+        check_seed(self.seed)
+        if not 0 < self.mod_freq_hz < self.f_carrier:
+            raise ValueError("mod_freq_hz must be positive and below f_carrier")
+        if not 0 <= self.mod_depth <= 1:
+            raise ValueError("mod_depth must be in [0, 1]")
+        t = make_time(self.fs_hz, self.T_s, max_hz=self.f_carrier + self.mod_freq_hz)
+        envelope = 1.0 + self.mod_depth * np.sin(2 * np.pi * self.mod_freq_hz * t)
+        phi = 2 * np.pi * self.f_carrier * t
+        self.state = ScenarioState(
+            t=t,
+            fs_hz=self.fs_hz,
+            f_nom_hz=self.f_carrier,
+            seed=self.seed,
+            f_true=np.full_like(t, self.f_carrier),
+            phi=phi,
+            A=envelope,
+            v=(envelope * np.sin(phi))[:, None],
+            roco_f_true=np.zeros_like(t),
+            schema={
+                "scenario_id": self.scenario_id,
+                "schema_version": "1.0.0",
+                "seed": self.seed,
+                "fs_hz": self.fs_hz,
+                "T_s": self.T_s,
+                "f_nom_hz": self.f_carrier,
+                "mod_freq_hz": self.mod_freq_hz,
+                "mod_depth": self.mod_depth,
+                "modifiers": [{"type": "amplitude_modulation"}],
+            },
+        )
+        return ScenarioOutput(self.scenario_id, self.state)

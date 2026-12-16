@@ -6,12 +6,12 @@ G2_E2_FreqRamp — pure sine with a linear frequency ramp.
 Signal model:
     f(t) = f0_hz                              for t < onset_frac * T_s
            f0_hz + ramp_rate_hzs * (t - t0)  for t >= onset_frac * T_s
-           clipped to [f0_hz, f0_hz + df_max] to avoid unbounded drift
+           limited to a deviation of abs(df_max_hz) in the ramp direction
 
     phi(t) = phi0 + 2*pi * integral_0^t f(tau) d_tau  [phase-continuous]
     v(t)   = A0 * sin(phi(t))
 
-Phase is integrated sample-by-sample (Euler forward), matching G2_E1_FreqStep.
+Phase follows the exact integral, including the constant tail after clipping.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from typing import ClassVar
 import numpy as np
 
 from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput, ScenarioState
+from openfreqbench.scenarios.common.envelopes import linear_ramp
 
 
 @dataclass
@@ -29,7 +30,7 @@ class G2_E2_FreqRamp(ScenarioBase):
     """
     60-Hz sine that begins a linear frequency ramp at onset_frac * T_s.
 
-    Default: ramp starts at t=0.25s, rate=2 Hz/s, lasts until end.
+    Default: ramp starts at t=0.5s, rate=2 Hz/s, lasts until end.
     """
 
     fs_hz: float = 10_000.0
@@ -62,28 +63,21 @@ class G2_E2_FreqRamp(ScenarioBase):
         onset_sample = max(1, min(onset_sample, n - 1))
         onset_time = onset_sample / fs
 
-        f_true = np.full(n, float(self.f0_hz))
-        # Linear ramp from onset onwards
-        t_rel = np.maximum(0.0, t - onset_time)
-        f_ramp = float(self.f0_hz) + float(self.ramp_rate_hzs) * t_rel
-        # Clamp to [f0, f0 + df_max] (handles sign of ramp_rate_hzs)
-        f_lo = float(self.f0_hz) + min(0.0, float(self.df_max_hz))
-        f_hi = float(self.f0_hz) + max(0.0, float(self.df_max_hz))
-        f_ramp = np.clip(f_ramp, f_lo, f_hi)
-        f_true[onset_sample:] = f_ramp[onset_sample:]
-
-        # ── Phase-continuous integration ─────────────────────────────────────
-        dphi = 2.0 * np.pi * f_true / fs
-        phi = float(self.phi0_rad) + np.concatenate([[0.0], np.cumsum(dphi[:-1])])
+        stop_time = self.T_s
+        rate = self.ramp_rate_hzs if self.df_max_hz else 0.0
+        if rate:
+            stop_time = min(stop_time, onset_time + abs(self.df_max_hz / rate))
+        f_true, phi, r_true = linear_ramp(
+            t,
+            onset_time,
+            stop_time,
+            self.f0_hz,
+            rate,
+            self.phi0_rad,
+        )
 
         A = np.full(n, float(self.A0))
         v = (A * np.sin(phi)).reshape(-1, 1)
-
-        r_true = np.zeros(n, dtype=float)
-        r_true[onset_sample:] = float(self.ramp_rate_hzs)
-        # Handle clamp bounds (if ramp goes beyond df_max_hz, ROCOF effectively drops back to zero)
-        df_mask = (f_ramp == f_lo) | (f_ramp == f_hi)
-        r_true[df_mask] = 0.0
 
         state = ScenarioState(
             t=t,
@@ -107,6 +101,8 @@ class G2_E2_FreqRamp(ScenarioBase):
                 "A0": float(self.A0),
                 "phi0_rad": float(self.phi0_rad),
                 "onset_time_s": onset_time,
+                "event_times_s": [onset_time]
+                + ([stop_time] if stop_time < self.T_s else []),
                 "modifiers": [],
             },
         )

@@ -53,9 +53,6 @@ IMPLEMENTED_CLASSES = [
     G3_E14_Noise_Harmonics,
     G2_E4_Voltage_Mag_Step_1pct,
     G3_E15_Noise_Interharmonics,
-]
-
-STUB_CLASSES = [
     G2_E5_Voltage_Mag_Step_10pct,
     G3_E10_AM_Modulation,
     G4_E16_Composite_Islanding,
@@ -64,7 +61,7 @@ STUB_CLASSES = [
     G5_E20_SNR_Sweep,
 ]
 
-ALL_CLASSES = [*IMPLEMENTED_CLASSES, *STUB_CLASSES, ChamorroFaultScenario]
+ALL_CLASSES = [*IMPLEMENTED_CLASSES, ChamorroFaultScenario]
 
 
 def _scenario_id(cls):
@@ -121,15 +118,9 @@ def test_implemented_scenario_output(cls):
     np.testing.assert_allclose(output.t, np.arange(n) / scenario.fs_hz)
 
 
-@pytest.mark.parametrize("cls", STUB_CLASSES, ids=_scenario_id)
-def test_stub_build_raises_not_implemented(cls):
-    with pytest.raises(NotImplementedError):
-        cls().build()
-
-
 def test_chamorro_missing_dataset(tmp_path):
     scenario = ChamorroFaultScenario(csv_path=str(tmp_path / "missing.csv"))
-    with pytest.raises(FileNotFoundError, match="Missing massive IEEE dataset"):
+    with pytest.raises(FileNotFoundError, match="Missing Chamorro playback CSV"):
         scenario.build()
 
 
@@ -143,7 +134,8 @@ def test_chamorro_playback(tmp_path):
     assert output.scenario_id == scenario.scenario_id
     assert output.meta["schema"]["csv_path"] == str(csv_path)
     np.testing.assert_array_equal(output.v[:, 0], [1, 3, 5])
-    np.testing.assert_allclose(output.t, np.arange(3) / scenario.fs_hz)
+    assert output.fs_hz == 10_000
+    np.testing.assert_allclose(output.t, np.arange(3) / output.fs_hz)
     assert np.isnan(output.f_true).all()
 
 
@@ -153,9 +145,3 @@ def test_all_scenarios_in_registry():
     registered = set(ScenarioRegistry.list_names())
     expected = {cls().scenario_id for cls in ALL_CLASSES}
     assert not expected - registered
-
-
-def test_total_registered_scenario_count():
-    from openfreqbench.scenarios.registry import ScenarioRegistry
-
-    assert len(ScenarioRegistry.list_names()) >= 22

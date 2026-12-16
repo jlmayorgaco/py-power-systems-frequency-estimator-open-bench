@@ -27,6 +27,7 @@ from typing import ClassVar
 import numpy as np
 
 from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput, ScenarioState
+from openfreqbench.scenarios.common.timebase import check_seed, make_time
 
 
 @dataclass
@@ -59,16 +60,20 @@ class G3_E12_Phase_Jump(ScenarioBase):
 
     def build(self) -> ScenarioOutput:
         fs = float(self.fs_hz)
-        n = max(2, round(self.T_s * fs))
-        t = np.arange(n, dtype=float) / fs
+        check_seed(self.seed)
+        t = make_time(fs, self.T_s, max_hz=self.f_nom)
+        if not 0 < self.t_jump <= t[-1]:
+            raise ValueError("t_jump must leave samples before and after the jump")
+        if not np.isfinite(self.jump_rad):
+            raise ValueError("jump_rad must be finite")
+        n = t.size
 
         f_true = np.full(n, float(self.f_nom))
 
         # Phase-continuous integration with a phase offset at t_jump
         dphi = 2.0 * np.pi * float(self.f_nom) / fs
         phi = float(self.phi0_rad) + dphi * np.arange(n, dtype=float)
-        jump_sample = max(1, min(round(self.t_jump * fs), n - 1))
-        phi[jump_sample:] += float(self.jump_rad)
+        phi[t >= self.t_jump] += float(self.jump_rad)
 
         A = np.full(n, float(self.A0))
         v = (A * np.sin(phi)).reshape(-1, 1)
@@ -91,6 +96,7 @@ class G3_E12_Phase_Jump(ScenarioBase):
                 "T_s": float(self.T_s),
                 "f_nom": float(self.f_nom),
                 "t_jump": float(self.t_jump),
+                "event_times_s": [self.t_jump],
                 "jump_rad": float(self.jump_rad),
                 "jump_deg": float(self.jump_rad) * 180.0 / np.pi,
                 "frequency_reference_hz": float(self.f_nom),

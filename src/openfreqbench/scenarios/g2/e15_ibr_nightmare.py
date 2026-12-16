@@ -29,16 +29,9 @@ class IbrNightmareScenario(ScenarioBase):
 
         f_d = np.ones(n, dtype=float) * 60.0
 
-        # ── Vectorized phase accumulation ─────────────────────────────────────
-        # Original loop: phi[i] = i * (2π*60/fs), plus a one-time +π/3 offset
-        # fired at the first sample where 0.6999 < t[i] < 0.7001 (i.e. i=7000
-        # at fs=10 kHz).  All samples from that index onwards carry the offset.
         dphi = 2.0 * np.pi * 60.0 / self.fs_hz
         phase_accum = dphi * np.arange(n, dtype=float)
-        jump_mask = (t > 0.6999) & (t < 0.7001)
-        if jump_mask.any():
-            jump_sample = int(np.argmax(jump_mask))
-            phase_accum[jump_sample:] += np.pi / 3.0
+        phase_accum[t >= 0.7] += np.pi / 3.0
 
         v_d = np.sin(phase_accum)
         v_d += 0.05 * np.sin(5 * phase_accum)
@@ -57,6 +50,10 @@ class IbrNightmareScenario(ScenarioBase):
             A=np.ones(n),
             v=v_d.reshape(-1, 1),
             roco_f_true=rocof,
-            schema={"scenario_id": self.scenario_id, "seed": self.seed},
+            schema={
+                "scenario_id": self.scenario_id,
+                "seed": self.seed,
+                "event_times_s": [0.7],
+            },
         )
         return ScenarioOutput(scenario_id=self.scenario_id, state=state)

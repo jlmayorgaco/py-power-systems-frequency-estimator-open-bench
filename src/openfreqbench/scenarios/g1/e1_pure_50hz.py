@@ -1,7 +1,7 @@
 """
 openfreqbench/scenarios/g1/e1_pure_50hz.py
 
-G1_E1: Pure 60 Hz sine wave — no noise, no events.
+G1_E1: Pure 50 Hz sine wave — no noise, no events.
 Ported from pfebench/scenarios/G1_E1_Pure_50Hz.py.
 """
 

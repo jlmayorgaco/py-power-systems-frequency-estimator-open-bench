@@ -96,6 +96,7 @@ class G2_E1_FreqStep(ScenarioBase):
                 "A0": float(self.A0),
                 "phi0_rad": float(self.phi0_rad),
                 "step_time_s": float(self.step_frac) * float(self.T_s),
+                "event_times_s": [step_sample / fs],
                 "delta_f_hz": float(self.f2_hz) - float(self.f1_hz),
                 "modifiers": [],
             },

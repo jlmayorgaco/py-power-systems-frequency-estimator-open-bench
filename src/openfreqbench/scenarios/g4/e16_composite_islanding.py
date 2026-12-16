@@ -27,7 +27,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar
 
-from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput
+import numpy as np
+
+from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput, ScenarioState
+from openfreqbench.scenarios.common.timebase import check_seed, make_time
 
 
 @dataclass
@@ -56,4 +59,43 @@ class G4_E16_Composite_Islanding(ScenarioBase):
     }
 
     def build(self) -> ScenarioOutput:
-        raise NotImplementedError("To be implemented in next phase")
+        check_seed(self.seed)
+        t = make_time(self.fs_hz, self.T_s, max_hz=60.0)
+        if not 0 < self.t_event <= t[-1]:
+            raise ValueError("t_event must leave samples before and after islanding")
+        if not 0 <= self.v_sag_pu < 1:
+            raise ValueError("v_sag_pu must be a fractional drop in [0, 1)")
+        if not 0 < 60 + self.rocof_hz_s * (self.T_s - self.t_event) < self.fs_hz / 2:
+            raise ValueError(
+                "rocof_hz_s must keep frequency positive and below Nyquist",
+            )
+
+        active = t >= self.t_event
+        elapsed = np.maximum(t - self.t_event, 0.0)
+        envelope = np.where(active, 1.0 - self.v_sag_pu, 1.0)
+        phi = 2 * np.pi * (60 * t + 0.5 * self.rocof_hz_s * elapsed**2)
+        self.state = ScenarioState(
+            t=t,
+            fs_hz=self.fs_hz,
+            f_nom_hz=60.0,
+            seed=self.seed,
+            f_true=60 + self.rocof_hz_s * elapsed,
+            phi=phi,
+            A=envelope,
+            v=(envelope * np.sin(phi))[:, None],
+            roco_f_true=np.where(active, self.rocof_hz_s, 0.0),
+            schema={
+                "scenario_id": self.scenario_id,
+                "schema_version": "1.0.0",
+                "seed": self.seed,
+                "fs_hz": self.fs_hz,
+                "T_s": self.T_s,
+                "f_nom_hz": 60.0,
+                "event_s": self.t_event,
+                "event_times_s": [self.t_event],
+                "v_sag_pu": self.v_sag_pu,
+                "rocof_hz_s": self.rocof_hz_s,
+                "modifiers": [{"type": "sag"}, {"type": "frequency_ramp"}],
+            },
+        )
+        return ScenarioOutput(self.scenario_id, self.state)

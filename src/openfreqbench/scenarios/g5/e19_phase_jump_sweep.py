@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput
+from openfreqbench.scenarios.g3.e12_phase_jump import G3_E12_Phase_Jump
 
 
 @dataclass
@@ -53,4 +54,20 @@ class G5_E19_Phase_Jump_Sweep(ScenarioBase):
     }
 
     def build(self) -> ScenarioOutput:
-        raise NotImplementedError("To be implemented in next phase")
+        self.state = (
+            G3_E12_Phase_Jump(
+                fs_hz=self.fs_hz,
+                T_s=self.T_s,
+                seed=self.seed,
+                f_nom=self.f_nom,
+                t_jump=self.t_jump,
+                jump_rad=self.sweep_value,
+            )
+            .build()
+            .state
+        )
+        self.state.schema.update(
+            scenario_id=self.scenario_id,
+            sweep_value=self.sweep_value,
+        )
+        return ScenarioOutput(self.scenario_id, self.state)

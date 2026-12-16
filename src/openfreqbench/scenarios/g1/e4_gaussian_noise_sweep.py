@@ -20,6 +20,7 @@ from typing import ClassVar
 import numpy as np
 
 from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput, ScenarioState
+from openfreqbench.scenarios.common.timebase import check_seed, make_time
 
 
 @dataclass
@@ -55,8 +56,16 @@ class G1_E4_Gaussian_Noise_Sweep(ScenarioBase):
 
     def build(self) -> ScenarioOutput:
         fs = float(self.fs_hz)
-        n = max(2, round(self.T_s * fs))
-        t = np.arange(n, dtype=float) / fs
+        check_seed(self.seed)
+        t = make_time(fs, self.T_s, max_hz=self.f_nom_hz)
+        if not all(
+            np.isfinite(s) and s >= 0
+            for s in (self.noise_sigma_start, self.noise_sigma_end)
+        ):
+            raise ValueError(
+                "noise_sigma_start and noise_sigma_end must be finite and nonnegative",
+            )
+        n = t.size
 
         # True signal parameters
         f_true = np.full(n, float(self.f_nom_hz))
@@ -83,15 +92,8 @@ class G1_E4_Gaussian_Noise_Sweep(ScenarioBase):
         v = (v_pure + noise).reshape(-1, 1)
 
         # Dynamically generate a traceable ID (e.g., G1_E2_Gaussian_Noise_Sweep_0_to_20pct)
-        start_pct_label = (
-            str(self.noise_sigma_start * 100).replace(".", "_").rstrip("_0")
-        )
-        if not start_pct_label:
-            start_pct_label = "0"
-
-        end_pct_label = str(self.noise_sigma_end * 100).replace(".", "_").rstrip("_0")
-        if not end_pct_label:
-            end_pct_label = "0"
+        start_pct_label = f"{self.noise_sigma_start * 100:g}".replace(".", "_")
+        end_pct_label = f"{self.noise_sigma_end * 100:g}".replace(".", "_")
 
         dynamic_id = f"{self.scenario_base_id}_{start_pct_label}_to_{end_pct_label}pct"
 

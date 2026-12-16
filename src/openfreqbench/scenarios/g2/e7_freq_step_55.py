@@ -86,6 +86,7 @@ class G2_E7_Freq_Step_60_to_55(ScenarioBase):
                 "fs_hz": fs,
                 "T_s": float(self.T_s),
                 "t_step": float(self.t_step),
+                "event_times_s": [step_sample / fs],
                 "f_before": float(self.f_before),
                 "f_after": float(self.f_after),
                 "A0": float(self.A0),

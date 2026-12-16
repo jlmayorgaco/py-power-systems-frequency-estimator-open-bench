@@ -19,6 +19,7 @@ from typing import ClassVar
 import numpy as np
 
 from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput, ScenarioState
+from openfreqbench.scenarios.common.timebase import check_seed, make_time
 
 
 @dataclass
@@ -51,8 +52,11 @@ class G1_E3_Gaussian_Noise(ScenarioBase):
 
     def build(self) -> ScenarioOutput:
         fs = float(self.fs_hz)
-        n = max(2, round(self.T_s * fs))
-        t = np.arange(n, dtype=float) / fs
+        check_seed(self.seed)
+        t = make_time(fs, self.T_s, max_hz=self.f_nom_hz)
+        if not np.isfinite(self.noise_sigma) or self.noise_sigma < 0:
+            raise ValueError("noise_sigma must be finite and nonnegative")
+        n = t.size
 
         # True signal parameters
         f_true = np.full(n, float(self.f_nom_hz))
@@ -70,7 +74,7 @@ class G1_E3_Gaussian_Noise(ScenarioBase):
         v = (v_pure + noise).reshape(-1, 1)
 
         # Dynamically generate a traceable ID based on the noise input (e.g., G1_E2_Gaussian_Noise_5pct)
-        pct_label = str(self.noise_sigma * 100).replace(".", "_").rstrip("_0")
+        pct_label = f"{self.noise_sigma * 100:g}".replace(".", "_")
         dynamic_id = f"{self.scenario_base_id}_{pct_label}pct"
 
         state = ScenarioState(

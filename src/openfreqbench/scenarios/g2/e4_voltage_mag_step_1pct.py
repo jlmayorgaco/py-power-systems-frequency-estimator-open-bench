@@ -22,6 +22,7 @@ from typing import ClassVar
 import numpy as np
 
 from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput, ScenarioState
+from openfreqbench.scenarios.common.timebase import check_seed, make_time
 
 
 @dataclass
@@ -49,12 +50,15 @@ class G2_E4_Voltage_Mag_Step_1pct(ScenarioBase):
 
     def build(self) -> ScenarioOutput:
         fs = float(self.fs_hz)
-        if fs <= 0 or self.T_s <= 0 or not 0 < self.t_step < self.T_s:
-            raise ValueError("Require positive sampling/duration and an interior step")
-        if self.delta_pu <= -1:
-            raise ValueError("delta_pu must keep post-step magnitude positive")
-        n = max(2, round(float(self.T_s) * fs))
-        t = np.arange(n, dtype=float) / fs
+        check_seed(self.seed)
+        t = make_time(fs, self.T_s, max_hz=60.0)
+        if not 0 < self.t_step <= t[-1]:
+            raise ValueError("t_step must leave samples before and after the step")
+        if not np.isfinite(self.delta_pu) or self.delta_pu <= -1:
+            raise ValueError(
+                "delta_pu must keep post-step magnitude finite and positive",
+            )
+        n = t.size
         phi = 2.0 * np.pi * 60.0 * t
         A = np.where(t >= self.t_step, 1.0 + self.delta_pu, 1.0)
         f_true = np.full(n, 60.0)
@@ -79,6 +83,7 @@ class G2_E4_Voltage_Mag_Step_1pct(ScenarioBase):
                 "A_pre_pu": 1.0,
                 "delta_pu": float(self.delta_pu),
                 "t_step_s": float(self.t_step),
+                "event_times_s": [self.t_step],
                 "modifiers": [
                     {"type": "magnitude_step", "delta_pu": float(self.delta_pu)},
                 ],

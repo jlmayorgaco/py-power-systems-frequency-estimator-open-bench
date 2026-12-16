@@ -145,6 +145,13 @@ class IbrFaultV1(ScenarioBase):
                 "scenario_id": self.scenario_id,
                 "parameters": {**asdict(self), "noise_std_pu": noise_std_pu},
                 "event_s": self.event_s,
+                "event_times_s": [self.event_s]
+                + (
+                    [self.event_s + self.ramp_duration_s]
+                    if self.mode == "ramp"
+                    and self.event_s + self.ramp_duration_s < self.duration_s
+                    else []
+                ),
                 "discontinuity_convention": (
                     "Events are right-continuous at t >= event_s. Frequency and ROCOF "
                     "describe regular phase derivatives and exclude impulses at jumps. "

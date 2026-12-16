@@ -38,15 +38,16 @@ class IbrMultiEventScenario(ScenarioBase):
         tau = t[seg4] - 2.5
         f_e[seg4] = 60.0 + 2.0 * np.exp(-3.0 * tau) * np.sin(2.0 * math.pi * 3.0 * tau)
 
-        phi_e = np.zeros(n)
-        curr_phi = 0.0
-        for i in range(1, n):
-            if 0.9999 < t[i] < 1.0001:
-                curr_phi += math.radians(40.0)
-            if 2.4999 < t[i] < 2.5001:
-                curr_phi += math.radians(80.0)
-            curr_phi += 2.0 * math.pi * f_e[i] * (1.0 / self.fs_hz)
-            phi_e[i] = curr_phi
+        # Integrate each frequency deviation over its physical support. Once
+        # it ends, retain the accumulated phase without extending the deviation.
+        ramp_s = np.clip(t - 1.2, 0.0, 1.3)
+        ring_s = np.clip(t - 2.5, 0.0, 1.0)
+        omega = 2.0 * math.pi * 3.0
+        decay = -3.0 + 1j * omega
+        ring_cycles = 2.0 * np.imag(np.expm1(decay * ring_s) / decay)
+        phi_e = 2.0 * math.pi * (60.0 * t - 3.0 * ramp_s**2 + ring_cycles)
+        phi_e[t >= 1.0] += math.radians(40.0)
+        phi_e[t >= 2.5] += math.radians(80.0)
 
         amp_e = np.ones(n)
         amp_e[seg3] = 1.0 - 0.15 * (t[seg3] - 1.2) / (2.5 - 1.2)
@@ -65,6 +66,12 @@ class IbrMultiEventScenario(ScenarioBase):
         v_e += impulse_mask * rng.normal(0, 0.05, n)
 
         rocof = np.zeros_like(t)
+        rocof[seg3] = -6.0
+        rocof[seg4] = (
+            2.0
+            * np.exp(-3.0 * tau)
+            * (omega * np.cos(omega * tau) - 3.0 * np.sin(omega * tau))
+        )
 
         state = ScenarioState(
             t=t,
@@ -76,6 +83,10 @@ class IbrMultiEventScenario(ScenarioBase):
             A=amp_e,
             v=v_e.reshape(-1, 1),
             roco_f_true=rocof,
-            schema={"scenario_id": self.scenario_id, "seed": self.seed},
+            schema={
+                "scenario_id": self.scenario_id,
+                "seed": self.seed,
+                "event_times_s": [1.0, 1.2, 2.5, 3.5],
+            },
         )
         return ScenarioOutput(scenario_id=self.scenario_id, state=state)
