@@ -1,0 +1,68 @@
+.phase-lab {
+  --navy: #112e50;
+  --lime: #a1e965;
+  --cyan: #48d4fc;
+  color: #fff;
+  background: var(--navy);
+  border-top-left-radius: 48px;
+  padding: clamp(1.1rem, 4vw, 2.1rem);
+  font-family: "Manrope", system-ui, sans-serif;
+}
+.phase-lab * { box-sizing: border-box; }
+.phase-lab p { color: #e0eaf4; margin: .4rem 0 1rem; }
+.phase-lab fieldset {
+  border: 1px solid #57708a;
+  border-radius: .75rem;
+  padding: 1rem;
+  margin: 1.4rem 0 .8rem;
+  min-width: 0;
+}
+.phase-lab legend { padding: 0 .4rem; color: #fff; font-weight: 750; }
+.phase-lab .lab-control + .lab-control { margin-top: 1rem; }
+.phase-lab .lab-control label, .phase-lab .lab-limits {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.phase-lab .lab-control label { color: #fff; font-weight: 700; }
+.phase-lab output { color: var(--cyan); font-variant-numeric: tabular-nums; }
+.phase-lab input[type="range"] {
+  width: 100%;
+  margin: .65rem 0 .15rem;
+  accent-color: var(--cyan);
+  cursor: pointer;
+}
+.phase-lab input:focus-visible { outline: 3px solid var(--lime); outline-offset: 4px; }
+.phase-lab .lab-limits { color: #c7d7e6; font-size: .72rem; }
+.phase-lab .lab-check { display: flex; gap: .55rem; align-items: center; margin-top: 1rem; }
+.phase-lab input[type="checkbox"] { accent-color: var(--lime); width: 1.1rem; height: 1.1rem; }
+.phase-lab .lab-status { font-size: .8rem; color: var(--lime); }
+.phase-lab .lab-results {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .65rem;
+}
+.phase-lab .lab-results > div {
+  padding: .85rem;
+  background: #1d405f;
+  border: 1px solid #45647d;
+  border-radius: .7rem;
+}
+.phase-lab .lab-results span { display: block; color: #d2e1ef; font-size: .72rem; }
+.phase-lab .lab-results strong {
+  display: block;
+  color: #fff;
+  font-size: clamp(1rem, 2.5vw, 1.45rem);
+  font-variant-numeric: tabular-nums;
+}
+.phase-lab .lab-figure { margin: 1.25rem 0 0; }
+.phase-lab figcaption { display: flex; justify-content: space-between; gap: .5rem; color: #e0eaf4; font-size: .8rem; }
+.phase-lab svg { display: block; width: 100%; height: auto; overflow: visible; }
+.phase-lab .lab-grid { fill: none; stroke: #4a6680; stroke-width: 1; }
+.phase-lab #lab-phase-line { fill: none; stroke: var(--cyan); stroke-width: 3; stroke-linejoin: round; }
+.phase-lab #lab-phase-points { fill: var(--lime); }
+@media (max-width: 560px) {
+  .phase-lab .lab-results { grid-template-columns: 1fr; }
+  .phase-lab .lab-results > div { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .phase-lab figcaption { flex-wrap: wrap; }
+}
