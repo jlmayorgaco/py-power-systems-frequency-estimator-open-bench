@@ -1,7 +1,7 @@
 protocol:
   id: OFB-PILOT-6X8
   version: 1
-  package_version: 0.2.0.dev0
+  package_version: 0.2.0
   sample_rate_hz: 10000
   duration_s: 2.0
   seeds: [42, 43, 44]

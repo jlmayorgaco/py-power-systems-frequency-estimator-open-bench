@@ -15,14 +15,13 @@ Run commands from the repository root unless you are installing a wheel in a cle
 
 ## Quickstart with a downloaded wheel
 
-The current development package is `0.2.0.dev0`. Use a wheel from a trusted
+This example uses `0.2.0`. Use a wheel from a trusted
 [build](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/release.yml)
 or a [published release](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases).
 Check the [package inventory](next/package_provenance.md) and the instructions for signed assets in the [README](../README.md#license).
 
 In a new directory outside the checkout, create an environment and install the
 downloaded wheel. Replace the wheel path with its actual location and filename.
-The example uses the current development wheel name.
 
 ```sh
 cd "$HOME"
@@ -30,7 +29,7 @@ mkdir ofb-quickstart
 cd ofb-quickstart
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install "/absolute/path/to/openfreqbench-0.2.0.dev0-py3-none-any.whl"
+python -m pip install "/absolute/path/to/openfreqbench-0.2.0-py3-none-any.whl"
 ofb study run --engine python --runs 2 --workers 1 -o first
 ofb study verify first
 ofb study report first --window-ms 50 -o first-50ms

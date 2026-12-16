@@ -1,9 +1,10 @@
 # OpenFreqBench changelog
 
-## [0.2.0] — In preparation
+## [0.2.0] - 2026-12-16
 
 ### Added
 
+- [Getting started](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/getting-started/) and [instructions for checking signed downloads](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/v0.2.0/README.md#license).
 - Local paired experiments with common voltage realizations, explicit references and saved predictions for independent rescoring.
 - Optional C++17 CPU kernels for the paired IBR workload, including a pure Python fallback and cross-platform parity tests.
 - A six-method diagnostic pilot, paired window contrasts, waveform generators, CSV input and standalone starter projects.
@@ -12,7 +13,7 @@
 - Per-process replay of 12 controls with explicit PLL acquisition and 24 reports per control.
 - Separate per-method throughput calibration for comparing paired execution times.
 - Experimental SNR-dependent hybrid controls with two held-out studies. Neither study met the 5% gain criterion across all noise levels. See [the validation records](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/tree/71a1586/docs/next/validation/records).
-- Experimental phase fusion with spectral acquisition and SNR-dependent phase weights. The [registered mixed-panel study](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/docs/next/validation/hybrid_phase.md) observed 15–25% lower mean absolute frequency error than the best original control by noise level. It uses a one-second record with a frame age of 249.95 ms.
+- Experimental phase fusion with spectral acquisition and SNR-dependent phase weights. The [registered mixed-panel study](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/ec9d34b/docs/next/validation/hybrid_phase.md) observed 15–25% lower mean absolute frequency error than the best original control by noise level. It uses a one-second record with a frame age of 249.95 ms.
 
 ### Fixed
 

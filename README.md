@@ -32,7 +32,7 @@
 
 ## Getting started
 
-Use **Python 3.10–3.13** and Git on Windows, macOS or Linux. The first run needs only a CPU. The current development version is `0.2.0.dev0`.
+Use **Python 3.10–3.13** and Git on Windows, macOS or Linux. The first run needs only a CPU. This guide covers `0.2.0`.
 
 ### 1. Install from source
 

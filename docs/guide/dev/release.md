@@ -11,8 +11,9 @@ Inspect the [Release package rehearsal](https://github.com/jlmayorgaco/py-power-
 ## 1. Check the current version
 
 The package version is dynamic and owned by `src/openfreqbench/_version.py`.
-The bump helper preserves `.dev0` and never edits `pyproject.toml` or
-`__init__.py`.
+The bump helper works only on development versions and preserves `.dev0`.
+On a stable checkout use `check-tag` below. When preparing a new development
+cycle, start from the approved next development version before using `bump`.
 
 ```powershell
 .venv-ofb/Scripts/python.exe scripts/release_version.py bump --bump patch --dry-run
@@ -29,7 +30,7 @@ For a manual tag string check, compare the supplied value against the package
 version. This command does not inspect or create Git tags:
 
 ```powershell
-.venv-ofb/Scripts/python.exe scripts/release_version.py check-tag v0.2.0.dev0
+.venv-ofb/Scripts/python.exe scripts/release_version.py check-tag v0.2.0
 ```
 
 ## 2. Run the offline release tests
@@ -95,8 +96,8 @@ inventory:
 ```
 
 Render notes from the reviewed changelog and explicitly supplied contributors.
-The workflow uses GitHub Actions actor metadata as an initial contributor
-entry; review that list because it is not a full contributor roster.
+The workflow collects distinct GitHub handles from commits in the release
+range. Review contributors whose commits have no linked account.
 
 ```powershell
 $version = .venv-ofb/Scripts/python.exe -c "from openfreqbench import __version__; print(__version__)"

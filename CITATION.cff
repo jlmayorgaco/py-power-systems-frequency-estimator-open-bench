@@ -1,7 +1,10 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 authors:
-  - family-names: "OpenFreqBench Contributors"
-title: "OpenFreqBench: Professional Q1 Grade Power System Frequency Estimator Benchmarking"
+  - name: "OpenFreqBench Contributors"
+title: "OpenFreqBench: Reproducible benchmarks for power-system frequency estimation"
+version: "0.2.0"
+date-released: 2026-12-16
+license: Apache-2.0
 url: "https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench"
 repository-code: "https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench"

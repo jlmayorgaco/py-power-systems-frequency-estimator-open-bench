@@ -37,6 +37,7 @@ dependencies = [
 ]
 
 [project.urls]
+Documentation = "https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/"
 Repository = "https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench"
 Issues = "https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues"
 
