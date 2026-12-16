@@ -1,5 +1,7 @@
 # OpenFreqBench documentation
 
+[OpenFreqBench v0.2.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.2.0) · [Online guide](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/) · [Download the wheel](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/download/v0.2.0/openfreqbench-0.2.0-py3-none-any.whl)
+
 Start with [Getting started](../README.md#getting-started) to run a verified
 two-trial study. Open the [researcher guide](guide/index.md) for the method
 interfaces and the [CLI recipes](cli-recipes.md) for Docker, native builds,

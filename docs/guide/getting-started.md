@@ -1,6 +1,19 @@
 # Local experiment
 
-Use a fresh Python 3.10 or newer environment in the source checkout. The initial run uses the packaged recipe and needs no downloaded dataset.
+Use Python 3.10–3.13 and a fresh virtual environment. Download the [v0.2.0 assets](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.2.0) and follow the [signature verification instructions](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/v0.2.0/README.md#license). From the download folder, run the following commands.
+
+```bash
+python -m pip install ./openfreqbench-0.2.0-py3-none-any.whl
+ofb study run --engine python --runs 2 --workers 1 -o first
+ofb study verify first
+ofb study report first --window-ms 50 -o first-50ms
+```
+
+Open `first/report/index.html` and `first-50ms/index.html`. The first comparison produces twelve scores from two trials, two methods and three windows.
+
+## Run from a source checkout
+
+In a separate environment, run the following commands from the repository root. The initial run uses the packaged recipe and needs no downloaded dataset.
 
 ```bash
 python -m pip install -e ".[dev]"

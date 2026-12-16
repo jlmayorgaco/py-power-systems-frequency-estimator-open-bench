@@ -9,6 +9,8 @@
 
 <p align="center">
   <a href="https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/ci.yml"><img alt="Continuous integration" src="https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.2.0"><img alt="Release v0.2.0" src="https://img.shields.io/badge/release-v0.2.0-245780"></a>
+  <a href="https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/"><img alt="Documentation" src="https://img.shields.io/badge/docs-online-227357"></a>
   <a href="pyproject.toml"><img alt="Python 3.10 through 3.13" src="https://img.shields.io/badge/Python-3.10%E2%80%933.13-245780"></a>
   <a href="docs/next/MOTOR.md"><img alt="Optional C++17 engine" src="https://img.shields.io/badge/C%2B%2B17-optional-245780"></a>
   <a href="LICENSE"><img alt="Apache 2.0 license" src="https://img.shields.io/badge/License-Apache%202.0-227357"></a>
@@ -17,7 +19,7 @@
 <p align="center">
   <a href="#getting-started">Getting started</a> ·
   <a href="#test-your-own-estimator">Your estimator</a> ·
-  <a href="docs/guide/index.md">Documentation</a> ·
+  <a href="https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/">Documentation</a> ·
   <a href="docs/next/USO.md">Guía en español</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="#citation">Citation</a>
@@ -32,12 +34,23 @@
 
 ## Getting started
 
-Use **Python 3.10–3.13** and Git on Windows, macOS or Linux. The first run needs only a CPU. This guide covers `0.2.0`.
+Use **Python 3.10–3.13** on Windows, macOS or Linux. The first run needs only a CPU. [Release notes and signed downloads](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.2.0) · [Installation guide](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/getting-started/)
 
-### 1. Install from source
+### 1. Install OpenFreqBench
+
+Download the [Python wheel](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/download/v0.2.0/openfreqbench-0.2.0-py3-none-any.whl) and [verify the release](#verify-a-signed-release). In a fresh virtual environment, run this command from the download folder.
 
 ```sh
-git clone https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench.git openfreqbench
+python -m pip install ./openfreqbench-0.2.0-py3-none-any.whl
+```
+
+[Set up a virtual environment](docs/cli-recipes.md#quickstart-with-a-downloaded-wheel) · [Run with Docker](docs/cli-recipes.md#docker-compose)
+
+<details>
+<summary>Install from source to run the repository examples</summary>
+
+```sh
+git clone --branch v0.2.0 --depth 1 https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench.git openfreqbench
 cd openfreqbench
 python -m venv .venv
 ```
@@ -48,12 +61,7 @@ Activate the environment with `source .venv/bin/activate` on macOS or Linux, or 
 python -m pip install -e .
 ```
 
-<details>
-<summary>Other installation options</summary>
-
-- [Run with Docker Compose](docs/cli-recipes.md#docker-compose) to use the bundled C++17 CPU engine.
-- [Install a downloaded wheel](docs/cli-recipes.md#quickstart-with-a-downloaded-wheel) in an empty directory.
-- [Build the native library](docs/next/MOTOR.md) for local Python experiments.
+[Build the optional C++17 library](docs/next/MOTOR.md) to accelerate supported local experiments.
 
 </details>
 
@@ -116,12 +124,11 @@ Use [`CITATION.cff`](CITATION.cff) to cite OpenFreqBench. Record the exact commi
 
 [Apache License 2.0](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-<details>
-<summary>Verify a signed release</summary>
+## Verify a signed release
 
-Download the assets into `dist/` from the exact release you are verifying.
-Use an up-to-date Git checkout with the matching annotated tag. These commands
-are for the signed release workflow. Development builds are unsigned.
+Download all nine [release assets](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.2.0) into `dist/`. The two source archives generated automatically by GitHub are separate. The signed source distribution is `openfreqbench-0.2.0.tar.gz`.
+
+Run the checks from a regular clone with the matching annotated tag. If Gitsign cannot resolve a tag in a linked worktree, use a fresh clone with its own `.git` directory. Development builds are unsigned.
 Use [Gitsign](https://github.com/sigstore/gitsign) and
 [Cosign](https://docs.sigstore.dev/cosign/verifying/verify/) to check both
 the signer identity and issuer before installing.
@@ -135,9 +142,9 @@ cosign verify-blob --bundle dist/SHA256SUMS.sigstore.json --certificate-identity
 sha256sum --check --strict dist/SHA256SUMS
 ```
 
+The issuer is GitHub Actions. Verify both identities with the commands above, even if GitHub shows an unrecognized tag author. The `release-draft.json` file records the state before signing. The signature bundle covers the final checksums.
+
 Stop if any command fails. Match `git rev-parse "$tag^{commit}"` with
 `git_sha` in `dist/release-artifacts.json`. Both distributions embed that
 commit in `openfreqbench/_build_provenance.json`. See the
 [maintainer runbook](docs/guide/dev/release.md) for the approval steps.
-
-</details>

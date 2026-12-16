@@ -15,10 +15,8 @@ Run commands from the repository root unless you are installing a wheel in a cle
 
 ## Quickstart with a downloaded wheel
 
-This example uses `0.2.0`. Use a wheel from a trusted
-[build](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/release.yml)
-or a [published release](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases).
-Check the [package inventory](next/package_provenance.md) and the instructions for signed assets in the [README](../README.md#license).
+Use the [v0.2.0 assets](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.2.0) to [verify the signatures and hashes](../README.md#verify-a-signed-release) before installing the [Python wheel](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/download/v0.2.0/openfreqbench-0.2.0-py3-none-any.whl).
+Check the [package inventory](next/package_provenance.md) for the package contents.
 
 In a new directory outside the checkout, create an environment and install the
 downloaded wheel. Replace the wheel path with its actual location and filename.
