@@ -6,7 +6,9 @@ The GitHub Pages workflow is opt-in and disabled by default. A repository admini
 
 Each deployed page displays its build identifier near the end of the page. Versioned builds use the pushed tag and require an exact match with `__version__` in `src/openfreqbench/_version.py`. A `main` build uses `main-` plus the short commit SHA. Relative CSS and JavaScript URLs receive a matching `v` query parameter. Existing query parameters and fragments are retained, and absolute URLs remain unchanged. Repeating the stamp replaces the previous identifier and cache key.
 
-To validate locally:
+After deployment the workflow downloads the landing page, Getting Started and the versioned CSS and JavaScript linked from the landing page. It compares each response with the corresponding local file and retries stale copies for up to six attempts. A successful deployment check requires matching bytes.
+
+To validate locally, run the following from the repository root.
 
 ```console
 python -m pip install -r docs/requirements.txt
@@ -14,6 +16,6 @@ python -m mkdocs build --strict
 python scripts/site_version.py --site-dir build/site --ref-type branch --ref-name main --sha 0123456789abcdef0123456789abcdef01234567
 ```
 
-The command uses a sample commit SHA for a local preview. The workflow reads the ref and SHA from GitHub's environment. A tag such as `v0.2.0` is accepted only when the package version is `0.2.0`. The current development version must be updated as part of that release before such a tag can pass validation.
+The command uses a sample commit SHA for a local preview. The workflow reads the ref and SHA from GitHub's environment. A tag such as `v0.2.0` is accepted only when the package version is `0.2.0`.
 
 This local build does not publish. No workflow activation or repository Pages setting is changed by this documentation.

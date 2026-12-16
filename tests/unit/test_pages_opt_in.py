@@ -118,3 +118,42 @@ def test_stamp_preserves_absolute_links_and_is_idempotent(tmp_path: Path) -> Non
     assert "v=v0.2.0" in updated
     with pytest.raises(ValueError):
         stamp_site(tmp_path, 'v0.2.0" onclick="x')
+
+
+def test_deployment_matches_entry_points_and_versioned_assets(tmp_path, monkeypatch):
+    from io import BytesIO
+
+    from scripts import check_pages
+
+    html = '<body><link href="a.css"><script src="b.js"></script></body>'
+    (tmp_path / "index.html").write_text(html, encoding="utf8")
+    (tmp_path / "getting-started").mkdir()
+    (tmp_path / "getting-started/index.html").write_text(
+        "<body>Quickstart</body>",
+        encoding="utf8",
+    )
+    (tmp_path / "a.css").write_bytes(b"body{}")
+    (tmp_path / "b.js").write_bytes(b"run()")
+    stamp_site(tmp_path, "v0.2.0")
+    files = check_pages.expected_files(tmp_path)
+    assert set(files) == {"", "getting-started/", "a.css?v=v0.2.0", "b.js?v=v0.2.0"}
+    root = "https://example.org/project/"
+    observed = []
+
+    class Response(BytesIO):
+        status = 200
+
+    def get(url, timeout):
+        assert url.startswith(root) and timeout > 0
+        observed.append(url)
+        return Response(files[url.removeprefix(root)])
+
+    monkeypatch.setattr(check_pages, "urlopen", get)
+    check_pages.verify(tmp_path, root)
+    assert len(observed) == 4
+    files["b.js?v=v0.2.0"] = b"old"
+    with pytest.raises(OSError, match="stale"):
+        check_pages.verify(tmp_path, root, attempts=1)
+    (tmp_path / "index.html").write_text(html, encoding="utf8")
+    with pytest.raises(ValueError, match="stamp"):
+        check_pages.verify(tmp_path, root, attempts=1)

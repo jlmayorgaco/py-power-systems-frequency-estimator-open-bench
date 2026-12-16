@@ -5,6 +5,10 @@ on:
     branches: [main]
     tags: ["v*"]
 
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -34,3 +38,7 @@ jobs:
           path: build/site
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Confirm the public guide and cache keys match this build
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: python -m scripts.check_pages "$PAGE_URL"
