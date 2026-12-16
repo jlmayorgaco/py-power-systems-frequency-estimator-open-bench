@@ -1,0 +1,9 @@
+fs_hz: 2400
+duration_s: 0.4
+nominal_hz: 60
+window_size: 240
+step_s: 0.2
+step_hz: 1
+rocof_hz_s: -2
+seed: 672
+snr_db: [30, 20, 10]

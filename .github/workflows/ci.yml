@@ -58,11 +58,15 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
 
-      - name: Lint
-        run: python -m ruff check src/ tests/
+      - name: Lint, type check and test
+        run: make lint type test PYBIN=python TEST_PATHS="tests/smoke/ tests/unit/"
 
-      - name: Type check
-        run: python -m mypy src/openfreqbench --ignore-missing-imports
-
-      - name: Test
-        run: python -m pytest tests/smoke/ tests/unit/ -v --tb=short
+      - name: Profile noisy step and ramp controls
+        run: make bench-smoke PYBIN=python OUT=artifacts/frame-smoke
+      - name: Compare against the pinned frame reference
+        run: sh scripts/repro_check.sh --left tests/fixtures/frame-golden.json --right artifacts/frame-smoke/summary.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frame-profile-${{ matrix.python-version }}
+          path: artifacts/frame-smoke
+          if-no-files-found: error

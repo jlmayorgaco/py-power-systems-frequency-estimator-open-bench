@@ -3,7 +3,8 @@
 Thumbs.db
 desktop.ini
 .idea/
-.vscode/
+.vscode/*
+!.vscode/tasks.json
 
 # Python
 __pycache__/

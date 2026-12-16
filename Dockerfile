@@ -24,10 +24,20 @@ COPY examples/ examples/
 COPY docs/next/ docs/next/
 COPY docs/guide/ docs/guide/
 COPY .codex/agents/ .codex/agents/
+COPY .github/ .github/
 RUN python -m pip install --no-cache-dir -e '.[dev]'
 ENV OFB_NATIVE_LIBRARY=/app/build/native/ofb_kernels.so
 ENTRYPOINT ["ofb"]
 CMD ["--help"]
+
+FROM dev AS workspace
+RUN apt-get update && apt-get install -y --no-install-recommends git make \
+    && rm -rf /var/lib/apt/lists/*
+COPY Makefile mkdocs.yml ./
+COPY docs/requirements.txt docs/requirements.txt
+RUN python -m pip install --no-cache-dir -r docs/requirements.txt
+ENTRYPOINT []
+CMD ["bash"]
 
 FROM base AS runtime
 # Keep compilers, source checkout and installer caches out of the runtime image.

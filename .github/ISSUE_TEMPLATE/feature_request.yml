@@ -3,12 +3,19 @@ description: "Suggest a new feature or improvement"
 labels: [enhancement]
 body:
   - type: input
+    id: feature
+    validations:
+      required: true
     attributes:
       label: Feature title
   - type: textarea
+    id: motivation
+    validations:
+      required: true
     attributes:
       label: Motivation
       description: Why is this needed?
   - type: textarea
+    id: solution
     attributes:
       label: Proposed solution

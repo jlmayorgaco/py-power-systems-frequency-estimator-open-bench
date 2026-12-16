@@ -1,0 +1,59 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Lint",
+      "type": "process",
+      "command": "make",
+      "args": [
+        "lint"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Types",
+      "type": "process",
+      "command": "make",
+      "args": [
+        "type"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Tests",
+      "type": "process",
+      "command": "make",
+      "args": [
+        "test"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Benchmark",
+      "type": "process",
+      "command": "make",
+      "args": [
+        "bench-smoke",
+        "OUT=artifacts/frame-${input:experiment}"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Docs",
+      "type": "process",
+      "command": "make",
+      "args": [
+        "docs"
+      ],
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "experiment",
+      "type": "promptString",
+      "description": "New experiment name",
+      "default": "first"
+    }
+  ]
+}

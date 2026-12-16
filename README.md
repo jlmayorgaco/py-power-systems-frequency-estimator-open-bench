@@ -113,3 +113,26 @@ For development install `python -m pip install -e ".[dev]"` and run `python -m p
 [Documentation](docs/index.md) · [Contribution guide](CONTRIBUTING.md) · [Citation metadata](CITATION.cff) · [License file](LICENSE)
 
 OpenFreqBench is licensed under [Apache-2.0](LICENSE). The [package inventory](docs/next/package_provenance.md) identifies the wheel contents and third-party dependencies.
+
+
+## Research tables
+
+Install `python -m pip install -e ".[tables]"` to enable Excel and Parquet in
+the local Python CLI. CSV and a methods appendix are available without extras.
+
+```sh
+ofb study tables artifacts/first -o artifacts/first-tables --parquet --xlsx
+```
+
+The [format reference](docs/guide/dev/tabular.md) describes the fields,
+units and null values. The command verifies existing traces before export.
+
+## Development
+
+Open the repository in VS Code and select **Dev Containers → Reopen in Container**.
+The workspace image contains Python, the native compiler and documentation tools.
+Use **Run Task** for Lint, Types, Tests, Benchmark or Docs. On POSIX hosts,
+run `make dev` and `.venv-ofb/bin/python -m pip install -r docs/requirements.txt`
+once. Then use `make lint type test`, `make docs` or
+`make bench-smoke OUT=artifacts/my-run` with a fresh output path.
+`make clean` removes local test and type caches and preserves research results.

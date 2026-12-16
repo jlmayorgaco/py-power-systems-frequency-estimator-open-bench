@@ -153,7 +153,7 @@ class ComputeModel:
         values = np.rint(values * config.throttle_factor).astype(np.int64)
         if not config.fast_mode:
             values += config.sleep_ns
-        return values
+        return np.asarray(values, dtype=np.int64)
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self.config)

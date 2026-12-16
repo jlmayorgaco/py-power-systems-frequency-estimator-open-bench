@@ -1,0 +1,20 @@
+{
+  "name": "OpenFreqBench",
+  "build": {
+    "dockerfile": "../Dockerfile",
+    "context": "..",
+    "target": "workspace"
+  },
+  "containerEnv": {
+    "PYBIN": "python"
+  },
+  "postCreateCommand": "python -m pip install --no-deps --no-build-isolation -e . && python scripts/build_native.py --compiler g++",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "charliermarsh.ruff"
+      ]
+    }
+  }
+}

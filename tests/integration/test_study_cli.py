@@ -96,3 +96,25 @@ def test_native_study_preserves_order_and_missing_coverage(tmp_path, native):
         runner.invoke(app, ["study", "run", str(recipe), "-o", str(folder)]).exit_code
         != 0
     )
+
+
+def test_table_exports_verify_saved_evidence(tmp_path):
+    source = tmp_path / "source"
+    command("run", "--engine", "python", "--runs", 1, "-o", source)
+    single = tmp_path / "csv"
+    command("tables", source, "-o", single)
+    assert {item.name for item in single.iterdir()} == {"summary.csv", "methods.md"}
+    for_table = tmp_path / "all"
+    command("tables", source, "-o", for_table, "--xlsx", "--parquet")
+    assert {item.name for item in for_table.iterdir()} == {
+        "summary.csv",
+        "methods.md",
+        "summary.parquet",
+        "frames.parquet",
+        "report.xlsx",
+    }
+    next((source / "evidence" / "traces").glob("*.npz")).write_bytes(b"corrupt")
+    invalid = tmp_path / "rejected"
+    result = runner.invoke(app, ["study", "tables", str(source), "-o", str(invalid)])
+    assert result.exit_code == 1 and "Study error" in result.output
+    assert not invalid.exists()

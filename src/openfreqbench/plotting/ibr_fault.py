@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
-import matplotlib.pyplot as plt
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.figure import Figure
 from matplotlib.text import Text
 import numpy as np
 from numpy.typing import NDArray
@@ -28,7 +29,7 @@ def _validated_vector(
     return vector
 
 
-def _validate_annotation_layout(fig: plt.Figure, annotations: Sequence[Text]) -> None:
+def _validate_annotation_layout(fig: Figure, annotations: Sequence[Text]) -> None:
     fig.canvas.draw()
     boxes = [
         annotation.get_window_extent().expanded(1.04, 1.12)
@@ -57,20 +58,15 @@ def _build_figure(
     seed: int | None,
     zoom_before_s: float,
     zoom_after_s: float,
-) -> tuple[plt.Figure, tuple[Text, ...]]:
+) -> tuple[Figure, tuple[Text, ...]]:
     event_zoom_left = max(float(t_s[0]), event_start_s - zoom_before_s)
     event_zoom_right = min(float(t_s[-1]), event_start_s + zoom_after_s)
     if not event_zoom_left <= event_start_s < event_zoom_right:
         raise ValueError("Zoom window must contain the event start")
 
-    fig, axes = plt.subplots(
-        2,
-        2,
-        figsize=(11.2, 6.4),
-        sharex="col",
-        sharey="row",
-        layout="constrained",
-    )
+    fig = Figure(figsize=(11.2, 6.4), layout="constrained")
+    FigureCanvasAgg(fig)
+    axes = fig.subplots(2, 2, sharex="col", sharey="row")
     full_voltage, zoom_voltage = axes[0]
     full_frequency, zoom_frequency = axes[1]
     titles = ("Full record", "Event detail")
@@ -240,5 +236,5 @@ def plot_ibr_fault(
     try:
         fig.savefig(output, dpi=220, bbox_inches="tight")
     finally:
-        plt.close(fig)
+        fig.clear()
     return output

@@ -1,0 +1,128 @@
+{
+  "seed": 672,
+  "suite_sha256": "57d106c5baecdd4f6dda8214134f40a49be5a31eac492ffd0e6897aa96fc118b",
+  "results_sha256": "62bd81644b7c3d036e30e222d6adceeec3e62770a5a0d10629346f2a9385e8d1",
+  "results": [
+    {
+      "scenario": "step",
+      "snr_db": 30,
+      "method": "FFTPeakEstimator",
+      "n": 4,
+      "fe_abs_p95_hz": 0.016958846058546227,
+      "interval_rfe_abs_p95_hz_s": 0.23309330466231157,
+      "alg_latency_s": 0.049791666666666665,
+      "prediction_sha256": "79ede64e1906d28dbb2ea8edca2a1798423885f5d21e582f234718d9c19e6081"
+    },
+    {
+      "scenario": "step",
+      "snr_db": 30,
+      "method": "GoertzelEstimator",
+      "n": 4,
+      "fe_abs_p95_hz": 0.02400973119173066,
+      "interval_rfe_abs_p95_hz_s": 0.2373658809466903,
+      "alg_latency_s": 0.049791666666666665,
+      "prediction_sha256": "2bdb7e626ae86b6a0f2279dbd161d6959afcf9e98ceea779ab768d991a827150"
+    },
+    {
+      "scenario": "step",
+      "snr_db": 20,
+      "method": "FFTPeakEstimator",
+      "n": 4,
+      "fe_abs_p95_hz": 0.13773758156407356,
+      "interval_rfe_abs_p95_hz_s": 1.6441731585869093,
+      "alg_latency_s": 0.049791666666666665,
+      "prediction_sha256": "9061ade25152a05b8e4e2f1b2d2d49b3fd1f80b31e2bbac788da2b466724ae61"
+    },
+    {
+      "scenario": "step",
+      "snr_db": 20,
+      "method": "GoertzelEstimator",
+      "n": 4,
+      "fe_abs_p95_hz": 0.10584768027058081,
+      "interval_rfe_abs_p95_hz_s": 1.6665867325268877,
+      "alg_latency_s": 0.049791666666666665,
+      "prediction_sha256": "78e7e4d2ca128420aa74f71fcd430e175ce19a5154bdd39e442332a678a10fc2"
+    },
+    {
+      "scenario": "step",
+      "snr_db": 10,
+      "method": "FFTPeakEstimator",
+      "n": 4,
+      "fe_abs_p95_hz": 0.25570156629292345,
+      "interval_rfe_abs_p95_hz_s": 4.092317675713716,
+      "alg_latency_s": 0.049791666666666665,
+      "prediction_sha256": "28b4211e6e27e87d788f28d6cac90a668641288ec963ddcdc6f01035654c2aa2"
+    },
+    {
+      "scenario": "step",
+      "snr_db": 10,
+      "method": "GoertzelEstimator",
+      "n": 4,
+      "fe_abs_p95_hz": 0.13822812813188035,
+      "interval_rfe_abs_p95_hz_s": 2.382373801951914,
+      "alg_latency_s": 0.049791666666666665,
+      "prediction_sha256": "ff653e7559831206a7d5a4acdc1d65c27104e72eae5ceced0fee482c66be51ab"
+    },
+    {
+      "scenario": "ramp",
+      "snr_db": 30,
+      "method": "FFTPeakEstimator",
+      "n": 4,
+      "fe_abs_p95_hz": 0.028821556141876307,
+      "interval_rfe_abs_p95_hz_s": 0.29730212183361715,
+      "alg_latency_s": 0.049791666666666665,
+      "prediction_sha256": "305609837627d95ec0bab0dc0e38e199777e5f704f94871af8496291ba45acc7"
+    },
+    {
+      "scenario": "ramp",
+      "snr_db": 30,
+      "method": "GoertzelEstimator",
+      "n": 4,
+      "fe_abs_p95_hz": 0.015367592516341943,
+      "interval_rfe_abs_p95_hz_s": 0.05049630426563567,
+      "alg_latency_s": 0.049791666666666665,
+      "prediction_sha256": "31991f5feed9fe2c83fd78cd14ee15d84df3c8bda586546596e116ad57301e4e"
+    },
+    {
+      "scenario": "ramp",
+      "snr_db": 20,
+      "method": "FFTPeakEstimator",
+      "n": 4,
+      "fe_abs_p95_hz": 0.10693318797971187,
+      "interval_rfe_abs_p95_hz_s": 0.5539633860748197,
+      "alg_latency_s": 0.049791666666666665,
+      "prediction_sha256": "169b79fdbde085f94fb4a3b0a2acec0b76c64b78d7c84002a335f871cbc89906"
+    },
+    {
+      "scenario": "ramp",
+      "snr_db": 20,
+      "method": "GoertzelEstimator",
+      "n": 4,
+      "fe_abs_p95_hz": 0.043880431174736494,
+      "interval_rfe_abs_p95_hz_s": 0.6179936155155374,
+      "alg_latency_s": 0.049791666666666665,
+      "prediction_sha256": "82df2acd7746d70fc6557ab206f78e12c109c8a67277e0dca3c09f37682af468"
+    },
+    {
+      "scenario": "ramp",
+      "snr_db": 10,
+      "method": "FFTPeakEstimator",
+      "n": 4,
+      "fe_abs_p95_hz": 0.40172465621948633,
+      "interval_rfe_abs_p95_hz_s": 7.956159512647318,
+      "alg_latency_s": 0.049791666666666665,
+      "prediction_sha256": "953487092f74edbb4ce22a898bf97bb28fcce30bd42e22a7b9745b9b6207bb5d"
+    },
+    {
+      "scenario": "ramp",
+      "snr_db": 10,
+      "method": "GoertzelEstimator",
+      "n": 4,
+      "fe_abs_p95_hz": 0.2498963742103271,
+      "interval_rfe_abs_p95_hz_s": 4.22932824559939,
+      "alg_latency_s": 0.049791666666666665,
+      "prediction_sha256": "00900411aa955a3b90054230659c9b367824711248f16635a880edbfd5051601"
+    }
+  ],
+  "timing_scope": "CPU and wall times are observational. Only algorithmic latency is deterministic."
+}

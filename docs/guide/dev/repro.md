@@ -20,3 +20,22 @@ python -m pip freeze > artifacts/replica/environment.txt
 3. Compare seeds, signal hashes, prediction identities, masks, valid counts and failure states before comparing scores. Record any numeric tolerances in advance.
 4. Keep evaluation and tuning seeds separate. Freeze the selected configuration, time budget, windows and inclusion rules. Explain every excluded pair.
 5. Rebuild from [the private bundle](../reports.md) and keep its expected hash separately. Verify results after relocation.
+
+
+## Cross-host check for the frame controls
+
+Run `python scripts/profile_estimators.py --output artifacts/check` on each
+host, then compare the two `summary.json` files with
+`python scripts/repro_check.py --left A/summary.json --right B/summary.json`.
+The shell wrapper `sh scripts/repro_check.sh` accepts the same flags.
+Signals, seed, suite digest, scenario, method, SNR and frame counts define
+the comparison. Each finite value must meet
+`abs(candidate - baseline) <= atol + rtol * abs(baseline)`.
+Defaults are `--atol 1e-9 --rtol 1e-7`. The checked-in Windows reference in
+`tests/fixtures/frame-golden.json` covers only the two windowed controls.
+Rebaseline only after reviewing documented algorithm or numerical changes.
+
+For repeated runs on one host, the JSON hash covers the stable result records
+in their execution order, serialized with sorted keys. Prediction hashes use
+little-endian float64 bytes. Observed CPU and wall times are excluded.
+Cross-host comparisons use the numeric columns, allowing roundoff.

@@ -253,3 +253,35 @@ def compare(
 
     with _errors():
         typer.echo(str(compare_csv(folder, predictions, method, output)))
+
+
+@study.command("tables")
+def tables(
+    folder: Path,
+    output: Annotated[
+        Path,
+        typer.Option("--output", "-o", help="New directory for tables."),
+    ],
+    parquet: Annotated[
+        bool,
+        typer.Option("--parquet", help="Include Parquet sample and summary tables."),
+    ] = False,
+    xlsx: Annotated[
+        bool,
+        typer.Option("--xlsx", help="Include an Excel summary workbook."),
+    ] = False,
+) -> None:
+    """Export saved evidence as CSV, optionally with Parquet and Excel tables."""
+    from openfreqbench.reports.tabular import export_tables
+
+    with _errors():
+        try:
+            paths = export_tables(
+                DirectoryTraceStore(folder / "evidence"),
+                output,
+                parquet=parquet,
+                xlsx=xlsx,
+            )
+        except (ImportError, RuntimeError) as error:
+            raise ValueError(str(error)) from error
+        typer.echo(str(paths.output_dir))

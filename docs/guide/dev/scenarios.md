@@ -38,3 +38,17 @@ with TemporaryDirectory() as folder:
 Run `ofb study inputs artifacts/demo -o artifacts/inputs`. Process each file independently. Return one file per seed with columns `signal_sha256,t_s,frequency_hz,valid`. Preserve each timestamp and signal hash. Then run `ofb study compare artifacts/demo --predictions predictions --method Candidate-v1 -o artifacts/comparison`.
 
 If a sampling rate differs, check seconds versus milliseconds and remove duplicated timestamps at the source. Never slide the output in time to minimize the test error. Missing or NaN truth cannot support an absolute score. Mark invalid startup samples explicitly. Keep recordings local unless their owner authorizes a separate distribution.
+
+
+## Stream a mapped measurement file
+
+Use `CSVScenario(path, map={"time": "t", "signal": "Va"}, fs_hz=10000)`
+from `openfreqbench.scenarios.adapters.csv_scenario`. The required fields
+are seconds and measured voltage. Optional `f_true` (Hz) and `rocof_true`
+(Hz/s) map to separate reference columns. Pass only the measured voltage
+and time to your estimator. Missing references stay `None`.
+
+Each iteration uses a fresh UTF-8 file and reads records on demand.
+Malformed numeric fields, repeated or descending timestamps and sample grid
+disagreements include the path and line number. Omit `fs_hz` for irregular
+timestamps. Process records as they arrive to keep memory bounded.

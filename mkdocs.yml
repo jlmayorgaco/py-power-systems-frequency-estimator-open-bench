@@ -40,3 +40,4 @@ nav:
       - Compute model: dev/clock.md
       - Reproducibility: dev/repro.md
       - Export and review: reports.md
+      - CSV, Parquet and Excel: dev/tabular.md

@@ -62,3 +62,15 @@ for control in (FFTPeakEstimator(), GoertzelEstimator()):
 Both controls assume a resolvable tone near nominal frequency. The bound above
 describes this noise-free example. Keep frame-based controls separate from
 the six-method pilot. See [simulated delivery and queues](clock.md).
+
+
+## Reproduce the short noise check
+
+Run `python scripts/profile_estimators.py --output artifacts/frame-smoke`.
+Both frame controls receive the same step and ramp at 30, 20 and 10 dB SNR.
+`profile.csv` records absolute frequency error and reporting-interval slope
+error at p95, algorithmic latency, and observed CPU and wall time. A slope
+over a finite interval straddling a step is different from instantaneous
+RoCoF at the discontinuity. `summary.json` hashes reproducible quantities.
+The five-second CI limit applies to the study and file export after imports.
+No timings from this experiment are a universal hardware guarantee.

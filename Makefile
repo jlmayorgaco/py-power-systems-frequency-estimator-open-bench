@@ -1,11 +1,13 @@
 # ===== OpenFreqBench Makefile =====
-.PHONY: default help venv install dev smoke unit test lint lint-fix typecheck run-smoke clean
+.PHONY: type docs bench-smoke default help venv install dev smoke unit test lint lint-fix typecheck run-smoke clean
 
 # ---- Config ----
 PY      ?= python3
 VENV    ?= .venv-ofb
 PIP     := $(VENV)/bin/pip
-PYBIN   := $(VENV)/bin/python
+PYBIN   ?= $(if $(wildcard $(VENV)/bin/python),$(VENV)/bin/python,$(PY))
+TEST_PATHS ?= $(TESTS)/
+OUT ?= artifacts/frame-smoke
 OFB     := $(VENV)/bin/ofb
 SRC     := src
 TESTS   := tests
@@ -24,7 +26,7 @@ help:
 	@echo "  lint-fix   ruff check --fix"
 	@echo "  typecheck  mypy"
 	@echo "  run-smoke  ofb run examples/quick_smoke.yaml"
-	@echo "  clean      remove venv & caches"
+	@echo "  clean      remove local test and type caches"
 
 venv:
 	$(PY) -m venv $(VENV)
@@ -40,14 +42,14 @@ dev: venv
 	$(PIP) install -e ".[dev]"
 	@echo ">> installed openfreqbench[dev] into $(VENV)"
 
-smoke: install
+smoke:
 	$(PYBIN) -m pytest $(TESTS)/smoke/ -v --tb=short
 
-unit: install
+unit:
 	$(PYBIN) -m pytest $(TESTS)/unit/ -v --tb=short
 
-test: install
-	$(PYBIN) -m pytest $(TESTS)/ -v --tb=short
+test:
+	$(PYBIN) -m pytest $(TEST_PATHS) -v --tb=short
 
 lint:
 	$(PYBIN) -m ruff check $(SRC)/ $(TESTS)/
@@ -58,10 +60,17 @@ lint-fix:
 typecheck:
 	$(PYBIN) -m mypy $(SRC)/openfreqbench --ignore-missing-imports
 
-run-smoke: install
+run-smoke:
 	$(OFB) run examples/quick_smoke.yaml
 
+type: typecheck
+
+docs:
+	$(PYBIN) -m mkdocs build --strict
+
+bench-smoke:
+	$(PYBIN) scripts/profile_estimators.py --output "$(OUT)"
+
 clean:
-	rm -rf $(VENV) *.egg-info build dist .pytest_cache .mypy_cache
-	find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
+	rm -rf -- .pytest_cache .mypy_cache .ruff_cache
 	@echo ">> cleaned"
