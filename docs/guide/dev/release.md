@@ -8,11 +8,16 @@ separate authorization from the repository owner.
 
 Inspect the [Release package rehearsal](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/.github/workflows/release.yml) before running it.
 
+The source version is **0.4.0 under development**. Use the
+[signed 0.3.0 downloads](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.3.0)
+for the current release. A version string or a successful build cannot establish
+publication. Record the exact commit for any development build.
+
 ## 1. Check the current version
 
 The package version is dynamic and owned by `src/openfreqbench/_version.py`.
 The bump helper works only on development versions and preserves `.dev0`.
-On a stable checkout use `check-tag` below. When preparing a new development
+On a checkout with an `X.Y.Z` version use `check-tag` below. When preparing a new development
 cycle, start from the approved next development version before using `bump`.
 
 ```powershell
@@ -30,7 +35,7 @@ For a manual tag string check, compare the supplied value against the package
 version. This command does not inspect or create Git tags:
 
 ```powershell
-.venv-ofb/Scripts/python.exe scripts/release_version.py check-tag v0.3.0
+.venv-ofb/Scripts/python.exe scripts/release_version.py check-tag v0.4.0
 ```
 
 ## 2. Run the offline release tests
@@ -41,14 +46,22 @@ Docker, a package index, GitHub credentials, or a pre-existing release file.
 ```powershell
 .venv-ofb/Scripts/python.exe -m pytest `
   tests/unit/test_release_version.py `
+  tests/unit/test_package_provenance.py `
+  tests/unit/test_release_build.py `
   tests/unit/test_release_verify.py `
   tests/unit/test_release_changelog.py `
   tests/unit/test_release_notes.py `
   tests/unit/test_release_sbom.py `
   tests/unit/test_release_draft.py `
-  tests/unit/test_release_workflow.py -q
-.venv-ofb/Scripts/python.exe -m ruff check scripts/release*.py tests/unit/test_release*.py
-.venv-ofb/Scripts/python.exe -m mypy --ignore-missing-imports scripts/release*.py
+  tests/unit/test_release_workflow.py `
+  tests/unit/test_pages_opt_in.py `
+  tests/unit/test_sign_tag.py `
+  tests/unit/test_verify_signed_tag.py `
+  tests/integration/test_installed_wheel.py -q
+$scripts = (Get-ChildItem scripts/release*.py).FullName
+$tests = (Get-ChildItem tests/unit/test_release*.py).FullName
+.venv-ofb/Scripts/python.exe -m ruff check @scripts @tests
+.venv-ofb/Scripts/python.exe -m mypy --explicit-package-bases --ignore-missing-imports @scripts
 ```
 
 ## 3. Build and inspect local artifacts
@@ -84,6 +97,27 @@ and packaging inputs. It reads the version and embeds the supplied commit
 in both distributions. Always start from a clean, reviewed checkout. CI
 checks the embedded data in both archives and records the Git SHA in the
 external manifest. A rehearsal uploads temporary Actions artifacts.
+
+### Check the new commands outside the checkout
+
+Install the wheel and the source distribution in separate fresh environments.
+For each, copy the two [offset control](../reference.md) CSVs into an empty
+working directory. Run the following commands there using the installed CLI.
+
+```sh
+ofb version
+ofb reference phase.csv frequency.csv --nominal-hz 50 --report-rate-hz 50 --reference-rate-hz 50 --kind simulated --phase-source linear-phase --reference-source offset-control --time-base shared-trigger --uncertainty-mhz 0
+ofb matrix plan
+ofb matrix run --method Baseline_Passthrough --method PI_GRU --scenario G1_E2_Gaussian_Noise --scenario G4_E18_Chamorro_Event -o coverage
+ofb matrix verify coverage
+```
+
+Expect `openfreqbench 0.4.0`, one interpolated pair and a bias of −10 mHz for
+each phase method. The full plan has 1,120 cells. With no playback file or
+weights, the four-cell run must preserve one score, one unavailable method and
+two case errors. Check the counts in `coverage/manifest.json`. Rehearse the
+full matrix separately with the simulated CSV, PyTorch and the approved PI-GRU
+weights. Record missing resources, failed cells and common sample counts.
 
 ## 4. Prepare review drafts
 
@@ -185,10 +219,17 @@ Only enable these jobs after approval. Rehearsals remain unsigned.
 2. With separate tag approval, repeat with `--install` to create only the
    local reference. An authorized maintainer pushes just the verified tag
    to trigger a fresh tag build, with the repository version still matching.
-3. Check the tag build, including its dependency audit. Dispatch `draft.yml`
+3. Check the tag build, including its dependency audit. Dispatch
+   [Pages on main](pages.md#archive-the-next-signed-guide) and verify the
+   root and each versioned guide. Keep the signed downloads pointing to the
+   last public release during review.
+4. Dispatch `draft.yml`
    using its run ID while `main` still points to the same SHA. It checks
    the tag, both archive payloads, the notes, the exact file set and hashes.
    It stores `SHA256SUMS.sigstore.json` next to the checksums in the draft.
-4. Verify the two identities and the hashes using the commands in the
-   repository README. Check the draft before authorizing public distribution.
-   Disable the opt-in variables after the approved operation.
+5. Verify both signing identities and the hashes using the commands in the
+   repository README, substituting the candidate tag and files. Check the
+   draft before authorizing public distribution. Disable the opt-in variables
+   after the approved operation. Once published, verify the public downloads
+   without credentials and repeat the installation checks. Update the stable
+   links, citation date and changelog status using the actual publication date.

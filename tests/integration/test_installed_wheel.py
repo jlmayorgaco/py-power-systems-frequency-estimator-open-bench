@@ -12,6 +12,7 @@ import sys
 from zipfile import ZipFile
 
 import pytest
+from scripts.release_version import read_version
 
 ROOT = Path(__file__).resolve().parents[2]
 STARTER = "openfreqbench/recipes/paired_ibr.yaml"
@@ -65,6 +66,9 @@ def test_installed_wheel_cli(tmp_path):
         meta = BytesParser().parsebytes(
             archive.read(next(f for f in files if f.endswith("/METADATA"))),
         )
+        assert (
+            meta["Version"] == read_version(ROOT / "src/openfreqbench/_version.py")[0]
+        )
         assert meta["License-Expression"] == "Apache-2.0"
         assert any(f.endswith("/licenses/LICENSE") for f in files)
         notice = next(
@@ -85,3 +89,51 @@ def test_installed_wheel_cli(tmp_path):
     assert plan["engine"] == "python" and plan["rows"] == 6
     invoke("-m", "openfreqbench", "study", "run", "--runs", "1", "-o", "evidence")
     assert "Verified 1" in invoke("-m", "openfreqbench", "study", "verify", "evidence")
+    example = ROOT / "examples/reference"
+    control = json.loads(
+        invoke(
+            "-m",
+            "openfreqbench",
+            "reference",
+            str(example / "phase.csv"),
+            str(example / "frequency.csv"),
+            "--nominal-hz",
+            "50",
+            "--report-rate-hz",
+            "50",
+            "--reference-rate-hz",
+            "50",
+            "--kind",
+            "simulated",
+            "--phase-source",
+            "linear-phase",
+            "--reference-source",
+            "offset-control",
+            "--time-base",
+            "shared-trigger",
+            "--uncertainty-mhz",
+            "0",
+        ),
+    )
+    assert control["pairs"] == control["interpolated_pairs"] == 1
+    for method in ("increment", "slope5"):
+        assert control["methods"][method]["bias_mhz"] == pytest.approx(-10, abs=1e-9)
+    matrix = ("-m", "openfreqbench", "matrix")
+    assert json.loads(invoke(*matrix, "plan"))["cells"] == 1120
+    invoke(
+        *matrix,
+        "run",
+        "--method",
+        "Baseline_Passthrough",
+        "--method",
+        "PI_GRU",
+        "--scenario",
+        "G1_E2_Gaussian_Noise",
+        "--scenario",
+        "G4_E18_Chamorro_Event",
+        "-o",
+        "coverage",
+    )
+    assert "Verified 4 cells" in invoke(*matrix, "verify", "coverage")
+    manifest = json.loads((tmp_path / "coverage" / "manifest.json").read_bytes())
+    assert manifest["counts"] == {"case_error": 2, "scored": 1, "unavailable": 1}

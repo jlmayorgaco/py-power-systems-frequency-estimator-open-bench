@@ -16,20 +16,23 @@ def _read_yaml(path: Path) -> dict[str, object]:
     return value
 
 
-def test_pages_workflow_is_opt_in_and_limited_to_main_and_version_tags() -> None:
+def test_pages_workflow_is_opt_in_and_limited_to_main() -> None:
     workflow = _read_yaml(ROOT / ".github/workflows/pages.yml")
     trigger = workflow["on"]
     assert isinstance(trigger, dict)
     push = trigger["push"]
     assert isinstance(push, dict)
-    assert push == {"branches": ["main"], "tags": ["v*"]}
-    assert "pull_request" not in trigger
+    assert set(trigger) == {"push", "workflow_dispatch"}
+    assert push == {"branches": ["main"]}
+    assert not trigger["workflow_dispatch"]
 
     jobs = workflow["jobs"]
     assert isinstance(jobs, dict)
     job = jobs["pages"]
     assert isinstance(job, dict)
-    assert job["if"] == "vars.OFB_ENABLE_PAGES == 'true'"
+    assert job["if"] == (
+        "vars.OFB_ENABLE_PAGES == 'true' && github.ref == 'refs/heads/main'"
+    )
     assert workflow["permissions"] == {"contents": "read"}
     assert job["permissions"] == {
         "contents": "read",
@@ -63,13 +66,59 @@ def test_pages_workflow_builds_versioned_site_and_deploys_only_uploaded_artifact
     assert upload["with"]["name"] == deploy["with"]["artifact_name"]
     assert "github.run_attempt" in upload["with"]["name"]
     assert "ARTIFACT_ID" in commands and "GITHUB_RUN_ATTEMPT" in commands
+    assert ".expired == false and .size_in_bytes > 0" in commands
+    assert 'if [[ "$visible" = 1 ]]' in commands
     assert "git rev-parse HEAD" in commands
+    assert "c2fb7a7d6f49ed245367453416b01996f50532a9" in commands
     assert "--ref-type tag --ref-name v0.2.0" in commands
     assert "build/site/v0.2.0" in commands
     assert "build/site/v0.3.0" in commands
     assert "--ref-type tag --ref-name v0.3.0" in commands
     assert "refs/tags/v0.3.0^{}" in commands
     assert "e5ae332663589e83259305c4d2da462203463edf" in commands
+
+
+def test_pages_verifies_the_signed_archive_before_loading_tagged_code() -> None:
+    workflow = _read_yaml(ROOT / ".github/workflows/pages.yml")
+    jobs = workflow["jobs"]
+    assert isinstance(jobs, dict)
+    steps = jobs["pages"]["steps"]
+    assert steps[0]["with"]["fetch-depth"] == "0"
+    assert steps[0]["with"]["persist-credentials"] == "false"
+    gate = next(step for step in steps if step.get("id") == "candidate")
+    commands = gate["run"]
+    sequence = [
+        "ref=refs/tags/v0.4.0",
+        'git ls-remote origin "$ref"',
+        'test "$GITHUB_EVENT_NAME" = push',
+        'git rev-parse --verify "$ref"',
+        'git merge-base --is-ancestor "$sha" "$GITHUB_SHA"',
+        'git cat-file tag "$ref"',
+        "2bc625472a08fea3bb6a57982c7d8b4978d1032251d305ceef3bf2ded0ca4483",
+        "sha256sum --check --strict",
+        '_validate_tag(Path(sys.argv[1]).read_bytes(), "v0.4.0", sha)',
+        'if _version(source) != "0.4.0"',
+        '"verify-tag", "v0.4.0", "--certificate-identity", IDENTITY',
+        '"--certificate-oidc-issuer", ISSUER], check=True)',
+        'git archive "$sha" docs mkdocs.yml src scripts/site_version.py',
+        'echo "oid=$oid" >> "$GITHUB_OUTPUT"',
+    ]
+    positions = [commands.index(needle) for needle in sequence]
+    assert positions == sorted(positions)
+    assert "--install" not in commands
+    build = next(step for step in steps if "v0.4.0/" in step.get("run", ""))
+    assert build["if"] == "steps.candidate.outputs.oid != ''"
+    assert build["working-directory"] == "build/candidate"
+    assert "--ref-type tag --ref-name v0.4.0" in build["run"]
+    deploy = next(i for i, step in enumerate(steps) if step.get("id") == "deployment")
+    assert steps.index(gate) < steps.index(build) < deploy
+    check, verify = steps[deploy - 1], steps[deploy + 1]
+    assert check["env"]["VERIFIED_TAG"] == "${{ steps.candidate.outputs.oid }}"
+    assert check["env"]["VERIFIED_TAG"] == verify["env"]["VERIFIED_TAG"]
+    assert 'test "$current_tag" = "$VERIFIED_TAG"' in check["run"]
+    assert 'if [[ -n "$VERIFIED_TAG" ]]' in verify["run"]
+    for version in ("0.2.0", "0.3.0", "0.4.0"):
+        assert f'/v{version}/" build/site/v{version}' in verify["run"]
 
 
 def test_pages_docs_explain_pr_preview_and_opt_in_gate() -> None:
@@ -81,7 +130,9 @@ def test_pages_docs_explain_pr_preview_and_opt_in_gate() -> None:
     config = _read_yaml(ROOT / "mkdocs.yml")
     nav = config["nav"]
     assert isinstance(nav, list)
-    developer_docs = nav[2]["Developer Docs"]
+    (developer_docs,) = (
+        item["Developer Docs"] for item in nav if "Developer Docs" in item
+    )
     assert {"Pages deployment": "dev/pages.md"} in developer_docs
 
 

@@ -4,6 +4,8 @@
 !LICENSE
 !THIRD_PARTY_NOTICES.md
 !README.md
+!CITATION.cff
+!CHANGELOG.md
 !src/
 !src/openfreqbench/
 !src/openfreqbench/**
@@ -16,6 +18,9 @@
 !examples/
 !examples/*.py
 !examples/*.yaml
+!examples/reference/phase.csv
+!examples/reference/frequency.csv
+!legacy_sgsma/chamorro_case7_3ph.csv
 !examples/suites/
 !examples/suites/*.yaml
 !examples/suites/observations.csv

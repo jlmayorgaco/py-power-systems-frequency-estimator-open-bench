@@ -3,7 +3,7 @@ name: Publish documentation to GitHub Pages
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+  workflow_dispatch:
 
 concurrency:
   group: github-pages
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   pages:
-    if: vars.OFB_ENABLE_PAGES == 'true'
+    if: vars.OFB_ENABLE_PAGES == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -26,6 +26,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -33,6 +36,55 @@ jobs:
       - run: python -m mkdocs build --strict
       - name: Add visible release identifier and version cache keys
         run: python scripts/site_version.py --site-dir build/site
+      - name: Verify the signed 0.4.0 tag before building its guide
+        id: candidate
+        run: |
+          set -euo pipefail
+          ref=refs/tags/v0.4.0
+          oid="$(git ls-remote origin "$ref" | cut -f1)"
+          if [[ -z "$oid" ]]; then
+            # A dispatch specifically requests the archive. Only pre-tag pushes may omit it.
+            test "$GITHUB_EVENT_NAME" = push
+            if git show-ref --verify --quiet "$ref"; then
+              echo "The remote tag disappeared after checkout" >&2
+              exit 1
+            fi
+            exit 0
+          fi
+          test "$oid" = "$(git rev-parse --verify "$ref")"
+          sha="$(git rev-parse --verify "$ref^{commit}")"
+          git merge-base --is-ancestor "$sha" "$GITHUB_SHA"
+          git cat-file tag "$ref" > "$RUNNER_TEMP/tag.object"
+          curl --fail --location --retry 3 https://github.com/sigstore/gitsign/releases/download/v0.18.0/gitsign_0.18.0_linux_amd64 -o "$RUNNER_TEMP/gitsign"
+          echo "2bc625472a08fea3bb6a57982c7d8b4978d1032251d305ceef3bf2ded0ca4483  $RUNNER_TEMP/gitsign" | sha256sum --check --strict
+          chmod 0755 "$RUNNER_TEMP/gitsign"
+          # Use the fetched repository for gitsign and only run verification code from main.
+          python - "$RUNNER_TEMP/tag.object" "$sha" <<'PY'
+          from pathlib import Path
+          import subprocess
+          import sys
+          from scripts.verify_signed_tag import IDENTITY, ISSUER, _validate_tag, _version
+          sha = sys.argv[2]
+          _validate_tag(Path(sys.argv[1]).read_bytes(), "v0.4.0", sha)
+          source = subprocess.check_output(["git", "cat-file", "blob", sha + ":src/openfreqbench/_version.py"])
+          if _version(source) != "0.4.0":
+              raise ValueError("Tag and package version differ")
+          gitsign = Path(sys.argv[1]).with_name("gitsign")
+          subprocess.run([gitsign, "verify-tag", "v0.4.0", "--certificate-identity", IDENTITY,
+                          "--certificate-oidc-issuer", ISSUER], check=True)
+          PY
+          mkdir build/candidate
+          git archive "$sha" docs mkdocs.yml src scripts/site_version.py | tar -x -C build/candidate
+          echo "oid=$oid" >> "$GITHUB_OUTPUT"
+      - name: Build the verified 0.4.0 archive
+        if: steps.candidate.outputs.oid != ''
+        working-directory: build/candidate
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/build/site/v0.4.0"
+          sed -i '/^site_url:/s|/$|/v0.4.0/|' mkdocs.yml
+          python -m mkdocs build --strict --site-dir "$out"
+          python scripts/site_version.py --site-dir "$out" --ref-type tag --ref-name v0.4.0
       - name: Discover the protected 0.3.0 tag
         id: current
         run: |
@@ -79,13 +131,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+          VERIFIED_TAG: ${{ steps.candidate.outputs.oid }}
         run: |
           set -euo pipefail
+          # Recheck both refs before deploying. A stale rerun must not roll back the root or an archive.
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          current_tag="$(git ls-remote origin refs/tags/v0.4.0 | cut -f1)"
+          test "$current_tag" = "$VERIFIED_TAG"
+          visible=0
           for attempt in {1..12}; do
             if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
-              --jq '.artifacts[] | [.id, .name] | @tsv' | \
+              --jq '.artifacts[] | select(.expired == false and .size_in_bytes > 0) | [.id, .name] | @tsv' | \
               grep -Fxq "$(printf '%s\t%s' "$ARTIFACT_ID" "github-pages-$GITHUB_RUN_ATTEMPT")"; then
-              exit 0
+              # deploy-pages can still see zero artifacts on the first successful API read.
+              if [[ "$visible" = 1 ]]; then exit 0; fi
+              visible=1
+            else
+              visible=0
             fi
             sleep 5
           done
@@ -98,7 +160,11 @@ jobs:
       - name: Confirm the public guide and cache keys match this build
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          VERIFIED_TAG: ${{ steps.candidate.outputs.oid }}
         run: |
           python -m scripts.check_pages "$PAGE_URL"
           python -m scripts.check_pages "${PAGE_URL%/}/v0.2.0/" build/site/v0.2.0
           python -m scripts.check_pages "${PAGE_URL%/}/v0.3.0/" build/site/v0.3.0
+          if [[ -n "$VERIFIED_TAG" ]]; then
+            python -m scripts.check_pages "${PAGE_URL%/}/v0.4.0/" build/site/v0.4.0
+          fi

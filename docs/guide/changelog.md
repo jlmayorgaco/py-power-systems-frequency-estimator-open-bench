@@ -1,5 +1,14 @@
 # Changes
 
+## OpenFreqBench 0.4.0 under development
+
+Use a source checkout for these changes and record its commit. The latest signed
+download is [OpenFreqBench 0.3.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.3.0).
+
+- [Compare phase estimates with a separate frequency record](reference.md) at shared midpoints. The [laboratory example](calibrator.md) retains the source test's `Fail` status and explains the limits of using a programmed setpoint.
+- Inspect coverage for [40 estimators and 28 scenarios](coverage.md) with [`ofb matrix`](matrix.md). New methods include Prony, ESPRIT, MUSIC, Hilbert instantaneous frequency and eight random-feature regressors with fitted linear readouts. A single trial cannot establish a ranking.
+- Keep the original inputs when reproducing older studies. Changes to phase integration affect some waveforms at the same seed. The simulated Chamorro playback provides timing and voltage only. It contributes no frequency error score.
+
 ## OpenFreqBench 0.3.0
 
 Explore the [local WebAssembly lab](lab.md), [catalog](catalog.md) and [field PMU study](field-pmu.md). [Compare verified traces](paired-effects.md) and [export a submission](exchange.md). The native EKF skips redundant phase reduction. CPU measurements varied across runs.

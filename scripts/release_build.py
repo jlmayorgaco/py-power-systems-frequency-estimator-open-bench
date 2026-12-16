@@ -12,10 +12,10 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-from typing import Any
+from typing import TYPE_CHECKING, Any
 import zipfile
 
-if __package__:
+if TYPE_CHECKING or __package__:
     from .release_verify import verify_dist
 else:
     from release_verify import verify_dist

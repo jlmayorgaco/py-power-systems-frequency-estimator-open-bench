@@ -18,6 +18,8 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     python -m pip wheel --wheel-dir /wheels ".${EXTRAS:+[$EXTRAS]}"
 
 FROM builder AS dev
+COPY CITATION.cff CHANGELOG.md ./
+COPY legacy_sgsma/chamorro_case7_3ph.csv legacy_sgsma/
 COPY scripts/ scripts/
 COPY tests/ tests/
 COPY examples/ examples/

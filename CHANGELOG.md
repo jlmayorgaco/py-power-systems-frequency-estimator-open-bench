@@ -1,5 +1,23 @@
 # OpenFreqBench changelog
 
+## [0.4.0] - Unreleased
+
+### Added
+
+- Compare phase estimates with a separately supplied frequency record using `ofb reference`. Both methods use the same observation midpoints. The output records gaps, data age, input hashes and declared reference uncertainty.
+- Reproduce the Czech Metrology Institute PMU comparison at 246 midpoints. The source log marks this run `Fail`. Its programmed setpoint lacks a measurement of the frequency delivered to the device.
+- Run Prony, ESPRIT, MUSIC and Hilbert instantaneous frequency on causal voltage windows. Eight random-feature regressors fit linear readouts on a separate synthetic dataset before evaluation.
+- Use `ofb matrix plan`, `run` and `verify` to audit 40 estimators across 28 scenarios. Each seed gives 1,120 combinations. The report separates scores, observations without a reference, unavailable methods, invalid outputs and execution errors. One trial measures coverage only.
+
+### Changed
+
+- The Chamorro Case 7 playback preserves the CSV time base and identifies the archived simulation by content. It has no independent frequency reference. Supply the playback CSV separately for installed runs. PI-GRU also needs PyTorch and compatible weights.
+
+### Breaking Changes
+
+- Updated phase integrals change some synthetic waveforms even with the same seed. Regenerate paired inputs before comparing runs across versions. For previous results, keep the original generator revision and recorded inputs.
+- Replace configuration keys from the eight learning scaffolds with `fs`, `window_size` and `hop_size`. The new implementations reject unknown options.
+
 ## [0.3.0] - 2026-12-16
 
 ### Added

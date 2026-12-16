@@ -3,7 +3,9 @@
 from pathlib import Path
 import sys
 
+from scripts.release_notes import render_release_notes
 from typer.testing import CliRunner
+import yaml
 
 from openfreqbench import __version__
 from openfreqbench.application.protocol import EvaluationProtocol
@@ -41,3 +43,18 @@ def test_version_identity_and_protocol_have_independent_sources():
     assert SCHEMA == "ofb-study-v1"
     assert EvaluationProtocol.event(60).protocol_id == "event-v1"
     assert not __version__.startswith("event-")
+
+
+def test_citation_and_release_notes_describe_the_source_version():
+    citation = yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf8"))
+    assert citation["version"] == __version__
+    log = (ROOT / "CHANGELOG.md").read_text(encoding="utf8")
+    latest = next(line for line in log.splitlines() if line.startswith("## "))
+    date = citation.get("date-released", "Unreleased")
+    assert latest == f"## [{__version__}] - {date}"
+    if latest.endswith("Unreleased"):
+        assert "date-released" not in citation
+        assert "development" in citation["message"]
+    notes = render_release_notes("", version=__version__, curated_changelog=log)
+    assert "No highlights were supplied" not in notes
+    assert f"## OpenFreqBench {__version__}" in notes

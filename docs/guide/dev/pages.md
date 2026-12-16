@@ -2,11 +2,23 @@
 
 The guide is built with MkDocs Material. CI runs `mkdocs build --strict` and uploads the resulting site as a `documentation` artifact, including on pull requests. Download that artifact to preview a proposed documentation change without publishing it.
 
-The GitHub Pages workflow is opt-in and disabled by default. A repository administrator must set the repository variable `OFB_ENABLE_PAGES` to the exact string `true`. Only after that change will pushes to `main` and tags matching `v*` build and deploy the site. Pull requests do not trigger deployment. The workflow grants `contents: read` globally. Only the deployment job has `actions: read`, `pages: write` and `id-token: write`. Each attempt uploads an artifact with a distinct name. Deployment waits until the artifact ID and name appear together in the run.
+The GitHub Pages workflow is opt-in and disabled by default. A repository administrator must set `OFB_ENABLE_PAGES` to the exact string `true`. The site deploys on pushes to `main` and on manual dispatch from `main`. Pull requests do not trigger deployment. Pushing a version tag starts a package rehearsal and leaves Pages unchanged. This keeps the root build identifier consistent when the release and branch share a commit.
+
+The workflow grants `contents: read` globally. Only the deployment job has `actions: read`, `pages: write` and `id-token: write`. Each attempt uploads an artifact with a distinct name. The job checks that the branch and candidate tag still match the build. It waits for two consecutive API responses with the expected artifact ID, name, positive size and unexpired status.
 
 The public root follows the latest deployment. The `v0.2.0/` directory comes from a separate checkout of the signed tag at commit `c2fb7a7`. The job checks the full revision, builds that guide with its own canonical URL and verifies published bytes after deployment. Every deployment checks the annotated v0.3.0 tag target against commit `e5ae332` and rebuilds the versioned guide at `v0.3.0/`. The latest web layout uses local static font weights for consistent rendering in WebKit. Archived pages keep the styles of their tagged source.
 
-Each deployed page displays its build identifier near the end of the page. Versioned builds use the pushed tag and require an exact match with `__version__` in `src/openfreqbench/_version.py`. A `main` build uses `main-` plus the short commit SHA. Relative CSS and JavaScript URLs receive a matching `v` query parameter. Existing query parameters and fragments are retained, and absolute URLs remain unchanged. Repeating the stamp replaces the previous identifier and cache key.
+## Archive the next signed guide
+
+After approval and a verified push of the signed `v0.4.0` tag, dispatch **Publish documentation to GitHub Pages** on `main`. A manual dispatch requires the tag. Earlier pushes to `main` build the development guide alongside the two previous archives. Once the new tag exists, both kinds of run include `v0.4.0/`.
+
+The job matches the remote tag object to the fetched object and requires its target to be an ancestor of `main` or the same commit. The verifier from `main` checks the annotated tag, package version, signing workflow identity and OIDC issuer before the build can run code from the tag. A failed check stops deployment. Keep the tag protected. Record its full commit and pin it in the archive workflow once the release revision is known, as for 0.2.0 and 0.3.0.
+
+Inspect the results for the root and all three archives before authorizing publication of the release. An archived guide identifies a source revision. The [release procedure](release.md) separately requires review of the signed checksums, downloads and approval for distribution.
+
+## Verify a deployment
+
+Each deployed page displays its build identifier near the end of the page. Versioned builds use the archived tag and require an exact match with `__version__` in `src/openfreqbench/_version.py`. A `main` build uses `main-` plus the short commit SHA. Relative CSS and JavaScript URLs receive a matching `v` query parameter. Existing query parameters and fragments are retained, and absolute URLs remain unchanged. Repeating the stamp replaces the previous identifier and cache key.
 
 After deployment the workflow downloads the landing page, Getting Started and the versioned CSS and JavaScript linked from the landing page. It compares each response with the corresponding local file and retries stale copies for up to six attempts. A successful deployment check requires matching bytes.
 
