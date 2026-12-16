@@ -94,7 +94,10 @@ def observe(samples: Vector, *, fs_hz: float) -> PhaseHistory:
     spectrum = np.fft.rfft(values.reshape(10, 1000) * np.hanning(1000), axis=1)
     if np.any(np.abs(spectrum[:, 6]) == 0):
         raise ValueError("missing spectral reference")
-    spectral = np.unwrap(np.angle(1j * spectrum[:, 6])) / math.tau
+    spectral = np.asarray(
+        np.unwrap(np.angle(1j * spectrum[:, 6])) / math.tau,
+        dtype=np.float64,
+    )
     if np.any(np.abs(np.diff(spectral)) >= 0.45):
         raise ValueError("ambiguous spectral phase increment")
     times = np.arange(FS_HZ) / FS_HZ
