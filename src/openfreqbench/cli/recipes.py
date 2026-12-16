@@ -165,6 +165,50 @@ def report(
         typer.echo(str(make_report(store, output, window_ms=window_ms)))
 
 
+@study.command("export")
+def export_report(
+    folder: Path,
+    output: Annotated[Path, typer.Option("--output", "-o")],
+    ieee: Annotated[
+        bool,
+        typer.Option("--ieee", help="Include PDF, SVG figures and LaTeX tables."),
+    ] = False,
+    width_mm: Annotated[float, typer.Option("--width-mm", min=60, max=220)] = 88.9,
+) -> None:
+    """Build a standalone HTML report and optional manuscript files from verified traces."""
+    from openfreqbench.io.trace_store import new_directory
+    from openfreqbench.reports.html_report import from_store, render_html
+    from openfreqbench.reports.ieee_export import export_ieee
+
+    with _errors(), new_directory(output) as stage:
+        model = from_store(DirectoryTraceStore(folder / "evidence"))
+        render_html(model, stage / "index.html")
+        if ieee:
+            export_ieee(model, stage / "ieee", width_mm=width_mm)
+    typer.echo(str(output / "index.html"))
+
+
+@study.command("bundle")
+def bundle(
+    folder: Path,
+    output: Annotated[Path, typer.Option("--output", "-o")],
+) -> None:
+    """Create a private transport directory with synthetic evidence only."""
+    from openfreqbench.reports.reproduction_bundle import create_bundle
+
+    with _errors():
+        typer.echo(str(create_bundle(folder, output)))
+
+
+@study.command("verify-bundle")
+def check_bundle(folder: Path) -> None:
+    """Verify portable evidence, including every copied trace."""
+    from openfreqbench.reports.reproduction_bundle import verify_bundle
+
+    with _errors():
+        typer.echo(f"Verified {verify_bundle(folder)} private trials")
+
+
 @study.command("inputs")
 def inputs(
     folder: Path,

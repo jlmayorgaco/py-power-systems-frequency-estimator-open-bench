@@ -1,6 +1,6 @@
 ---
 id: NEXT-024
-status: doing
+status: done
 priority: P1
 agent: luna_engine
 depends_on: [NEXT-023]
@@ -25,10 +25,10 @@ Leer `src/openfreqbench/profiling/` y `src/openfreqbench/metrics/availability.py
 
 ## Aceptación
 
-- [ ] Tres repeticiones producen tres registros por fase y un resumen reproducible de sus conteos.
-- [ ] Una repetición con error conserva su estado y no aporta un tiempo cero.
-- [ ] Un número de repeticiones menor que uno genera un error en el perfilado.
-- [ ] Un contador comprueba una sola pasada científica por par método–realización y coste ausente si no se solicitó perfilado.
+- [x] Tres repeticiones producen tres registros por fase y un resumen reproducible de sus conteos.
+- [x] Una repetición con error conserva su estado y no aporta un tiempo cero.
+- [x] Un número de repeticiones menor que uno genera un error en el perfilado.
+- [x] Un contador comprueba una sola pasada científica por par método–realización y coste ausente si no se solicitó perfilado.
 
 ## Verificación
 
@@ -36,4 +36,4 @@ Ejecutar `python -m pytest tests/unit/profiling/test_phases.py` después de impl
 
 ## Evidencia
 
-Pendiente.
+Cinco pruebas comprueban las fases, medianas, contadores y fallos de repetición, el estado del trazador de memoria y la única pasada científica sin tiempos inventados.

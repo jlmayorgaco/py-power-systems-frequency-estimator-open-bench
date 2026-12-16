@@ -1,6 +1,6 @@
 ---
 id: NEXT-046
-status: doing
+status: done
 priority: P1
 agent: luna_science
 depends_on: [NEXT-005, NEXT-022]
@@ -24,10 +24,10 @@ Leer `src/openfreqbench/estimators/monophasic/f2_window/ipdft.py` y los contrato
 
 ## Aceptación
 
-- [ ] Verificar cadencia y máscara de arranque para dos particiones.
-- [ ] Comprobar que ninguna salida utiliza muestras futuras fuera del presupuesto.
-- [ ] Incluir una contraprueba que detecte una marca temporal adelantada.
-- [ ] Documentar el rechazo escalar cuando corresponda.
+- [x] Verificar cadencia y máscara de arranque para dos particiones.
+- [x] Comprobar que ninguna salida utiliza muestras futuras fuera del presupuesto.
+- [x] Incluir una contraprueba que detecte una marca temporal adelantada.
+- [x] Documentar el rechazo escalar cuando corresponda.
 
 ## Verificación
 
@@ -35,4 +35,4 @@ Ejecutar `python -m pytest tests/regression/test_ipdft_blocks.py` después de in
 
 ## Evidencia
 
-Pendiente.
+IpDFT se comprueba sin mirar al futuro. Dos particiones, cadencia W/2, primer válido en W−1 y contraprueba de adelanto. El resultado sin máscara queda excluido de la evaluación.

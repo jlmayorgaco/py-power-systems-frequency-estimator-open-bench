@@ -1,6 +1,6 @@
 ---
 id: NEXT-027
-status: doing
+status: done
 priority: P1
 agent: luna_science
 depends_on: [NEXT-003]
@@ -20,12 +20,13 @@ Leer `src/openfreqbench/metrics/event_windows.py` y `src/openfreqbench/stats/agg
 4. Devolver conteos y estado cuando falten muestras suficientes para una cifra interpretable.
 
 ## Aceptación
-- [ ] Para errores de -2, 0 y 4 Hz el sesgo es 2/3 Hz y el máximo absoluto es 4 Hz.
-- [ ] Los percentiles respetan su orden y el máximo conserva el extremo real.
-- [ ] Una ventana sin referencias finitas no produce ceros ni percentiles válidos.
+- [x] Para errores de -2, 0 y 4 Hz el sesgo es 2/3 Hz y el máximo absoluto es 4 Hz.
+- [x] Los percentiles respetan su orden y el máximo conserva el extremo real.
+- [x] Una ventana sin referencias finitas no produce ceros ni percentiles válidos.
 
 ## Verificación
 Ejecutar `python -m pytest tests/unit/metrics/test_error_distribution.py`.
 
 ## Evidencia
-Pendiente.
+
+Cinco pruebas de sesgo, percentiles, CVaR, máximo y máscara. Una ventana sin referencia permanece sin puntuación.

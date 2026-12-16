@@ -296,9 +296,10 @@ def _build_figure(
         )
     pair_axis.axhline(0.0, color="#59656e", linewidth=0.9, linestyle="--", zorder=1)
     pair_axis.set_xlim(-0.6, len(paired.seeds) - 0.4)
-    pair_axis.set_xticks(positions)
+    stride = max(1, (len(positions) + 31) // 32)
+    pair_axis.set_xticks(positions[::stride])
     pair_axis.set_xticklabels(
-        [str(seed) for seed in paired.seeds],
+        [str(seed) for seed in paired.seeds[::stride]],
         rotation=90,
         fontsize=6,
     )
@@ -312,7 +313,7 @@ def _build_figure(
     pair_axis.grid(axis="y", color="#d9e0e5", linewidth=0.7)
     pair_axis.spines[["top", "right"]].set_visible(False)
     if pair_count or excluded_positions.size:
-        pair_axis.legend(loc="upper right", frameon=False, fontsize=7)
+        pair_axis.legend(loc="lower right", frameon=True, fontsize=8)
     return figure
 
 

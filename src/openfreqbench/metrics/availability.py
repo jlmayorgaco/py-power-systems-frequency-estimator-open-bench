@@ -40,7 +40,7 @@ def _time_vector(
     if values is None:
         if size is None:
             raise ValueError(f"{name} cannot be None without an output count")
-        result = np.full(size, np.nan, dtype=np.float64)
+        result: FloatVector = np.full(size, np.nan, dtype=np.float64)
     else:
         result = np.asarray(
             [np.nan if value is None else float(value) for value in values],

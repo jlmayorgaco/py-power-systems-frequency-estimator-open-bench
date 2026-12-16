@@ -1,6 +1,6 @@
 ---
 id: NEXT-026
-status: doing
+status: done
 priority: P1
 agent: luna_science
 depends_on: [NEXT-003]
@@ -20,12 +20,13 @@ Leer `src/openfreqbench/metrics/event_windows.py` y `src/openfreqbench/metrics/f
 4. Devolver el tiempo relativo al evento, el indicador de censura y la razón del resultado.
 
 ## Aceptación
-- [ ] Con muestreo de 1 kHz y permanencia de 10 ms, un tramo dentro de banda desde 20 ms confirma establecimiento a 20 ms.
-- [ ] Una salida de banda antes de completar la permanencia reinicia la búsqueda.
-- [ ] Una traza que termina a 25 ms sin confirmación queda censurada.
+- [x] Con muestreo de 1 kHz y permanencia de 10 ms, un tramo dentro de banda desde 20 ms confirma establecimiento a 20 ms.
+- [x] Una salida de banda antes de completar la permanencia reinicia la búsqueda.
+- [x] Una traza que termina a 25 ms sin confirmación queda censurada.
 
 ## Verificación
 Ejecutar `python -m pytest tests/unit/metrics/test_settling.py`.
 
 ## Evidencia
-Pendiente.
+
+Cuatro controles comprueban la permanencia dentro de ±30 mHz, reinicio ante hueco o salida de banda y censura al finalizar la traza.

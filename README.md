@@ -32,6 +32,22 @@ ofb study plan my-study.yaml
 ofb study run my-study.yaml --engine python -o artifacts/python
 ```
 
+### Export a study for review
+
+Run these commands from a checkout after creating `artifacts/python`. The export uses saved traces and does not rerun the estimators. Each destination must be new.
+
+```bash
+ofb study bundle artifacts/python -o artifacts/private
+ofb study verify-bundle artifacts/private
+ofb study export artifacts/private --ieee --width-mm 180 -o artifacts/manuscript
+```
+
+Open `artifacts/manuscript/index.html` offline. The first figure compares both methods and their signed errors on the first seed. The next displays signed error percentiles for the first configured method and paired RMSE differences in the middle evaluation window. Positive differences mean the first method had higher RMSE. Invalid pairs stay excluded. The `ieee` directory includes a multi-page PDF, vector SVGs, LaTeX tables and the unrounded observations in `sources.json`.
+
+The private bundle copies the synthetic study plan, trace files and verification manifest. Keep the original manifest digest separately when transferring files. A checksum detects changes against a trusted reference. It cannot authenticate the person who produced a run. Never include private recordings or credentials in the study configuration.
+
+### Native execution
+
 To enable native CPU execution locally, compile once using `python scripts/build_native.py --compiler g++`. Set `OFB_NATIVE_LIBRARY` to the resulting absolute path or pass `--library` to `study plan` and `study run`. Supported build commands for other compilers are in the [native guide](docs/next/MOTOR.md). Use trusted local binaries only. A recipe cannot choose an executable library.
 
 ```sh

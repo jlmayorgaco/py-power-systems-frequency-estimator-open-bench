@@ -1,6 +1,6 @@
 ---
 id: NEXT-035
-status: doing
+status: done
 priority: P1
 agent: luna_evidence
 depends_on: [NEXT-032, NEXT-033]
@@ -20,12 +20,13 @@ Leer `src/openfreqbench/reports/scenario_report.py`, `src/openfreqbench/reports/
 3. Escapar texto procedente de resultados y mostrar explícitamente los datos ausentes.
 
 ## Aceptación
-- [ ] Un modelo de prueba genera un informe con identidad, métricas y figuras.
-- [ ] El HTML funciona sin solicitudes de red y conserva caracteres especiales.
-- [ ] Un resultado incompleto muestra su ausencia y una entrada inválida produce un error comprobable.
+- [x] Un modelo de prueba genera un informe con identidad, métricas y figuras.
+- [x] El HTML funciona sin solicitudes de red y conserva caracteres especiales.
+- [x] Un resultado incompleto muestra su ausencia y una entrada inválida produce un error comprobable.
 
 ## Verificación
 `python -m pytest tests/unit/reports/test_html_report.py`
 
 ## Evidencia
-Pendiente
+
+El modelo se alimenta exclusivamente de trazas leídas y validadas. Dos pruebas de HTML cubren gráficos incorporados, escape de texto, datos ausentes y errores. Un control de 32 semillas produjo 192 registros y 32 pares en 100 ms.

@@ -1,6 +1,6 @@
 ---
 id: NEXT-047
-status: doing
+status: done
 priority: P1
 agent: luna_science
 depends_on: [NEXT-005, NEXT-022]
@@ -24,10 +24,10 @@ Leer `src/openfreqbench/estimators/monophasic/f2_window/tft.py` y los contratos 
 
 ## Aceptación
 
-- [ ] Asociar cada salida válida con sus índices de entrada.
-- [ ] Verificar la frecuencia estacionaria dentro de una tolerancia declarada.
-- [ ] Detectar mediante contraprueba una ventana centrada presentada como causal.
-- [ ] Excluir del piloto las configuraciones incompatibles con el presupuesto de retardo.
+- [x] Asociar cada salida válida con sus índices de entrada.
+- [x] Verificar la frecuencia estacionaria dentro de una tolerancia declarada.
+- [x] Detectar mediante contraprueba una ventana centrada presentada como causal.
+- [x] Excluir del piloto las configuraciones incompatibles con el presupuesto de retardo.
 
 ## Verificación
 
@@ -35,4 +35,4 @@ Ejecutar `python -m pytest tests/regression/test_tft_window.py` cuando estén di
 
 ## Evidencia
 
-Pendiente.
+Cinco pruebas específicas de TFT verifican soporte, régimen estacionario, escalón, causalidad y exclusión por presupuesto temporal. Se documentó el centro de la ventana frente al instante de entrega.

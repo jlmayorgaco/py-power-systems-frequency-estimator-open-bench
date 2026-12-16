@@ -39,6 +39,7 @@ from collections import deque
 from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 from openfreqbench.estimators.common.base import BaseEstimator
 from openfreqbench.estimators.common.types import (
@@ -126,12 +127,15 @@ class IpDFTEstimator(BaseEstimator):
             self._next_frame_end += self._hop
         return EstimatorOutput(frequency_hz=self._f_est, valid=self._has_estimate)
 
-    def run(self, v_array: np.ndarray) -> np.ndarray:
+    def run(self, v_array: np.ndarray[Any, Any]) -> NDArray[np.float64]:
         """Return values on the input grid; use run_with_mask for scoring."""
         estimates, _ = self.run_with_mask(v_array)
         return estimates
 
-    def run_with_mask(self, v_array: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    def run_with_mask(
+        self,
+        v_array: np.ndarray[Any, Any],
+    ) -> tuple[NDArray[np.float64], NDArray[np.bool_]]:
         """Return zero-order-held estimates and a mask aligned to input times.
 
         The first valid output is at index ``window_size - 1``; each later
@@ -151,7 +155,7 @@ class IpDFTEstimator(BaseEstimator):
 
     # ── Internal algorithm ────────────────────────────────────────────────────
 
-    def _ipdft_frame(self, frame: np.ndarray, fs: float) -> float:
+    def _ipdft_frame(self, frame: NDArray[np.float64], fs: float) -> float:
         """Two-point IpDFT on one (already Hann-windowed) frame."""
         spectrum = np.abs(np.fft.rfft(frame))
         n = len(frame)

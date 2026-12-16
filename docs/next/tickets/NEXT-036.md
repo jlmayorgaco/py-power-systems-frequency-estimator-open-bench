@@ -1,6 +1,6 @@
 ---
 id: NEXT-036
-status: todo
+status: done
 priority: P1
 agent: luna_evidence
 depends_on: [NEXT-035]
@@ -20,12 +20,13 @@ Leer `src/openfreqbench/reports/report_model.py`, `src/openfreqbench/reports/htm
 3. Crear tablas LaTeX con unidades, escape de caracteres especiales y tratamiento de valores ausentes.
 
 ## Aceptación
-- [ ] Las figuras exportadas conservan elementos vectoriales y dimensiones solicitadas.
-- [ ] El PDF se abre y contiene las secciones previstas.
-- [ ] Una tabla con caracteres especiales produce LaTeX válido y una entrada inválida informa el problema.
+- [x] Las figuras exportadas conservan elementos vectoriales y dimensiones solicitadas.
+- [x] El PDF se abre y contiene las secciones previstas.
+- [x] Una tabla con caracteres especiales produce LaTeX válido y una entrada inválida informa el problema.
 
 ## Verificación
 `python -m pytest tests/unit/reports/test_ieee_export.py`
 
 ## Evidencia
-Pendiente
+
+Se comprobaron el PDF multipágina, la anchura SVG en milímetros, los elementos vectoriales y el escape de LaTeX. El exportador incluye datos y precisión en sources.json.

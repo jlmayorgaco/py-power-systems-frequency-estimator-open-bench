@@ -44,6 +44,7 @@ Issues = "https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-op
 opendss = ["dss-python>=0.14.0"]
 dev = [
   "pytest>=8",
+  "jsonschema>=4.21",
   "tomli>=2; python_version < '3.11'",
   "setuptools>=77.0.3",
   "wheel",
