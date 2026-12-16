@@ -46,6 +46,12 @@ the same threshold; if it fails on a runner, the measured regression should be
 reported and investigated rather than hidden by changing the samples or test
 criterion.
 
+For consecutive equal processing times, the simulation reuses the computed
+duration when jitter is disabled and real sleeping is off. It still invokes
+the estimator and the measurement callback for each processed frame.
+Changes in measured time invalidate the previous duration. Seeded jitter
+consumes one draw per processed frame and real delays run on every call.
+
 Reference measurement from the local Windows 11, Python 3.13.9 environment,
 320 frames per run and eight alternating repetitions per mode:
 

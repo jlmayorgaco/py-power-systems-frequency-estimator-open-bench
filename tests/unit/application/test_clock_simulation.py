@@ -8,7 +8,7 @@ from openfreqbench.application.clock_simulation import (
     queue_length_histogram,
     simulate_dual_clock,
 )
-from openfreqbench.application.compute_model import ComputeModelConfig
+from openfreqbench.application.compute_model import ComputeModel, ComputeModelConfig
 from openfreqbench.core.pmu_frames import PMU_Input
 
 
@@ -78,6 +78,68 @@ def test_compute_model_is_gated_and_warmup_only_affects_reporting() -> None:
     assert modeled.rows[0].effective_tte_ns == 1
     assert len(modeled.reported_rows) == 2
     assert modeled.metadata["warmup_frames_excluded"] == 1
+
+
+def test_repeated_costs_reuse_only_the_deterministic_duration(monkeypatch) -> None:
+    calls = []
+    original = ComputeModel.apply
+
+    def counted(self, value, **kwargs):
+        calls.append(value)
+        return original(self, value, **kwargs)
+
+    monkeypatch.setattr(ComputeModel, "apply", counted)
+    values = [0, 0, 2, 2, 0, 0]
+    frames = [PMU_Input(i / 1000, (float(i),)) for i in range(len(values))]
+    model = ComputeModelConfig(deadtime_ns=3, throttle_factor=1.5)
+    result = simulate_dual_clock(
+        frames,
+        lambda f: f.samples[0],
+        lambda f, i: values[i],
+        config=ClockSimulationConfig(
+            sample_period_ns=1_000_000,
+            compute_model_enabled=True,
+            compute_model=model,
+        ),
+    )
+    assert calls == [0, 2, 0]
+    assert [row.output for row in result.rows] == list(range(6))
+    assert [row.effective_tte_ns for row in result.rows] == [4, 4, 8, 8, 4, 4]
+
+
+def test_repeated_costs_keep_random_draws_and_real_sleeps(monkeypatch) -> None:
+    frames = [PMU_Input(i / 1000, (float(i),)) for i in range(12)]
+    sleeps = []
+    monkeypatch.setattr(
+        "openfreqbench.application.compute_model.time.sleep",
+        sleeps.append,
+    )
+    for model, sleep in (
+        (
+            ComputeModelConfig(
+                jitter_distribution="normal",
+                jitter_sigma_ns=10,
+                seed=42,
+            ),
+            False,
+        ),
+        (ComputeModelConfig(sleep_ns=2000, fast_mode=False), True),
+    ):
+        result = simulate_dual_clock(
+            frames,
+            lambda f: f.samples[0],
+            200,
+            config=ClockSimulationConfig(
+                sample_period_ns=1_000_000,
+                compute_model_enabled=True,
+                compute_model=model,
+                real_sleep=sleep,
+            ),
+        )
+        control = ComputeModel(model)
+        expected = [control.apply(200).effective_tte_ns for _ in frames]
+        assert [row.effective_tte_ns for row in result.rows] == expected
+    assert sleeps == [2e-6] * len(frames)
 
 
 def test_backlog_metrics_handle_nan_and_queue_histogram_is_stable() -> None:

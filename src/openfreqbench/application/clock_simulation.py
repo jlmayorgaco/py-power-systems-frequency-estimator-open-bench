@@ -128,6 +128,15 @@ def simulate_dual_clock(
     else:
         model = None
 
+    # Only the deterministic duration may repeat. Always run the estimator,
+    # measure each frame and advance the queue, even when two costs match.
+    reuse_duration = (
+        model is not None
+        and model.config.jitter_distribution == "none"
+        and not config.real_sleep
+    )
+    last_measured: int | None = None
+    last_effective = 0
     rows: list[ClockFrameResult] = []
     queued: deque[int] = deque()
     t_proc_ns = config.initial_t_proc_ns
@@ -157,7 +166,7 @@ def simulate_dual_clock(
         return value
 
     def advance(t_sim_ns: int) -> None:
-        nonlocal t_proc_ns
+        nonlocal t_proc_ns, last_measured, last_effective
         while queued and t_proc_ns <= t_sim_ns:
             frame_index = queued[0]
             queued_frame = frame_list[frame_index]
@@ -176,11 +185,16 @@ def simulate_dual_clock(
             output = update(queued_frame)
             if model is None:
                 effective = tte
+            elif reuse_duration and tte == last_measured:
+                effective = last_effective
             else:
                 effective = model.apply(
                     tte,
                     real_sleep=config.real_sleep,
                 ).effective_tte_ns
+                if reuse_duration:
+                    last_measured = tte
+                    last_effective = effective
             if frame_index >= config.warmup_frames:
                 tte_after.append(effective)
             end_ns = start_ns + effective
