@@ -85,4 +85,4 @@ class ESPRITEstimator(SubspaceEstimator):
             return float("nan")
         poles = np.linalg.eigvals(rotation)
         hz = np.angle(poles) * (self._fs / (2 * np.pi * self._lag))
-        return self._dominant(frame, hz)
+        return self._dominant(frame, np.asarray(hz, dtype=np.float64))

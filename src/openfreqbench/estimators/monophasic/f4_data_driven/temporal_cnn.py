@@ -32,4 +32,4 @@ class TemporalCNNEstimator(RandomFeatureEstimator):
         sequence = lags[:, :, None]
         for kernel in weights:
             sequence = np.tanh(causal_conv(sequence, kernel))
-        return sequence.mean(axis=1)
+        return np.asarray(sequence.mean(axis=1), dtype=np.float64)

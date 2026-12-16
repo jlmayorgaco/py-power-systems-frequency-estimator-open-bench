@@ -16,7 +16,8 @@ from ._learning import (
 
 def _layer_norm(x: Array) -> Array:
     centered = x - x.mean(axis=-1, keepdims=True)
-    return centered / np.sqrt((centered**2).mean(axis=-1, keepdims=True) + 1e-5)
+    scale = np.sqrt((centered**2).mean(axis=-1, keepdims=True) + 1e-5)
+    return np.asarray(centered / scale, dtype=np.float64)
 
 
 class TransformerRegressorEstimator(RandomFeatureEstimator):
@@ -50,4 +51,4 @@ class TransformerRegressorEstimator(RandomFeatureEstimator):
         context = (attention @ value).swapaxes(1, 2).reshape(tokens.shape)
         hidden = _layer_norm(tokens + context @ output)
         hidden = _layer_norm(hidden + np.tanh(hidden @ expand) @ contract)
-        return hidden.mean(axis=1)
+        return np.asarray(hidden.mean(axis=1), dtype=np.float64)

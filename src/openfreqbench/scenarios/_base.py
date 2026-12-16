@@ -79,7 +79,7 @@ class ScenarioOutput:
     @property
     def reference_valid(self) -> Array:
         """Flag usable frequency references separately from observation validity."""
-        return np.isfinite(self.t) & np.isfinite(self.f_true)
+        return np.asarray(np.isfinite(self.t) & np.isfinite(self.f_true), dtype=bool)
 
     @property
     def meta(self) -> dict[str, Any]:

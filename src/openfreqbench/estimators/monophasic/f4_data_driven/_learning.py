@@ -62,7 +62,7 @@ def _correlations(frames: Array, stride: int) -> Array:
     dots: Array = np.einsum("bi,bji->bj", center, views[:, ::stride, :])
     energy = dots[:, N_LAGS : N_LAGS + 1]
     pairs = dots[:, N_LAGS + 1 :] + dots[:, N_LAGS - 1 :: -1]
-    return pairs / np.maximum(2 * energy, 1e-12)
+    return np.asarray(pairs / np.maximum(2 * energy, 1e-12), dtype=np.float64)
 
 
 class RandomFeatureEstimator(CausalWindowEstimator, BaseMLEstimator):
