@@ -11,6 +11,7 @@ from numpy.typing import NDArray
 
 from openfreqbench.application.paired import (
     EventCase,
+    MeasureBlock,
     PairedTrial,
     resolve_windows,
     score_prediction,
@@ -31,6 +32,7 @@ def run_native_ibr(
     n_runs: int,
     workers: int,
     protocol: EvaluationProtocol | None = None,
+    measure: MeasureBlock | None = None,
     method_names: tuple[str, ...] = ("ZeroCrossing", "EKF_Freq"),
 ) -> Iterator[PairedTrial]:
     """Yield the two native Q1 predictions in seed order, with no cross-run cache.
@@ -76,9 +78,15 @@ def run_native_ibr(
         case = base.with_voltage(seed, v)
         digest = prefix.copy()
         digest.update(case.v_pu.data)
-        outputs = tuple(
-            m.compute(case.v_pu, case.fs_hz, case.nominal_hz) for m in methods
-        )
+        blocks = []
+        for method in methods:
+            if measure is None:
+                result = method.compute(case.v_pu, case.fs_hz, case.nominal_hz)
+            else:
+                with measure(method.name, seed):
+                    result = method.compute(case.v_pu, case.fs_hz, case.nominal_hz)
+            blocks.append(result)
+        outputs = tuple(blocks)
         return case, digest.hexdigest(), outputs
 
     count = min(workers, n_runs, os.cpu_count() or 1)

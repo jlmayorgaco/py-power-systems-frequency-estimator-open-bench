@@ -1,6 +1,6 @@
 ---
 id: NEXT-066
-status: doing
+status: done
 priority: P1
 agent: luna_evidence
 depends_on: [NEXT-032, NEXT-033, NEXT-058]
@@ -24,9 +24,9 @@ Escribir `src/openfreqbench/plotting/p03_tracking.py` y `tests/unit/plotting/tes
 
 ## Aceptación
 
-- [ ] Un hueco interior y los bordes sin soporte quedan ausentes, sin extrapolación.
-- [ ] Desplazar una misma falla en tiempo absoluto produce la misma curva relativa dentro de la tolerancia.
-- [ ] Cada panel se reproduce de su tabla sin llamar al motor.
+- [x] Un hueco interior y los bordes sin soporte quedan ausentes, sin extrapolación.
+- [x] Desplazar una misma falla en tiempo absoluto produce la misma curva relativa dentro de la tolerancia.
+- [x] Cada panel se reproduce de su tabla sin llamar al motor.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Escribir `src/openfreqbench/plotting/p03_tracking.py` y `tests/unit/plotting/tes
 
 ## Evidencia
 
-Pendiente. Registrar comando, resultado y limitaciones.
+Cuatro pruebas de trazas sintéticas deterministas cubren mallas de 900 puntos, orígenes, huecos y reconstrucción tabular del panel. Sin archivos de predicciones históricos no se afirma réplica del experimento.

@@ -38,6 +38,7 @@ class G1_E3_Gaussian_Noise(ScenarioBase):
 
     scenario_id: ClassVar[str] = "G1_E2_Gaussian_Noise"
     scenario_base_id: ClassVar[str] = "G1_E2_Gaussian_Noise"
+    schema_version: ClassVar[str] = "1.0.0"
 
     tuning_map: ClassVar[dict[str, str]] = {
         "f": "f_nom_hz",
@@ -84,6 +85,7 @@ class G1_E3_Gaussian_Noise(ScenarioBase):
             roco_f_true=np.zeros(n, dtype=float),
             schema={
                 "scenario_id": dynamic_id,
+                "schema_version": self.schema_version,
                 "seed": int(self.seed),
                 "fs_hz": fs,
                 "f_nom_hz": float(self.f_nom_hz),

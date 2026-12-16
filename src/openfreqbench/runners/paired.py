@@ -7,6 +7,7 @@ from collections.abc import Callable, Iterator, Sequence
 from openfreqbench.application.paired import (
     BlockMethod,
     EventCase,
+    MeasureBlock,
     Method,
     PairedTrial,
     run_paired,
@@ -40,6 +41,7 @@ def run_registered_pairs(
     n_runs: int,
     method_factory: Callable[[str], Method | BlockMethod] = registered_method,
     protocol: EvaluationProtocol | None = None,
+    measure: MeasureBlock | None = None,
 ) -> Iterator[PairedTrial]:
     """Apply a common deterministic seed schedule to single-event scenarios."""
 
@@ -69,4 +71,5 @@ def run_registered_pairs(
         methods,
         SeedSchedule(master_seed=master_seed, n=n_runs).seeds(),
         protocol=protocol,
+        measure=measure,
     )

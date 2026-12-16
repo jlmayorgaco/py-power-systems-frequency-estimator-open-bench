@@ -49,6 +49,7 @@ class G3_E12_Phase_Jump(ScenarioBase):
     A0: float = 1.0
     phi0_rad: float = 0.0
     scenario_id: ClassVar[str] = "G3_E12_Phase_Jump"
+    schema_version: ClassVar[str] = "1.0.0"
 
     tuning_map: ClassVar[dict[str, str]] = {
         "seed": "seed",
@@ -84,6 +85,7 @@ class G3_E12_Phase_Jump(ScenarioBase):
             roco_f_true=np.zeros(n, dtype=float),
             schema={
                 "scenario_id": self.scenario_id,
+                "schema_version": self.schema_version,
                 "seed": int(self.seed),
                 "fs_hz": fs,
                 "T_s": float(self.T_s),
@@ -91,9 +93,11 @@ class G3_E12_Phase_Jump(ScenarioBase):
                 "t_jump": float(self.t_jump),
                 "jump_rad": float(self.jump_rad),
                 "jump_deg": float(self.jump_rad) * 180.0 / np.pi,
+                "frequency_reference_hz": float(self.f_nom),
+                "phase_jump_convention": "right-continuous phase offset; no sustained frequency change",
                 "A0": float(self.A0),
                 "phi0_rad": float(self.phi0_rad),
-                "modifiers": [],
+                "modifiers": [{"type": "phase_jump", "jump_rad": float(self.jump_rad)}],
             },
         )
         self.state = state

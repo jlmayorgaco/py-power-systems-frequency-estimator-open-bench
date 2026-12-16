@@ -32,6 +32,8 @@ ofb study plan my-study.yaml
 ofb study run my-study.yaml --engine python -o artifacts/python
 ```
 
+The [researcher guide](docs/guide/index.md) includes executable examples for estimators and scenarios. For local development, install `python -m pip install -r docs/requirements.txt` and run `python -m mkdocs serve`. Pass `--profiles` to `ofb study run` for the [execution timing and machine profile](docs/guide/dev/profiling.md). See the [reproduction checklist](docs/guide/dev/repro.md) before sharing results.
+
 ### Export a study for review
 
 Run these commands from a checkout after creating `artifacts/python`. The export uses saved traces and does not rerun the estimators. Each destination must be new.

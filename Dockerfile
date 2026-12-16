@@ -22,6 +22,7 @@ COPY scripts/ scripts/
 COPY tests/ tests/
 COPY examples/ examples/
 COPY docs/next/ docs/next/
+COPY docs/guide/ docs/guide/
 COPY .codex/agents/ .codex/agents/
 RUN python -m pip install --no-cache-dir -e '.[dev]'
 ENV OFB_NATIVE_LIBRARY=/app/build/native/ofb_kernels.so

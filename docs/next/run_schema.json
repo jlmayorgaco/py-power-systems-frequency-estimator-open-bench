@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema",
+    "version",
+    "suite_sha256",
+    "code_sha256",
+    "git",
+    "seeds",
+    "realization_seeds",
+    "machine",
+    "rss_bytes",
+    "peak_rss_bytes",
+    "workers",
+    "engine",
+    "cpu_scope"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ofb-run-v1"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "suite_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "code_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "git": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "sha",
+            "dirty"
+          ],
+          "properties": {
+            "sha": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40,64}$"
+            },
+            "dirty": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "seeds": {
+      "type": "object",
+      "required": [
+        "random",
+        "numpy",
+        "project"
+      ],
+      "properties": {
+        "random": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "numpy": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "project": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "realization_seeds": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "machine": {
+      "type": "object",
+      "required": [
+        "os",
+        "kernel",
+        "python",
+        "numpy",
+        "timezone",
+        "timestamp_utc",
+        "ram_bytes",
+        "cpu",
+        "blas"
+      ],
+      "properties": {
+        "os": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kernel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "python": {
+          "type": "string",
+          "minLength": 1
+        },
+        "numpy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timestamp_utc": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ram_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cpu": {
+          "type": "object",
+          "required": [
+            "model",
+            "physical",
+            "logical"
+          ],
+          "properties": {
+            "model": {
+              "type": "string"
+            },
+            "physical": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "logical": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          }
+        },
+        "blas": {
+          "type": "object",
+          "required": [
+            "vendor",
+            "threads_env",
+            "pool_threads"
+          ],
+          "properties": {
+            "vendor": {
+              "type": "string",
+              "minLength": 1
+            },
+            "threads_env": {
+              "type": "object"
+            },
+            "pool_threads": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "rss_bytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "peak_rss_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "workers": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "engine": {
+      "enum": [
+        "python",
+        "native"
+      ]
+    },
+    "cpu_scope": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

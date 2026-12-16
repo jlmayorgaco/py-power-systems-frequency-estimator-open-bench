@@ -48,10 +48,17 @@ def run_study(
     output: Path,
     *,
     library: Path | None = None,
+    profiles: bool = False,
 ) -> Path:
     """Execute once, persist every trial, and render only from the saved evidence."""
     from openfreqbench.reports.study import make_report
 
+    profiler = None
+    if profiles:
+        from openfreqbench.profiling.run_manifest import RunProfile
+
+        profiler = RunProfile()
+    measure = profiler.measure if profiler else None
     scenario = IbrFaultV1.from_parameters(dict(plan.parameters))
     names = tuple(m.id for m in plan.methods)
     if plan.engine == "native":
@@ -68,12 +75,14 @@ def run_study(
             workers=plan.workers,
             protocol=plan.protocol,
             method_names=names,
+            measure=measure,
         )
     else:
         library = None
         trials = run_registered_pairs(
             scenario,
             names,
+            measure=measure,
             master_seed=plan.master_seed,
             n_runs=len(plan.seeds),
             protocol=plan.protocol,
@@ -82,4 +91,6 @@ def run_study(
         store = DirectoryTraceStore(stage / "evidence")
         store.save(plan, trials, _provenance(plan, library))
         make_report(store, stage / "report")
+        if profiler is not None:
+            profiler.save(stage, store.metadata())
     return output / "report" / "index.html"

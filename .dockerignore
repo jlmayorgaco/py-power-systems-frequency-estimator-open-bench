@@ -20,6 +20,8 @@
 !tests/**/*.json
 !tests/fixtures/**/*.csv
 !docs/
+!docs/guide/
+!docs/guide/**/*.md
 !docs/next/
 !docs/next/**/*.md
 !docs/next/**/*.yaml

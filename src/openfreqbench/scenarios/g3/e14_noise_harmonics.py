@@ -49,6 +49,7 @@ class G3_E14_Noise_Harmonics(ScenarioBase):
     thd: float = 0.05
     harmonics: list[int] = field(default_factory=lambda: [3, 5, 7])
     scenario_id: ClassVar[str] = "G3_E14_Noise_Harmonics"
+    schema_version: ClassVar[str] = "1.0.0"
 
     tuning_map: ClassVar[dict[str, str]] = {
         "seed": "seed",
@@ -89,6 +90,7 @@ class G3_E14_Noise_Harmonics(ScenarioBase):
             roco_f_true=np.zeros(n, dtype=float),
             schema={
                 "scenario_id": self.scenario_id,
+                "schema_version": self.schema_version,
                 "seed": int(self.seed),
                 "fs_hz": fs,
                 "T_s": float(self.T_s),
@@ -100,7 +102,9 @@ class G3_E14_Noise_Harmonics(ScenarioBase):
                 "harmonic_amplitude": float(self.thd)
                 * A0
                 / max(1, np.sqrt(len(h_list))),
-                "modifiers": [],
+                "modifiers": [
+                    {"type": "harmonics", "orders": h_list, "thd": float(self.thd)},
+                ],
             },
         )
         self.state = state

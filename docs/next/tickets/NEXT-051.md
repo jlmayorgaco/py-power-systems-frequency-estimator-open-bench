@@ -1,6 +1,6 @@
 ---
 id: NEXT-051
-status: doing
+status: done
 priority: P1
 agent: luna_science
 depends_on: [NEXT-050]
@@ -24,10 +24,10 @@ Leer `src/openfreqbench/scenarios/g2/e4_voltage_mag_step_1pct.py`, `src/openfreq
 
 ## Aceptación
 
-- [ ] Cubrir las cinco clases con parámetros y versiones identificables.
-- [ ] Comprobar determinismo y forma de tensión por variante.
-- [ ] Detectar mediante contraprueba un salto de fase interpretado como frecuencia permanente.
-- [ ] Mantener los compuestos IBR fuera del catálogo de perturbaciones aisladas.
+- [x] Cubrir las cinco clases con parámetros y versiones identificables.
+- [x] Comprobar determinismo y forma de tensión por variante.
+- [x] Detectar mediante contraprueba un salto de fase interpretado como frecuencia permanente.
+- [x] Mantener los compuestos IBR fuera del catálogo de perturbaciones aisladas.
 
 ## Verificación
 
@@ -35,4 +35,4 @@ Ejecutar `python -m pytest tests/unit/scenarios/test_isolated_catalog.py` despu�
 
 ## Evidencia
 
-Pendiente.
+Nueve pruebas de variantes aisladas de magnitud, fase, ruido, armónicos e interarmónicos con metadatos de versión y repetibilidad.

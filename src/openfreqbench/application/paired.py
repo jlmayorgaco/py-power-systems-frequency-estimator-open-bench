@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Sequence
+from contextlib import AbstractContextManager
 from copy import copy
 from dataclasses import dataclass
 import hashlib
@@ -14,6 +15,8 @@ from numpy.typing import NDArray
 
 from openfreqbench.application.protocol import EvaluationProtocol, score_resolved
 from openfreqbench.metrics.event_windows import WindowScore, WindowSpan
+
+MeasureBlock = Callable[[str, int], AbstractContextManager[None]]
 
 
 class Reading(Protocol):
@@ -256,6 +259,7 @@ def run_paired(
     *,
     protocol: EvaluationProtocol | None = None,
     continue_on_failure: bool = False,
+    measure: MeasureBlock | None = None,
 ) -> Iterator[PairedTrial]:
     """Build once per seed; strict mode propagates errors, continuation keeps successes."""
     methods, seeds = tuple(methods), tuple(seeds)
@@ -286,7 +290,11 @@ def run_paired(
                 estimator = method.create(case.fs_hz, case.nominal_hz)
                 estimator.reset()
                 try:
-                    y, valid = _samplewise_with_estimator(case, estimator)
+                    if measure is None:
+                        y, valid = _samplewise_with_estimator(case, estimator)
+                    else:
+                        with measure(method.name, seed):
+                            y, valid = _samplewise_with_estimator(case, estimator)
                     prediction = score_prediction(
                         case,
                         method.name,

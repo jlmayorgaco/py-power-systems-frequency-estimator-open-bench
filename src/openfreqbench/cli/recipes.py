@@ -113,6 +113,13 @@ def execute(
     engine: Engine = None,
     workers: Workers = None,
     runs: Runs = None,
+    profiles: Annotated[
+        bool,
+        typer.Option(
+            "--profiles",
+            help="Write run.json and tte_summary.json, with timings per realization.",
+        ),
+    ] = False,
 ) -> None:
     """Run a paired study locally and write complete traces, plots and an offline report."""
     from openfreqbench.runners.study import run_study
@@ -129,7 +136,7 @@ def execute(
         typer.echo(
             f"{spec.experiment_id} | {spec.engine} | {spec.workers} workers | {spec.evaluations} evaluations",
         )
-        path = run_study(spec, target, library=library)
+        path = run_study(spec, target, library=library, profiles=profiles)
         typer.echo(f"{spec.rows} scores | {path}")
 
 

@@ -1,0 +1,40 @@
+site_name: OpenFreqBench
+site_description: Reproducible frequency estimation experiments on local hardware
+repo_url: https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench
+edit_uri: edit/codex/openfreqbench-relaunch/docs/guide/
+docs_dir: docs/guide
+site_dir: build/site
+theme:
+  name: material
+  language: en
+  font: false
+  features:
+    - navigation.footer
+    - search.highlight
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            allow_inspection: false
+            docstring_style: null
+            show_source: false
+            members: false
+            show_root_heading: true
+nav:
+  - Overview: index.md
+  - Getting Started:
+      - Local experiment: getting-started.md
+      - Changes: changelog.md
+  - Developer Docs:
+      - Estimators: dev/estimators.md
+      - Scenarios and CSV: dev/scenarios.md
+      - Contributing: contributing.md
+  - API Reference:
+      - Python interfaces: api.md
+  - Reports:
+      - Machine profile: dev/profiling.md
+      - Reproducibility: dev/repro.md
+      - Export and review: reports.md
