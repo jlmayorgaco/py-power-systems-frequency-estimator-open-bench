@@ -31,8 +31,8 @@ Leer las fichas en `docs/next/validation/`, los registros en `src/openfreqbench/
 
 ## Verificación
 
-Ejecutar `python -m pytest tests/integration/test_pilot_recipe.py` cuando se incorpore la prueba.
+Ejecutar `python -m pytest tests/integration/test_pilot_recipe.py` para validar la receta.
 
 ## Evidencia
 
-El plan contiene 48 candidatos, 13 elegibles y 35 exclusiones razonadas. El piloto local de las tres semillas obtuvo 39 resultados, sin ausencias. No es un ranking de las combinaciones excluidas.
+El plan contiene 48 candidatos, 13 elegibles y 35 exclusiones razonadas. El piloto local de las tres semillas obtuvo 39 resultados, sin ausencias. La configuración RLS usa decimación 10 conforme a NEXT-048. La corrida exploratoria adicional contiene los 144 resultados sin clasificarlos. No es un ranking de las combinaciones excluidas.

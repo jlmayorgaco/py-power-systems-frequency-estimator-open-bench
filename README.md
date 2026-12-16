@@ -54,6 +54,7 @@ The private bundle copies the synthetic study plan, trace files and verification
 ofb pilot plan
 ofb pilot run -o artifacts/pilot.json
 ofb pilot run --exploratory -o artifacts/exploratory.json
+ofb pilot report artifacts/pilot.json artifacts/exploratory.json -o artifacts/pilot-review
 ofb fairness --suite examples/suites/suite_pass.yaml --check-only
 ofb fairness --suite examples/suites/suite_pass.yaml --summary examples/suites/observations.csv --report-compliance
 ```

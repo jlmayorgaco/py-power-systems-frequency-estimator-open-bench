@@ -34,4 +34,4 @@ Escribir `.github/workflows/native-kernels.yml`, `tests/integration/test_native_
 
 ## Evidencia
 
-Trece pruebas locales de ABI con DLL. En GitHub Actions 49679590361 pasaron el wheel puro, sanitizadores, Linux y Windows 3.10 y 3.13, y macOS 3.13. La comprobación macOS 3.10 quedó configurada y en cola, sin atribuirle un resultado.
+Trece pruebas locales de ABI con DLL. La [matriz nativa](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/runs/49683924814) pasó en Linux, Windows y macOS con Python 3.10 y 3.13, junto con los sanitizadores y la ruta de instalación sin binarios.

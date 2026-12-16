@@ -17,6 +17,7 @@ import numpy as np
 import psutil
 
 from openfreqbench import __version__
+from openfreqbench.application.clock_simulation import ClockSimulationResult
 from openfreqbench.profiling.sysprobe import machine_profile
 
 
@@ -58,8 +59,17 @@ def rng_seeds(
     return result
 
 
-def write_run_json(path: Path, manifest: dict[str, Any]) -> None:
+def write_run_json(
+    path: Path,
+    manifest: dict[str, Any],
+    *,
+    clock: ClockSimulationResult | None = None,
+) -> None:
     """Write a new UTF-8 object. Required fields for v1 are in docs/next/run_schema.json."""
+    if clock is not None:
+        if "compute_model" in manifest:
+            raise ValueError("Refusing to replace existing clock observations")
+        manifest = {**manifest, "compute_model": clock.metadata}
     text = json.dumps(manifest, indent=2, sort_keys=True, allow_nan=False)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("x", encoding="utf8", newline="\n") as stream:

@@ -2,6 +2,22 @@
 
 [Repetir el experimento](USO.md) · [Arquitectura](PLAN.md) · [Tablero](README.md)
 
+## Rama de integración `codex/openfreqbench-relaunch`
+
+El [piloto](pilot.md) distingue 13 celdas con evidencia de entrada y 35
+exploratorias. Se obtuvieron 39 resultados elegibles y 144 en la matriz completa
+de diagnóstico. Los 39 comunes coinciden en señal, cobertura y puntuación.
+Solo la familia de ruido gaussiano produjo tres señales distintas. El
+[experimento de ventanas](study/frequency-step.md) incluye ruido independiente
+por semilla y muestra un cambio medio de +0.313502 Hz en el contraste de
+RMSE al pasar de un ciclo a 100 ms. La inferencia es exploratoria.
+
+La [evaluación de aceleración](acceleration_evaluation.md) acota la ganancia
+observada a este equipo y estudio. Las simulaciones nuevas de P03 mantienen
+su propia procedencia. Las trazas históricas ausentes siguen sin recuperarse.
+
+## Registro anterior del estudio IBR
+
 OpenFreqBench `0.2.0.dev0`, rama de trabajo `q1-arch-final` con cambios locales. El alcance es un estudio IBR de 60 Hz, con dos estimadores Q1 y una demostración de entrada externa. Se mantuvo P03 como referencia de lectura.
 
 ## Resultado reproducible

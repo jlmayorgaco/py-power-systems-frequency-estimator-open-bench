@@ -315,3 +315,36 @@ def run_cmd(
     completed = sum(row.get("rmse_hz") is not None for row in result["results"])
     failed = len(result["results"]) - completed
     typer.echo(f"{output} | {completed} per-seed runs with metrics | {failed} missing")
+
+
+@pilot_app.command("report")
+def report_cmd(
+    eligible: Annotated[
+        Path,
+        typer.Argument(help="JSON from the eligibility-restricted pilot."),
+    ],
+    exploratory: Annotated[
+        Path,
+        typer.Argument(help="JSON from the matching exploratory pilot."),
+    ],
+    output: Annotated[Path, typer.Option("--output", "-o")],
+) -> None:
+    """Compare eligible and exploratory pilot cells without running a method."""
+    from openfreqbench.io.trace_store import new_directory
+    from openfreqbench.reports.pilot import render_pilot_report
+
+    try:
+        data = {
+            name: json.loads(path.read_text(encoding="utf8"))
+            for name, path in (("eligible", eligible), ("exploratory", exploratory))
+        }
+        with new_directory(output) as stage:
+            directory = stage / "report"
+            render_pilot_report(data, directory)
+            for item in directory.iterdir():
+                item.rename(stage / item.name)
+            directory.rmdir()
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        typer.echo(f"Pilot report error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(str(output / "index.html"))

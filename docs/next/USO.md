@@ -111,3 +111,21 @@ docker compose run --rm ofb study compare artifacts/primer-estudio --predictions
 ```
 
 Abre `artifacts/comparacion-csv/index.html`. Aquí la diferencia es **RMSE del candidato menos RMSE de cada método base**. Se comparan los mismos ensayos, sin volver a generar voltajes ni ejecutar los métodos base. `windows.csv` conserva las filas observadas. `comparison.json` registra las huellas de origen, semillas ausentes, cobertura y remuestreo. Conserva los CSV de entrada junto con la versión de tu algoritmo para poder repetir el análisis. La comparación externa describe precisión fuera de línea. No demuestra ejecución causal ni latencia de reporte.
+
+
+## Piloto de seis métodos y ocho familias
+
+Ejecuta [el piloto](pilot.md) en ambos modos, con la misma receta. Conserva por
+separado los archivos de entrada y genera una matriz de 48 celdas para revisión.
+
+```sh
+ofb pilot report artifacts/pilot-eligible-v1.json artifacts/pilot-exploratory-v1.json -o artifacts/verified-pilot
+python scripts/pilot_window_contrast.py --help
+```
+
+Abre `verified-pilot/index.html` o analiza `results.csv`. Tres ejecuciones con
+la misma señal determinista no aportan tres realizaciones independientes.
+El [contraste de ventanas](study/frequency-step.md) usa 16 semillas con ruido
+distinto, dos signos y dos ventanas. Es una prueba exploratoria separada.
+Los [perfiles de PMU](profiles/pmu.md) documentan qué falta para aplicar un
+criterio normativo.

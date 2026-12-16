@@ -1,6 +1,6 @@
 ---
 id: NEXT-056
-status: doing
+status: done
 priority: P2
 agent: luna_science
 depends_on: [NEXT-054, NEXT-055]
@@ -24,9 +24,9 @@ Crear `docs/next/profiles/pmu.md`, `src/openfreqbench/application/requirements.p
 
 ## Aceptación
 
-- [ ] Falta de edición o cláusula impide habilitar una regla normativa.
-- [ ] Una propuesta de investigación permanece marcada aunque todos los casos cumplan sus umbrales.
-- [ ] El informe separa comprobación de software y certificación de equipo físico.
+- [x] Falta de edición o cláusula impide habilitar una regla normativa.
+- [x] Una propuesta de investigación permanece marcada aunque todos los casos cumplan sus umbrales.
+- [x] El informe separa comprobación de software y certificación de equipo físico.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Crear `docs/next/profiles/pmu.md`, `src/openfreqbench/application/requirements.p
 
 ## Evidencia
 
-Pendiente. Registrar comando, resultado y limitaciones.
+Seis pruebas verifican procedencia de cada límite, edición y cláusula requeridas, revisión metrológica y estados de propuesta e indeterminación. Ningún perfil se activa como norma validada y la certificación del equipo queda sin evaluar.

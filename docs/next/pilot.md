@@ -45,6 +45,7 @@ The packaged recipe freezes the NEXT-048 RLS parameters at decimation 10, forget
 ofb pilot plan examples/pilot_6x8.yaml
 ofb pilot run examples/pilot_6x8.yaml --output artifacts/pilot_6x8.json
 ofb pilot run --exploratory -o artifacts/pilot_exploratory.json
+ofb pilot report artifacts/pilot_6x8.json artifacts/pilot_exploratory.json -o artifacts/pilot-review
 ```
 
 The exploratory run measures all 48 candidates with the same three seeds. Every row has `included=false` and excluded cases retain the original reason. The output supports diagnosis only. Do not pool those rows with the predeclared comparison.

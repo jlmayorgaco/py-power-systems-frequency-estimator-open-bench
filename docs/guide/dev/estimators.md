@@ -33,3 +33,32 @@ assert [item.frequency_hz for item in a if item.valid] == [
 ```
 
 For a custom method, use `examples/my_estimator.py` or the [CSV exchange](scenarios.md). A block ending at sample `i` becomes available no earlier than that sample. A centered estimate may describe an earlier instant. Report the represented midpoint, the time of availability and the observed delivery separately. Total delay in seconds is `t_delivery - t_sim_mid`. Keep missing delivery times unclassified. A CPU duration alone cannot establish the delivery time.
+
+
+## Windowed frequency controls
+
+Use `EstimatorBase` for fixed-length frames. Create estimator state before
+`configure` returns. Implement `estimate` and override `reset` if state spans
+windows. Call `update` for frame validation or `profile_frame` to capture
+wall and CPU times outside the algorithm. The timestamp is the window
+midpoint in seconds. The first output sample is frequency in Hz. For these
+symmetric windows algorithmic latency is `(N - 1) / (2 fs)` seconds.
+
+```python
+import numpy as np
+from openfreqbench.core.pmu_frames import PMU_Input
+from openfreqbench.estimators.base import profile_frame
+from openfreqbench.estimators.frame_spectral import FFTPeakEstimator, GoertzelEstimator
+
+times = np.arange(1000) / 10000
+signal = PMU_Input(float(times[-1] / 2), tuple(np.sin(2 * np.pi * 60 * times)))
+for control in (FFTPeakEstimator(), GoertzelEstimator()):
+    control.configure(fs_hz=10000, window_size=len(times), nominal_hz=60)
+    measured = profile_frame(control, signal)
+    assert abs(measured.output.samples[0] - 60) < 0.001
+    assert measured.output.t_delivery is None
+```
+
+Both controls assume a resolvable tone near nominal frequency. The bound above
+describes this noise-free example. Keep frame-based controls separate from
+the six-method pilot. See [simulated delivery and queues](clock.md).
