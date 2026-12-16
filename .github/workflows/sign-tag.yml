@@ -1,0 +1,78 @@
+name: Sign a release tag object
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Stable version tag, for example v0.2.0
+        required: true
+        type: string
+      commit_sha:
+        description: Full commit SHA at the dispatched main revision
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  sign:
+    if: ${{ github.ref == 'refs/heads/main' && vars.OFB_ENABLE_SIGNING == 'true' }}
+    runs-on: ubuntu-latest
+    environment: release-signing
+    env:
+      TAG: ${{ inputs.tag }}
+      COMMIT_SHA: ${{ inputs.commit_sha }}
+      CERTIFICATE_IDENTITY: ${{ github.server_url }}/${{ github.repository }}/.github/workflows/sign-tag.yml@refs/heads/main
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate tag and dispatched commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Invalid stable tag'; exit 1; }
+          [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'Invalid commit SHA'; exit 1; }
+          [[ "$(git rev-parse HEAD)" == "$COMMIT_SHA" ]] || { echo 'HEAD mismatch'; exit 1; }
+          python scripts/release_version.py check-tag "$TAG"
+          if git show-ref --verify --quiet "refs/tags/$TAG"; then
+            echo 'Tag already exists'
+            exit 1
+          fi
+      - name: Install verified gitsign 0.18.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            https://github.com/sigstore/gitsign/releases/download/v0.18.0/gitsign_0.18.0_linux_amd64 \
+            --output "$RUNNER_TEMP/gitsign"
+          echo "2bc625472a08fea3bb6a57982c7d8b4978d1032251d305ceef3bf2ded0ca4483  $RUNNER_TEMP/gitsign" | sha256sum --check --strict
+          chmod 0755 "$RUNNER_TEMP/gitsign"
+      - name: Sign and verify the local annotated tag
+        env:
+          GITSIGN_TOKEN_PROVIDER: github-actions
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --local gpg.format x509
+          git config --local gpg.x509.program "$RUNNER_TEMP/gitsign"
+          git config --local user.name 'OpenFreqBench release signing'
+          git config --local user.email 'release-signing@users.noreply.github.com'
+          git tag --sign --annotate --message "OpenFreqBench $TAG" "$TAG" "$COMMIT_SHA"
+          "$RUNNER_TEMP/gitsign" verify-tag "$TAG" \
+            --certificate-identity "$CERTIFICATE_IDENTITY" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
+          git cat-file tag "refs/tags/$TAG" > tag.object
+      - name: Retain the verified tag object temporarily
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-tag-object
+          path: tag.object
+          if-no-files-found: error
+          retention-days: 1

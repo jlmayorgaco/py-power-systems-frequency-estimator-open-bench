@@ -1,11 +1,23 @@
-# .github/release.yml
 changelog:
   categories:
-    - title: 🚀 Features
-      labels: ["type:feat"]
-    - title: 🐞 Fixes
-      labels: ["type:fix", "type:bug"]
-    - title: 📚 Docs
-      labels: ["type:docs"]
-    - title: ⚙️ Internal / CI
-      labels: ["type:ci", "type:chore"]
+    - title: Breaking Changes
+      labels:
+        - breaking-change
+        - 'type:breaking'
+    - title: Improvements
+      labels:
+        - enhancement
+        - 'type:feat'
+        - 'type:enhancement'
+    - title: Fixes
+      labels:
+        - bug
+        - 'type:fix'
+        - 'type:bug'
+    - title: Documentation
+      labels:
+        - documentation
+        - 'type:docs'
+    - title: Other Changes
+      labels:
+        - '*'

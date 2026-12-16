@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+from scripts.site_version import package_version, resolve_version, stamp_site
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,9 +53,8 @@ def test_pages_workflow_builds_versioned_site_and_deploys_only_uploaded_artifact
     assert "actions/deploy-pages@v4" in actions
     commands = "\n".join(str(step.get("run", "")) for step in steps)
     assert "mkdocs build --strict" in commands
-    assert "github.ref_name" in str(steps)
-    assert "GITHUB_SHA" in commands
-    assert "?v=" in commands
+    assert "python scripts/site_version.py --site-dir build/site" in commands
+    assert "pull_request_target" not in workflow
 
 
 def test_pages_docs_explain_pr_preview_and_opt_in_gate() -> None:
@@ -67,3 +68,51 @@ def test_pages_docs_explain_pr_preview_and_opt_in_gate() -> None:
     assert isinstance(nav, list)
     developer_docs = nav[2]["Developer Docs"]
     assert {"Pages deployment": "dev/pages.md"} in developer_docs
+
+
+def test_versions_require_a_safe_matching_release_tag(tmp_path: Path) -> None:
+    version_file = tmp_path / "_version.py"
+    version_file.write_text('__version__ = "0.2.0"\n', encoding="utf-8")
+    assert package_version(version_file) == "0.2.0"
+    sha = "0123456789abcdef" * 2 + "01234567"
+    assert resolve_version("branch", "main", sha, "0.2.0.dev0") == "main-0123456"
+    assert resolve_version("tag", "v0.2.0", sha, "0.2.0") == "v0.2.0"
+    for ref_type, name, commit, version in (
+        ("tag", "v0.2.0", sha, "0.2.0.dev0"),
+        ("tag", "v0.2.0/evil", sha, "0.2.0"),
+        ("branch", "feature", sha, "0.2.0"),
+        ("branch", "main", "bad", "0.2.0"),
+        ("tag", "v0.2.0", sha, '0.2.0" onclick="x'),
+    ):
+        with pytest.raises(ValueError):
+            resolve_version(ref_type, name, commit, version)
+
+
+def test_stamp_preserves_absolute_links_and_is_idempotent(tmp_path: Path) -> None:
+    index = tmp_path / "index.html"
+    index.write_text(
+        '<html><body><link href="assets/main.css?theme=dark&amp;v=old#frag">'
+        '<script src="../assets/app.js"></script>'
+        '<a href="https://example.com/a.css">external</a>'
+        '<a href="//example.com/a.js">network</a>'
+        '<a href="/assets/root.css">root</a><a href="#part">anchor</a>'
+        "</body></html>",
+        encoding="utf-8",
+    )
+    assert stamp_site(tmp_path, "main-0123456") == 1
+    first = index.read_text(encoding="utf-8")
+    assert "assets/main.css?theme=dark&amp;v=main-0123456#frag" in first
+    assert "../assets/app.js?v=main-0123456" in first
+    assert "https://example.com/a.css" in first
+    assert "//example.com/a.js" in first
+    assert "/assets/root.css" in first
+    assert 'href="#part"' in first
+    stamp_site(tmp_path, "main-0123456")
+    assert index.read_text(encoding="utf-8") == first
+    stamp_site(tmp_path, "v0.2.0")
+    updated = index.read_text(encoding="utf-8")
+    assert updated.count("Documentation build:") == 1
+    assert "v=main-0123456" not in updated
+    assert "v=v0.2.0" in updated
+    with pytest.raises(ValueError):
+        stamp_site(tmp_path, 'v0.2.0" onclick="x')

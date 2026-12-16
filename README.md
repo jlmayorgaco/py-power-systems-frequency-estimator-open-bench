@@ -3,6 +3,8 @@
 [![CI](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/ci.yml)
 [![Wheel tests](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/wheel.yml/badge.svg?branch=main)](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/wheel.yml)
 [![Native kernels](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/native-kernels.yml/badge.svg?branch=main)](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/native-kernels.yml)
+[![Latest release](https://img.shields.io/github/v/release/jlmayorgaco/py-power-systems-frequency-estimator-open-bench?label=latest%20release)](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases)
+[![Documentation build](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/workflows/pages.yml/badge.svg?branch=main)](docs/guide/index.md)
 
 [Official repository](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench) · [Issue tracker](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues)
 
@@ -11,6 +13,47 @@ A local benchmark for power-system frequency estimators. Compare methods on the 
 [Guía en español](docs/next/USO.md) · [Architecture](docs/next/PLAN.md) · [P03 migration](docs/next/P03-CATALOGO.md) · [Roadmap](docs/next/README.md) · [GitHub milestones](docs/next/GITHUB.md)
 
 [Two-trial PDF and Excel demo](examples/README.md) · [Developer guide](docs/guide/index.md) · [OpenDSS 13-node example](docs/guide/dev/ieee13.md) · [Analysis notebook](docs/notebooks/analysis.ipynb)
+
+## Quickstart with a downloaded wheel
+
+Version 0.2.0 is in preparation. The current source identifies itself as
+`0.2.0.dev0`. Check the [GitHub Releases page](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases)
+for published releases and use a wheel from a trusted build. The documentation
+badge shows the Pages workflow status. Deployment is opt-in, so the badge links
+to the [local guide](docs/guide/index.md).
+
+In a new directory outside the checkout, create an environment and install the
+downloaded wheel. Replace the wheel path with its actual location and filename.
+The example uses the current development wheel name.
+
+```sh
+cd "$HOME"
+mkdir ofb-quickstart
+cd ofb-quickstart
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install "/absolute/path/to/openfreqbench-0.2.0.dev0-py3-none-any.whl"
+ofb study run --engine python --runs 2 --workers 1 -o first
+ofb study verify first
+ofb study report first --window-ms 50 -o first-50ms
+```
+
+On Windows PowerShell, activate the environment with `.venv\Scripts\Activate.ps1`.
+Open `first/report/index.html` for the original study and
+`first-50ms/index.html` for the 50 ms analysis of the saved predictions. Use
+fresh output directories for each run and report.
+
+### Validation limits
+
+The [hybrid estimator](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/92)
+did not reach the 5% improvement target at every SNR in
+either the [stationary study](docs/next/validation/hybrid_experiment.md) or the
+[ramp study](docs/next/validation/hybrid_ramp.md). The ramp blend also trailed
+the best raw individual at 10, 20 and 30 dB on the mixed panel. The studies
+cover synthetic signals and do not establish field performance. The
+[resource profile](docs/next/validation/resources_v1.md) measures local software
+replay and defines its delivery and memory budgets. It provides no PMU
+certification.
 
 ## Run a paired study
 
@@ -25,6 +68,29 @@ docker compose run --rm ofb study report artifacts/first --window-ms 50 -o artif
 ```
 
 Open `artifacts/first/report/index.html`. The last command reuses **every saved prediction** and writes an independent analysis to `artifacts/first-50ms/index.html`. Use a fresh output directory for each invocation. On Linux hosts with bind-mount permission issues, create `artifacts` as your user and pass `--user "$(id -u):$(id -g)"` after `--rm`.
+
+## Verify a signed release
+
+Download the assets into `dist/` from the exact release you are verifying.
+Use an up-to-date Git checkout with the matching annotated tag. These commands
+are for the signed release workflow. Development builds are unsigned.
+Use [Gitsign](https://github.com/sigstore/gitsign) and
+[Cosign](https://docs.sigstore.dev/cosign/verifying/verify/) to check both
+the signer identity and issuer before installing.
+
+```sh
+tag=v0.2.0
+issuer=https://token.actions.githubusercontent.com
+workflow=https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/.github/workflows
+gitsign verify-tag "$tag" --certificate-identity "$workflow/sign-tag.yml@refs/heads/main" --certificate-oidc-issuer "$issuer"
+cosign verify-blob --bundle dist/SHA256SUMS.sigstore.json --certificate-identity "$workflow/draft.yml@refs/heads/main" --certificate-oidc-issuer "$issuer" dist/SHA256SUMS
+sha256sum --check --strict dist/SHA256SUMS
+```
+
+Stop if any command fails. Match `git rev-parse "$tag^{commit}"` with
+`git_sha` in `dist/release-artifacts.json`. Both distributions embed that
+commit in `openfreqbench/_build_provenance.json`. See the
+[maintainer runbook](docs/guide/dev/release.md) for the approval steps.
 
 ## Install locally
 

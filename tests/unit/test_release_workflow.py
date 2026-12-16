@@ -13,6 +13,9 @@ def test_release_workflow_has_read_only_permissions_and_no_publish_step() -> Non
     assert "workflow_dispatch" in workflow["on"]
     assert workflow["on"]["push"]["branches"] == ["main"]
     assert "actions/upload-artifact@v4" in content
+    assert "scripts/release_build.py" in content
+    assert "--curated-changelog CHANGELOG.md" in content
+    assert ".commits[].author.login" in content
     assert content.count("PACKAGE_TAG: ${{ inputs.package_tag }}") == 2
     assert 'check-tag "${{ inputs.package_tag }}"' not in content
     assert "actions/create-release" not in content
@@ -44,4 +47,20 @@ def test_remote_draft_has_explicit_opt_in_and_no_publication():
     assert job["environment"] == "release-draft"
     assert "--draft --verify-tag" in content
     assert "gh release edit" not in content
-    assert content.index("scripts.release_gate") < content.index("gh release create")
+    assert "vars.OFB_ENABLE_SIGNING == 'true'" in job["if"]
+    assert job["permissions"]["id-token"] == "write"
+    assert "SHA256SUMS.sigstore.json" in content
+    assert (
+        "sign-tag.yml@refs/heads/main" in content
+        and "draft.yml@refs/heads/main" in content
+    )
+    sequence = [
+        "scripts.release_gate",
+        'verify-tag "$TAG"',
+        "sha256sum --check --strict dist/SHA256SUMS",
+        "cosign sign-blob",
+        "cosign verify-blob",
+        "gh release create",
+    ]
+    positions = [content.index(needle) for needle in sequence]
+    assert positions == sorted(positions)

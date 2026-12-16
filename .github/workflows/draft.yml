@@ -17,18 +17,20 @@ permissions:
 
 jobs:
   draft:
-    if: vars.OFB_ENABLE_DRAFTS == 'true' && github.ref == 'refs/heads/main'
+    if: vars.OFB_ENABLE_DRAFTS == 'true' && vars.OFB_ENABLE_SIGNING == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: release-draft
     permissions:
       actions: read
       contents: write
+      id-token: write
     env:
       TAG: ${{ inputs.tag }}
       RUN_ID: ${{ inputs.rehearsal }}
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - name: Match a successful tagged build to the current tag target
         env:
@@ -38,7 +40,10 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$RUN_ID" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run.json
-          sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$TAG" --jq .sha)"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha)" = "$(git rev-parse "refs/tags/$TAG")"
+          sha="$(git rev-parse "refs/tags/$TAG^{commit}")"
+          test "$sha" = "$GITHUB_SHA"
+          python scripts/release_version.py check-tag "$TAG"
           jq -e --arg sha "$sha" --arg tag "$TAG" --arg repo "$GITHUB_REPOSITORY" '
             .path == ".github/workflows/release.yml" and .event == "push" and
             .head_repository.full_name == $repo and .head_branch == $tag and
@@ -46,11 +51,29 @@ jobs:
           gh run download "$RUN_ID" -n release-rehearsal-py3.12 -D dist
       - name: Verify unmodified checksums, notes, package and commit
         run: python -m scripts.release_gate dist "$TAG" "$(jq -r .head_sha run.json)"
+      - name: Verify signed tag against the expected signing workflow
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 https://github.com/sigstore/gitsign/releases/download/v0.18.0/gitsign_0.18.0_linux_amd64 -o "$RUNNER_TEMP/gitsign"
+          echo "2bc625472a08fea3bb6a57982c7d8b4978d1032251d305ceef3bf2ded0ca4483  $RUNNER_TEMP/gitsign" | sha256sum --check --strict
+          chmod 0755 "$RUNNER_TEMP/gitsign"
+          "$RUNNER_TEMP/gitsign" verify-tag "$TAG" \
+            --certificate-identity "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/.github/workflows/sign-tag.yml@refs/heads/main" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign and verify the exact release checksums
+        run: |
+          set -euo pipefail
+          sha256sum --check --strict dist/SHA256SUMS
+          cosign sign-blob --yes --bundle dist/SHA256SUMS.sigstore.json dist/SHA256SUMS
+          cosign verify-blob --bundle dist/SHA256SUMS.sigstore.json \
+            --certificate-identity "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/.github/workflows/draft.yml@refs/heads/main" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com dist/SHA256SUMS
       - name: Attach verified assets to a new unpublished draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$TAG" --jq .sha)" = "$(jq -r .head_sha run.json)"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha)" = "$(git rev-parse "refs/tags/$TAG")"
           gh release create "$TAG" --draft --verify-tag --title "OpenFreqBench $TAG" \
             --notes-file dist/release-notes-draft.md dist/*

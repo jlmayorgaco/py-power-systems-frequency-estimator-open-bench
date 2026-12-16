@@ -13,8 +13,20 @@ from scripts.release_verify import verify_dist
 
 
 def _artifacts(directory: Path, *, version: str = "0.2.0.dev0") -> None:
+    embedded = {
+        "_version.py": f'__version__ = "{version}"\n'.encode(),
+        "_build_provenance.json": json.dumps(
+            {
+                "schema": "ofb-build-provenance-v1",
+                "version": version,
+                "git_sha": "a" * 40,
+            },
+        ).encode(),
+    }
     wheel = directory / f"openfreqbench-{version}-py3-none-any.whl"
     with zipfile.ZipFile(wheel, "w") as archive:
+        for name, data in embedded.items():
+            archive.writestr(f"openfreqbench/{name}", data)
         archive.writestr(
             f"openfreqbench-{version}.dist-info/METADATA",
             f"Metadata-Version: 2.1\nName: openfreqbench\nVersion: {version}\n",
@@ -31,6 +43,10 @@ def _artifacts(directory: Path, *, version: str = "0.2.0.dev0") -> None:
         info = tarfile.TarInfo(f"openfreqbench-{version}/PKG-INFO")
         info.size = len(content)
         archive.addfile(info, BytesIO(content))
+        for name, data in embedded.items():
+            info = tarfile.TarInfo(f"openfreqbench-{version}/src/openfreqbench/{name}")
+            info.size = len(data)
+            archive.addfile(info, BytesIO(data))
 
 
 def test_verify_checks_wheel_sdist_tag_and_hashes(tmp_path: Path) -> None:

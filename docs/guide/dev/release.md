@@ -55,9 +55,10 @@ Docker, a package index, GitHub credentials, or a pre-existing release file.
 With build tools already installed, produce both formats without build isolation:
 
 ```powershell
-.venv-ofb/Scripts/python.exe -m build --no-isolation --sdist --wheel --outdir dist .
+$revision = git rev-parse HEAD
+.venv-ofb/Scripts/python.exe scripts/release_build.py --git-sha $revision --output dist
 $version = .venv-ofb/Scripts/python.exe -c "from openfreqbench import __version__; print(__version__)"
-.venv-ofb/Scripts/python.exe scripts/release_verify.py dist --expected-version $version
+.venv-ofb/Scripts/python.exe scripts/release_verify.py dist --expected-version $version --git-sha $revision --manifest dist/release-artifacts.json
 ```
 
 `release_verify.py` checks wheel/sdist metadata and pure-Python wheel tags,
@@ -74,8 +75,11 @@ Remove-Item Env:PYTHONPATH
 ```
 
 The rehearsal workflow repeats package builds and installation checks on
-Python 3.10 through 3.13. It includes the GitHub Actions SHA in its local
-artifact manifest and uploads artifacts only to the Actions run, not a Release.
+Python 3.10 through 3.13. The official build stages only the package sources
+and packaging inputs. It reads the version and embeds the supplied commit
+in both distributions. Always start from a clean, reviewed checkout. CI
+checks the embedded data in both archives and records the Git SHA in the
+external manifest. A rehearsal uploads temporary Actions artifacts.
 
 ## 4. Prepare review drafts
 
@@ -153,19 +157,34 @@ The separate `draft.yml` workflow is disabled by default. After reviewing
 the stable version and the tag, restrict the `release-draft` environment
 to reviewed deployments from `main`. Protect tags and require a reviewer.
 An authorized maintainer can then enable `OFB_ENABLE_DRAFTS=true` and
+`OFB_ENABLE_SIGNING=true`. Review the tag signing procedure below, then
 dispatch the workflow on `main` with the existing `vX.Y.Z` tag and the
 successful tag rehearsal run ID. Run it within seven days of the rehearsal.
 
 The job verifies the repository, workflow, tag target and commit. It selects
 the Python 3.12 rehearsal's universal wheel and source archive. The offline
 gate checks the exact files, checksums, metadata and notes. Only then can
-the workflow create an unpublished GitHub draft. It never creates a tag,
-overwrites a release, signs artifacts or publishes packages. If the assets
+the workflow create an unpublished GitHub draft. It verifies the annotated tag, signs the checksum list with Cosign and verifies that signature. If the assets
 expire or disagree with the tag, stop and review the tagged build. Check the
 contributors and breaking changes in the draft before any publication.
 
-For a separately signed candidate, verify the maintainer's trusted key
-fingerprint outside this repository. Use `git verify-tag vX.Y.Z` for a signed
-tag and `gpg --verify SHA256SUMS.asc SHA256SUMS` for a detached signature
-before checking the hashes from the parent of `dist/` with
-`sha256sum -c dist/SHA256SUMS`. The rehearsal produces unsigned checksums.
+## Signing sequence
+
+Protect both the `release-signing` and `release-draft` environments with
+reviewers. Require a clean, approved stable version on `main` with passing
+checks. Signing publishes a record to the Sigstore transparency log.
+Only enable these jobs after approval. Rehearsals remain unsigned.
+
+1. Dispatch `sign-tag.yml` on `main` with the stable tag and reviewed SHA.
+   Download `signed-tag-object` within one day. Verify the GitHub Actions
+   identity with `python scripts/verify_signed_tag.py tag.object --tag vX.Y.Z --sha FULL_SHA`.
+2. With separate tag approval, repeat with `--install` to create only the
+   local reference. An authorized maintainer pushes just the verified tag
+   to trigger a fresh tag build, with the repository version still matching.
+3. Check the tag build, including its dependency audit. Dispatch `draft.yml`
+   using its run ID while `main` still points to the same SHA. It checks
+   the tag, both archive payloads, the notes, the exact file set and hashes.
+   It stores `SHA256SUMS.sigstore.json` next to the checksums in the draft.
+4. Verify the two identities and the hashes using the commands in the
+   repository README. Check the draft before authorizing public distribution.
+   Disable the opt-in variables after the approved operation.

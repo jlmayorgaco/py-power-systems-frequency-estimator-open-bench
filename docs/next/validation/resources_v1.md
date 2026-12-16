@@ -124,4 +124,12 @@ Both raw differences were already within the target on this pair. Clock
 correction made the comparison worse. The separate throughput correction
 met the target. This is evidence for these runners, not an estimate of
 universal portability. The raw profiles remain available in the
-`normalized-vm-study` artifact during its retention period.
+`normalized-vm-study` artifact during its retention period. [Archived inputs and observations](records/README.md)
+are also available in this repository.
+
+A [second validation](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/runs/49730611476/job/153195989258)
+had raw differences of −25.27% for EKF and −26.53% for zero crossing.
+The clock correction gave −47.21% and −48.10%. Independent calibration
+gave −0.62% and −1.59%. The [Linux resource job](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/runs/49730611476/job/153195576572)
+returned 288 valid reports across 12 methods. The largest p95 was
+127.50 ms and the largest process peak was 169.17 MB.

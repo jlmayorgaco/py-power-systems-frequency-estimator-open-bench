@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import re
 
+from scripts.release_build import verify_provenance
 from scripts.release_verify import verify_dist
 
 
@@ -43,6 +44,7 @@ def verify_candidate(directory: Path, tag: str, sha: str) -> None:
     stored = json.loads((directory / "release-artifacts.json").read_text("utf8"))
     if report != stored:
         raise ValueError("Package manifest, tag or commit mismatch")
+    verify_provenance(directory, version=version, git_sha=sha)
     metadata = json.loads((directory / "release-draft.json").read_text("utf8"))
     notes = (directory / "release-notes-draft.md").read_text("utf8")
     if (

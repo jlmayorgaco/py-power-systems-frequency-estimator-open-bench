@@ -35,6 +35,8 @@
 !.github/workflows/release.yml
 !.github/workflows/pages.yml
 !.github/workflows/draft.yml
+!.github/workflows/sign-tag.yml
+!.github/release.yml
 !docs/guide/**/*.md
 !docs/guide/dev/*.svg
 !docs/guide/assets/

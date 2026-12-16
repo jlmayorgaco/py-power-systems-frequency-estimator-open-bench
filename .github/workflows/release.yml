@@ -46,7 +46,7 @@ jobs:
           PACKAGE_TAG: ${{ inputs.package_tag }}
         run: python scripts/release_version.py check-tag "$PACKAGE_TAG"
       - name: Build wheel and source archive
-        run: python -m build --sdist --wheel --outdir dist .
+        run: python scripts/release_build.py --git-sha "$GITHUB_SHA" --output dist
       - name: Verify artifact metadata and record provenance
         env:
           PACKAGE_TAG: ${{ inputs.package_tag }}
@@ -67,11 +67,13 @@ jobs:
       - name: Generate local dependency SBOM
         run: python scripts/release_sbom.py --wheel dist/*.whl --output dist/openfreqbench.cdx.json
       - name: Prepare changelog from reviewed conventional subjects
+        id: changes
         env:
           CHANGE_REPO: ${{ github.server_url }}/${{ github.repository }}
         run: |
           version="$(python -c 'from openfreqbench import __version__; print(__version__)')"
           previous="$(git describe --tags --match 'v*' --abbrev=0 HEAD^ 2>/dev/null || git rev-parse 9ddaff0)"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
           args=()
           while IFS= read -r record; do
             args+=(--commit "$record")
@@ -85,11 +87,18 @@ jobs:
           fi
       - name: Generate release notes draft from repository metadata
         env:
-          RELEASE_ACTOR: ${{ github.actor }}
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ steps.changes.outputs.previous }}
         run: |
           version="$(PYTHONPATH=src python -c 'from openfreqbench import __version__; print(__version__)')"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/compare/$PREVIOUS...$GITHUB_SHA?per_page=100" \
+            --jq '.commits[].author.login // empty' | sort -fu > "$RUNNER_TEMP/contributors"
+          people=()
+          while IFS= read -r handle; do
+            if [[ "$handle" =~ ^[a-zA-Z0-9-]{1,39}$ ]]; then people+=(--contributor "$handle"); fi
+          done < "$RUNNER_TEMP/contributors"
           python scripts/release_notes.py --version "$version" \
-            --changelog dist/CHANGELOG.md --contributor "$RELEASE_ACTOR" \
+            --changelog dist/CHANGELOG.md --curated-changelog CHANGELOG.md "${people[@]}" \
             --output dist/release-notes-draft.md
       - name: Assemble unpublished release draft
         run: >-
