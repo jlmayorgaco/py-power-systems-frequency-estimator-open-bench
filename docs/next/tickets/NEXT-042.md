@@ -1,6 +1,6 @@
 ---
 id: NEXT-042
-status: doing
+status: done
 priority: P2
 agent: luna_engine
 depends_on: [NEXT-039]
@@ -20,12 +20,13 @@ Leer `src/openfreqbench/cli/app.py` y `src/openfreqbench/reports/reproduction_bu
 3. Probar la presencia de rutas privadas y secretos sintéticos en la entrada.
 
 ## Aceptación
-- [ ] La vista previa enumera los elementos admitidos sin subir archivos.
-- [ ] Los campos desconocidos quedan excluidos por defecto.
-- [ ] Una prueba de privacidad confirma que rutas y secretos sintéticos no aparecen en la exportación.
+- [x] La vista previa enumera los elementos admitidos sin subir archivos.
+- [x] Los campos desconocidos quedan excluidos por defecto.
+- [x] Una prueba de privacidad confirma que rutas y secretos sintéticos no aparecen en la exportación.
 
 ## Verificación
 `python -m pytest tests/integration/test_publish_dry_run.py`
 
 ## Evidencia
-Pendiente
+
+Dos pruebas de CLI y filtrado de campos verifican la lista permitida, exigen --dry-run y bloquean conexiones de red. Sin servicio ni envío externo.

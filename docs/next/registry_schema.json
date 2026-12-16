@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proposed private experiment registry v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "study",
+    "state"
+  ],
+  "properties": {
+    "study": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plan_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scenario": {
+          "const": "IBR_Fault_v1"
+        },
+        "trials": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "plan_sha256",
+        "scenario",
+        "trials"
+      ]
+    },
+    "state": {
+      "enum": [
+        "private",
+        "submitted",
+        "approved",
+        "rejected",
+        "withdrawn"
+      ]
+    },
+    "previous": {
+      "enum": [
+        "private",
+        "submitted",
+        "approved",
+        "rejected",
+        "withdrawn"
+      ]
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reviewer": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,50}$"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [
+        "reviewer",
+        "date"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "not": {
+          "required": [
+            "previous"
+          ]
+        }
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "const": "private"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "review"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "review"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "previous"
+        ],
+        "properties": {
+          "previous": {
+            "const": "private"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "enum": [
+              "submitted"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "previous"
+        ],
+        "properties": {
+          "previous": {
+            "const": "submitted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "enum": [
+              "approved",
+              "rejected",
+              "withdrawn"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "previous"
+        ],
+        "properties": {
+          "previous": {
+            "const": "approved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "enum": [
+              "withdrawn"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "previous"
+        ],
+        "properties": {
+          "previous": {
+            "const": "rejected"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "enum": [
+              "private"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "previous"
+        ],
+        "properties": {
+          "previous": {
+            "const": "withdrawn"
+          }
+        }
+      },
+      "then": false
+    }
+  ]
+}

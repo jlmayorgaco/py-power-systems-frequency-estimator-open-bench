@@ -9,7 +9,7 @@ description = "Computationally-aware benchmarking for grid frequency estimators"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 
 authors = [{ name = "Jorge Luis Mayorga Taborda" }]
 

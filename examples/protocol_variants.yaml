@@ -1,0 +1,19 @@
+# Illustrative rule comparison only; this does not declare standards compliance.
+original:
+  protocol_id: frequency-error-030-v1
+  threshold_hz: 0.03
+  inclusive: true
+  units: Hz
+  window_start_s: 0.0
+  window_stop_s: 0.1
+  latency_samples: 0
+  rule_version: threshold-window-v1
+candidate:
+  protocol_id: frequency-error-050-v1
+  threshold_hz: 0.05
+  inclusive: true
+  units: Hz
+  window_start_s: 0.0
+  window_stop_s: 0.1
+  latency_samples: 0
+  rule_version: threshold-window-v1

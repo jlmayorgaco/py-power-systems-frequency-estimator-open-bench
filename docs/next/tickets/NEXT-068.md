@@ -1,6 +1,6 @@
 ---
 id: NEXT-068
-status: todo
+status: doing
 priority: P1
 agent: luna_evidence
 depends_on: [NEXT-025, NEXT-035, NEXT-054, NEXT-058]

@@ -1,6 +1,6 @@
 ---
 id: NEXT-040
-status: doing
+status: done
 priority: P1
 agent: luna_review
 depends_on: [NEXT-038, NEXT-039]
@@ -20,12 +20,13 @@ Leer `docs/next/PLAN.md`, la documentación de la CLI y el manifiesto del paquet
 3. Establecer una plantilla para registrar discrepancias, tiempos y decisiones del responsable.
 
 ## Aceptación
-- [ ] El protocolo identifica responsables y criterios de éxito para cada etapa.
-- [ ] La réplica exige comparar huellas y resultados declarados.
-- [ ] Una discrepancia de versión impide declarar la réplica satisfactoria.
+- [x] El protocolo identifica responsables y criterios de éxito para cada etapa.
+- [x] La réplica exige comparar huellas y resultados declarados.
+- [x] Una discrepancia de versión impide declarar la réplica satisfactoria.
 
 ## Verificación
 `python -m pytest tests/unit/test_external_pilot_protocol.py`
 
 ## Evidencia
-Pendiente
+
+Se definieron responsables, consentimiento, integridad, comparación de versiones, pasos locales y criterios de réplica. La prueba de las condiciones del protocolo pasó. No se invitó a participantes.

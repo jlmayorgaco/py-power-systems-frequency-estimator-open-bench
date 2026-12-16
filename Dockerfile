@@ -11,7 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends g++ \
 COPY native/ native/
 COPY scripts/build_native.py scripts/
 RUN python scripts/build_native.py --compiler g++
-COPY pyproject.toml README.md LICENSE ./
+COPY pyproject.toml README.md LICENSE THIRD_PARTY_NOTICES.md ./
 COPY src/ src/
 ARG EXTRAS=""
 RUN --mount=type=cache,target=/root/.cache/pip \

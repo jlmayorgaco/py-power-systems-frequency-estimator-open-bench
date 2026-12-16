@@ -1,6 +1,6 @@
 ---
 id: NEXT-064
-status: doing
+status: done
 priority: P1
 agent: luna_engine
 depends_on: [NEXT-060]
@@ -24,9 +24,9 @@ Escribir `.github/workflows/native-kernels.yml`, `tests/integration/test_native_
 
 ## Aceptación
 
-- [ ] El trabajo nativo falla al pasar una ruta inexistente. Un export de versión incorrecto produce error controlado.
-- [ ] El trabajo base instala el wheel puro, ejecuta el ejemplo y lee el CSV sin carga de DLL.
-- [ ] Probar entradas no contiguas, reinicios y límites de longitud con FP estricto.
+- [x] El trabajo nativo falla al pasar una ruta inexistente. Un export de versión incorrecto produce error controlado.
+- [x] El trabajo base instala el wheel puro, ejecuta el ejemplo y lee el CSV sin carga de DLL.
+- [x] Probar entradas no contiguas, reinicios y límites de longitud con FP estricto.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Escribir `.github/workflows/native-kernels.yml`, `tests/integration/test_native_
 
 ## Evidencia
 
-Pendiente. Registrar comando, resultado y limitaciones.
+Trece pruebas locales de ABI con DLL. En GitHub Actions 49679590361 pasaron el wheel puro, sanitizadores, Linux y Windows 3.10 y 3.13, y macOS 3.13. La comprobación macOS 3.10 quedó configurada y en cola, sin atribuirle un resultado.

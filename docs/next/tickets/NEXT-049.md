@@ -1,6 +1,6 @@
 ---
 id: NEXT-049
-status: doing
+status: done
 priority: P1
 agent: luna_science
 depends_on: [NEXT-005, NEXT-037]
@@ -24,10 +24,10 @@ Leer `src/openfreqbench/estimators/monophasic/f0_pll/sogi_fll.py` y `src/openfre
 
 ## Aceptación
 
-- [ ] Registrar licencia y versión de la referencia utilizada.
-- [ ] Demostrar respuesta a escalones de ambos signos.
-- [ ] Detectar una sustitución deliberada por salida nominal constante.
-- [ ] Mantener identificadores distintos para PLL y FLL.
+- [x] Registrar licencia y versión de la referencia utilizada.
+- [x] Demostrar respuesta a escalones de ambos signos.
+- [x] Detectar una sustitución deliberada por salida nominal constante.
+- [x] Mantener identificadores distintos para PLL y FLL.
 
 ## Verificación
 
@@ -35,4 +35,4 @@ Ejecutar `python -m pytest tests/regression/test_sogi_pll_pilot.py` después de 
 
 ## Evidencia
 
-Pendiente.
+Implementación SOGI_PLL diferenciada y aviso MIT de P03 incluido en el wheel. Ensayo sintético a 60 Hz de escalones ±1 Hz y salto de fase. RMSE de régimen de 0,0295 Hz. No se extrapola a 50 Hz.

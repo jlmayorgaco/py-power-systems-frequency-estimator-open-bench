@@ -1,6 +1,6 @@
 ---
 id: NEXT-069
-status: doing
+status: done
 priority: P1
 agent: luna_science
 depends_on: [NEXT-029, NEXT-015, NEXT-058]
@@ -24,9 +24,9 @@ Crear `src/openfreqbench/application/tuning_matrix.py` y `tests/integration/test
 
 ## Aceptación
 
-- [ ] Dos objetivos con óptimos distintos conservan parámetros e identidades independientes.
-- [ ] La coincidencia de semillas de ajuste y prueba bloquea confirmación.
-- [ ] La ausencia del artefacto no se sustituye por parámetros predeterminados.
+- [x] Dos objetivos con óptimos distintos conservan parámetros e identidades independientes.
+- [x] La coincidencia de semillas de ajuste y prueba bloquea confirmación.
+- [x] La ausencia del artefacto no se sustituye por parámetros predeterminados.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Crear `src/openfreqbench/application/tuning_matrix.py` y `tests/integration/test
 
 ## Evidencia
 
-Pendiente. Registrar comando, resultado y limitaciones.
+Cinco pruebas cubren búsquedas independientes, semillas disjuntas, ausencia de artefactos, separación del oráculo y procedencia de trazas reconstruidas.

@@ -1,6 +1,6 @@
 ---
 id: NEXT-044
-status: todo
+status: done
 priority: P1
 agent: luna_engine
 depends_on: [NEXT-024, NEXT-060, NEXT-064, NEXT-063]
@@ -20,12 +20,13 @@ Leer los resultados de coste de NEXT-024 y `src/openfreqbench/profiling/timing.p
 3. Registrar incertidumbre, limitaciones y criterio de parada para cada alternativa.
 
 ## Aceptación
-- [ ] Las comparaciones identifican equipo, versiones, condiciones y mejora mediana de la tarea completa. Exigir al menos 2× en la carga objetivo y memoria dentro del límite para proponer un cambio de predeterminado.
-- [ ] Una salida numéricamente incompatible invalida la mejora de velocidad.
-- [ ] Si ninguna alternativa supera el umbral acordado, se documenta el cierre sin cambios arquitectónicos.
+- [x] Las comparaciones identifican equipo, versiones, condiciones y mejora mediana de la tarea completa. Exigir al menos 2× en la carga objetivo y memoria dentro del límite para proponer un cambio de predeterminado.
+- [x] Una salida numéricamente incompatible invalida la mejora de velocidad.
+- [x] Si ninguna alternativa supera el umbral acordado, se documenta el cierre sin cambios arquitectónicos.
 
 ## Verificación
 `python -m pytest tests/unit/test_acceleration_evaluation.py`
 
 ## Evidencia
-Pendiente
+
+Se midieron 21 ejecuciones de ocho semillas contando calentamiento, persistencia y renderizado. Python 4,42382 s y C++ 0,94359 s con cuatro hilos. Las 14 comparaciones superaron la puerta de paridad. No se propone cambio global. La adquisición de 17 métodos y el adaptador externo carecen de paridad nativa. Se registró coste conjunto de simulación, no por núcleo.

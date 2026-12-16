@@ -2,6 +2,7 @@
 !Dockerfile
 !pyproject.toml
 !LICENSE
+!THIRD_PARTY_NOTICES.md
 !README.md
 !src/
 !src/openfreqbench/

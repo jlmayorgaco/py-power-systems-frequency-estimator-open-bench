@@ -1,6 +1,6 @@
 ---
 id: NEXT-054
-status: doing
+status: done
 priority: P1
 agent: luna_science
 depends_on: [NEXT-012, NEXT-015, NEXT-026]
@@ -24,9 +24,9 @@ Crear `src/openfreqbench/application/compare_protocols.py`, `examples/protocol_v
 
 ## Aceptación
 
-- [ ] Para errores 0,01, 0,04 y 0,08 Hz, relajar el límite inclusivo de 0,03 a 0,05 Hz cambia solo el segundo caso.
-- [ ] Los valores nulos siguen indeterminados y ninguna ruta invoca un estimador.
-- [ ] Una malla incompatible exige repetir o aportar trazas adecuadas.
+- [x] Para errores 0,01, 0,04 y 0,08 Hz, relajar el límite inclusivo de 0,03 a 0,05 Hz cambia solo el segundo caso.
+- [x] Los valores nulos siguen indeterminados y ninguna ruta invoca un estimador.
+- [x] Una malla incompatible exige repetir o aportar trazas adecuadas.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Crear `src/openfreqbench/application/compare_protocols.py`, `examples/protocol_v
 
 ## Evidencia
 
-Pendiente. Registrar comando, resultado y limitaciones.
+Cuatro pruebas de integración verifican límites inclusivos, conservación de nulos, necesidad de repetir ante malla incompatible y evaluación desde predicciones sin ejecutar el estimador.

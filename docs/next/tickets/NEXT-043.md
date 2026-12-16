@@ -1,6 +1,6 @@
 ---
 id: NEXT-043
-status: todo
+status: done
 priority: P2
 agent: luna_engine
 depends_on: [NEXT-041, NEXT-042]
@@ -20,12 +20,13 @@ Leer `src/openfreqbench/reports/experiment_catalog.py` y `src/openfreqbench/cli/
 3. Validar ejemplos aceptados y rechazados contra el esquema.
 
 ## Aceptación
-- [ ] El esquema representa una entrada privada y una entrada aprobada.
-- [ ] Las cuotas y los estados quedan documentados con ejemplos.
-- [ ] Una transición inválida se rechaza en la prueba del contrato.
+- [x] El esquema representa una entrada privada y una entrada aprobada.
+- [x] Las cuotas y los estados quedan documentados con ejemplos.
+- [x] Una transición inválida se rechaza en la prueba del contrato.
 
 ## Verificación
 `python -m pytest tests/unit/test_registry_contract.py`
 
 ## Evidencia
-Pendiente
+
+Se validaron ambos ejemplos con JSON Schema 2020-12, incluidas las restricciones de revisión, cuotas y estados excluidos. Es un contrato local sin despliegue.

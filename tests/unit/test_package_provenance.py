@@ -22,7 +22,7 @@ def test_project_license_and_package_boundary():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf8"))
     metadata = project["project"]
     assert metadata["license"] == "Apache-2.0"
-    assert metadata["license-files"] == ["LICENSE"]
+    assert metadata["license-files"] == ["LICENSE", "THIRD_PARTY_NOTICES.md"]
     assert not any("MIT License" in line for line in metadata["classifiers"])
     assert "Apache License" in (ROOT / "LICENSE").read_text(encoding="utf8")
     assert project["tool"]["setuptools"]["packages"]["find"]["include"] == [

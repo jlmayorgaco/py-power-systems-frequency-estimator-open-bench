@@ -1,6 +1,6 @@
 ---
 id: NEXT-041
-status: doing
+status: done
 priority: P2
 agent: luna_evidence
 depends_on: [NEXT-039]
@@ -20,12 +20,13 @@ Leer `src/openfreqbench/reports/reproduction_bundle.py` y `src/openfreqbench/rep
 3. Validar enlaces locales y escapar texto procedente de los metadatos.
 
 ## Aceptación
-- [ ] Una entrada nueva permanece privada por defecto.
-- [ ] Una entrada aprobada muestra únicamente los campos autorizados.
-- [ ] Una entrada con contenido ejecutable se presenta como texto o se rechaza sin ejecutarse.
+- [x] Una entrada nueva permanece privada por defecto.
+- [x] Una entrada aprobada muestra únicamente los campos autorizados.
+- [x] Una entrada con contenido ejecutable se presenta como texto o se rechaza sin ejecutarse.
 
 ## Verificación
 `python -m pytest tests/unit/reports/test_experiment_catalog.py`
 
 ## Evidencia
-Pendiente
+
+Una prueba comprueba el estado privado inicial, el escape de contenido ejecutable, los enlaces locales y la exclusión de la identidad del revisor.

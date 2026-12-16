@@ -40,7 +40,7 @@ def test_installed_wheel_cli(tmp_path):
     env["PIP_NO_INDEX"] = "1"
     project = tmp_path / "project"
     project.mkdir()
-    for name in ("pyproject.toml", "LICENSE", "README.md"):
+    for name in ("pyproject.toml", "LICENSE", "THIRD_PARTY_NOTICES.md", "README.md"):
         shutil.copyfile(ROOT / name, project / name)
     shutil.copytree(
         ROOT / "src/openfreqbench",
@@ -67,6 +67,10 @@ def test_installed_wheel_cli(tmp_path):
         )
         assert meta["License-Expression"] == "Apache-2.0"
         assert any(f.endswith("/licenses/LICENSE") for f in files)
+        notice = next(
+            f for f in files if f.endswith("/licenses/THIRD_PARTY_NOTICES.md")
+        )
+        assert b"Copyright (c) 2026 Juan Lugo" in archive.read(notice)
     install = tmp_path / "installed"
     invoke("-m", "pip", "install", "--target", str(install), "--no-deps", str(wheel))
     env["PYTHONPATH"] = str(install)

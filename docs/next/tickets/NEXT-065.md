@@ -1,6 +1,6 @@
 ---
 id: NEXT-065
-status: doing
+status: done
 priority: P1
 agent: luna_evidence
 depends_on: [NEXT-031, NEXT-058, NEXT-062]
@@ -24,9 +24,9 @@ Crear `src/openfreqbench/plotting/p03_scenarios.py` y `tests/unit/plotting/test_
 
 ## Aceptación
 
-- [ ] Seis filas y doce paneles trazan sus datos a seis identidades. No se usan raíces alternativas implícitas.
-- [ ] Falta de señal se indica en ambos paneles afectados. No hay senoides de reemplazo.
-- [ ] La prueba controla unidades y coordenadas de las marcas de evento.
+- [x] Seis filas y doce paneles trazan sus datos a seis identidades. No se usan raíces alternativas implícitas.
+- [x] Falta de señal se indica en ambos paneles afectados. No hay senoides de reemplazo.
+- [x] La prueba controla unidades y coordenadas de las marcas de evento.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Crear `src/openfreqbench/plotting/p03_scenarios.py` y `tests/unit/plotting/test_
 
 ## Evidencia
 
-Pendiente. Registrar comando, resultado y limitaciones.
+Cuatro pruebas con registros controlados validan 12 paneles, marcas de eventos, CSV, SVG accesible y gestión de ausencias. El almacén local IBR_Fault_v1 no equivale a los seis originales de P03. No se afirma reproducción de sus datos históricos.

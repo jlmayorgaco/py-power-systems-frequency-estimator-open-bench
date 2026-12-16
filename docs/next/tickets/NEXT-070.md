@@ -1,6 +1,6 @@
 ---
 id: NEXT-070
-status: doing
+status: done
 priority: P2
 agent: luna_science
 depends_on: [NEXT-057, NEXT-058]
@@ -24,9 +24,9 @@ Escribir `src/openfreqbench/adapters/ieee39.py` y `tests/integration/test_ieee39
 
 ## Aceptación
 
-- [ ] Los dos orígenes jamás se agregan por defecto.
-- [ ] Una frecuencia de barra sin voltaje no entra en un método que requiere muestras de tensión.
-- [ ] Cada uno de los cuatro eventos mantiene su identidad.
+- [x] Los dos orígenes jamás se agregan por defecto.
+- [x] Una frecuencia de barra sin voltaje no entra en un método que requiere muestras de tensión.
+- [x] Cada uno de los cuatro eventos mantiene su identidad.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Escribir `src/openfreqbench/adapters/ieee39.py` y `tests/integration/test_ieee39
 
 ## Evidencia
 
-Pendiente. Registrar comando, resultado y limitaciones.
+Cuatro pruebas de importación separan orígenes simulados y sintéticos, conservan eventos y bloquean una frecuencia de barra para estimadores de tensión.

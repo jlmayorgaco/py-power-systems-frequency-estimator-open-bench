@@ -9,7 +9,7 @@ Built-in estimators by family
     Baseline_Passthrough
 
   monophasic/f0_pll/
-    SOGI_FLL - SRF_PLL
+    SOGI_PLL - SOGI_FLL - SRF_PLL
 
   monophasic/f1_kalman/
     EKF_Freq - RAEKF
@@ -72,6 +72,7 @@ from openfreqbench.estimators.monophasic.f0_pll.ddsrf_pll import DDSRFPLLEstimat
 from openfreqbench.estimators.monophasic.f0_pll.dsogi_fll import DSOGIFLLEstimator
 from openfreqbench.estimators.monophasic.f0_pll.epll import EPLLEstimator
 from openfreqbench.estimators.monophasic.f0_pll.sogi_fll import SOGIFLLEstimator
+from openfreqbench.estimators.monophasic.f0_pll.sogi_pll import SOGIPllEstimator
 from openfreqbench.estimators.monophasic.f0_pll.srf_pll import SRFPLLEstimator
 from openfreqbench.estimators.monophasic.f1_kalman.adaptive_ekf import (
     AdaptiveEKFEstimator,
@@ -216,6 +217,7 @@ class EstimatorRegistry:
 # ── Built-in registrations (full implementations) ─────────────────────────────
 
 EstimatorRegistry.register(BaselinePassthrough)
+EstimatorRegistry.register(SOGIPllEstimator)
 EstimatorRegistry.register(SOGIFLLEstimator)
 EstimatorRegistry.register(SRFPLLEstimator)
 EstimatorRegistry.register(EKFFreqEstimator)
