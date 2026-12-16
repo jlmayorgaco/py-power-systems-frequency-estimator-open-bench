@@ -6,6 +6,7 @@ import pytest
 from openfreqbench.core.errors import TuningFirewallError
 from openfreqbench.core.registry import ScenarioRegistry
 from openfreqbench.core.seed_schedule import SeedSchedule
+from openfreqbench.estimators.registry import EstimatorRegistry
 from openfreqbench.runners.paired import run_registered_pairs
 
 
@@ -74,11 +75,16 @@ def test_incompatible_input_is_explicit(name, params, reason):
         )
 
 
-def test_reject_unimplemented_estimator():
+def test_reject_unimplemented_estimator(monkeypatch):
+    monkeypatch.setattr(
+        EstimatorRegistry,
+        "_scaffold_classes",
+        frozenset({EstimatorRegistry.get("GRU_Regressor")}),
+    )
     with pytest.raises(ValueError, match="no implementation"):
         run_registered_pairs(
             ScenarioRegistry.build("IBR_Fault_v1"),
-            ["ZeroCrossing", "MUSIC"],
+            ["ZeroCrossing", "GRU_Regressor"],
             master_seed=42,
             n_runs=1,
         )

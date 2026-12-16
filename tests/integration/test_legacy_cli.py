@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from typer.testing import CliRunner
 import yaml
 
@@ -66,8 +67,28 @@ def test_list_never_constructs_estimators(monkeypatch):
     monkeypatch.setattr(BaseEstimator, "__init__", fail_init)
     result = runner.invoke(app, ["list", "estimators"])
     assert result.exit_code == 0, result.output
-    assert "Not Implemented" in result.output
-    assert EstimatorRegistry.is_scaffold("Prony")
+    assert "Not Implemented" not in result.output
+    for method in ("Prony", "MUSIC", "ESPRIT", "Hilbert_IF", "GRU_Regressor"):
+        assert method in result.output
+        assert f"{method} (Not Implemented)" not in result.output
+        assert not EstimatorRegistry.is_scaffold(method)
+
+
+def test_classical_estimators_execute_in_legacy_suite(tmp_path):
+    config = _config(tmp_path)
+    methods = {"Prony", "MUSIC", "ESPRIT", "Hilbert_IF"}
+    config["estimators"] = [{"id": name} for name in sorted(methods)]
+    path = tmp_path / "classical.yaml"
+    path.write_text(yaml.safe_dump(config), encoding="utf-8")
+    result = runner.invoke(app, ["run", str(path), "--restart"])
+    assert result.exit_code == 0, (result.output, result.exception)
+    reports = list((tmp_path / "artifacts").rglob("*_report.json"))
+    pairs = set()
+    for report in reports:
+        row = json.loads(report.read_text(encoding="utf-8"))
+        pairs.add((row["method_id"], row["scenario_id"]))
+        assert row["aggregated"]["RMSE_HZ"]["mean"] < 0.02
+    assert pairs == {(name, s["id"]) for s in config["scenarios"] for name in methods}
 
 
 def test_dry_run_does_not_write_or_prompt(tmp_path, monkeypatch):
@@ -105,9 +126,19 @@ def test_legacy_flat_reports_and_missing_metric(tmp_path):
     assert "No finite" in missing.output
 
 
-def test_unknown_or_scaffold_suite_is_rejected_without_writes(tmp_path):
+@pytest.mark.parametrize("method", ["unknown_method", "GRU_Regressor"])
+def test_unknown_or_scaffold_suite_is_rejected_without_writes(
+    tmp_path,
+    method,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        EstimatorRegistry,
+        "_scaffold_classes",
+        frozenset({EstimatorRegistry.get("GRU_Regressor")}),
+    )
     config = _config(tmp_path)
-    config["estimators"] = [{"id": "Prony"}]
+    config["estimators"] = [{"id": method}]
     path = tmp_path / "bad.yaml"
     path.write_text(yaml.safe_dump(config), encoding="utf-8")
     result = runner.invoke(app, ["run", str(path), "--dry-run"])

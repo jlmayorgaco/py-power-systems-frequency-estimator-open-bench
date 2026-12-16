@@ -1,5 +1,5 @@
 """
-estimators/monophasic/f5_parametric/prony.py  [SCAFFOLD]
+estimators/monophasic/f5_parametric/prony.py
 
 PronyEstimator — Prony's method for parametric signal decomposition.
 
@@ -19,24 +19,26 @@ from __future__ import annotations
 
 from typing import Any
 
-from openfreqbench.estimators.common.base import BaseEstimator
+import numpy as np
+from numpy.typing import NDArray
+
 from openfreqbench.estimators.common.types import (
-    EstimatorOutput,
     EstimatorSpec,
     TuningParam,
     TuningSpec,
 )
+from openfreqbench.estimators.monophasic.f5_parametric._modes import ModeEstimator
 
 
-class PronyEstimator(BaseEstimator):
-    """Prony's method parametric frequency estimator — scaffold."""
+class PronyEstimator(ModeEstimator):
+    """Prony's method parametric frequency estimator."""
 
     SPEC = EstimatorSpec(
         name="Prony",
         family="Parametric",
         family_path="monophasic/f5_parametric",
-        complexity="O(N·M²)",
-        latency_type="block",
+        complexity="O(N·M² + M³)",
+        latency_type="causal",
         nominal_freq_hz=60.0,
         min_valid_freq_hz=40.0,
         max_valid_freq_hz=80.0,
@@ -44,7 +46,7 @@ class PronyEstimator(BaseEstimator):
 
     @classmethod
     def default_config(cls) -> dict[str, Any]:
-        return {"fs": 10_000.0, "window_size": 512, "model_order": 4}
+        return {"fs": 10_000.0, "window_size": 512, "hop_size": 32, "model_order": 4}
 
     @classmethod
     def tuning_spec(cls) -> TuningSpec:
@@ -68,14 +70,25 @@ class PronyEstimator(BaseEstimator):
             objective="RMSE_HZ",
         )
 
-    def reset(self) -> None:
-        self._f_est: float = self.NOMINAL_FREQ_HZ
+    def _configure(self) -> int:
+        length = super()._configure()
+        order = self._integer("model_order", 2, 10)
+        self._columns = order + 1
+        self._lag = max(1, min(int(self._fs / 500), length // (2 * order)))
+        return length
 
-    def structural_latency_samples(self) -> int:
-        return int(self._config.get("window_size", 512))
-
-    def update(self, voltage: float, timestamp: float = 0.0) -> EstimatorOutput:
-        raise NotImplementedError("To be implemented in next phase")
-
-    def _step(self, v_sample: float) -> float:
-        raise NotImplementedError("To be implemented in next phase")
+    def _estimate(self, frame: NDArray[np.float64]) -> float:
+        snapshots = self._snapshots(frame)
+        # Newest predictor first, so [1, -a1, ..., -ap] is the pole polynomial.
+        # Truncate weak singular directions to avoid resolving one slowly
+        # varying tone into several nearly coincident poles.
+        coefficients, _, rank, _ = np.linalg.lstsq(
+            snapshots[:, -2::-1],
+            snapshots[:, -1],
+            rcond=1e-2,
+        )
+        if rank < 2:
+            return float("nan")
+        poles = np.roots(np.r_[1.0, -coefficients])
+        hz = np.angle(poles) * (self._fs / (2 * np.pi * self._lag))
+        return self._dominant(frame, np.asarray(hz, dtype=float))

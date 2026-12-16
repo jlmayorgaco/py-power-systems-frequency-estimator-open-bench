@@ -42,7 +42,8 @@ class PIGRUEstimator(BaseEstimator):
     def default_config(cls) -> dict[str, Any]:
         return {
             "fs": 10_000.0,
-            "window_size": 256,
+            "window_size": 100,
+            "hop_size": 1,
             "hidden_dim": 128,
             "num_layers": 2,
             "weights_path": "legacy_sgsma/pi_gru_pmu.pt",
@@ -54,9 +55,9 @@ class PIGRUEstimator(BaseEstimator):
             params=[
                 TuningParam(
                     name="window_size",
-                    default=256,
+                    default=100,
                     type="int",
-                    values=[128, 256, 512],
+                    values=[100, 128, 256, 512],
                     description="Input context window (samples).",
                 ),
                 TuningParam(
@@ -72,10 +73,14 @@ class PIGRUEstimator(BaseEstimator):
 
     def reset(self) -> None:
         self._f_est: float = self.NOMINAL_FREQ_HZ
-        self.window_size = int(self._config.get("window_size", 256))
+        self.window_size = int(self._config.get("window_size", 100))
         self.buffer: deque[float] = deque(maxlen=self.window_size)
 
         self.is_valid = False
+        self._age = 0
+        self._hop = int(self._config.get("hop_size", 1))
+        if self._hop < 1:
+            raise ValueError("hop_size must be positive")
         try:
             import torch
             import torch.nn as nn
@@ -142,7 +147,19 @@ class PIGRUEstimator(BaseEstimator):
             # Try loading weights safely
             wp = self._config.get("weights_path", "")
             if os.path.exists(wp):
-                self.model.load_state_dict(torch.load(wp, map_location="cpu"))
+                state = torch.load(wp, map_location="cpu", weights_only=True)
+                # The training checkpoint includes a separate amplitude head.
+                # Its parameters do not participate in frequency inference.
+                for key in (
+                    "fc_amp.0.weight",
+                    "fc_amp.0.bias",
+                    "fc_amp.2.weight",
+                    "fc_amp.2.bias",
+                ):
+                    state.pop(key, None)
+                if not all(torch.isfinite(t).all() for t in state.values()):
+                    raise ValueError("Invalid PI-GRU weights")
+                self.model.load_state_dict(state, strict=True)
                 self.model.eval()
                 self.is_valid = True
             else:
@@ -171,8 +188,12 @@ class PIGRUEstimator(BaseEstimator):
         if len(self.buffer) < self.window_size or not self.is_valid:
             return EstimatorOutput(frequency_hz=self._f_est, valid=False)
 
+        if self._age:
+            self._age -= 1
+            return EstimatorOutput(frequency_hz=self._f_est, valid=True)
         import torch
 
+        self._age = self._hop - 1
         with torch.no_grad():
             x = (
                 torch.tensor(list(self.buffer), dtype=torch.float32)

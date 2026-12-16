@@ -1,72 +1,11 @@
-"""
-openfreqbench/estimators/registry.py
-
-EstimatorRegistry: name -> class mapping with auto-registration of built-ins.
-
-Built-in estimators by family
-------------------------------
-  common/
-    Baseline_Passthrough
-
-  monophasic/f0_pll/
-    SOGI_PLL - SOGI_FLL - SRF_PLL
-
-  monophasic/f1_kalman/
-    EKF_Freq - RAEKF
-
-  monophasic/f2_window/
-    FFTPeak - IpDFT
-
-  monophasic/f3_recursive/
-    ZeroCrossing - RDFT
-
-  (stubs -- registered but outputs nominal frequency with valid=False)
-  monophasic/f1_kalman/
-    UKF
-
-  monophasic/f2_window/
-    TFT
-
-  monophasic/f3_recursive/
-    RLS - RLS_VFF
-
-  monophasic/f4_data_driven/
-    Koopman_RKDPMU - PI_GRU
-
-  (scaffolds -- class skeletons, raise NotImplementedError, valid=False)
-  monophasic/f0_pll/
-    DDSRF_PLL - DSOGI_FLL - EPLL - ANF
-
-  monophasic/f1_kalman/
-    LKF - CKF - Adaptive_EKF
-
-  monophasic/f2_window/
-    Goertzel - DynamicPhasor
-
-  monophasic/f3_recursive/
-    IZC - WLS
-
-  monophasic/f5_parametric/
-    Prony - MUSIC - ESPRIT
-
-  monophasic/f6_time_frequency/
-    Hilbert_IF
-
-  monophasic/f4_data_driven/ (ML scaffolds)
-    GRU_Regressor - LSTM_Regressor - BiLSTM_Regressor - TemporalCNN
-    TCN_Freq - Transformer_Freq - EchoState_Reservoir - MLP_Window
-"""
+"""Built-in estimator registrations and explicit scaffold status."""
 
 from __future__ import annotations
 
 from typing import Any, ClassVar
 
 from openfreqbench.estimators.common.base import BaseEstimator
-
-# ── Built-in registrations (full implementations) ─────────────────────────────
 from openfreqbench.estimators.common.baseline_passthrough import BaselinePassthrough
-
-# ── Scaffold registrations (skeletons -- raise NotImplementedError, valid=False) ──
 from openfreqbench.estimators.monophasic.f0_pll.anf import ANFEstimator
 from openfreqbench.estimators.monophasic.f0_pll.ddsrf_pll import DDSRFPLLEstimator
 from openfreqbench.estimators.monophasic.f0_pll.dsogi_fll import DSOGIFLLEstimator
@@ -83,8 +22,6 @@ from openfreqbench.estimators.monophasic.f1_kalman.linear_kalman import (
     LinearKalmanEstimator,
 )
 from openfreqbench.estimators.monophasic.f1_kalman.raekf import RAEKFEstimator
-
-# ── Stub registrations (algorithm skeletons -- output valid=False) ──────────────
 from openfreqbench.estimators.monophasic.f1_kalman.ukf import UKFEstimator
 from openfreqbench.estimators.monophasic.f2_window.dynamic_phasor import (
     DynamicPhasorEstimator,
@@ -146,22 +83,7 @@ from openfreqbench.estimators.monophasic.f6_time_frequency.teager_kaiser import 
 
 class EstimatorRegistry:
     _registry: ClassVar[dict[str, type[BaseEstimator]]] = {}
-    _scaffold_classes: ClassVar[frozenset[type[BaseEstimator]]] = frozenset(
-        {
-            PronyEstimator,
-            MUSICEstimator,
-            ESPRITEstimator,
-            HilbertFrequencyEstimator,
-            GRURegressorEstimator,
-            LSTMRegressorEstimator,
-            BiLSTMRegressorEstimator,
-            TemporalCNNEstimator,
-            TCNFrequencyEstimator,
-            TransformerRegressorEstimator,
-            ReservoirEchoStateEstimator,
-            MLPWindowRegressorEstimator,
-        },
-    )
+    _scaffold_classes: ClassVar[frozenset[type[BaseEstimator]]] = frozenset()
 
     @classmethod
     def register(cls, estimator_cls: type[BaseEstimator]) -> type[BaseEstimator]:
@@ -214,8 +136,6 @@ class EstimatorRegistry:
         return out
 
 
-# ── Built-in registrations (full implementations) ─────────────────────────────
-
 EstimatorRegistry.register(BaselinePassthrough)
 EstimatorRegistry.register(SOGIPllEstimator)
 EstimatorRegistry.register(SOGIFLLEstimator)
@@ -228,7 +148,6 @@ EstimatorRegistry.register(ZeroCrossingEstimator)
 EstimatorRegistry.register(RDFTEstimator)
 EstimatorRegistry.register(TeagerKaiserEstimator)
 
-# ── Stub registrations (algorithm skeletons -- output valid=False) ──────────────
 EstimatorRegistry.register(UKFEstimator)
 EstimatorRegistry.register(TFTEstimator)
 EstimatorRegistry.register(RLSEstimator)
@@ -236,7 +155,6 @@ EstimatorRegistry.register(RLSVFFEstimator)
 EstimatorRegistry.register(KoopmanRKDPMUEstimator)
 EstimatorRegistry.register(PIGRUEstimator)
 
-# ── Scaffold registrations (skeletons -- raise NotImplementedError, valid=False) ──
 EstimatorRegistry.register(DDSRFPLLEstimator)
 EstimatorRegistry.register(DSOGIFLLEstimator)
 EstimatorRegistry.register(EPLLEstimator)

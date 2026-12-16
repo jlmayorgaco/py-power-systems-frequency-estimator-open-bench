@@ -123,10 +123,19 @@ def _aggregate_complete(scores) -> float:
     return float(np.mean([score.rmse_hz for score in scores]))
 
 
-def test_prony_remains_marked_as_scaffold_and_is_not_exercised():
-    assert EstimatorRegistry.is_scaffold("Prony")
-    with pytest.raises(NotImplementedError, match="next phase"):
-        EstimatorRegistry.build("Prony").update(0.0)
+def test_silent_prony_has_no_coverage_and_fixtures_remain_synthetic():
+    assert not EstimatorRegistry.is_scaffold("Prony")
+    estimator = EstimatorRegistry.build("Prony")
+    outputs = [estimator.update(0.0) for _ in range(1_000)]
+    score = score_window(
+        np.array([result.frequency_hz for result in outputs]),
+        np.full(len(outputs), 60.0),
+        valid=np.array([result.valid for result in outputs]),
+        fs_hz=10_000.0,
+        event_s=0.0,
+        window=WINDOW,
+    )
+    assert (score.status, score.valid, score.rmse_hz) == ("invalid", 0, None)
     manifest = json.loads((FIXTURE_DIR / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["fixture_type"].startswith("synthetic")
     assert "not P03 observations" in manifest["fixture_type"]

@@ -1,121 +1,53 @@
-"""
-estimators/monophasic/f4_data_driven/transformer_regressor.py  [SCAFFOLD]
-
-TransformerRegressorEstimator — Encoder-only Transformer for frequency regression.
-
-Algorithm sketch
-─────────────────
-  An encoder-only Transformer processes a window of raw voltage samples
-  as a sequence of positionally-encoded scalar tokens.  The [CLS] token
-  (or mean-pool of all token representations) is passed through a linear
-  regression head to produce a scalar frequency estimate in Hz.
-
-  Architecture:
-    Input: [batch, window_size, 1] → linear projection → [batch, window_size, d_model]
-    + positional encoding
-    → TransformerEncoderLayer x n_layers  (multi-head self-attention + FFN)
-    → mean-pool over sequence → Linear → f_hat (Hz)
-
-References
-──────────
-  Vaswani, A., et al. (2017). "Attention Is All You Need." NeurIPS 2017.
-"""
+"""Encoder-only Transformer with two attention heads and mean pooling."""
 
 from __future__ import annotations
 
-from typing import Any
+import numpy as np
 
-from openfreqbench.estimators.common.ml_base import BaseMLEstimator
-from openfreqbench.estimators.common.ml_types import (
-    DataProtocolSpec,
-    ModelSpec,
-    TrainingSpec,
-)
-from openfreqbench.estimators.common.types import (
-    EstimatorOutput,
-    EstimatorSpec,
-    TuningParam,
-    TuningSpec,
+from ._learning import (
+    N_LAGS,
+    Array,
+    RandomFeatureEstimator,
+    Weights,
+    learning_spec,
+    projection,
 )
 
 
-class TransformerRegressorEstimator(BaseMLEstimator):
-    """Encoder-only Transformer frequency regressor — scaffold (not yet implemented)."""
+def _layer_norm(x: Array) -> Array:
+    centered = x - x.mean(axis=-1, keepdims=True)
+    return centered / np.sqrt((centered**2).mean(axis=-1, keepdims=True) + 1e-5)
 
-    SPEC = EstimatorSpec(
-        name="Transformer_Freq",
-        family="DataDriven",
-        family_path="monophasic/f4_data_driven",
-        complexity="O(window_size² · d_model)",
-        latency_type="block",
-        nominal_freq_hz=60.0,
-        min_valid_freq_hz=40.0,
-        max_valid_freq_hz=80.0,
-    )
+
+class TransformerRegressorEstimator(RandomFeatureEstimator):
+    """Encoder-only Transformer with two attention heads and mean pooling."""
+
+    SPEC = learning_spec("Transformer_Freq", "O(NL + L²H + LH²)")
+    ARCHITECTURE = "Transformer"
 
     @classmethod
-    def default_config(cls) -> dict[str, Any]:
-        return {
-            "fs": 10_000.0,
-            "window_size": 256,
-            "d_model": 64,
-            "nhead": 4,
-            "n_layers": 2,
-        }
-
-    @classmethod
-    def tuning_spec(cls) -> TuningSpec:
-        return TuningSpec(
-            params=[
-                TuningParam(
-                    name="window_size",
-                    default=256,
-                    type="int",
-                    values=[128, 256, 512],
-                    description="Sequence length (tokens = samples).",
-                ),
-                TuningParam(
-                    name="d_model",
-                    default=64,
-                    type="int",
-                    values=[32, 64, 128, 256],
-                    description="Transformer model dimension.",
-                ),
-                TuningParam(
-                    name="nhead",
-                    default=4,
-                    type="int",
-                    values=[2, 4, 8],
-                    description="Number of attention heads (must divide d_model).",
-                ),
-                TuningParam(
-                    name="n_layers",
-                    default=2,
-                    type="int",
-                    values=[1, 2, 3, 4],
-                    description="Number of Transformer encoder layers.",
-                ),
-            ],
-            objective="RMSE_HZ",
+    def _weights(cls, rng: np.random.Generator) -> Weights:
+        h = cls.WIDTH
+        return (
+            projection(rng, 1, h),
+            projection(rng, N_LAGS, h),
+            projection(rng, h, 3 * h),
+            projection(rng, h, h),
+            projection(rng, h, 2 * h),
+            projection(rng, 2 * h, h),
         )
 
     @classmethod
-    def model_spec(cls) -> ModelSpec:
-        raise NotImplementedError("To be implemented in next phase")
-
-    @classmethod
-    def training_spec(cls) -> TrainingSpec:
-        raise NotImplementedError("To be implemented in next phase")
-
-    @classmethod
-    def data_protocol_spec(cls) -> DataProtocolSpec:
-        raise NotImplementedError("To be implemented in next phase")
-
-    def reset(self) -> None:
-        self._f_est: float = self.NOMINAL_FREQ_HZ
-
-    def structural_latency_samples(self) -> int:
-        return int(self._config.get("window_size", 256))
-
-    def update(self, voltage: float, timestamp: float = 0.0) -> EstimatorOutput:
-        raise NotImplementedError("To be implemented in next phase")
+    def _encode(cls, lags: Array, weights: Weights) -> Array:
+        inputs, positions, qkv, output, expand, contract = weights
+        tokens = lags[:, :, None] * inputs + positions
+        head_dim = cls.WIDTH // 2
+        heads = (tokens @ qkv).reshape(len(lags), N_LAGS, 3, 2, head_dim)
+        query, key, value = heads.transpose(2, 0, 3, 1, 4)
+        logits = query @ key.swapaxes(-1, -2) / np.sqrt(head_dim)
+        attention = np.exp(logits - logits.max(axis=-1, keepdims=True))
+        attention /= attention.sum(axis=-1, keepdims=True)
+        context = (attention @ value).swapaxes(1, 2).reshape(tokens.shape)
+        hidden = _layer_norm(tokens + context @ output)
+        hidden = _layer_norm(hidden + np.tanh(hidden @ expand) @ contract)
+        return hidden.mean(axis=1)

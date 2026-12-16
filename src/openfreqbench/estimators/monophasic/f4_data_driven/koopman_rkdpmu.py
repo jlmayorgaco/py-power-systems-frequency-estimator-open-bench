@@ -1,28 +1,17 @@
-"""
-estimators/monophasic/f4_data_driven/koopman_rkdpmu.py  [STUB]
+"""Delay-embedded extended dynamic mode decomposition with Gaussian observables.
 
-KoopmanRKDPMUEstimator — Koopman-operator Recurrent Kernel Dynamic PMU.
-
-Algorithm sketch
-────────────────
-  1. Lift the raw voltage samples into a high-dimensional feature space via
-     a kernel embedding (RBF or polynomial).
-  2. Learn a linear Koopman operator K that propagates the lifted state
-     forward in time: z[n+1] = K z[n].
-  3. Decode frequency from the dominant eigenvalue of K restricted to the
-     oscillatory manifold: f̂ = angle(λ₁) · fs / (2π).
-  4. Online mode: EDMD (Extended Dynamic Mode Decomposition) with rank-r
-     truncation for O(r²) per-sample updates.
-
-Reference: Susuki Y. & Mezić I., "Nonlinear Koopman Modes and Coherency
-Identification of Coupled Swing Dynamics", IEEE TPWRS, 2011.
-
-Status: STUB — outputs nominal frequency with valid=False until implemented.
+A sliding history supplies past and one-step-advanced snapshots. Lift the two
+voltage coordinates with radial basis functions at fixed centers. Estimate a
+rank-truncated least squares advance operator, then decode its oscillatory mode
+in the power-frequency band. This is a local implementation for this benchmark.
 """
 
 from __future__ import annotations
 
+from collections import deque
 from typing import Any
+
+import numpy as np
 
 from openfreqbench.estimators.common.base import BaseEstimator
 from openfreqbench.estimators.common.types import (
@@ -34,18 +23,13 @@ from openfreqbench.estimators.common.types import (
 
 
 class KoopmanRKDPMUEstimator(BaseEstimator):
-    """
-    Koopman RKDPMU frequency estimator — stub.
-
-    Not yet implemented; registers in the estimator catalogue so benchmarks
-    can enumerate it.  All outputs carry ``valid=False``.
-    """
+    """Causal kernel EDMD with a held block estimate."""
 
     SPEC = EstimatorSpec(
         name="Koopman_RKDPMU",
         family="Data-Driven",
         family_path="monophasic/f4_data_driven",
-        complexity="O(r²)",
+        complexity="O(N r² + r³)",
         latency_type="causal",
         nominal_freq_hz=60.0,
         min_valid_freq_hz=40.0,
@@ -60,6 +44,7 @@ class KoopmanRKDPMUEstimator(BaseEstimator):
             "rank": 8,
             "kernel": "rbf",
             "gamma": 0.1,
+            "hop_size": 128,
         }
 
     @classmethod
@@ -92,13 +77,87 @@ class KoopmanRKDPMUEstimator(BaseEstimator):
         )
 
     def reset(self) -> None:
-        self._f_est: float = self.NOMINAL_FREQ_HZ
+        config = self._config
+        self._n = int(config["window_size"])
+        self._rank = int(config["rank"])
+        self._hop = int(config["hop_size"])
+        self._gamma = float(config["gamma"])
+        self._fs = float(config["fs"])
+        if not np.isfinite(self._fs) or not 160 < self._fs <= 1_000_000:
+            raise ValueError("Invalid sample rate for power-frequency modes")
+        self._lag = max(1, round(self._fs / 240))
+        if (
+            self._n <= self._lag + 2 * self._rank
+            or self._hop < 1
+            or not 2 <= self._rank <= 32
+            or not 0 < self._gamma <= 10
+            or config["kernel"] != "rbf"
+        ):
+            raise ValueError("Invalid Koopman delay, rank, hop or RBF configuration")
+        self._history: deque[float] = deque(maxlen=self._n)
+        self._count = 0
+        self._value: float | None = None
 
     def structural_latency_samples(self) -> int:
-        return int(self._config.get("window_size", 512))
+        return self._n - 1
+
+    def _mode(self) -> float | None:
+        data = np.asarray(self._history)
+        data -= np.mean(data)
+        scale = np.std(data)
+        if scale < 1e-12:
+            return None
+        data /= scale
+        x, y = data[self._lag :], data[: -self._lag]
+        features = [x, y]
+        for a, b in (
+            (1, 0),
+            (0, 1),
+            (-1, 0),
+            (0, -1),
+            (1, 1),
+            (-1, -1),
+            (1, -1),
+            (-1, 1),
+        ):
+            features.append(np.exp(-self._gamma * ((x - a) ** 2 + (y - b) ** 2)))
+        # Extend the dictionary for the larger ranks in the public tuning grid.
+        for j in range(10, self._rank):
+            angle = 2 * np.pi * (j - 10) / (self._rank - 10)
+            features.append(
+                np.exp(
+                    -self._gamma
+                    * ((x - 2 * np.cos(angle)) ** 2 + (y - 2 * np.sin(angle)) ** 2),
+                ),
+            )
+        snapshots = np.array(features)
+        before, after = snapshots[:, :-1], snapshots[:, 1:]
+        try:
+            u, s, vh = np.linalg.svd(before, full_matrices=False)
+            r = min(self._rank, int(np.count_nonzero(s > 1e-9 * s[0])))
+            if r < 2:
+                return None
+            reduced = u[:, :r].T @ after @ (vh[:r].T / s[:r])
+            modes = np.linalg.eigvals(reduced)
+        except np.linalg.LinAlgError:
+            return None
+        frequency = np.angle(modes) * self._fs / (2 * np.pi)
+        valid = (frequency >= self.MIN_VALID_FREQ_HZ) & (
+            frequency <= self.MAX_VALID_FREQ_HZ
+        )
+        if not np.any(valid):
+            return None
+        return float(frequency[valid][np.argmin(np.abs(np.abs(modes[valid]) - 1))])
 
     def update(self, voltage: float, timestamp: float = 0.0) -> EstimatorOutput:
-        return EstimatorOutput(frequency_hz=self._f_est, valid=False)
-
-    def _step(self, v_sample: float) -> float:
-        return self._f_est
+        if not np.isfinite(voltage):
+            self.reset()
+        else:
+            self._history.append(voltage)
+            self._count += 1
+            if self._count >= self._n and (self._count - self._n) % self._hop == 0:
+                self._value = self._mode()
+        return EstimatorOutput(
+            frequency_hz=self.NOMINAL_FREQ_HZ if self._value is None else self._value,
+            valid=self._value is not None,
+        )
