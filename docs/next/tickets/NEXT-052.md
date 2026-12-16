@@ -1,6 +1,6 @@
 ---
 id: NEXT-052
-status: doing
+status: done
 priority: P1
 agent: luna_science
 depends_on: [NEXT-009, NEXT-045, NEXT-046, NEXT-047, NEXT-048, NEXT-049, NEXT-051, NEXT-017]
@@ -24,10 +24,10 @@ Leer las fichas en `docs/next/validation/`, los registros en `src/openfreqbench/
 
 ## Aceptación
 
-- [ ] Contabilizar 48 combinaciones y justificar cada exclusión.
-- [ ] Verificar identidad de señales y referencias dentro de cada comparación.
-- [ ] Detectar mediante contraprueba una capacidad declarada sin validar.
-- [ ] Conservar resultados faltantes con su motivo y procedencia.
+- [x] Contabilizar 48 combinaciones y justificar cada exclusión.
+- [x] Verificar identidad de señales y referencias dentro de cada comparación.
+- [x] Detectar mediante contraprueba una capacidad declarada sin validar.
+- [x] Conservar resultados faltantes con su motivo y procedencia.
 
 ## Verificación
 
@@ -35,4 +35,4 @@ Ejecutar `python -m pytest tests/integration/test_pilot_recipe.py` cuando se inc
 
 ## Evidencia
 
-Pendiente.
+El plan contiene 48 candidatos, 13 elegibles y 35 exclusiones razonadas. El piloto local de las tres semillas obtuvo 39 resultados, sin ausencias. No es un ranking de las combinaciones excluidas.

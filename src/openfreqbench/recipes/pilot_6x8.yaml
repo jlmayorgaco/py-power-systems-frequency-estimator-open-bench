@@ -1,0 +1,113 @@
+protocol:
+  id: OFB-PILOT-6X8
+  version: 1
+  package_version: 0.2.0.dev0
+  sample_rate_hz: 10000
+  duration_s: 2.0
+  seeds: [42, 43, 44]
+  nominal_frequency_hz: 60.0
+  coverage_minimum: 0.95
+  frequency_metric: RMSE_HZ
+  aggregation: per_seed_only
+  common_signal_identity: hash_time_voltage_frequency_reference
+methods:
+  ZeroCrossing:
+    validation: NEXT-009
+    implementation: local Q1; not P03 ZCD
+    validated_families: [steady_sine, frequency_step, gaussian_noise]
+  EKF_Freq:
+    validation: NEXT-045
+    implementation: local two-state EKF_Freq
+    validated_families: [steady_sine, frequency_step]
+  IpDFT:
+    validation: NEXT-046
+    implementation: local causal IpDFT
+    validated_families: [steady_sine]
+    expectation: temporal_support_only; accuracy is exploratory
+  TFT:
+    validation: NEXT-047
+    implementation: local causal TFT
+    validated_families: [steady_sine, frequency_step]
+  RLS:
+    config: {lam: 0.99, win_smooth: 20, decim: 10}
+    validation: NEXT-048
+    implementation: local AR(2) RLS
+    validated_families: [steady_sine, frequency_step]
+  SOGI_PLL:
+    validation: NEXT-049
+    implementation: local SOGI_PLL v1; not SOGI_FLL or SRF_PLL
+    validated_families: [steady_sine, frequency_step, phase_jump]
+scenarios:
+  - family: steady_sine
+    id: G1_E1_1_Pure_60Hz
+    params: {fs_hz: 10000, T_s: 2.0, f_nom_hz: 60.0, A0: 1.0, phi0_rad: 0.0}
+    reference: f_true from scenario, verified against phase increments
+    window_s: [0.5, 2.0]
+    coverage_window_s: [0.5, 2.0]
+    expectation: stationary estimate; report RMSE, bias, and valid coverage
+  - family: frequency_step
+    id: G2_E1_FreqStep
+    params: {fs_hz: 10000, T_s: 2.0, f1_hz: 60.0, f2_hz: 61.0, step_frac: 0.5, A0: 1.0}
+    reference: f_true from scenario, phase-continuous at t=1.0 s
+    window_s: [1.5, 2.0]
+    coverage_window_s: [1.0, 2.0]
+    expectation: stationary post-step tracking; report transient separately
+  - family: frequency_ramp
+    id: G2_E2_FreqRamp
+    params: {fs_hz: 10000, T_s: 2.0, f0_hz: 60.0, ramp_rate_hzs: 2.0, onset_frac: 0.25, df_max_hz: 10.0}
+    reference: f_true from scenario, phase-continuous ramp
+    window_s: [0.75, 2.0]
+    coverage_window_s: [0.75, 2.0]
+    expectation: track declared 2 Hz/s ramp; excluded absent method validation
+  - family: magnitude_step
+    id: G2_E4_Voltage_Mag_Step_1pct
+    params: {fs_hz: 10000, T_s: 2.0, t_step: 1.0, delta_pu: 0.01}
+    reference: constant 60 Hz; amplitude changes by +0.01 pu at 1.0 s
+    window_s: [1.25, 2.0]
+    coverage_window_s: [1.0, 2.0]
+    expectation: no frequency change; excluded pending per-method validation
+  - family: phase_jump
+    id: G3_E12_Phase_Jump
+    params: {fs_hz: 10000, T_s: 2.0, f_nom: 60.0, t_jump: 1.0, jump_rad: 0.5235987755982988}
+    reference: constant 60 Hz; right-continuous phase offset is not sustained frequency change
+    window_s: [1.25, 2.0]
+    coverage_window_s: [1.0, 2.0]
+    expectation: return to 60 Hz after phase transient; report transient separately
+  - family: gaussian_noise
+    id: G1_E2_Gaussian_Noise
+    params: {fs_hz: 10000, T_s: 2.0, f_nom_hz: 60.0, A0: 1.0, noise_sigma: 0.01}
+    reference: constant 60 Hz clean fundamental; deterministic AWGN uses each listed seed
+    window_s: [0.5, 2.0]
+    coverage_window_s: [0.5, 2.0]
+    expectation: stationary estimate under 0.01 pu AWGN
+  - family: harmonics
+    id: G3_E14_Noise_Harmonics
+    params: {fs_hz: 10000, T_s: 2.0, f_fund: 60.0, A0: 1.0, thd: 0.05, harmonics: [3, 5, 7]}
+    reference: constant 60 Hz fundamental; each harmonic amplitude is 0.05/sqrt(3) pu
+    window_s: [0.5, 2.0]
+    coverage_window_s: [0.5, 2.0]
+    expectation: stationary estimate under 5% THD
+  - family: interharmonics
+    id: G3_E15_Noise_Interharmonics
+    params: {fs_hz: 10000, T_s: 2.0, f_fund: 60.0, interharmonics: [135.0, 210.0], inter_amp: 0.05}
+    reference: constant 60 Hz fundamental; components at 135 and 210 Hz, each 0.05 pu
+    window_s: [0.5, 2.0]
+    coverage_window_s: [0.5, 2.0]
+    expectation: stationary estimate with two declared interharmonics
+matrix:
+  steady_sine: [ZeroCrossing, EKF_Freq, IpDFT, TFT, RLS, SOGI_PLL]
+  frequency_step: [ZeroCrossing, EKF_Freq, TFT, RLS, SOGI_PLL]
+  frequency_ramp: []
+  magnitude_step: []
+  phase_jump: [SOGI_PLL]
+  gaussian_noise: [ZeroCrossing]
+  harmonics: []
+  interharmonics: []
+exclusion_reason:
+  default: No pilot evidence validates this method on this disturbance family.
+  frequency_ramp: No assigned ticket validates ramp tracking for this method.
+  magnitude_step: No assigned ticket validates magnitude-step immunity for this method.
+  phase_jump: No assigned ticket validates phase-jump recovery for this method.
+  gaussian_noise: Only ZeroCrossing has a matching parity/noise regression; other methods excluded.
+  harmonics: No assigned ticket validates harmonic rejection for this method.
+  interharmonics: No assigned ticket validates interharmonic rejection for this method.

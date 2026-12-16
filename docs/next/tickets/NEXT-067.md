@@ -1,6 +1,6 @@
 ---
 id: NEXT-067
-status: doing
+status: done
 priority: P1
 agent: luna_evidence
 depends_on: [NEXT-034, NEXT-066]
@@ -24,9 +24,9 @@ Crear `src/openfreqbench/plotting/p03_dashboard.py` y `tests/integration/test_p0
 
 ## Aceptación
 
-- [ ] Un frente de Pareto calculado a mano coincide con la salida y un cero conserva su magnitud en el archivo.
-- [ ] Los ocho paneles permiten acceder a sus filas. No hay N fijo ni mezcla de costes de equipos diferentes.
-- [ ] El caso sin medidas de tiempo conserva los paneles científicos y marca los de coste como no disponibles.
+- [x] Un frente de Pareto calculado a mano coincide con la salida y un cero conserva su magnitud en el archivo.
+- [x] Los ocho paneles permiten acceder a sus filas. No hay N fijo ni mezcla de costes de equipos diferentes.
+- [x] El caso sin medidas de tiempo conserva los paneles científicos y marca los de coste como no disponibles.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Crear `src/openfreqbench/plotting/p03_dashboard.py` y `tests/integration/test_p0
 
 ## Evidencia
 
-Pendiente. Registrar comando, resultado y limitaciones.
+Cuatro pruebas integran ocho paneles, conservación del cero, dominancia, ausencia de medidas temporales y separación de condiciones de hardware. Son controles de la figura y sus tablas, sin atribuir resultados sintéticos al estudio original.

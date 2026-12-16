@@ -2,7 +2,7 @@
 
 [Arquitectura y plan](PLAN.md) · [Instrucciones Luna](../../AGENTS.md)
 
-**78 tickets** · 72 cerrados · 4 en curso · 0 listos · 2 en espera · 0 bloqueados.
+**78 tickets** · 76 cerrados · 2 en curso · 0 listos · 0 en espera · 0 bloqueados.
 
 Elige un ticket listo por agente. Verifica las rutas de escritura antes de paralelizar. P0 cubre validez y contratos, P1 el piloto y P2 ampliaciones. La condición de listo solo depende del grafo. Las decisiones externas siguen pendientes.
 
@@ -61,11 +61,11 @@ Desde la raíz usa `python scripts/next_tickets.py --ready`. Tras actualizar un 
 | [NEXT-049](tickets/NEXT-049.md) | Integración de SOGI PLL | P1 | `luna_science` | Cerrado | 005, 037 |
 | [NEXT-050](tickets/NEXT-050.md) | Catálogo dinámico versionado | P1 | `luna_science` | Cerrado | 002 |
 | [NEXT-051](tickets/NEXT-051.md) | Perturbaciones aisladas del catálogo | P1 | `luna_science` | Cerrado | 050 |
-| [NEXT-052](tickets/NEXT-052.md) | Receta del piloto comparativo | P1 | `luna_science` | En curso | 009, 045, 046, 047, 048, 049, 051, 017 |
-| [NEXT-053](tickets/NEXT-053.md) | Contrastar hipótesis con el protocolo congelado | P1 | `luna_science` | Pendiente | 025, 052 |
+| [NEXT-052](tickets/NEXT-052.md) | Receta del piloto comparativo | P1 | `luna_science` | Cerrado | 009, 045, 046, 047, 048, 049, 051, 017 |
+| [NEXT-053](tickets/NEXT-053.md) | Contrastar hipótesis con el protocolo congelado | P1 | `luna_science` | En curso | 025, 052 |
 | [NEXT-054](tickets/NEXT-054.md) | Comparar dos reglas sobre las mismas predicciones | P1 | `luna_science` | Cerrado | 012, 015, 026 |
-| [NEXT-055](tickets/NEXT-055.md) | Alinear fasores y tasas de reporte de referencia | P2 | `luna_science` | En curso | 023, 028 |
-| [NEXT-056](tickets/NEXT-056.md) | Trazar requisitos y propuestas de perfiles PMU | P2 | `luna_science` | Pendiente | 054, 055 |
+| [NEXT-055](tickets/NEXT-055.md) | Alinear fasores y tasas de reporte de referencia | P2 | `luna_science` | Cerrado | 023, 028 |
+| [NEXT-056](tickets/NEXT-056.md) | Trazar requisitos y propuestas de perfiles PMU | P2 | `luna_science` | En curso | 054, 055 |
 | [NEXT-057](tickets/NEXT-057.md) | Consumir capturas reales con referencia opcional | P2 | `luna_engine` | Cerrado | 012, 021 |
 | [NEXT-058](tickets/NEXT-058.md) | Trazar experimentos y figuras de P03 hasta sus datos | P0 | `luna_evidence` | Cerrado | 006 |
 | [NEXT-059](tickets/NEXT-059.md) | Inventariar métodos, métricas y escenarios de P03 | P0 | `luna_science` | Cerrado | 005 |
@@ -76,8 +76,8 @@ Desde la raíz usa `python scripts/next_tickets.py --ready`. Tras actualizar un 
 | [NEXT-064](tickets/NEXT-064.md) | Validar la biblioteca opcional en integración continua | P1 | `luna_engine` | Cerrado | 060 |
 | [NEXT-065](tickets/NEXT-065.md) | Reconstruir las seis filas de la Figura 1 | P1 | `luna_evidence` | Cerrado | 031, 058, 062 |
 | [NEXT-066](tickets/NEXT-066.md) | Reproducir los cinco paneles temporales de la Figura 2 | P1 | `luna_evidence` | Cerrado | 032, 033, 058 |
-| [NEXT-067](tickets/NEXT-067.md) | Completar la Figura 2 con distribución y fronteras de coste | P1 | `luna_evidence` | En curso | 034, 066 |
-| [NEXT-068](tickets/NEXT-068.md) | Reproducir mapas y análisis de sensibilidad de P03 | P1 | `luna_evidence` | En curso | 025, 035, 054, 058 |
+| [NEXT-067](tickets/NEXT-067.md) | Completar la Figura 2 con distribución y fronteras de coste | P1 | `luna_evidence` | Cerrado | 034, 066 |
+| [NEXT-068](tickets/NEXT-068.md) | Reproducir mapas y análisis de sensibilidad de P03 | P1 | `luna_evidence` | Cerrado | 025, 035, 054, 058 |
 | [NEXT-069](tickets/NEXT-069.md) | Separar ajustes por objetivo y reproducción seleccionada | P1 | `luna_science` | Cerrado | 029, 015, 058 |
 | [NEXT-070](tickets/NEXT-070.md) | Distinguir simulación dinámica y sustitución sintética en IEEE 39 | P2 | `luna_science` | Cerrado | 057, 058 |
 | [NEXT-071](tickets/NEXT-071.md) | Reducir el tiempo del barrido IBR con CPU multinúcleo | P1 | `luna_engine` | Cerrado | 060, 061 |

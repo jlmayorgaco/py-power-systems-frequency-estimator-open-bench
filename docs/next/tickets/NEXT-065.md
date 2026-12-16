@@ -34,4 +34,4 @@ Crear `src/openfreqbench/plotting/p03_scenarios.py` y `tests/unit/plotting/test_
 
 ## Evidencia
 
-Cuatro pruebas con registros controlados validan 12 paneles, marcas de eventos, CSV, SVG accesible y gestión de ausencias. El almacén local IBR_Fault_v1 no equivale a los seis originales de P03. No se afirma reproducción de sus datos históricos.
+Cuatro pruebas con registros controlados validan 12 paneles, marcas de eventos, CSV, SVG accesible y gestión de ausencias. El almacén local IBR_Fault_v1 no equivale a los seis originales de P03. No se afirma reproducción de sus datos históricos. Con scripts/replay_p03_overview.py y la revisión d5abb987 de P03 se volvieron a simular los seis generadores con semilla 20260612. El SVG de doce paneles, CSV y metadatos locales registran origen resimulated.

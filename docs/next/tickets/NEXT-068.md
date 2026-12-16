@@ -1,6 +1,6 @@
 ---
 id: NEXT-068
-status: doing
+status: done
 priority: P1
 agent: luna_evidence
 depends_on: [NEXT-025, NEXT-035, NEXT-054, NEXT-058]
@@ -24,9 +24,9 @@ Crear `src/openfreqbench/reports/sensitivity.py` y `tests/integration/test_sensi
 
 ## Aceptación
 
-- [ ] Una celda sin datos se distingue de cero. Un ejemplo con inversión de orden aparece en las dos reglas.
-- [ ] Un cambio exclusivo de protocolo recalcula solo derivados. Un hash de predicción distinto impide atribuir el cambio a la regla.
-- [ ] Las conclusiones no mezclan modelos con pesos desconocidos ni ensayos de ajuste.
+- [x] Una celda sin datos se distingue de cero. Un ejemplo con inversión de orden aparece en las dos reglas.
+- [x] Un cambio exclusivo de protocolo recalcula solo derivados. Un hash de predicción distinto impide atribuir el cambio a la regla.
+- [x] Las conclusiones no mezclan modelos con pesos desconocidos ni ensayos de ajuste.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Crear `src/openfreqbench/reports/sensitivity.py` y `tests/integration/test_sensi
 
 ## Evidencia
 
-Pendiente. Registrar comando, resultado y limitaciones.
+Seis pruebas comprueban huecos, inversión de orden, identidad de predicciones, políticas de pesos, exclusiones y enlaces entre tablas y resumen. Compatibilidad de escenarios declarada en origen.

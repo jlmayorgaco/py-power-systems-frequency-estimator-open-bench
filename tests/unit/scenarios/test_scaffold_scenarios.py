@@ -51,13 +51,13 @@ IMPLEMENTED_CLASSES = [
     G3_E12_Phase_Jump,
     G3_E13_Impulsive_Outliers,
     G3_E14_Noise_Harmonics,
+    G2_E4_Voltage_Mag_Step_1pct,
+    G3_E15_Noise_Interharmonics,
 ]
 
 STUB_CLASSES = [
-    G2_E4_Voltage_Mag_Step_1pct,
     G2_E5_Voltage_Mag_Step_10pct,
     G3_E10_AM_Modulation,
-    G3_E15_Noise_Interharmonics,
     G4_E16_Composite_Islanding,
     G4_E17_Multi_Event_Profile,
     G5_E19_Phase_Jump_Sweep,

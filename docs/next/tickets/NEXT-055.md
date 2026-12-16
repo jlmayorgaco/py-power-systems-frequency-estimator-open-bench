@@ -1,6 +1,6 @@
 ---
 id: NEXT-055
-status: doing
+status: done
 priority: P2
 agent: luna_science
 depends_on: [NEXT-023, NEXT-028]
@@ -24,9 +24,9 @@ Leer `src/openfreqbench/metrics/tve.py`. Crear `src/openfreqbench/application/ph
 
 ## Aceptación
 
-- [ ] Fasores idénticos producen 0 % y una amplitud multiplicada por 1,01 con igual fase produce 1 %.
-- [ ] Referencia de módulo nulo y reporte ausente producen estado explícito.
-- [ ] Una traza retrasada no se realinea optimizando sobre la señal de prueba.
+- [x] Fasores idénticos producen 0 % y una amplitud multiplicada por 1,01 con igual fase produce 1 %.
+- [x] Referencia de módulo nulo y reporte ausente producen estado explícito.
+- [x] Una traza retrasada no se realinea optimizando sobre la señal de prueba.
 
 ## Verificación
 
@@ -34,4 +34,4 @@ Leer `src/openfreqbench/metrics/tve.py`. Crear `src/openfreqbench/application/ph
 
 ## Evidencia
 
-Pendiente. Registrar comando, resultado y limitaciones.
+Siete pruebas de fasor RMS, base y reloj comprueban TVE, FE y RFE con máscaras. La disponibilidad se separa del tiempo representado y se rechaza la realineación a posteriori.

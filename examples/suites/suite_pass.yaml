@@ -1,0 +1,12 @@
+# The supplied example meets all three inclusive limits.
+name: budget-control
+scenarios:
+  - id: steady60
+    fs_hz: 10000
+    duration_s: 1.0
+    nominal_hz: 60
+    seed: 42
+budgets:
+  window_s: 0.04
+  latency_ms_p95: 10
+  rss_peak_mb: 100

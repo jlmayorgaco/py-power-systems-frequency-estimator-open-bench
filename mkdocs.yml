@@ -36,5 +36,6 @@ nav:
       - Python interfaces: api.md
   - Reports:
       - Machine profile: dev/profiling.md
+      - Resource budgets: dev/fairness.md
       - Reproducibility: dev/repro.md
       - Export and review: reports.md

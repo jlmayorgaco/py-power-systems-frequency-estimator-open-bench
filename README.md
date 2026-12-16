@@ -48,6 +48,18 @@ Open `artifacts/manuscript/index.html` offline. The first figure compares both m
 
 The private bundle copies the synthetic study plan, trace files and verification manifest. Keep the original manifest digest separately when transferring files. A checksum detects changes against a trusted reference. It cannot authenticate the person who produced a run. Never include private recordings or credentials in the study configuration.
 
+### Compare candidate methods and resource limits
+
+```bash
+ofb pilot plan
+ofb pilot run -o artifacts/pilot.json
+ofb pilot run --exploratory -o artifacts/exploratory.json
+ofb fairness --suite examples/suites/suite_pass.yaml --check-only
+ofb fairness --suite examples/suites/suite_pass.yaml --summary examples/suites/observations.csv --report-compliance
+```
+
+The [pilot recipe](docs/next/pilot.md) identifies 13 eligible method and signal family combinations out of 48. Exploratory mode measures all 48 while retaining the original exclusions. Repeated seeds may generate identical deterministic inputs. Report distinct input hashes before estimating uncertainty. The [resource checks](docs/guide/dev/fairness.md) use measured summaries. Replace `suite_pass.yaml` with `suite_fail.yaml` to reproduce a missed delivery budget.
+
 ### Native execution
 
 To enable native CPU execution locally, compile once using `python scripts/build_native.py --compiler g++`. Set `OFB_NATIVE_LIBRARY` to the resulting absolute path or pass `--library` to `study plan` and `study run`. Supported build commands for other compilers are in the [native guide](docs/next/MOTOR.md). Use trusted local binaries only. A recipe cannot choose an executable library.

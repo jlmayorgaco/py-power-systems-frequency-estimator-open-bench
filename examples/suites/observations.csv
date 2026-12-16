@@ -1,0 +1,2 @@
+estimator,scenario,window_s,latency_ms_p95,rss_peak_mb
+example,steady60,0.04,10,80

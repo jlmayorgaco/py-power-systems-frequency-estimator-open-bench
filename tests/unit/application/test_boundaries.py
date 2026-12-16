@@ -13,6 +13,7 @@ import pytest
             "application/paired.py",
             {
                 "copy",
+                "contextlib",  # Abstract timing port, no clock or profiling implementation.
                 "openfreqbench.application.protocol",
                 "openfreqbench.metrics.event_windows",
             },
@@ -33,8 +34,13 @@ def test_inner_modules_keep_io_and_concrete_adapters_out(relative, allowed):
     modules = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom):
+            if node.module == "contextlib":
+                assert {member.name for member in node.names} == {
+                    "AbstractContextManager",
+                }
             modules.add("." * node.level + (node.module or ""))
         elif isinstance(node, ast.Import):
+            assert all(a.name != "contextlib" for a in node.names)
             modules.update(a.name for a in node.names)
     common = {
         "__future__",

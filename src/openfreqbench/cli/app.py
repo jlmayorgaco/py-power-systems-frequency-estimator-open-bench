@@ -12,7 +12,9 @@ import typer
 from openfreqbench._version import __version__
 from openfreqbench.cli.commands.analyze import analyze_cmd
 from openfreqbench.cli.commands.doctor import doctor_cmd
+from openfreqbench.cli.commands.fairness import fairness_cmd
 from openfreqbench.cli.commands.list_items import list_cmd
+from openfreqbench.cli.commands.pilot import pilot_app
 from openfreqbench.cli.commands.publish import publish_cmd
 from openfreqbench.cli.commands.run import run_cmd
 from openfreqbench.cli.commands.scaffold import scaffold_cmd
@@ -29,6 +31,7 @@ app = typer.Typer(
 console = Console()
 
 app.command("run")(run_cmd)
+app.command("fairness")(fairness_cmd)
 app.command("publish")(publish_cmd)
 app.command("list")(list_cmd)
 app.command("doctor")(doctor_cmd)
@@ -37,6 +40,7 @@ app.command("scaffold")(scaffold_cmd)
 app.command("analyze")(analyze_cmd)
 app.command("smoke")(smoke_cmd)
 app.add_typer(study, name="study")
+app.add_typer(pilot_app, name="pilot")
 
 
 @app.command("version")
