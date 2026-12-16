@@ -116,11 +116,9 @@ creating a tag. The default run generates a verified wheel, sdist, local SBOM,
 notes draft, unpublished release-draft JSON, and checksums as short-lived
 Actions artifacts.
 
-An optional separate `workflow_dispatch` job runs `pip-audit` against
+A version tag or an explicit manual request runs `pip-audit` against
 `pyproject.toml`. It contacts public advisory feeds using declared public
-package names and versions. The audit is off by default, does not inspect a
-developer's local environment, and does not upload its output. It has not been
-run as part of this rehearsal.
+package names and versions. The job resolves the public project dependencies in isolation. It runs on version tags and fails for any reported advisory. A local rehearsal on 15 December 2026 checked 31 resolved dependencies and reported no known vulnerabilities. Results depend on package versions and advisory data at the time of the check.
 
 ## Decision guide
 

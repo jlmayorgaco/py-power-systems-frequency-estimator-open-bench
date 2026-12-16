@@ -3,6 +3,7 @@
 import time
 
 import numpy as np
+from numpy.typing import NDArray
 import pytest
 
 from openfreqbench.estimators.frame_tracking import FrameTrackingEstimate
@@ -10,7 +11,7 @@ from openfreqbench.estimators.frame_tracking_tf import TaylorFourierFrameEstimat
 
 
 def _frames(
-    signal: np.ndarray,
+    signal: NDArray[np.float64],
     fs_hz: float,
     estimator: TaylorFourierFrameEstimator,
 ) -> list[FrameTrackingEstimate]:

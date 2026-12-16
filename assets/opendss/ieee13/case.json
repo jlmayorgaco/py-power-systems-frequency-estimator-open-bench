@@ -1,0 +1,22 @@
+{
+  "source": "dss-extensions/electricdss-tst",
+  "revision": "3b208397160213cae4a9e2d0a7d1aa3528ce26e1",
+  "files": {
+    "Version8/Distrib/IEEETestCases/13Bus/IEEE13Node_BusXY.csv": "f8dd1528c72f339ebf41bf1355ed64ef12fbe30864fcc839ed5e5e9dc527846e",
+    "Version8/Distrib/IEEETestCases/13Bus/IEEE13Nodeckt.dss": "033ccd4005c6538e9de5b2218e83001802ce14fbc5b6c312896ae8cbc5d4a504",
+    "Version8/Distrib/IEEETestCases/13Bus/IEEELineCodes.DSS": "40ef533dfcb22738edb1125b1e15e4a1a5d41b2cca4a2f969f5d955c9784daeb",
+    "License.txt": "f13543277f32a6437d4f583200858f0988d3acc9598a6a1a292d710009ec21ef",
+    "Version8/Distrib/IEEETestCases/IEEELineCodes.DSS": "71bc16ef9c6084b9e3bab74fbdf967080b79624683465e1483b787ff160f58b3"
+  },
+  "transformer": "Reg1",
+  "winding": 2,
+  "bus": "671",
+  "tap_ratios": [
+    1.0,
+    1.025
+  ],
+  "event_s": 0.5,
+  "event_time_scope": "synthetic replay only",
+  "engine": "dss-python 0.15.7",
+  "expected_trend": "phase 1 RMS voltage increases"
+}

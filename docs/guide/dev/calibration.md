@@ -146,3 +146,19 @@ scores. `methods.md` lists theoretical costs. Install `.[tables]` for the typed 
 show measured medians and fitted curves. A low held-out R² is evidence
 against extrapolating this linear model. Run on an idle host and preserve
 the machine record when comparing results.
+
+
+## Compare the same workload on one host
+
+The CI job extracts the source from commit `8682f6d` and remeasures that
+revision on the candidate runner. Four paired repetitions alternate order,
+each with the same 12 realization seeds and a single Python worker.
+The test requires matching plans and methods, and reports a failure if a
+mean wall time increases by more than 10%. Review the per-method times and
+rerun under comparable load before attributing a difference to code.
+
+The local Windows comparison of `522eb03` against `8682f6d` observed
+389.42 vs 402.86 ms per realization for EKF (baseline then candidate,
++3.45%) and 23.52 vs 23.33 ms for zero crossing (−0.80%). This experiment
+compares two versions of the Python implementation on identical inputs.
+Keep it separate from Python versus native speed measurements.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import hashlib
 import json
 from pathlib import Path
@@ -145,7 +146,12 @@ def _signal_sha256(waveform: Any) -> str:
     return digest.hexdigest()
 
 
-def _execute(data: dict[str, Any], *, exploratory: bool = False) -> dict[str, Any]:
+def _execute(
+    data: dict[str, Any],
+    *,
+    exploratory: bool = False,
+    factory: Callable[..., Any] | None = None,
+) -> dict[str, Any]:
     from openfreqbench.estimators.common.types import EstimatorOutput
 
     protocol = data["protocol"]
@@ -179,7 +185,10 @@ def _execute(data: dict[str, Any], *, exploratory: bool = False) -> dict[str, An
                     identity,
                 )
                 config = {**case["config"], "fs": float(waveform.fs_hz)}
-                estimator = EstimatorRegistry.build(case["method"], config=config)
+                estimator = (factory or EstimatorRegistry.build)(
+                    case["method"],
+                    config=config,
+                )
                 estimator.reset()
                 row["effective_config"] = {**estimator.default_config(), **config}
                 estimates = np.full(len(waveform.t), np.nan)

@@ -32,6 +32,8 @@ jobs:
         run: |
           docker build --target dev -t openfreqbench:dev .
           docker run --rm --network none --entrypoint python openfreqbench:dev -m pytest tests --tb=short
+      - name: Exercise the demo in a fresh offline development container
+        run: timeout 60s docker run --rm --network none --entrypoint python openfreqbench:dev examples/demo.py --output /tmp/demo
       - name: Check the installed CLI, study verification and rescoring
         run: |
           mkdir -p artifacts
@@ -41,6 +43,36 @@ jobs:
           run_ofb study verify artifacts/ci
           run_ofb study report artifacts/ci --window-ms 50 -o artifacts/ci-50
           test -s artifacts/ci-50/index.html
+
+  measurements:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[opendss,tables]"
+      - name: Verify regulator tap snapshots and synthetic replay
+        run: python scripts/ieee13_case.py --output artifacts/regulator
+      - name: Measure the buffered profiler
+        run: python scripts/measure_profile_overhead.py --repeats 11 | tee artifacts/overhead.json
+      - name: Compare paired Python timing on this same runner
+        run: |
+          mkdir -p build/host-reference
+          git archive 8682f6d4b213c7585f3b643ae26a90b2e4411954 -- src/openfreqbench | tar -x -C build/host-reference
+          python scripts/compare_host.py --reference-src build/host-reference/src --output artifacts/host
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: numerical-and-timing-checks
+          path: |
+            artifacts/host/*.json
+            artifacts/overhead.json
+            artifacts/regulator/snapshots.csv
+            artifacts/regulator/provenance.json
 
   test:
     runs-on: ubuntu-latest

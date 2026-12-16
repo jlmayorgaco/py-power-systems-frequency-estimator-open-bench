@@ -8,6 +8,7 @@ import math
 
 import numpy as np
 
+from openfreqbench.core.pmu_frames import PMU_Output
 from openfreqbench.estimators.common.base import BaseEstimator
 from openfreqbench.estimators.common.types import EstimatorOutput
 
@@ -26,6 +27,22 @@ class FrameTrackingEstimate:
     frequency_hz: float | None
     rocof_hz_s: float | None
     valid: bool
+
+    def to_pmu_output(self, *, delivery_s: float | None = None) -> PMU_Output:
+        """Encode frequency, real/imaginary RMS voltage and optional RoCoF.
+
+        The timestamp is the represented instant. Availability bounds a
+        measured delivery time but does not substitute for that measurement.
+        """
+        phasor = self.phasor_v_rms
+        if not self.valid or self.frequency_hz is None or phasor is None:
+            raise ValueError("A valid frame with frequency and phasor is required")
+        if delivery_s is not None and delivery_s < self.available_time_s:
+            raise ValueError("Delivery cannot precede the last input sample")
+        values: tuple[float, ...] = (self.frequency_hz, phasor.real, phasor.imag)
+        if self.rocof_hz_s is not None:
+            values += (self.rocof_hz_s,)
+        return PMU_Output(self.represented_time_s, values, delivery_s)
 
 
 class PhaseFrameTracker:

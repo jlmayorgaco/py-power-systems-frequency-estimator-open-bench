@@ -18,3 +18,4 @@ If the directory exists, choose a different name. Install the `tables` extra
 in the interpreter running the script if the Excel or Parquet import fails.
 The one-minute CI budget covers the demonstration after installation.
 The example uses Python on the CPU, so it needs no native compiler or server.
+See [the output reference](../docs/guide/dev/artifact-reference.md) for example figures and a file inventory from a larger study.

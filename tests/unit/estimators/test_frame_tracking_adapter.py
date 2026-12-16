@@ -30,6 +30,8 @@ def test_frame_reports_keep_support_representation_and_availability_distinct():
     frames = _run_frames(voltage, t)
     assert frames
     assert not frames[0].valid  # the first frame still contains estimator startup
+    with pytest.raises(ValueError, match="valid frame"):
+        frames[0].to_pmu_output()
     for frame in frames[1:]:
         assert frame.valid
         assert frame.available_time_s == pytest.approx(frame.support_end_s)
@@ -48,6 +50,16 @@ def test_srf_phase_and_peak_amplitude_form_explicit_cosine_reference_rms_phasor(
     voltage = np.sqrt(2.0) * np.sin(2 * np.pi * 60.0 * t + phase0)
     frame = _run_frames(voltage, t)[-1]
     assert frame.phasor_v_rms is not None
+    packet = frame.to_pmu_output()
+    assert packet.timestamp == frame.represented_time_s and packet.t_delivery is None
+    assert packet.samples == (
+        frame.frequency_hz,
+        frame.phasor_v_rms.real,
+        frame.phasor_v_rms.imag,
+        frame.rocof_hz_s,
+    )
+    with pytest.raises(ValueError, match="Delivery"):
+        frame.to_pmu_output(delivery_s=frame.represented_time_s)
     assert abs(abs(frame.phasor_v_rms) - 120.0) / 120.0 < 0.05
     expected_phase = (
         phase0 - np.pi / 2 + 2 * np.pi * 60.0 * frame.represented_time_s

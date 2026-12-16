@@ -10,7 +10,7 @@ A local benchmark for power-system frequency estimators. Compare methods on the 
 
 [Guía en español](docs/next/USO.md) · [Architecture](docs/next/PLAN.md) · [P03 migration](docs/next/P03-CATALOGO.md) · [Roadmap](docs/next/README.md)
 
-[Two-trial PDF and Excel demo](examples/README.md) · [Developer guide](docs/guide/index.md)
+[Two-trial PDF and Excel demo](examples/README.md) · [Developer guide](docs/guide/index.md) · [OpenDSS 13-node example](docs/guide/dev/ieee13.md) · [Analysis notebook](docs/notebooks/analysis.ipynb)
 
 ## Run a paired study
 

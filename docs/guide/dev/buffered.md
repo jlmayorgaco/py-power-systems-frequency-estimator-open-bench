@@ -18,7 +18,7 @@ This measures processing time for a window (batch) of real frames, with two mono
 
 ## Local overhead measurement
 
-Run the standalone, non-CI measurement from the repository root:
+Run the standalone measurement from the repository root:
 
 ```powershell
 .\.venv-ofb\Scripts\python.exe scripts/measure_profile_overhead.py

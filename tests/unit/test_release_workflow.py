@@ -21,12 +21,13 @@ def test_release_workflow_has_read_only_permissions_and_no_publish_step() -> Non
     assert "GITHUB_TOKEN" not in content
 
 
-def test_public_dependency_audit_is_dispatch_only_and_optional() -> None:
+def test_public_dependency_audit_covers_tags_and_manual_opt_in() -> None:
     path = Path(__file__).parents[2] / ".github/workflows/release.yml"
     content = path.read_text(encoding="utf8")
     workflow = yaml.load(content, Loader=yaml.BaseLoader)
     job = workflow["jobs"]["dependency-audit"]
     assert "workflow_dispatch" in job["if"]
     assert "inputs.run_dependency_audit" in job["if"]
+    assert "github.ref_type == 'tag'" in job["if"]
     assert "pip-audit . --progress-spinner off" in content
     assert "upload-artifact" not in job["steps"][-1].get("uses", "")

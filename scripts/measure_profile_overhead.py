@@ -8,13 +8,14 @@ import statistics
 import time
 
 import numpy as np
+from numpy.typing import NDArray
 
 from openfreqbench.estimators.monophasic.f3_recursive.rdft import RDFTEstimator
 from openfreqbench.profiling.buffered import BufferedBatchTimer
 
 
 def run_trial(
-    samples: np.ndarray,
+    samples: NDArray[np.float64],
     batch_size: int,
     timed: bool,
 ) -> tuple[int, list[int]]:
@@ -56,11 +57,14 @@ def main() -> None:
     baseline: list[int] = []
     instrumented: list[int] = []
     last_windows: list[int] = []
-    for _ in range(args.repeats):
-        baseline.append(run_trial(signal, args.batch_size, False)[0])
-        elapsed, windows = run_trial(signal, args.batch_size, True)
-        instrumented.append(elapsed)
-        last_windows = windows
+    for rep in range(args.repeats):
+        for timed in (True, False) if rep % 2 else (False, True):
+            elapsed, windows = run_trial(signal, args.batch_size, timed)
+            if timed:
+                instrumented.append(elapsed)
+                last_windows = windows
+            else:
+                baseline.append(elapsed)
     baseline_median = statistics.median(baseline)
     instrumented_median = statistics.median(instrumented)
     overhead_pct = (instrumented_median / baseline_median - 1.0) * 100.0
@@ -80,7 +84,7 @@ def main() -> None:
                 "measured_overhead_pct": overhead_pct,
                 "overhead_budget_pct": 3.0,
                 "budget_met": overhead_pct < 3.0,
-                "scope": "local timing evidence; not a CI assertion",
+                "scope": "this runner and workload only",
             },
             indent=2,
         ),

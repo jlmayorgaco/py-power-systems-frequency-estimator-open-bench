@@ -37,7 +37,10 @@ nav:
       - Changes: changelog.md
   - Developer Docs:
       - Estimators: dev/estimators.md
+      - Baseline validation: dev/baseline-evidence.md
       - Scenarios and CSV: dev/scenarios.md
+      - OpenDSS snapshots: dev/ieee13.md
+      - OpenDSS snapshots: dev/ieee13.md
       - Contributing: contributing.md
       - Release rehearsal: dev/release.md
   - API Reference:

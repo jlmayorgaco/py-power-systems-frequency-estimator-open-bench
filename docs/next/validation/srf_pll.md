@@ -35,3 +35,10 @@ Verification:
 
 - `python -m pytest tests/unit/estimators/test_frame_tracking_srf_pll.py`
 - `python -m pytest tests/unit/estimators/test_frame_tracking_adapter.py`
+
+
+The `FrameTrackingEstimate.to_pmu_output()` adapter emits a finite vector
+of frequency (Hz), real and imaginary RMS voltage (V), and, if available,
+RoCoF (Hz/s). The represented midpoint is the packet timestamp. Measured
+delivery is optional and cannot precede the last input sample. Invalid
+frames remain unavailable and cannot be serialized as successful estimates.

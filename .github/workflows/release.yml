@@ -107,8 +107,8 @@ jobs:
           retention-days: 7
 
   dependency-audit:
-    name: Optional public advisory audit
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_dependency_audit }}
+    name: Public advisory audit for tags or manual checks
+    if: ${{ github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.run_dependency_audit) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

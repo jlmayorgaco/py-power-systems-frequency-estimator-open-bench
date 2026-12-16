@@ -59,6 +59,8 @@ for control in (FFTPeakEstimator(), GoertzelEstimator()):
     assert measured.output.t_delivery is None
 ```
 
+[Method identities, latency and validation evidence](baseline-evidence.md) cover the diagnostic pilot. Apply [resource limits](fairness.md) separately from [frequency error metrics](../reports.md).
+
 Both controls assume a resolvable tone near nominal frequency. The bound above
 describes this noise-free example. Keep frame-based controls separate from
 the six-method pilot. See [simulated delivery and queues](clock.md).
