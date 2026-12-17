@@ -38,18 +38,18 @@ Frequency estimation
 ~~~~~~~~~~~~~~~~~~~~
 From the zeroth- and first-order coefficients at the window centre (τ = 0):
 
-    X₀ = A₀ + j B₀   (complex phasor amplitude)
-    Ẋ₀ = A₁ + j B₁   (phasor time derivative)
+    X₀ = A₀ - j B₀   (complex phasor amplitude)
+    Ẋ₀ = A₁ - j B₁   (phasor time derivative)
 
 Instantaneous frequency:
 
     f̂ = f₀ + Im(Ẋ₀ · X₀*) / (2π |X₀|²)
-       = f₀ + (A₀ B₁ - B₀ A₁) / (2π (A₀² + B₀²))
+       = f₀ + (B₀ A₁ - A₀ B₁) / (2π (A₀² + B₀²))
 
 ROCOF from the second-order coefficient (if K ≥ 2):
 
-    Ẍ₀ = A₂ + j B₂
-    df/dt = (1/2π) · Re(Ẍ₀/X₀ - (Ẋ₀/X₀)²)   [Hz/s]
+    Ẍ₀ = 2(A₂ - j B₂)
+    df/dt = (1/2π) · Im(Ẍ₀/X₀ - (Ẋ₀/X₀)²)   [Hz/s]
 
 Precomputation
 ~~~~~~~~~~~~~~
@@ -137,7 +137,12 @@ class DynamicPhasorEstimator(BaseEstimator):
 
     @classmethod
     def default_config(cls) -> dict[str, Any]:
-        return {"fs": 10_000.0, "window_size": 512, "taylor_order": 2}
+        return {
+            "fs": 10_000.0,
+            "nominal_hz": 60.0,
+            "window_size": 512,
+            "taylor_order": 2,
+        }
 
     @classmethod
     def tuning_spec(cls) -> TuningSpec:
@@ -170,11 +175,14 @@ class DynamicPhasorEstimator(BaseEstimator):
     # ── Lifecycle ─────────────────────────────────────────────────────────────
 
     def reset(self) -> None:
+        self._nominal = float(self._config["nominal_hz"])
+        if not self.MIN_VALID_FREQ_HZ < self._nominal < self.MAX_VALID_FREQ_HZ:
+            raise ValueError("Nominal frequency outside the supported range")
         self._fs: float = float(self._config.get("fs", 10_000.0))
         self._N: int = max(8, int(self._config.get("window_size", 512)))
         self._K: int = max(0, min(3, int(self._config.get("taylor_order", 2))))
 
-        self._f_est: float = self.NOMINAL_FREQ_HZ
+        self._f_est: float = self._nominal
         self._rocof_est: float = float("nan")
         self._amp_est: float = float("nan")
 
@@ -184,7 +192,7 @@ class DynamicPhasorEstimator(BaseEstimator):
         # Ring buffer for incoming samples
         self._buf: np.ndarray[Any, Any] = np.zeros(self._N)
         self._fill: int = 0
-        self._block_cnt: int = 0
+        self._frame_valid = False
         self._hop: int = max(1, self._N // 2)
 
     def structural_latency_samples(self) -> int:
@@ -197,29 +205,19 @@ class DynamicPhasorEstimator(BaseEstimator):
         voltage: float | np.ndarray[Any, Any],
         timestamp: float = 0.0,
     ) -> EstimatorOutput:
-        """Per-sample accumulation; emits estimate once per hop."""
-        v = float(np.atleast_1d(voltage)[0])
-
-        # Shift ring buffer
-        if self._fill < self._N:
-            self._buf[self._fill] = v
-            self._fill += 1
-        else:
-            self._buf = np.roll(self._buf, -1)
-            self._buf[-1] = v
-
-        self._block_cnt += 1
-
-        if self._fill < self._N:
-            return EstimatorOutput(frequency_hz=self._f_est, valid=False)
-
-        if self._block_cnt >= self._hop:
-            self._block_cnt = 0
+        """Hold the last completed frame and shift the overlap just once per hop."""
+        self._buf[self._fill] = (
+            float(voltage.flat[0]) if isinstance(voltage, np.ndarray) else voltage
+        )
+        self._fill += 1
+        if self._fill == self._N:
             self._process_frame(self._buf)
+            self._fill -= self._hop
+            self._buf[: self._fill] = self._buf[self._hop :]
 
         return EstimatorOutput(
             frequency_hz=self._f_est,
-            valid=True,
+            valid=self._frame_valid,
             rocof_hz_s=self._rocof_est,
             amplitude_pu=self._amp_est,
         )
@@ -229,7 +227,7 @@ class DynamicPhasorEstimator(BaseEstimator):
         self.reset()
         v = np.asarray(v_array, dtype=float)
         n_total = len(v)
-        out = np.full(n_total, self.NOMINAL_FREQ_HZ, dtype=float)
+        out = np.full(n_total, self._nominal, dtype=float)
 
         hop = max(1, self._N // 2)
 
@@ -240,7 +238,7 @@ class DynamicPhasorEstimator(BaseEstimator):
             frame = v[start : start + self._N]
             self._process_frame(frame)
             ends.append(start + self._N - 1)
-            freqs.append(self._f_est)
+            freqs.append(self._f_est if self._frame_valid else float("nan"))
 
         for j, end_idx in enumerate(ends):
             next_end = ends[j + 1] if j + 1 < len(ends) else n_total
@@ -266,7 +264,7 @@ class DynamicPhasorEstimator(BaseEstimator):
         N = self._N
         K = self._K
         fs = self._fs
-        omega0 = 2.0 * np.pi * self.NOMINAL_FREQ_HZ
+        omega0 = 2.0 * np.pi * self._nominal
 
         t = np.arange(N) / fs  # absolute time
         t_c = (N - 1) / (2.0 * fs)  # window centre
@@ -297,13 +295,16 @@ class DynamicPhasorEstimator(BaseEstimator):
     def _process_frame(self, frame: np.ndarray[Any, Any]) -> None:
         """Solve WLS on one frame and update _f_est, _rocof_est, _amp_est."""
         # θ = [A₀, B₀, A₁, B₁, ..., A_K, B_K]
+        self._frame_valid = False
+        self._rocof_est = float("nan")
+        self._amp_est = float("nan")
         theta = self._Phi_pinv @ frame
 
         A0 = float(theta[0])
         B0 = float(theta[1])
         amp_sq = A0 * A0 + B0 * B0
 
-        if amp_sq < _MIN_AMP_SQ:
+        if not np.isfinite(amp_sq) or amp_sq < _MIN_AMP_SQ:
             # Near-zero amplitude: no reliable frequency estimate
             return
 
@@ -313,26 +314,23 @@ class DynamicPhasorEstimator(BaseEstimator):
             A1 = float(theta[2])
             B1 = float(theta[3])
             # Basis: col 2m = τᵐ cos(ω₀t), col 2m+1 = τᵐ sin(ω₀t)
-            # Phasor convention: x = Im{Z·e^{jω₀t}} with Z = -B + jA
+            # Cosine phasor X = A - jB
             # Frequency: Im(Ż·Z*/|Z|²)/(2π) = (B₀A₁ - A₀B₁)/(2π|X₀|²)
             df = (B0 * A1 - A0 * B1) / (2.0 * np.pi * amp_sq)
-            f_hat = self.NOMINAL_FREQ_HZ + df
+            f_hat = self._nominal + df
         else:
-            f_hat = self.NOMINAL_FREQ_HZ
+            f_hat = self._nominal
 
         if not (self.MIN_VALID_FREQ_HZ < f_hat < self.MAX_VALID_FREQ_HZ):
             return
 
         self._f_est = float(f_hat)
 
-        # ROCOF from second-order coefficient (K ≥ 2)
-        # Using sine-convention phasor Z = -B + jA:
-        # d²f/dt² terms → use Z″/Z - (Ż/Z)² with Z₀ = -B₀+jA₀, Ż₀ = -B₁+jA₁, Z̈₀ = -B₂+jA₂
+        self._frame_valid = True
         if self._K >= 2:
-            A2 = float(theta[4])
-            B2 = float(theta[5])
-            Z0 = complex(-B0, A0)
-            Z1 = complex(-float(theta[3]), float(theta[2]))
-            Z2 = complex(-B2, A2)
-            rocof = (1.0 / (2.0 * np.pi)) * float((Z2 / Z0 - (Z1 / Z0) ** 2).real)
-            self._rocof_est = float(rocof)
+            # Basis columns use tau**m without a factorial. X'' is 2 times
+            # the quadratic coefficient. Phase acceleration is Im((log X)'').
+            x = complex(A0, -B0)
+            dx = complex(theta[2], -theta[3])
+            ddx = 2 * complex(theta[4], -theta[5])
+            self._rocof_est = (ddx / x - (dx / x) ** 2).imag / (2.0 * np.pi)

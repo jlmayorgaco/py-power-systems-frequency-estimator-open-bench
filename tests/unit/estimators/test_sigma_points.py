@@ -15,7 +15,10 @@ def test_correlated_ukf_moments() -> None:
     delta = points - est._x
     np.testing.assert_allclose(est._Wm @ points, est._x, atol=1e-12, rtol=0)
     np.testing.assert_allclose(
-        delta.T @ np.diag(est._Wc) @ delta, est._P, atol=1e-12, rtol=0,
+        delta.T @ np.diag(est._Wc) @ delta,
+        est._P,
+        atol=1e-12,
+        rtol=0,
     )
     lower = np.linalg.cholesky(est._P)
     assert not np.allclose(lower.T @ lower, est._P)
@@ -31,5 +34,6 @@ def test_filter_reset_and_prefix(name: str) -> None:
     second = [est.update(x) for x in v[:1500]]
     assert sum(r.valid for r in first) == len(v) - est.structural_latency_samples()
     np.testing.assert_array_equal(
-        [r.frequency_hz for r in first[:1500]], [r.frequency_hz for r in second],
+        [r.frequency_hz for r in first[:1500]],
+        [r.frequency_hz for r in second],
     )

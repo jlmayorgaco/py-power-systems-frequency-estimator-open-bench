@@ -26,7 +26,8 @@ def run(out: Path, baseline: Path | None) -> None:
                 times = case.t.tolist()
                 voltage = case.v[:, 0].tolist()
                 est = EstimatorRegistry.build(
-                    method, config={"fs": float(case.state.fs_hz)},
+                    method,
+                    config={"fs": float(case.state.fs_hz)},
                 )
                 timings = []
                 for _ in range(6 if scenario.startswith("G1_E1") else 1):
@@ -74,7 +75,8 @@ def run(out: Path, baseline: Path | None) -> None:
         runs=results,
     )
     (out / "results.json").write_text(
-        json.dumps(info, indent=2, allow_nan=False), encoding="utf-8",
+        json.dumps(info, indent=2, allow_nan=False),
+        encoding="utf-8",
     )
 
 
