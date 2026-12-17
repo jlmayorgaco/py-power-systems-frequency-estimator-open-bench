@@ -13,6 +13,7 @@ from openfreqbench._version import __version__
 from openfreqbench.cli.commands.analyze import analyze_cmd
 from openfreqbench.cli.commands.compare import compare_cmd
 from openfreqbench.cli.commands.doctor import doctor_cmd
+from openfreqbench.cli.commands.emt import emt_cmd
 from openfreqbench.cli.commands.fairness import fairness_cmd
 from openfreqbench.cli.commands.iec import iec_cmd
 from openfreqbench.cli.commands.list_items import list_cmd
@@ -41,6 +42,7 @@ app.command("run")(run_cmd)
 app.command("fairness")(fairness_cmd)
 app.command("pmu")(pmu_cmd)
 app.command("iec-screen")(iec_cmd)
+app.command("ieee13-emt")(emt_cmd)
 app.command("reference")(reference_cmd)
 app.command("publish")(publish_cmd)
 app.command("list")(list_cmd)
