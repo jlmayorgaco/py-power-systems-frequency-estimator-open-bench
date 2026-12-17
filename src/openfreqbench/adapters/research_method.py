@@ -14,7 +14,7 @@ import math
 from pathlib import Path
 import sys
 from types import ModuleType
-from typing import Literal, cast
+from typing import Literal
 from uuid import uuid4
 
 import numpy as np
@@ -110,7 +110,8 @@ class ResearchMethod:
                 )
                 values, valid = method.compute(voltage, fs_hz, nominal_hz)
                 values[~valid] = np.nan
-                return cast(FloatVector, values.copy())
+                result: FloatVector = values.copy()
+                return result
 
             estimator = module.create(fs_hz, nominal_hz)
             update = getattr(estimator, "update", None)
