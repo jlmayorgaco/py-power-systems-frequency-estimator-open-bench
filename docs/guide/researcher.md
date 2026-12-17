@@ -2,6 +2,8 @@
 
 The experimental `research-v1` profile runs a local frequency estimator against two built-in controls. OpenFreqBench creates the signals, runs each method on the same observations and records every planned trial. You only need to implement your algorithm.
 
+For a larger comparison, [reuse the full paired study](panel.md) to score the same method against 16 paper-P03 controls across 40 conditions.
+
 ## Run a first comparison
 
 Use a checkout that contains the researcher workflow. Install it in a virtual environment and choose a new directory for each run.

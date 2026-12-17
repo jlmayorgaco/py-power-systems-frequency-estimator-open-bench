@@ -112,6 +112,21 @@ python examples/my_estimator.py artifacts/first artifacts/predictions artifacts/
 
 The comparison uses both baselines from the first study. For a streaming estimator, implement [`reset` and `update`](docs/guide/dev/estimators.md). For MATLAB, Julia, Rust or another language, use the [CSV exchange format](docs/next/USO.md#5-probar-un-algoritmo-propio).
 
+## Reproduce the 16-method benchmark
+
+The [paired study](docs/guide/panel.md) runs **16 fixed paper-P03 implementations × 40 conditions × 60 paired trials**. Five extra controls isolate noise shape and available history. Open the offline report to compare two estimators, inspect the first 20 ms and the full 500 ms, and see how changing the reporting instant affects their order.
+
+From this checkout, point the runner to a trusted local paper-P03 Git repository. If you already have a complete campaign, install OpenFreqBench and run just the last command with your own method.
+
+```sh
+python -m pip install ".[panel]"
+ofb panel run --p03 ../paper-P03 --workers 4 -o campaign
+ofb panel verify campaign --report campaign/report
+ofb panel compare method.py campaign -o candidate
+```
+
+The comparison reuses 2,400 stored waveforms. It recomputes all control scores on samples shared with your candidate. See the [frozen conditions](docs/next/PANEL209.md) and [coverage gaps](docs/next/PANEL-GAPS.md) before generalizing from this synthetic study.
+
 ## From an experiment to a paper
 
 | Research task | Start here |
