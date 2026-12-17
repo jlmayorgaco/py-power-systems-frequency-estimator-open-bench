@@ -34,7 +34,7 @@ def shared_scores(
         raise ValueError("Unexpected panel sample dimensions")
     estimates = np.vstack((controls, candidate))
     valid = np.isfinite(estimates) & np.isfinite(reference)[None, :]
-    common = valid.all(axis=0)
+    common = np.asarray(valid.all(axis=0), dtype=np.bool_)
     scores = np.full((len(SPANS), 17), np.nan)
     coverage = np.zeros(len(SPANS))
     marginal = np.zeros(len(SPANS))

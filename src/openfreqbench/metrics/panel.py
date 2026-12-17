@@ -50,7 +50,7 @@ def score(y: ArrayLike, f: ArrayLike) -> dict[str, FloatArray]:
     }
     windows["startup"] = (0, min(2000, event))
     valid = np.isfinite(estimates) & np.isfinite(reference)[None, :]
-    shared = valid.all(axis=0)
+    shared = np.asarray(valid.all(axis=0), dtype=np.bool_)
     result: dict[str, FloatArray] = {}
     for name, (start, stop) in windows.items():
         span = slice(start, stop)
