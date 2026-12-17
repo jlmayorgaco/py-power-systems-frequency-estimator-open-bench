@@ -22,6 +22,7 @@ from openfreqbench.application.panel_protocol import (
     REV,
     SETTINGS_HASH,
     SOURCE_HASH,
+    checkpoint_id,
     file_sha,
     fingerprint,
     plan,
@@ -199,6 +200,12 @@ def run_panel(repo: Path, output: Path, workers: int = 4) -> None:
     if not 1 <= workers <= 16:
         raise ValueError("Expected 1..16 workers")
     runtime = environment()
+    runtime["adapter_sha256"] = fingerprint(
+        [
+            Path(__file__).read_text(encoding="utf-8"),
+            Path(generate.__code__.co_filename).read_text(encoding="utf-8"),
+        ],
+    )
     if output.is_symlink() or (output / "traces").is_symlink():
         raise ValueError("Expected a local campaign directory")
     output = output.resolve()
@@ -228,8 +235,9 @@ def run_panel(repo: Path, output: Path, workers: int = 4) -> None:
             with meta.open("x", encoding="utf-8") as stream:
                 json.dump(contract, stream, indent=2)
         (output / "traces").mkdir(exist_ok=True)
+        checkpoint = checkpoint_id(identity, runtime)
         tasks = [
-            (str(output), j, c, identity) for j in range(BLOCKS) for c in CONDITIONS
+            (str(output), j, c, checkpoint) for j in range(BLOCKS) for c in CONDITIONS
         ]
         print(f"Frozen {identity}, {len(tasks)} records", flush=True)
         with ProcessPoolExecutor(

@@ -6,12 +6,13 @@ from itertools import combinations
 from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 
 def timing_rows(
     case: str,
     methods: list[str],
-    errors: np.ndarray,
+    errors: NDArray[np.float64],
 ) -> list[dict[str, Any]]:
     """Compare methods at each report position in the 20 ms onset window.
 

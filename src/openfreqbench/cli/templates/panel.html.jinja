@@ -79,7 +79,7 @@ code{overflow-wrap:anywhere}a:focus-visible,select:focus-visible,summary:focus-v
 </section><section id="evidence"><div class="eyebrow">06 &nbsp; / &nbsp; Reproduction</div><h2>Inspect the numbers</h2>
 <p>{{summary.unique_inputs}} unique synthetic records, {{summary.supplemental_evaluations}} supplemental method runs and {{summary.method_failures}} failed method runs. All windows require at least 95% common support in each block for window scores. Missing effects are withheld. The event sample is processed and excluded from the post-event score. Repeated values count as available.</p>
 <p>Draws use seed {{plan.seed}} and block indices 0 to 59. Resample the 60 paired blocks, keeping all conditions and methods together, 10,000 times with seed {{plan.boot_seed}}. The reported MC standard error is the standard deviation of block differences divided by √60. Intervals do not adjust for multiple comparisons.</p>
-<div class="files">{% for f in ['inputs','scores','cells','methods','pairs','contrasts','timing','trace'] %}<a href="{{ f }}.csv">{{f|title}} CSV</a>{% endfor %}<a href="plan.json">Plan</a><a href="summary.json">Summary</a><a href="manifest.json">Manifest</a></div>
+<div class="files">{% for f in ['inputs','scores','cells','methods','pairs','contrasts','timing','trace'] %}<a href="{{ f }}.csv">{{f|title}} CSV</a>{% endfor %}<a href="plan.json">Plan</a><a href="runtime.json">Runtime</a><a href="summary.json">Summary</a><a href="manifest.json">Manifest</a></div>
 <p>Evidence SHA-256<br><code>{{summary.evidence_sha256}}</code></p></section></main>
 <footer>OpenFreqBench · Historical paper-P03 implementations at {{plan.revision[:10]}} · Synthetic, single-phase tests. No device certification or measured reporting latency.</footer>
 <script>

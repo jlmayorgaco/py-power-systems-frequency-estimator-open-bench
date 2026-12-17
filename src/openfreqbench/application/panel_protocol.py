@@ -71,3 +71,10 @@ def plan(specs: list[dict[str, Any]]) -> dict[str, Any]:
         resamples=10000,
         min_shared=0.95,
     )
+
+
+def checkpoint_id(profile: str, runtime: dict[str, Any]) -> str:
+    """Bind new traces to the runner. The first 209-v1 pilot is read-only."""
+    if "adapter_sha256" not in runtime:
+        return profile
+    return fingerprint([profile, runtime])

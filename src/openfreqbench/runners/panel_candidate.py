@@ -7,12 +7,13 @@ from html import escape
 from pathlib import Path
 
 import numpy as np
+from numpy.typing import NDArray
 from threadpoolctl import threadpool_limits
 
 from openfreqbench.adapters.research_method import load_method
-from openfreqbench.application.panel_protocol import fingerprint
+from openfreqbench.application.panel_protocol import checkpoint_id, fingerprint
 from openfreqbench.application.panel_signals import BLOCKS, FS, PRIMARY
-from openfreqbench.io.panel import read_plan, records
+from openfreqbench.io.panel import read_plan, read_runtime, records, verified_inventory
 from openfreqbench.io.trace_store import file_hash, new_directory, write_json
 from openfreqbench.metrics.panel import WINDOWS, paired
 
@@ -20,10 +21,10 @@ SPANS = ("post", "onset")
 
 
 def shared_scores(
-    reference: np.ndarray,
-    controls: np.ndarray,
-    candidate: np.ndarray,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    reference: NDArray[np.float64],
+    controls: NDArray[np.float64],
+    candidate: NDArray[np.float64],
+) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
     """Return window RMSE in mHz, shared coverage and candidate coverage."""
     if (
         reference.shape != (8001,)
@@ -54,7 +55,7 @@ def _number(value: float) -> str:
 
 def _effects(
     path: Path,
-    values: np.ndarray,
+    values: NDArray[np.float64],
     names: list[str],
     label: str,
 ) -> list[list[str]]:
@@ -68,10 +69,17 @@ def _effects(
     return rows
 
 
-def compare_candidate(method: Path, evidence: Path, output: Path) -> int:
+def compare_candidate(
+    method: Path,
+    evidence: Path,
+    output: Path,
+    expected_sha256: str | None = None,
+) -> int:
     """Evaluate a trusted local method on saved observations. Return failed trial count."""
     plan = read_plan(evidence)
-    identity = fingerprint(plan)
+    runtime = read_runtime(evidence)
+    profile = fingerprint(plan)
+    identity = checkpoint_id(profile, runtime)
     names = [s["estimator"] for s in plan["settings"]]
     if len(names) != 16 or len(set(names)) != 16:
         raise ValueError("Expected sixteen distinct controls")
@@ -84,6 +92,11 @@ def compare_candidate(method: Path, evidence: Path, output: Path) -> int:
     trace_hashes: dict[str, str] = {}
     failed: set[tuple[int, int]] = set()
     with new_directory(output) as stage:
+        trusted = None
+        if expected_sha256 is not None:
+            _, _, trusted = verified_inventory(evidence, expected_sha256)
+            if fingerprint([profile, runtime, trusted]) != expected_sha256:
+                raise ValueError("Campaign metadata changed during verification")
         try:
             candidate = load_method(method)
         except (Exception, SystemExit) as exc:
@@ -98,6 +111,11 @@ def compare_candidate(method: Path, evidence: Path, output: Path) -> int:
                 b = rec.block
                 if b != len(inputs) or not 0 <= b < BLOCKS:
                     raise ValueError("Unexpected record order")
+                if (
+                    trusted is not None
+                    and trusted[f"{case}-{b:02}"] != rec.trace_sha256
+                ):
+                    raise ValueError("Observation changed after verification")
                 inputs.append(rec.input_sha256)
                 hashes.setdefault(rec.input_sha256, []).append((ci, b))
                 trace_hashes[f"{case}-{b:02}"] = rec.trace_sha256
@@ -218,8 +236,11 @@ def compare_candidate(method: Path, evidence: Path, output: Path) -> int:
             stage / "manifest.json",
             {
                 "schema": "ofb-panel-candidate-v1",
-                "panel_sha256": identity,
-                "primary_evidence_sha256": fingerprint([identity, trace_hashes]),
+                "profile_sha256": profile,
+                "verified_evidence_sha256": expected_sha256,
+                "primary_evidence_sha256": fingerprint(
+                    [profile, runtime, trace_hashes],
+                ),
                 "candidate_sha256": candidate.sha256,
                 "mode": candidate.mode,
                 "failed_trials": len(failed),

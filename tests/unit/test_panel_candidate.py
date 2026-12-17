@@ -35,6 +35,7 @@ def test_comparison_uses_saved_observations_and_withholds_duplicates(
 ):
     plan = {"settings": [{"estimator": f"m{i}"} for i in range(16)]}
     monkeypatch.setattr(panel, "read_plan", lambda path: plan)
+    monkeypatch.setattr(panel, "read_runtime", lambda path: {})
     monkeypatch.setattr(panel, "PRIMARY", ("F01", "F02"))
     t = np.arange(8001) / panel.FS
     v = np.ones(8001)

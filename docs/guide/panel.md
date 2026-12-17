@@ -38,7 +38,7 @@ ofb panel verify campaign --report campaign/report --expected-sha256 DIGEST
 ofb panel report campaign -o another-report --expected-sha256 DIGEST
 ```
 
-These commands need neither the external estimators nor Numba. Verification reconstructs signals and checks the records against the frozen plan. The optional report check recomputes the numerical tables and HTML and checks plot hashes against the local manifest. Use the original software and numerical environment for an exact file comparison. A local checksum can detect accidental changes. An independently retained digest binds the plan and raw records. Neither check proves how a third party generated predictions.
+These commands need neither the external estimators nor Numba. Verification reconstructs signals and checks the records against the frozen plan. The optional report check recomputes the numerical tables and HTML and checks plot hashes against the local manifest. Use the original software and numerical environment for an exact file comparison. A local checksum can detect accidental changes. An independently retained digest binds the plan, recorded numerical environment and raw records. New checkpoints also include an identity derived from the local runner and signal generator. The initial 209-v1 pilot can be read but cannot be resumed with a newer runner. Neither check proves how a third party generated predictions.
 
 ## Read the experiment
 

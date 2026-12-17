@@ -10,6 +10,7 @@ import matplotlib as mpl
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 import numpy as np
+from numpy.typing import NDArray
 
 from openfreqbench.reports.panel_figures import _STYLE, _save
 
@@ -18,7 +19,7 @@ _METHODS = ("EKF", "SOGI-FLL", "TFT", "IPDFT", "Prony")
 _COLORS = ("#0072b2", "#009e73", "#d55e00", "#8856a7", "#b24778")
 
 
-def _load(report: Path) -> dict[str, dict[str, np.ndarray]]:
+def _load(report: Path) -> dict[str, dict[str, NDArray[np.float64]]]:
     plan = json.loads((report / "plan.json").read_text(encoding="utf-8-sig"))
     methods = [item["estimator"] for item in plan["settings"]]
     if len(methods) != len(set(methods)) or not set(_METHODS).issubset(methods):
@@ -57,7 +58,7 @@ def _load(report: Path) -> dict[str, dict[str, np.ndarray]]:
     return result
 
 
-def _draw(data: dict[str, dict[str, np.ndarray]]) -> Figure:
+def _draw(data: dict[str, dict[str, NDArray[np.float64]]]) -> Figure:
     fig = Figure(figsize=(14, 13))
     grid = fig.subplots(5, 2, sharey="row", squeeze=False)
     fig.subplots_adjust(

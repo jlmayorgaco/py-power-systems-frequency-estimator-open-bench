@@ -101,7 +101,9 @@ def verify_cmd(
     with _checked():
         if report is not None:
             summary = verify_report(evidence, report, expected_sha256)
-            typer.echo("Verified report and recomputed all paired scores.")
+            typer.echo(
+                "Recomputed tables and HTML. Figure checksums match the local manifest.",
+            )
             _status(summary["evidence_sha256"], summary["method_failures"])
         else:
             _status(*verify_panel(evidence, expected_sha256))
@@ -119,9 +121,7 @@ def compare_cmd(
 ) -> None:
     """Compare a trusted candidate with all 16 stored controls on 2,400 observations."""
     with _checked():
-        if expected_sha256:
-            verify_panel(evidence, expected_sha256)
-        failed = compare_candidate(method, evidence, output)
+        failed = compare_candidate(method, evidence, output, expected_sha256)
         typer.echo(f"Candidate report {output/'index.html'}")
         if failed:
             typer.echo(

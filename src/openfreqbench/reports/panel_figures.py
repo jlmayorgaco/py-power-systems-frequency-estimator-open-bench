@@ -15,6 +15,7 @@ from matplotlib.colors import LogNorm
 from matplotlib.figure import Figure
 from matplotlib.patches import Patch
 import numpy as np
+from numpy.typing import NDArray
 
 from openfreqbench.application.panel_signals import CONDITIONS
 
@@ -79,14 +80,14 @@ def _matrix(
     cases: tuple[str, ...],
     methods: list[str],
     cells: dict[tuple[str, str], float],
-) -> np.ndarray:
+) -> NDArray[np.float64]:
     return np.asarray(
         [[cells.get((case, method), math.nan) for method in methods] for case in cases],
         dtype=float,
     )
 
 
-def _scale(matrices: list[np.ndarray]) -> tuple[LogNorm, Any]:
+def _scale(matrices: list[NDArray[np.float64]]) -> tuple[LogNorm, Any]:
     positive = np.concatenate([a[np.isfinite(a) & (a > 0)] for a in matrices])
     if positive.size:
         low = 10.0 ** math.floor(math.log10(float(positive.min())))
@@ -99,7 +100,7 @@ def _scale(matrices: list[np.ndarray]) -> tuple[LogNorm, Any]:
     return LogNorm(low, high), cmap
 
 
-def _heat(ax: Any, data: np.ndarray, norm: LogNorm, cmap: Any) -> Any:
+def _heat(ax: Any, data: NDArray[np.float64], norm: LogNorm, cmap: Any) -> Any:
     # Separate zero and missing values from the positive logarithmic scale.
     plotted = np.ma.masked_where(~np.isfinite(data) | (data <= 0), data)
     image = ax.imshow(

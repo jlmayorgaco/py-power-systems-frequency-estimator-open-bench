@@ -31,6 +31,17 @@ def record(tmp_path, monkeypatch):
     monkeypatch.setattr(engine, "_classes", [(_Constant, {})] * 16)
     doc = engine.plan(specs)
     (tmp_path / "plan.json").write_text(json.dumps(doc))
+    runtime = {
+        "python": "3",
+        "machine": "test",
+        "system": "test",
+        "libraries": [],
+        "versions": dict.fromkeys(
+            ["numpy", "scipy", "numba", "llvmlite", "threadpoolctl"],
+            "test",
+        ),
+    }
+    (tmp_path / "runtime.json").write_text(json.dumps(runtime))
     (tmp_path / "traces").mkdir()
     job = (str(tmp_path), 2, "H01", engine.fingerprint(doc))
     engine._run(job)
@@ -132,3 +143,43 @@ def test_cached_state_branches_start_from_identical_prefix(monkeypatch):
         y = engine._predict(engine.MODULES.index("prony"), Accumulator, {}, t, v)
         np.testing.assert_array_equal(y, np.cumsum(v))
     assert calls == [3000, 3000, 6001]
+
+
+def test_new_checkpoints_bind_runtime_and_runner(tmp_path, record):
+    runtime = io.read_runtime(tmp_path)
+    profile = record[-1]
+    assert panel_protocol.checkpoint_id(profile, runtime) == profile
+    runtime["adapter_sha256"] = "a" * 64
+    frozen = panel_protocol.checkpoint_id(profile, runtime)
+    assert frozen != profile
+    engine._run((str(tmp_path), 0, "H01", frozen))
+    assert io.read_record(tmp_path, "H01", 0, frozen).case == "H01"
+    for field in ("python", "adapter_sha256"):
+        altered = panel_protocol.checkpoint_id(profile, {**runtime, field: "changed"})
+        with pytest.raises(ValueError, match="checksum"):
+            engine._run((str(tmp_path), 0, "H01", altered))
+    (tmp_path / "runtime.json").unlink()
+    with pytest.raises(ValueError, match="provenance"):
+        io.read_runtime(tmp_path)
+
+
+def test_candidate_rejects_empty_digest_and_record_swap(tmp_path, record, monkeypatch):
+    from openfreqbench.runners import panel_candidate as cmp
+
+    method, output = tmp_path / "method.py", tmp_path / "candidate"
+    monkeypatch.setattr(
+        cmp,
+        "load_method",
+        lambda _: pytest.fail("Ran before verification"),
+    )
+    with pytest.raises(ValueError, match="SHA-256"):
+        cmp.compare_candidate(method, tmp_path, output, "")
+    assert not output.exists()
+    seen = {"F01-00": "expected"}
+    digest = engine.fingerprint([record[-1], io.read_runtime(tmp_path), seen])
+    monkeypatch.setattr(cmp, "verified_inventory", lambda *_: (digest, 0, seen))
+    monkeypatch.setattr(cmp, "load_method", lambda _: object())
+    engine._run((str(tmp_path), 0, "F01", record[-1]))
+    with pytest.raises(ValueError, match="changed after"):
+        cmp.compare_candidate(method, tmp_path, output, digest)
+    assert not output.exists()

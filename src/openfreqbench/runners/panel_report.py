@@ -18,7 +18,11 @@ from openfreqbench.application.panel_analysis import (
     summarize_case,
     summarize_effects,
 )
-from openfreqbench.application.panel_protocol import file_sha, fingerprint
+from openfreqbench.application.panel_protocol import (
+    checkpoint_id,
+    file_sha,
+    fingerprint,
+)
 from openfreqbench.application.panel_signals import (
     BLOCKS,
     CONDITIONS,
@@ -27,7 +31,13 @@ from openfreqbench.application.panel_signals import (
     Array,
     _draws,
 )
-from openfreqbench.io.panel import Record, check_inventory, read_plan, records
+from openfreqbench.io.panel import (
+    Record,
+    check_inventory,
+    read_plan,
+    read_runtime,
+    records,
+)
 from openfreqbench.io.trace_store import new_directory, write_json
 from openfreqbench.metrics.panel import score
 from openfreqbench.metrics.panel_timing import timing_rows
@@ -87,7 +97,10 @@ def _example(trial: Record, methods: list[str]) -> Iterator[Row]:
 
 def _tables(evidence: Path, output: Path) -> dict[str, Any]:
     contract = read_plan(evidence)
-    identity = fingerprint(contract)
+    runtime = read_runtime(evidence)
+    profile = fingerprint(contract)
+    identity = checkpoint_id(profile, runtime)
+    write_json(output / "runtime.json", runtime)
     check_inventory(evidence)
     methods = [s["estimator"] for s in contract["settings"]]
     write_json(output / "plan.json", contract)
@@ -150,8 +163,8 @@ def _tables(evidence: Path, output: Path) -> dict[str, Any]:
         _save(output, name, table)
     summary = {
         "schema": "panel-report-v1",
-        "profile_sha256": identity,
-        "evidence_sha256": fingerprint([identity, hashes]),
+        "profile_sha256": profile,
+        "evidence_sha256": fingerprint([profile, runtime, hashes]),
         "primary_evaluations": len(PRIMARY) * BLOCKS * len(methods),
         "supplemental_evaluations": (len(CONDITIONS) - len(PRIMARY))
         * BLOCKS

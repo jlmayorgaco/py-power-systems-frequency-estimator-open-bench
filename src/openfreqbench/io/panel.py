@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
+import hashlib
+from io import BytesIO
 import json
 from pathlib import Path
 from typing import Any
@@ -11,7 +13,7 @@ from zipfile import BadZipFile, ZipFile
 
 import numpy as np
 
-from openfreqbench.application.panel_protocol import file_sha, fingerprint, plan
+from openfreqbench.application.panel_protocol import checkpoint_id, fingerprint, plan
 from openfreqbench.application.panel_signals import (
     BLOCKS,
     CONDITIONS,
@@ -62,6 +64,23 @@ def read_plan(evidence: Path) -> dict[str, Any]:
     return doc
 
 
+def read_runtime(evidence: Path) -> dict[str, Any]:
+    path = evidence / "runtime.json"
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Missing runtime provenance")
+    doc = json.loads(path.read_bytes())
+    if (
+        not isinstance(doc, dict)
+        or not {"machine", "python", "system", "versions", "libraries"}.issubset(doc)
+        or not isinstance(doc["versions"], dict)
+        or not {"numpy", "scipy", "numba", "llvmlite", "threadpoolctl"}.issubset(
+            doc["versions"],
+        )
+    ):
+        raise ValueError("Invalid runtime provenance")
+    return doc
+
+
 def read_record(folder: Path, case: str, block: int, identity: str) -> Record:
     if case not in CONDITIONS or type(block) is not int or not 0 <= block < BLOCKS:
         raise ValueError("Unexpected trial identity")
@@ -69,17 +88,18 @@ def read_record(folder: Path, case: str, block: int, identity: str) -> Record:
     stamp = path.with_suffix(".sha256")
     if path.is_symlink() or stamp.is_symlink() or path.stat().st_size > 2_000_000:
         raise ValueError(f"Unexpected checkpoint {path.name}")
-    checksum = file_sha(path)
+    snapshot = path.read_bytes()
+    checksum = hashlib.sha256(snapshot).hexdigest()
     if stamp.read_text("ascii") != identity + " " + checksum:
         raise ValueError(f"Checkpoint checksum mismatch {path.name}")
     try:
-        with ZipFile(path) as archive:
+        with ZipFile(BytesIO(snapshot)) as archive:
             if (
                 sorted(archive.namelist()) != sorted(key + ".npy" for key in _KEYS)
                 or sum(entry.file_size for entry in archive.infolist()) > 2_000_000
             ):
                 raise ValueError("Unexpected archive layout")
-        with np.load(path, allow_pickle=False) as saved:
+        with np.load(BytesIO(snapshot), allow_pickle=False) as saved:
             data = {key: saved[key] for key in _KEYS}
         if not all(isinstance(a, np.ndarray) for a in data.values()):
             raise ValueError("Invalid member")
@@ -155,10 +175,21 @@ def check_inventory(evidence: Path) -> None:
         )
 
 
-def verify_panel(evidence: Path, expected_sha256: str | None = None) -> tuple[str, int]:
+def verified_inventory(
+    evidence: Path,
+    expected_sha256: str | None = None,
+) -> tuple[str, int, dict[str, str]]:
+    if expected_sha256 is not None and (
+        len(expected_sha256) != 64
+        or any(c not in "0123456789abcdef" for c in expected_sha256)
+    ):
+        raise ValueError(
+            "Expected a SHA-256 digest of 64 lowercase hexadecimal characters",
+        )
     contract = read_plan(evidence)
     check_inventory(evidence)
-    identity = fingerprint(contract)
+    runtime = read_runtime(evidence)
+    identity = checkpoint_id(fingerprint(contract), runtime)
     hashes = {}
     seen = set()
     failures = 0
@@ -169,7 +200,12 @@ def verify_panel(evidence: Path, expected_sha256: str | None = None) -> tuple[st
             seen.add(trial.input_sha256)
             hashes[f"{case}-{trial.block:02}"] = trial.trace_sha256
             failures += sum(map(bool, trial.failures))
-    key = fingerprint([identity, hashes])
+    key = fingerprint([fingerprint(contract), runtime, hashes])
     if expected_sha256 is not None and key != expected_sha256:
         raise ValueError("Evidence differs from the externally retained digest")
+    return key, failures, hashes
+
+
+def verify_panel(evidence: Path, expected_sha256: str | None = None) -> tuple[str, int]:
+    key, failures, _ = verified_inventory(evidence, expected_sha256)
     return key, failures
