@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 import re
 import subprocess
@@ -28,7 +27,7 @@ def solve(executable: Path, substeps: int, output: Path) -> tuple[Array, str]:
             timeout=60,
             capture_output=True,
             check=False,
-            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         log = (folder / "solver.log").read_text(encoding="utf-8", errors="replace")
         version = re.search(r"ngspice-([\d.]+)", log, re.IGNORECASE)
