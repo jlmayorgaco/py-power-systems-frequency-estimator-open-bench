@@ -94,10 +94,23 @@ def run_cmd(
         typer.Option(help="Chamorro CSV with time and phase A."),
     ] = None,
     weights: Annotated[Path, typer.Option(help="PI-GRU checkpoint.")] = DEFAULT_WEIGHTS,
+    checkpoint: Annotated[
+        Path | None,
+        typer.Option(
+            "--checkpoint-dir",
+            help="Local restart directory for this exact plan. Single writer.",
+        ),
+    ] = None,
 ) -> None:
     """Run the selected matrix. Missing resources and failed cells stay in the evidence."""
     plan = _plan(methods, scenarios, seed, trials)
     try:
+        if checkpoint is not None and (
+            output.resolve() == checkpoint.resolve()
+            or output.resolve() in checkpoint.resolve().parents
+            or checkpoint.resolve() in output.resolve().parents
+        ):
+            raise ValueError("Keep output and checkpoint directories separate")
         if output.exists() or output.is_symlink():
             raise FileExistsError("Output already exists")
         rows = evaluate_matrix(
@@ -105,6 +118,7 @@ def run_cmd(
             workers=workers,
             playback=playback,
             weights=weights,
+            checkpoint=checkpoint,
         )
         _summary(output, export_matrix(output, plan, rows))
     except (OSError, ValueError, RuntimeError) as exc:
