@@ -146,9 +146,10 @@ def _predict(
         settings["f_nom"] = nominal
     if name == "PI_GRU":
         settings.update(window_size=100, hop_size=100)
-    row["config_sha256"] = digest(
-        {**EstimatorRegistry.get(name).default_config(), **settings},
-    )
+    identity = {**defaults, **settings}
+    if name == "UKF":
+        identity["sigma_points"] = "lower-cholesky-columns-v2"
+    row["config_sha256"] = digest(identity)
     if EstimatorRegistry.is_scaffold(name):
         row["reason"] = "unimplemented"
         return row, predictions
