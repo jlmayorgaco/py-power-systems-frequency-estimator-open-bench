@@ -23,6 +23,16 @@ The 0.4.0 qualification remains open in [#200](https://github.com/jlmayorgaco/py
 | [0.7.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/17) | P0 | [#209](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/209) Matched Monte Carlo study | Audit input uniqueness, coverage and paired intervals |
 | [0.7.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/17) | P1 | [#210](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/210) Phasor and response tests | Verify amplitude, angle convention, timing and missing outputs |
 
+## Researcher workflow
+
+The [implementation and review plan](docs/next/RESEARCHER.md) tracks the [single-file workflow](docs/guide/researcher.md). It can be exercised independently of release qualification.
+
+| Milestone | Work | Completion evidence |
+| --- | --- | --- |
+| 0.5.0 | #214–#219, shared support, estimator interface, paired scoring, report, CLI and independent audit | Reproduce the impulse failure and inspect every scored window from a clean wheel run |
+| 0.6.0 | #220, cross-language exchange | Repeat a hashed waveform with independent programs, then qualify the packaged adapters in another laboratory |
+| 0.7.0 | #221, split integrity and latency | Preserve withheld outcomes on new draws and measure information age and emission delay separately |
+
 ## Scientific boundaries
 
 - Preserve the waveform seen by each method. Keep the reference, event schedule and seed outside the estimator. Compare each case at a common set of report times and retain missing outputs.

@@ -94,7 +94,17 @@ Open `artifacts/first-50ms/index.html`. Compare the new 50 ms results with the o
 
 ## Test your own estimator
 
-Start with [`examples/my_estimator.py`](examples/my_estimator.py). Replace `estimate(t_s, v_pu)` and give your method a unique ID. Return one frequency in hertz per sample and, optionally, a boolean validity mask. The supplied Hilbert example uses future samples and is intended for offline analysis.
+From this development checkout you can compare a trusted local method in one command. Run `python -m pip install -e .` first. Create the example once, then edit its `update` method or supply a complete-record `estimate(t_s, v_pu)` function.
+
+```sh
+ofb new-method method.py
+ofb benchmark method.py --workers 4 -o results
+ofb verify-benchmark results
+```
+
+Open `results/index.html` for voltage and tracking plots, coverage, paired effects and vector figures. The [researcher guide](docs/guide/researcher.md) explains all five synthetic conditions, the 60 paired trials per condition, and when to withhold a comparison. For a quick interface test, add `--trials 2` and use a fresh output folder. Local code has your user permissions. The verifier works from saved arrays without the method.
+
+For an existing study, start with [`examples/my_estimator.py`](examples/my_estimator.py). Replace `estimate(t_s, v_pu)` and give your method a unique ID. Return one frequency in hertz per sample and, optionally, a boolean validity mask. The supplied Hilbert example uses future samples and is intended for offline analysis.
 
 ```sh
 python examples/my_estimator.py artifacts/first artifacts/predictions artifacts/comparison

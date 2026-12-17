@@ -16,6 +16,7 @@ from openfreqbench.application.matrix import (
 )
 from openfreqbench.io.matrix import export_matrix, verify_matrix
 from openfreqbench.io.trace_store import file_hash
+from openfreqbench.metrics.matrix_support import summarize_support
 
 matrix_app = typer.Typer(
     help="Check exploratory registry coverage. One trial cannot establish rankings.",
@@ -135,4 +136,19 @@ def verify_cmd(
         _summary(output, verify_matrix(output))
     except (OSError, ValueError) as exc:
         typer.echo(f"Matrix verification failed: {exc}", err=True)
+        raise typer.Exit(1) from exc
+
+
+@matrix_app.command("support")
+def support_cmd(
+    output: Annotated[Path, typer.Argument(help="Verified matrix results directory.")],
+) -> None:
+    """Verify and summarize scored and strict planned-method support without rerunning."""
+    try:
+        verify_matrix(output)
+        plan = json.loads((output / "plan.json").read_text(encoding="utf-8"))
+        rows = json.loads((output / "rows.json").read_text(encoding="utf-8"))
+        typer.echo(json.dumps(summarize_support(plan, rows), indent=2, allow_nan=False))
+    except (OSError, ValueError) as exc:
+        typer.echo(f"Matrix support audit failed: {exc}", err=True)
         raise typer.Exit(1) from exc
