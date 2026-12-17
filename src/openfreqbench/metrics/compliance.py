@@ -1,21 +1,8 @@
-"""
-openfreqbench/metrics/compliance.py
+"""Legacy project thresholds for historical reports.
 
-IEEE C37.118.1-2011 and IEC 60255-118-1 compliance checkers.
-
-Steady-state limits (Table 3, IEEE C37.118.1-2011, M- and P-class)
-────────────────────────────────────────────────────────────────────
-  FE_MAX        ≤ 5 mHz
-  RFE_MAX       ≤ 0.1 Hz/s
-  TVE_MAX       ≤ 1 %
-
-Dynamic limits (under frequency ramp / step events)
-────────────────────────────────────────────────────
-  FE_MAX_DYN    ≤ 10 mHz
-  RFE_MAX_DYN   ≤ 2.3 Hz/s  (M-class ramp test)
-  TVE_MAX_DYN   ≤ 1 %
-
-All functions accept array-like inputs and return scalars or dicts.
+The original dynamic 2.3 Hz/s cutoff has no class-specific ramp interpretation.
+Use metrics.iec_2018 for class and test specific frequency screens. The
+legacy helpers ignore nonfinite samples and cannot establish completeness.
 """
 
 from __future__ import annotations
@@ -24,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-# ── Standard limits ──────────────────────────────────────────────────────────
+# ── Legacy cutoffs  ──────────────────────────────────────────────────────────
 FE_LIMIT_SS_MHZ: float = 5.0  # steady-state FE limit (mHz)
 FE_LIMIT_DYN_MHZ: float = 10.0  # dynamic FE limit (mHz)
 RFE_LIMIT_SS_HZS: float = 0.1  # steady-state RFE limit (Hz/s)
@@ -114,7 +101,7 @@ def check_ieee_c37118_compliance(
     *,
     dynamic: bool = False,
 ) -> dict[str, Any]:
-    """Return a compliance summary dict against IEEE C37.118.1 limits.
+    """Compare historical maxima with the original project cutoffs.
 
     Args:
         fe_max_mhz:  Maximum |FE| value in mHz (from ``FE_MAX_MHZ`` metric).
@@ -137,7 +124,7 @@ def check_ieee_c37118_compliance(
         return {
             "value": finite_val,
             "limit": lim,
-            "passed": bool(finite_val is not None and finite_val <= lim),
+            "passed": bool(finite_val is not None and 0 <= finite_val <= lim),
         }
 
     fe_result = _check(fe_max_mhz, fe_lim)
@@ -161,6 +148,7 @@ def check_ieee_c37118_compliance(
     result["overall"] = {
         "passed": all_passed,
         "mode": "dynamic" if dynamic else "steady_state",
-        "standard": "IEEE C37.118.1-2011",
+        "standard": None,
+        "profile": "ofb-legacy-cutoffs-v1",
     }
     return result

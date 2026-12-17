@@ -126,6 +126,8 @@ def _predict(
     fs: float,
     nominal: float,
     weights: Path,
+    *,
+    rocof: Array | None = None,
 ) -> tuple[Row, Array]:
     """Only observations, public settings and optional model parameters cross this boundary."""
     row: Row = {
@@ -138,6 +140,10 @@ def _predict(
         "reason": None,
     }
     predictions = np.full(len(voltage), np.nan)
+    if rocof is not None:
+        if rocof.shape != predictions.shape or rocof.dtype.kind != "f":
+            raise ValueError("Expected one floating ROCOF output per voltage sample")
+        rocof.fill(np.nan)
     settings: Row = {"fs": fs}
     defaults = EstimatorRegistry.get(name).default_config()
     if "nominal_hz" in defaults or name == "RDFT":
@@ -170,6 +176,8 @@ def _predict(
             if not math.isfinite(output.frequency_hz):
                 raise ValueError("Non-finite output marked valid")
             predictions[i] = output.frequency_hz
+            if rocof is not None and math.isfinite(output.rocof_hz_s):
+                rocof[i] = output.rocof_hz_s
     indices = np.flatnonzero(np.isfinite(predictions))
     row["valid"] = len(indices)
     row["valid_fraction"] = len(indices) / len(times)
