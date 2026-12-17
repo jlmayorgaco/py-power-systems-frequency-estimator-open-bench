@@ -186,7 +186,7 @@ def _atlas(
     data = _matrix(_CASES, methods, cells)
     norm, cmap = _scale([data])
     fig = Figure(figsize=(15.5, 15.2))
-    ax = fig.add_axes((0.205, 0.105, 0.77, 0.82))
+    ax = fig.add_axes((0.205, 0.139, 0.77, 0.786))
     image = _heat(ax, data, norm, cmap)
     ax.set_yticks(range(len(_CASES)), [_case_label(c) for c in _CASES], fontsize=9)
     ax.set_xticks(

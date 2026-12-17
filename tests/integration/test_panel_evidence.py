@@ -193,3 +193,17 @@ def test_retained_method_failures_have_distinct_cli_status(tmp_path, monkeypatch
     assert result.exit_code == 3
     assert "2 failed predictions retained" in result.output
     assert "Panel error" not in result.output
+
+
+def test_failure_examples_keep_case_and_block_and_limit_display(tmp_path):
+    from openfreqbench.reports.panel import _failure_examples
+
+    (tmp_path / "scores.csv").write_text(
+        "estimator,case,block,failure,post\n"
+        "m1,F01,3,,14\n" + "".join(f"m2,N02,{b},ValueError,\n" for b in range(12)),
+        encoding="utf-8",
+    )
+    rows = _failure_examples(tmp_path)
+    assert len(rows) == 8
+    assert rows[0] == dict(estimator="m2", case="N02", block="0", failure="ValueError")
+    assert rows[-1]["block"] == "7"

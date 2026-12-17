@@ -26,6 +26,23 @@ def _num(value: Any) -> str:
     return "Withheld" if value in ("", None) else f"{float(value):,.4g}"
 
 
+def _failure_examples(output: Path) -> list[Row]:
+    """Keep failure provenance visible without loading all trial scores into memory."""
+    examples = []
+    with (output / "scores.csv").open(encoding="utf-8", newline="") as source:
+        for row in csv.DictReader(source):
+            if row["failure"]:
+                examples.append(
+                    {
+                        key: row[key]
+                        for key in ("estimator", "case", "block", "failure")
+                    },
+                )
+                if len(examples) == 8:
+                    break
+    return examples
+
+
 def render_page(output: Path) -> None:
     summary = json.loads((output / "summary.json").read_bytes())
     plan = json.loads((output / "plan.json").read_bytes())
@@ -100,6 +117,7 @@ def render_page(output: Path) -> None:
     template = env.from_string(page.read_text(encoding="utf-8"))
     html = template.render(
         summary=summary,
+        failures=_failure_examples(output) if summary["method_failures"] else [],
         plan=plan,
         names=names,
         ordered=ordered,
