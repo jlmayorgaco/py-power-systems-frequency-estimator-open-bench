@@ -183,3 +183,13 @@ def test_candidate_rejects_empty_digest_and_record_swap(tmp_path, record, monkey
     with pytest.raises(ValueError, match="changed after"):
         cmp.compare_candidate(method, tmp_path, output, digest)
     assert not output.exists()
+
+
+def test_retained_method_failures_have_distinct_cli_status(tmp_path, monkeypatch):
+    from openfreqbench.cli.commands import panel as command
+
+    monkeypatch.setattr(command, "verify_panel", lambda *_: ("a" * 64, 2))
+    result = CliRunner().invoke(app, ["panel", "verify", str(tmp_path)])
+    assert result.exit_code == 3
+    assert "2 failed predictions retained" in result.output
+    assert "Panel error" not in result.output

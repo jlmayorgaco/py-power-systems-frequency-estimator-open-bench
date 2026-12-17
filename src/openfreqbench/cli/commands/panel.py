@@ -28,6 +28,8 @@ Expected = Annotated[
 def _checked() -> Iterator[None]:
     try:
         yield
+    except typer.Exit:
+        raise
     except (OSError, ValueError, ImportError, RuntimeError, KeyError, TypeError) as exc:
         typer.echo(f"Panel error: {exc}", err=True)
         raise typer.Exit(1) from exc
