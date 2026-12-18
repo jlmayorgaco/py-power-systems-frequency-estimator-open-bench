@@ -197,12 +197,15 @@ def _assess(
         rows.append(row)
     repeat_hash = None
     if "repeat" in p03 and "repeat" in local:
+        valid = local["repeat"].valid
+        if valid is None:
+            raise ValueError("Missing registry validity for nominal repeat")
         repeat = folder / f"repeat-{module}.npz"
         np.savez_compressed(
             repeat,
             p03_hz=p03["repeat"].hz,
             registry_hz=local["repeat"].hz,
-            registry_valid=local["repeat"].valid,
+            registry_valid=valid,
         )
         repeat_hash = file_sha(repeat)
     complete = (

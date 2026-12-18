@@ -17,11 +17,14 @@ from openfreqbench.application.panel_protocol import file_sha
 
 def _series(path: Path) -> dict[str, Any]:
     with np.load(path, allow_pickle=False) as evidence:
-        return {
-            key: np.where(np.isfinite(values), values.astype(object), None).tolist()
-            for key, values in evidence.items()
-            if key != "time_s"
-        }
+        series = {}
+        for key, values in evidence.items():
+            if key == "time_s":
+                continue
+            clean = values.astype(object)
+            clean[~np.isfinite(values)] = None
+            series[key] = clean.tolist()
+        return series
 
 
 def render_audit(output: Path) -> None:
