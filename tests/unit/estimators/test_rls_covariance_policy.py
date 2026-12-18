@@ -94,9 +94,45 @@ def test_joseph_rejects_nonfinite_input(z: float) -> None:
         est.update(z)
 
 
-def test_joseph_rejects_invalid_covariance() -> None:
+@pytest.mark.parametrize("matrix", [np.diag([-1.0, 0.0]), np.full((2, 2), 7.0)])
+def test_joseph_rejects_invalid_covariance(matrix) -> None:
     est = RLSEstimator(config={"covariance_policy": "joseph-v1", "decim": 1})
     est.update(1.0)
-    est._P = np.diag([-1.0, 0.0])
+    est._P = matrix.copy()
     with pytest.raises(FloatingPointError):
         est.update(1.0)
+
+
+@pytest.mark.parametrize("covariance", ["legacy-v1", "joseph-v1"])
+def test_overflow_cannot_commit_a_valid_nominal_fallback(covariance):
+    estimator = RLSEstimator(
+        config=dict(
+            startup_policy="measured-v1",
+            covariance_policy=covariance,
+            decim=1,
+            win_smooth=1,
+        ),
+    )
+    estimator.update(0.0)
+    estimator.update(0.0)
+    theta, prior = estimator._theta.copy(), estimator._P.copy()
+    with pytest.raises(FloatingPointError):
+        estimator.update(1e308)
+    np.testing.assert_array_equal(theta, estimator._theta)
+    np.testing.assert_array_equal(prior, estimator._P)
+    assert not estimator._f_buf
+    assert list(estimator._y_sr) == [0.0, 0.0]
+    assert estimator.update(1.0).valid
+
+
+@pytest.mark.parametrize(
+    "config,counter",
+    [({}, 0), ({"covariance_policy": "joseph-v1"}, 49)],
+)
+def test_error_tick_preserves_legacy_clock_and_opt_in_retry(config, counter):
+    est = RLSEstimator(config=config)
+    for _ in range(49):
+        est.update(1.0)
+    with np.errstate(all="raise"), pytest.raises(FloatingPointError):
+        est.update(1e308)
+    assert est._decim_cnt == counter

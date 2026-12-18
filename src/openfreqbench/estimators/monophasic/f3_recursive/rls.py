@@ -21,10 +21,14 @@ downsampling by an integer factor ``decim``.
 A standard matrix RLS recursion (forgetting factor λ) estimates [a₁, a₂]
 from successive input pairs:
 
-    φ[n] = [y[n-1], y[n-2]]  (regression vector, built BEFORE storing y[n])
-    K[n]  = P[n-1] φ[n] / (λ + φ[n]ᵀ P[n-1] φ[n])
-    θ[n]  = θ[n-1] + K[n] (y[n] - φ[n]ᵀ θ[n-1])
-    P[n]  = (P[n-1] - K[n] φ[n]ᵀ P[n-1]) / λ
+    φ[n] = [y[n-1], y[n-2]]  (before storing y[n])
+    s = ||φ[n]||₂ + 1e-12, u = φ[n] / s, d = y[n] / s
+    K[n] = P[n-1] u / (λ + uᵀ P[n-1] u)
+    θ[n] = θ[n-1] + K[n] (d - uᵀ θ[n-1])
+    A = I - K[n] uᵀ
+    P[n] = A P[n-1] Aᵀ / λ + K[n] K[n]ᵀ  (joseph-v1)
+
+The historical legacy-v1 covariance omits the final outer product.
 
 Frequency is recovered from â₁:
 
@@ -184,7 +188,8 @@ class RLSEstimator(BaseEstimator):
         if covariance not in ("legacy-v1", "joseph-v1"):
             raise ValueError("Unknown RLS covariance_policy")
         self._joseph = covariance == "joseph-v1"
-        if self._startup_lags or self._joseph:
+        self._strict_rls = bool(self._startup_lags or self._joseph)
+        if self._strict_rls:
             if not 0.0 < self._lam <= 1.0:
                 raise ValueError("RLS requires 0 < lam <= 1")
             if not math.isfinite(fs) or fs <= 0:
@@ -223,7 +228,7 @@ class RLSEstimator(BaseEstimator):
     ) -> EstimatorOutput:
         z = float(np.atleast_1d(voltage)[0])
 
-        if (self._joseph or self._startup_lags) and not math.isfinite(z):
+        if self._strict_rls and not math.isfinite(z):
             raise ValueError("RLS requires finite voltage samples")
 
         # Decimation gate: only update the RLS filter every `_decim` samples
@@ -244,6 +249,9 @@ class RLSEstimator(BaseEstimator):
             self._decim_cnt = 0
             return EstimatorOutput(frequency_hz=self._last_f, valid=False)
 
+        if not self._strict_rls:
+            # Preserve the historical tick even when a legacy fit raises.
+            self._decim_cnt = 0
         self._rls_step(z)
         self._decim_cnt = 0
 
@@ -261,12 +269,12 @@ class RLSEstimator(BaseEstimator):
     def _check_covariance(cov: np.ndarray[Any, Any]) -> None:
         if not np.isfinite(cov).all() or cov[0, 1] != cov[1, 0]:
             raise FloatingPointError("Invalid RLS covariance")
-        try:
-            np.linalg.cholesky(cov)
-        except np.linalg.LinAlgError as exc:
-            raise FloatingPointError(
-                "RLS covariance lost positive definiteness",
-            ) from exc
+        # Sylvester's criterion for this symmetric 2x2 matrix. Scaling
+        # avoids overflow and rejects numerically singular positive diagonals.
+        a, b, c = float(cov[0, 0]), float(cov[0, 1]), float(cov[1, 1])
+        scale = max(a, abs(b), c)
+        if a <= 0 or c <= 0 or (a / scale) * (c / scale) <= (b / scale) ** 2:
+            raise FloatingPointError("RLS covariance lost positive definiteness")
 
     def _rls_step(self, z: float) -> None:
         """One RLS update step on a single decimated observation *z*."""
@@ -278,6 +286,8 @@ class RLSEstimator(BaseEstimator):
         norm = float(np.linalg.norm(phi)) + 1e-12
         phi_n = phi / norm
         d = z / norm
+        if self._strict_rls and not (math.isfinite(norm) and math.isfinite(d)):
+            raise FloatingPointError("Nonfinite normalized RLS observation")
 
         # RLS innovation
         y_pred = float(self._theta @ phi_n)
@@ -286,10 +296,9 @@ class RLSEstimator(BaseEstimator):
         # Kalman-gain update
         Pphi = self._P @ phi_n
         denom = self._lam + float(phi_n @ Pphi)
-        if self._joseph:
-            if not math.isfinite(denom) or denom <= 0 or not math.isfinite(norm):
-                raise FloatingPointError("Invalid normalized RLS gain")
-        else:
+        if self._strict_rls and (not math.isfinite(denom) or denom <= 0):
+            raise FloatingPointError("Invalid normalized RLS gain")
+        if not self._joseph:
             denom = max(denom, 1e-12)
 
         K = Pphi / denom
@@ -302,10 +311,11 @@ class RLSEstimator(BaseEstimator):
         if self._joseph:
             cov += np.outer(K, K)
         cov = 0.5 * (cov + cov.T)
-        if self._joseph:
-            self._check_covariance(cov)
-            if not np.isfinite(theta).all():
-                raise FloatingPointError("Invalid RLS coefficient update")
+        if self._strict_rls:
+            if not np.isfinite(theta).all() or not np.isfinite(cov).all():
+                raise FloatingPointError("Nonfinite RLS update")
+            if self._joseph:
+                self._check_covariance(cov)
         self._theta, self._P = theta, cov
 
         # Store current observation
