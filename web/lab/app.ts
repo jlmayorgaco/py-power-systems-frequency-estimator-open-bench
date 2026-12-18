@@ -38,6 +38,11 @@ function estimate() {
     const n = +select("blocks").value,
         k = count();
     el("estimate").textContent =
+        "Plan · " +
+        n +
+        " blocks × " +
+        k +
+        " methods = " +
         n * k +
         " evaluations · " +
         ((n * (2 + k) * 8001 * 8) / 1048576).toFixed(1) +

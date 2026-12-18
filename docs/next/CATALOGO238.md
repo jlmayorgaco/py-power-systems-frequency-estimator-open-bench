@@ -28,3 +28,13 @@ Los tiempos corresponden a la cuadrícula de 10 kHz desde el reinicio. Las venta
 ## Auditoría numérica
 
 En la corrida con 558 entradas se verificaron 281.232 filas por bloque y 14.112 resúmenes por celda y ventana. Un segundo cálculo comprobó las salidas de tres métodos en 1.673 ejecuciones. No se detectaron diferencias numéricas. La reducción con una instalación nueva de la rueda reprodujo los CSV, el JSON y la figura. Se excluyó la reproducción de señales sin referencia analítica. Esta comparación queda separada del panel de 16 métodos de #209.
+
+## Exploración sin conexión
+
+Después de verificar los resultados, genere el informe en una carpeta nueva.
+
+~~~sh
+python -m scripts.explore238 --evidence artifacts/program/qualify238 --results artifacts/program/reduced238-v2 --output artifacts/program/explorer
+~~~
+
+Abra `index.html` con los archivos adyacentes. Cada escenario carga únicamente su bloque 0 y toma el tiempo del evento registrado como origen. El gráfico muestra de −50 a +250 ms, o de −20 a +60 ms al ampliar. El selector de ventana modifica el resumen de todos los bloques. Las filas con cero intentos conservan su estado. Los tres CSV del pie permiten comprobar las cifras sin el navegador. Solo use resultados revisados del protocolo registrado.

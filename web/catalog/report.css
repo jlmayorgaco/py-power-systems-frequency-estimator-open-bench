@@ -1,0 +1,165 @@
+* {
+    box-sizing: border-box;
+}
+body {
+    background: #f8fbfd;
+    color: #12304a;
+    font: 16px/1.5 system-ui;
+    margin: 0;
+}
+main {
+    width: min(1160px, 94%);
+    margin: auto;
+}
+header,
+footer,
+.options,
+.key {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+header {
+    justify-content: space-between;
+    padding: 22px 0;
+    border-bottom: 1px solid #ccdfea;
+    color: #09647c;
+    font: 13px monospace;
+}
+strong {
+    font: 700 21px system-ui;
+    letter-spacing: -0.6px;
+}
+h1 {
+    margin: 25px 0 4px;
+    font-size: clamp(31px, 4vw, 45px);
+    letter-spacing: -0.05em;
+}
+h2 {
+    margin: 26px 0 0;
+    overflow-wrap: anywhere;
+}
+p {
+    color: #445e73;
+    margin: 6px 0 12px;
+    max-width: 920px;
+}
+.options {
+    margin: 20px 0;
+    gap: 12px;
+}
+.options label {
+    flex: 1;
+    min-width: min(190px, 100%);
+    font-size: 14px;
+    font-weight: 600;
+}
+.options label:first-child {
+    flex: 1.4;
+}
+.options select {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    padding: 10px;
+    border: 1px solid #bccdd7;
+    background: white;
+    color: inherit;
+    border-radius: 7px;
+    font: 15px system-ui;
+}
+section {
+    background: #0a263f;
+    color: white;
+    border-radius: 14px;
+    padding: 22px;
+}
+.key,
+#status {
+    font-size: 14px;
+    color: #b7cfe3;
+}
+.key span:first-child {
+    color: #65dffa;
+}
+.key span:nth-child(3) {
+    color: #bef28b;
+}
+.key span:nth-child(4) {
+    color: #ff9a79;
+}
+.key label {
+    margin-left: auto;
+}
+canvas {
+    width: 100%;
+    height: 402px;
+    display: block;
+}
+.scroll {
+    overflow: auto;
+}
+table {
+    border-collapse: collapse;
+    width: 100%;
+    text-align: right;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+th,
+td {
+    padding: 9px;
+    border-bottom: 1px solid #dce6eb;
+    white-space: nowrap;
+}
+th {
+    background: #e7f1f6;
+}
+th:first-child,
+td:first-child {
+    text-align: left;
+}
+button {
+    font: inherit;
+    color: #08607d;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+button:hover {
+    text-decoration: underline;
+}
+tr.active {
+    background: #d8f3ef;
+    font-weight: bold;
+}
+#decision {
+    font-weight: 600;
+    color: #01635e;
+}
+footer {
+    padding: 28px 0;
+}
+a {
+    color: #065f7a;
+}
+@media (max-width: 540px) {
+    .options label {
+        width: 100%;
+        flex: auto;
+    }
+    section {
+        padding: 12px;
+    }
+    .key {
+        gap: 8px;
+    }
+    .key label {
+        margin: 0;
+    }
+    .key,
+    #status {
+        font-size: 12px;
+    }
+}
