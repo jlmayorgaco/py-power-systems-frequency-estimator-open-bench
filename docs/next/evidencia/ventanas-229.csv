@@ -1,0 +1,13 @@
+case,method,sample,first,rows,columns,hop,status,stage,driver,primary_failed,hz,reference_end_hz,delivered_hz,primary_error,relative_residual,projector_distance,frequency_check_hz
+N03-14,primary,7349,7183,83,85,10,primary,,gesdd,False,59.13080794781842,59.1302,59.13080794781842,,,,
+N03-14,primary,7359,7193,83,85,10,failed,svd,gesdd,True,,59.1282,,SVD did not converge for slice = 0.,,,
+N03-14,primary,7369,7203,83,85,10,primary,,gesdd,False,59.13541830541158,59.1262,59.13541830541158,,,,
+N03-14,retry,7349,7183,83,85,10,primary,,gesdd,False,59.13080794781842,59.1302,59.13080794781842,,,,
+N03-14,retry,7359,7193,83,85,10,recovered,svd,gesvd,True,59.12727260194522,59.1282,59.12727260194522,SVD did not converge for slice = 0.,6.172350575200242e-16,1.0516419338863395e-15,2.9913849175500218e-12
+N03-14,retry,7369,7203,83,85,10,primary,,gesdd,False,59.13541830541158,59.1262,59.13541830541158,,,,
+N03-47,primary,5829,5663,83,85,10,primary,,gesdd,False,59.458160480229864,59.4342,59.458160480229864,,,,
+N03-47,primary,5839,5673,83,85,10,failed,svd,gesdd,True,,59.4322,,SVD did not converge for slice = 0.,,,
+N03-47,primary,5849,5683,83,85,10,primary,,gesdd,False,59.422829209615855,59.4302,59.422829209615855,,,,
+N03-47,retry,5829,5663,83,85,10,primary,,gesdd,False,59.458160480229864,59.4342,59.458160480229864,,,,
+N03-47,retry,5839,5673,83,85,10,recovered,svd,gesvd,True,59.457425072000774,59.4322,59.457425072000774,SVD did not converge for slice = 0.,7.922102915728828e-16,8.067906817021357e-16,5.258016244624741e-13
+N03-47,retry,5849,5683,83,85,10,primary,,gesdd,False,59.422829209615855,59.4302,59.422829209615855,,,,
