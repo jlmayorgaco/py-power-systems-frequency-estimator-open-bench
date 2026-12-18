@@ -69,3 +69,30 @@ The defaults and exact values appear in `plan.json`. SNR is relative to the nomi
 * **Waveforms.** `trace.csv` includes the first planned block of F34 and F35, from 20 ms before onset through the following 500 ms, for all 16 methods. The report uses local SVG files with PDF versions for print.
 
 All results describe specific software implementations and settings on synthetic inputs. This experiment does not measure hardware latency, compare calibrated field devices, simulate an EMT network or certify compliance with a standard.
+
+
+## Audit the 16 historical controls against the registry
+
+Use the same trusted P03 checkout and the optional panel dependencies in a new directory.
+
+```sh
+ofb panel audit --p03 ../paper-P03-sgsma-frequency-estimators-benchmark -o audit224
+python scripts/check_control_traces.py audit224
+```
+
+The first command compares 15 proposed pairs on seven fixed synthetic inputs.
+The second command runs from the OpenFreqBench source checkout. It checks the
+59.3 Hz crossing times independently and replays a separate SOGI-PLL gain probe.
+The gain probe is exploratory and leaves the default comparison untouched.
+
+Open `audit224/index.html` offline. Select a pair and inspect startup, the event or
+the largest difference. The table includes the first difference in values or
+finite masks. P03 has no validity channel. The post-event column requires finite
+values on both sides and local validity. A held value can still be finite.
+This is a comparison between implementations. A large discrepancy alone cannot
+tell which estimate better tracks the physical signal.
+
+The audit records settings, source digests, declared latencies, nominal repeats and
+prefix checks in `audit.json`, `repeat-*.npz` and `comparison.csv`. Exit 3 means at
+least one pair was incomplete. Different predictions are valid findings. The CLI
+never overwrites an existing audit and does not modify the paired campaign.

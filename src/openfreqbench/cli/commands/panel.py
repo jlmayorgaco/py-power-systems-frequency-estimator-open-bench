@@ -131,3 +131,24 @@ def compare_cmd(
                 err=True,
             )
             raise typer.Exit(3)
+
+
+@panel_app.command("audit")
+def audit_cmd(
+    p03: Annotated[
+        Path,
+        typer.Option("--p03", help="Trusted P03 checkout at 1f0a2499."),
+    ],
+    output: Annotated[Path, typer.Option("--output", "-o", help="New directory.")],
+) -> None:
+    """Compare default registry/P03 outputs separately from the historical study."""
+    from openfreqbench.reports.control_audit import render_audit
+    from openfreqbench.runners.control_audit import run_audit
+
+    with _checked():
+        failures = run_audit(p03, output)
+        render_audit(output)
+        typer.echo(f"Audit {output / 'index.html'}")
+        if failures:
+            typer.echo(f"Incomplete pairs: {failures}. See audit.json.", err=True)
+            raise typer.Exit(3)

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ name|default('Control audit') }} · OpenFreqBench</title>
+<style>
+:root{color-scheme:light;--ink:#102c3c;--soft:#455f6b;--line:#cddbe1;--paper:#fcfdfd;
+--wash:#eaf3f5;--a:#006a83;--b:#ac4517;--diff:#5945a3}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);margin:0;font:16px/1.5 system-ui,sans-serif}
+main,header{width:min(1100px,94%);margin:auto}
+header,nav,.tools{display:flex;flex-wrap:wrap;gap:.75rem 1rem;align-items:center}
+header{justify-content:space-between;padding:1.2rem 0;border-bottom:1px solid var(--line)}
+a{color:var(--a);text-underline-offset:.2rem}header strong{font-size:1.16rem}
+h1{font-size:clamp(1.85rem,4vw,2.85rem);letter-spacing:-.045em;margin:1.4rem 0 .35rem}
+h2{font-size:1.2rem;margin:1.6em 0 .35em}
+p{max-width:83ch;margin:.45em 0 1em;color:var(--soft)}
+.sub{color:var(--soft);font-size:.9rem;letter-spacing:normal}.tag{font:600 .85rem monospace;color:var(--a)}
+.scroll{overflow:auto}table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;
+font-size:.91rem;white-space:nowrap}th,td{padding:.55rem .75rem;border-bottom:1px solid var(--line);
+text-align:right}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th,tr:hover,.focus{background:var(--wash)}
+.warn{color:var(--b);font-weight:650}details{border-top:1px solid var(--line);margin-top:1.2rem;
+padding:1rem 0}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+main{padding-bottom:3rem}
+select{font:inherit;min-height:42px;padding:.35rem;background:var(--paper);color:inherit;
+border:1px solid var(--line);border-radius:.35rem}
+canvas{width:100%;height:440px;display:block}
+input{width:100%;accent-color:var(--a)}output{font-variant-numeric:tabular-nums}
+@media(max-width:720px){
+  .overview thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+  .overview,.overview tbody{display:block}
+  .overview tr{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;padding:.7rem 0;
+    border-bottom:1px solid var(--line)}
+  .overview td{padding:0;border:0;font-size:.87rem;text-align:left;white-space:normal;overflow-wrap:anywhere}
+  .overview td:first-child{grid-column:span 2;font-size:1rem;font-weight:650}
+  .overview td:nth-child(2){text-align:right}
+  .overview td:nth-child(n+3)::before{content:attr(data-name);display:block;font-size:.76rem;color:var(--soft)}
+}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#edf5f7;--soft:#bdced4;--line:#394f5a;
+--paper:#10212c;--wash:#203744;--a:#53d9ee;--b:#ffae77;--diff:#baaeff}}
+</style>
+<header><strong>OpenFreqBench <span class="tag"> / {{ audit.profile }}</span></strong>
+<nav>{% if module %}<a href="index.html">All pairs</a>{% endif %}
+<a href="comparison.csv">Comparison CSV</a><a href="audit.json">Methods &amp; settings</a></nav></header>
+<main>
+{% if not module %}
+<h1>{{ pairs|selectattr("status","equalto","different")|list|length }} of {{ pairs|length }} pairs differ at default settings</h1>
+<p>{{ pairs|length }} candidate pairs · {{ n_cases }} shared inputs · {{ n_records }} comparisons.
+A single discrepancy rules out identical delivered frequencies at the tested defaults.
+The size of the gap does not establish which method is more accurate.</p>
+<p class="sub">Absolute tolerance {{ audit.atol_hz }} Hz · {{ audit.fs_hz }} samples/s ·
+no time shift · startup included. P03 has no validity flag. The mask column counts samples
+where only one output is finite. Post counts signals with a numerical difference on jointly finite samples with local validity from 200 ms onward, out of signals with such samples.</p>
+<div class="scroll"><table class="overview">
+<thead><tr><th>Open traces</th><th>P03</th><th>Match</th><th>Differ</th><th>Missing</th><th>Mask Δ</th><th>Post</th>
+<th>Max |Δ| (Hz)</th><th>Run checks</th></tr></thead>
+<tbody>{% for item in pairs %}<tr><td><a href="{{ item.module }}.html">{{ item.name }}</a></td>
+<td>{{ item.module }}</td><td data-name="Match">{{ item.matches }}</td><td data-name="Differ">{{ item.different }}</td>
+<td data-name="Missing">{{ item.missing }}</td><td data-name="Mask Δ">{{ item.masks }}</td><td data-name="Post">{{ item.post }}/{{ item.support }}</td><td data-name="Peak (Hz)">{{ item.maximum }}</td>
+<td data-name="Run checks">{% if item.complete %}Complete{% else %}<span class="warn">Incomplete</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<h2>Outside the paired comparison</h2>
+<p>Type-3 SOGI-PLL has no dedicated registry ID. The following {{ unpaired|length }} entries have no
+assigned P03 control. They are excluded from the counts above.</p>
+<p>{{ unpaired|join(' · ') }}</p>
+<details><summary>Model identity and training evidence</summary>
+{% for key, entry in audit.registry.items() if entry.model %}<h3>{{ key }}</h3>
+<pre>{{ entry.model|tojson(indent=2) }}</pre>{% endfor %}</details>
+{% else %}
+<h1>{{ name }} <span class="sub">/ P03 {{ module }}</span></h1>
+<p>Same voltage and clock. Δ is the registry output minus P03. All finite values are drawn,
+including held outputs. The bar below shows when the registry declares a finite estimate valid.</p>
+<p class="sub">Declared latency in samples · P03 {{ pair.p03.declared_latency_samples }} ·
+Registry {{ pair.registry.declared_latency_samples }}. Each method defines this quantity separately.
+The curves use the delivery index as recorded.</p>
+{% if not pair.complete %}<p class="warn">Incomplete comparison. Check the execution details below.</p>{% endif %}
+<div class="tools">
+<label>Signal <select id="signal">{% for row in rows %}<option value="{{ row.case }}">{{ row.case }}</option>{% endfor %}</select></label>
+<label>Window <select id="range"><option value="full">Full record</option>
+<option value="start">Startup · 0–50 ms</option><option value="event">Event · 180–250 ms</option>
+<option value="peak">Peak ±5 ms</option></select></label>
+<a id="file" href="{{ rows[0].trace }}">Raw NPZ</a></div>
+<p class="sub"><strong style="color:var(--a)">━━ P03</strong> &nbsp;
+<strong style="color:var(--b)">┅┅ Registry</strong> &nbsp;
+<strong style="color:var(--diff)">━━ Δ</strong> &nbsp; | Event marker at 200 ms</p>
+<canvas id="curves" aria-label="Voltage, delivered frequencies, difference and local validity over time"></canvas>
+<label>Inspect sample <input type="range" id="sample" value="2000" max="4000"></label>
+<output id="readout" for="sample"></output>
+<h2>Evidence by signal</h2>
+<p class="sub">Peak includes startup. Post-event peak requires two finite values and local validity
+at or after 200 ms. Missing values are shown as a dash. Indices start at zero.</p>
+<div class="scroll"><table><thead><tr>
+<th>Signal</th><th>Result</th><th>First Δ</th><th>Mask Δ</th><th>Peak (Hz)</th>
+<th>Peak (ms)</th><th>Post-event (Hz)</th><th>Post-event n</th></tr></thead>
+<tbody>{% for r in rows %}<tr id="row-{{ r.case }}">
+<td>{{ r.case }}</td><td>{{ r.result }}</td><td>{{ r.get('first_difference') or '—' }}</td>
+<td>{{ r.get('finite_mismatches') or '—' }}</td>
+<td>{{ '%.6g'|format(r.get('max_abs_hz')|float) if r.get('max_abs_hz') else '—' }}</td>
+<td>{{ '%.1f'|format(1000*r.get('peak_time_s')|float) if r.get('peak_time_s') else '—' }}</td>
+<td>{{ '%.6g'|format(r.get('max_valid_post_hz')|float) if r.get('max_valid_post_hz') else '—' }}</td>
+<td>{{ r.get('joint_valid_post') or '—' }}</td></tr>{% endfor %}</tbody></table></div>
+<details><summary>Checks, failures and parameters</summary>
+<pre>{{ pair|tojson(indent=2) }}
+{{ audit.registry[name]|tojson(indent=2) }}
+{{ audit.historical[module]|tojson(indent=2) }}</pre></details>
+<script>
+const rows={{ rows|tojson }}, traces={{ traces|tojson }};
+const get=id=>document.getElementById(id), canvas=get("curves"), ctx=canvas.getContext("2d");
+const signal=get("signal"), range=get("range"), sample=get("sample");
+const fmt=x=>Number.isFinite(x)?Number(x.toPrecision(6)).toString():"—";
+const color=k=>getComputedStyle(document.documentElement).getPropertyValue("--"+k).trim();
+const A=2000, last=4000;
+let lo,hi,record;
+function setView(){
+  const current=rows.find(r=>r.case===signal.value);
+  for(const row of rows)get("row-"+row.case).classList.toggle("focus",row===current);
+  get("file").href=current.trace;
+  record=traces[signal.value];
+  const peak=Number(current.peak_index||A);
+  [lo,hi]={full:[0,last],start:[0,500],event:[1800,2500],peak:[Math.max(0,peak-50),Math.min(last,peak+50)]}[range.value];
+  const center=range.value==="start"?Number(current.first_difference||0):peak;
+  sample.min=lo;sample.max=hi;sample.value=Math.min(hi,Math.max(lo,center));
+  draw();
+}
+function draw(){
+  const w=canvas.clientWidth,h=canvas.clientHeight,scale=window.devicePixelRatio||1;
+  canvas.width=w*scale;canvas.height=h*scale;ctx.scale(scale,scale);
+  const ink=color("ink"),grid=color("line"),a=color("a"),b=color("b"),d=color("diff");
+  const x=i=>74+(i-lo)*(w-90)/(hi-lo),s=Number(sample.value);
+  const {voltage_pu:v,p03_hz:p=[],registry_hz:q=[],registry_valid:valid=[]}=record;
+  const diff=v.map((_,i)=>Number.isFinite(q[i])&&Number.isFinite(p[i])?q[i]-p[i]:null);
+  ctx.font="12px system-ui";
+  function line(x0,y0,x1,y1,c){
+    ctx.strokeStyle=c;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+  }
+  function panel(y,height,title,series){
+    const values=series.flatMap(([t])=>t.slice(lo,hi+1).filter(Number.isFinite));
+    let min=values.length?Math.min(...values):0,max=values.length?Math.max(...values):1;
+    if(title==="Voltage (pu)"){max=Math.max(Math.abs(min),Math.abs(max));min=-max}
+    const padding=Math.max(1e-13,(max-min)*.06,Math.abs(max)*1e-9);
+    min-=padding;max+=padding;
+    const py=z=>y+height*(max-z)/(max-min);
+    ctx.fillStyle=ink;ctx.textAlign="left";ctx.fillText(title,74,y-7);
+    ctx.textAlign="right";
+    for(const val of [min,(max+min)/2,max]){
+      line(x(lo),py(val),x(hi),py(val),grid);ctx.fillText(fmt(val),68,py(val)+4,64);
+    }
+    if(lo<=A&&hi>=A){ctx.setLineDash([3,4]);line(x(A),y,x(A),y+height,ink);ctx.setLineDash([])}
+    for(const [t,c,dashed] of series){
+      ctx.beginPath();ctx.strokeStyle=c;ctx.lineWidth=1.6;ctx.setLineDash(dashed?[5,3]:[]);
+      let gap=true;
+      for(let i=lo;i<=hi;i++){
+        if(!Number.isFinite(t[i])){gap=true;continue}
+        if(gap)ctx.moveTo(x(i),py(t[i]));else ctx.lineTo(x(i),py(t[i]));gap=false;
+      }
+      ctx.stroke();ctx.setLineDash([]);
+    }
+    line(x(s),y,x(s),y+height,ink);
+  }
+  panel(23,72,"Voltage (pu)",[[v,a]]);
+  panel(126,116,"Frequency (Hz)",[[p,a],[q,b,true]]);
+  panel(274,84,"Δ (Hz)",[[diff,d]]);
+  ctx.fillStyle=grid;ctx.fillRect(x(lo),373,x(hi)-x(lo),6);
+  ctx.fillStyle=a;
+  for(let i=lo;i<=hi;){
+    if(!valid[i]||!Number.isFinite(q[i])){i++;continue}
+    const start=i;
+    while(i<=hi&&valid[i]&&Number.isFinite(q[i]))i++;
+    ctx.fillRect(x(start),373,Math.max(1,x(Math.min(i,hi))-x(start)),6);
+  }
+  ctx.fillStyle=ink;ctx.textAlign="right";ctx.fillText("Valid",68,380);
+  const ticks=w<500?2:5;
+  for(let j=0;j<=ticks;j++){
+    const i=Math.round(lo+(hi-lo)*j/ticks);
+    ctx.textAlign=j===0?"left":(j===ticks?"right":"center");ctx.fillText((i/10).toFixed(1),x(i),400);
+  }
+  ctx.textAlign="center";ctx.fillText("Time (ms)",(x(lo)+x(hi))/2,422);
+  get("readout").textContent=["n = "+s,(s/10).toFixed(1)+" ms","P03 "+fmt(p[s])+" Hz","Registry "+fmt(q[s])+" Hz","Δ "+fmt(diff[s])+" Hz",valid[s]&&Number.isFinite(q[s])?"valid":"invalid or missing"].join(" · ");
+}
+signal.onchange=range.onchange=setView;sample.oninput=draw;
+window.addEventListener("resize",draw);matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+if({{ module|tojson }}==="zcd"){signal.value="off_nominal";range.value="start"}
+setView();
+</script>
+{% endif %}
+<p class="sub">Synthetic diagnostics · No PMU certification · P03 {{ audit.p03_revision[:10] }}</p>
+</main></html>
