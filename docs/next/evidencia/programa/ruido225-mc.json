@@ -1,0 +1,37 @@
+[
+  {
+    "kind": "gaussian",
+    "power_ratio": 0.999305120616673,
+    "occupancy": 0.0,
+    "mean_length_samples": null,
+    "passed": true
+  },
+  {
+    "kind": "ar1",
+    "power_ratio": 0.9995642887915641,
+    "occupancy": 0.0,
+    "mean_length_samples": null,
+    "passed": true
+  },
+  {
+    "kind": "laplace",
+    "power_ratio": 0.9995583667354808,
+    "occupancy": 0.0,
+    "mean_length_samples": null,
+    "passed": true
+  },
+  {
+    "kind": "sparse",
+    "power_ratio": 0.9888646106496012,
+    "occupancy": 0.00991063617047869,
+    "mean_length_samples": 1.0098086048215025,
+    "passed": true
+  },
+  {
+    "kind": "clustered",
+    "power_ratio": 0.956793945608507,
+    "occupancy": 0.009353518310211223,
+    "mean_length_samples": 48.43140495867769,
+    "passed": true
+  }
+]

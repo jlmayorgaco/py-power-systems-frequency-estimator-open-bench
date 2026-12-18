@@ -1,0 +1,31 @@
+{
+  "schema": "extra232-v1",
+  "method": "koopman",
+  "p03_revision": "1f0a249989574fd7be402192597ed5a9b46ab220",
+  "source_hash": "e32e0778f27a74f53929cc825ac820bcc346e1930414bf952d18390d089e1944",
+  "machine": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+  "logical_cpus": 22,
+  "python": "3.13.9",
+  "numpy": "2.5.5",
+  "workers": 6,
+  "threads_per_worker": 1,
+  "blocks": 60,
+  "repetitions": 5,
+  "success": 60,
+  "failed": 0,
+  "source_s": 3.0056531000882387,
+  "pool_wall_s": 111.83338470000308,
+  "sampled_tree_peak_rss_bytes": 1062658048,
+  "continuation_sum_s": [
+    92.77658389986027,
+    95.1330042007612,
+    94.85877260006964,
+    89.57242049963679,
+    89.03466939995997
+  ],
+  "median_continuation_sum_s": 92.77658389986027,
+  "prefix_sum_s": 93.22363519924693,
+  "max_error_hz": 0.0,
+  "records_per_second": 0.5365124212322829
+}

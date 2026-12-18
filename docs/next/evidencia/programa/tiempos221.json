@@ -1,0 +1,173 @@
+{
+  "confirmatory": {
+    "comparisons": [
+      {
+        "a": "crossing",
+        "b": "held",
+        "budget_ms": 20,
+        "min_coverage": 0.0,
+        "paired_rmse_difference_hz": null,
+        "status": "unsupported"
+      },
+      {
+        "a": "crossing",
+        "b": "delayed",
+        "budget_ms": 20,
+        "min_coverage": 0.0,
+        "paired_rmse_difference_hz": null,
+        "status": "unsupported"
+      },
+      {
+        "a": "crossing",
+        "b": "held",
+        "budget_ms": 40,
+        "min_coverage": 0.0,
+        "paired_rmse_difference_hz": null,
+        "status": "unsupported"
+      },
+      {
+        "a": "crossing",
+        "b": "delayed",
+        "budget_ms": 40,
+        "min_coverage": 0.6571428571428571,
+        "paired_rmse_difference_hz": null,
+        "status": "unsupported"
+      },
+      {
+        "a": "crossing",
+        "b": "held",
+        "budget_ms": 80,
+        "min_coverage": 0.11428571428571428,
+        "paired_rmse_difference_hz": null,
+        "status": "unsupported"
+      },
+      {
+        "a": "crossing",
+        "b": "delayed",
+        "budget_ms": 80,
+        "min_coverage": 0.9714285714285714,
+        "paired_rmse_difference_hz": -1.0094526259792322,
+        "status": "ok"
+      }
+    ],
+    "count": 60,
+    "failures": [],
+    "source_sha256": "93a2203c7b021b841b9d5590f8e4f76dec7cd961bb2bfda283a5116933f1b1a5",
+    "lock_sha256": "7d8daecdacff14204948ca6056909691ee818d1bdb216495e41c3a04c5434129",
+    "sha256": "9a68e521b9caf66539bd5cbd3950e6bccc33a08194bae181b2791fda0bd68c21"
+  },
+  "linux-confirmatory": {
+    "comparisons": [
+      {
+        "a": "crossing",
+        "b": "held",
+        "budget_ms": 20,
+        "min_coverage": 0.0,
+        "paired_rmse_difference_hz": null,
+        "status": "unsupported"
+      },
+      {
+        "a": "crossing",
+        "b": "delayed",
+        "budget_ms": 20,
+        "min_coverage": 0.0,
+        "paired_rmse_difference_hz": null,
+        "status": "unsupported"
+      },
+      {
+        "a": "crossing",
+        "b": "held",
+        "budget_ms": 40,
+        "min_coverage": 0.0,
+        "paired_rmse_difference_hz": null,
+        "status": "unsupported"
+      },
+      {
+        "a": "crossing",
+        "b": "delayed",
+        "budget_ms": 40,
+        "min_coverage": 0.6571428571428571,
+        "paired_rmse_difference_hz": null,
+        "status": "unsupported"
+      },
+      {
+        "a": "crossing",
+        "b": "held",
+        "budget_ms": 80,
+        "min_coverage": 0.11428571428571428,
+        "paired_rmse_difference_hz": null,
+        "status": "unsupported"
+      },
+      {
+        "a": "crossing",
+        "b": "delayed",
+        "budget_ms": 80,
+        "min_coverage": 0.9714285714285714,
+        "paired_rmse_difference_hz": -1.0094526259792322,
+        "status": "ok"
+      }
+    ],
+    "count": 60,
+    "failures": [],
+    "source_sha256": "93a2203c7b021b841b9d5590f8e4f76dec7cd961bb2bfda283a5116933f1b1a5",
+    "lock_sha256": "7d8daecdacff14204948ca6056909691ee818d1bdb216495e41c3a04c5434129",
+    "sha256": "1600c4c0746d878408c6548498356fbf3e01f44213e2bd74b691584cbf8fd5d3"
+  },
+  "independent-system": {
+    "comparisons": [
+      {
+        "a": "crossing",
+        "b": "held",
+        "budget_ms": 20,
+        "min_coverage": 0.0,
+        "paired_rmse_difference_hz": null,
+        "status": "unsupported"
+      },
+      {
+        "a": "crossing",
+        "b": "delayed",
+        "budget_ms": 20,
+        "min_coverage": 0.0,
+        "paired_rmse_difference_hz": null,
+        "status": "unsupported"
+      },
+      {
+        "a": "crossing",
+        "b": "held",
+        "budget_ms": 40,
+        "min_coverage": 0.0,
+        "paired_rmse_difference_hz": null,
+        "status": "unsupported"
+      },
+      {
+        "a": "crossing",
+        "b": "delayed",
+        "budget_ms": 40,
+        "min_coverage": 0.6571428571428571,
+        "paired_rmse_difference_hz": null,
+        "status": "unsupported"
+      },
+      {
+        "a": "crossing",
+        "b": "held",
+        "budget_ms": 80,
+        "min_coverage": 0.11428571428571428,
+        "paired_rmse_difference_hz": null,
+        "status": "unsupported"
+      },
+      {
+        "a": "crossing",
+        "b": "delayed",
+        "budget_ms": 80,
+        "min_coverage": 0.9714285714285714,
+        "paired_rmse_difference_hz": -1.0094526259792322,
+        "status": "ok"
+      }
+    ],
+    "count": 60,
+    "failures": [],
+    "source_sha256": "93a2203c7b021b841b9d5590f8e4f76dec7cd961bb2bfda283a5116933f1b1a5",
+    "lock_sha256": "7d8daecdacff14204948ca6056909691ee818d1bdb216495e41c3a04c5434129",
+    "sha256": "75049155456872ffd76d652cfcebf1537f72326016cb70966a3c06b9ef90c2f9"
+  }
+}
