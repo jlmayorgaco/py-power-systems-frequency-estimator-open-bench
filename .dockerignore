@@ -11,6 +11,10 @@
 !src/openfreqbench/**
 !native/
 !native/*.cpp
+!native/ofb_stream.hpp
+!web/
+!web/lab/
+!web/lab/candidate.js
 !scripts/
 !scripts/*.py
 !scripts/*.cjs

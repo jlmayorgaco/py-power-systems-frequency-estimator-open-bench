@@ -22,6 +22,7 @@ COPY CITATION.cff CHANGELOG.md ./
 COPY legacy_sgsma/chamorro_case7_3ph.csv legacy_sgsma/
 COPY scripts/ scripts/
 COPY tests/ tests/
+COPY web/lab/candidate.js web/lab/
 COPY examples/ examples/
 COPY docs/next/ docs/next/
 COPY docs/guide/ docs/guide/

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>Frequency lab · OpenFreqBench</title>
+        <link rel="icon" href="data:," />
+        <link rel="stylesheet" href="STYLE_FILE" />
+        <script defer src="APP_FILE"></script>
+    </head>
+    <body>
+        <header>
+            <nav>
+                <a class="brand" href="./"
+                    ><svg
+                        width="40"
+                        height="32"
+                        viewBox="0 0 40 32"
+                        fill="none"
+                        aria-hidden="true"
+                    >
+                        <path
+                            d="M1 17C10 17 8 3 14 3S20 29 26 29S30 17 39 17"
+                            stroke="#007b90"
+                            stroke-width="4"
+                        />
+                        <circle cx="26" cy="29" r="3" fill="#1260d3" /></svg
+                    >OpenFreqBench</a
+                >
+                <a
+                    href="https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/"
+                    >Guide ↗</a
+                ><a
+                    href="https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench"
+                    >GitHub ↗</a
+                >
+            </nav>
+        </header>
+        <main>
+            <section class="heading">
+                <div>
+                    <h1>Frequency lab</h1>
+                    <p>
+                        Compare estimators on the same voltage signal, in your
+                        browser.
+                    </p>
+                </div>
+                <div class="mode" id="mode">Checking WebAssembly…</div>
+            </section>
+            <section class="scope" aria-label="Experiment">
+                <div class="bar">
+                    <label class="grow"
+                        >Scenario<select id="scenario">
+                            <option value="ramp">
+                                Frequency ramp · −2 Hz/s
+                            </option>
+                            <option value="jump">Phase jump · +45°</option>
+                            <option value="sag">Voltage sag · 0.75 pu</option>
+                        </select></label
+                    >
+                    <label
+                        >Blocks<select id="blocks">
+                            <option>1</option>
+                            <option>10</option>
+                            <option selected>60</option>
+                            <option>120</option>
+                        </select></label
+                    >
+                    <label
+                        >Workers<select id="workers">
+                            <option>1</option>
+                            <option selected>2</option>
+                            <option>4</option>
+                        </select></label
+                    >
+                    <button id="run" disabled>▶ Run benchmark</button
+                    ><button id="cancel" hidden>Cancel</button>
+                </div>
+                <div class="details">
+                    <span id="estimate"></span
+                    ><span id="state" role="status" aria-live="polite"
+                        >Loading controls…</span
+                    >
+                </div>
+                <progress id="progress" max="60" value="0" hidden></progress>
+                <div class="legend">
+                    <span class="ref">Reference</span
+                    ><span class="zc">ZeroCrossing</span
+                    ><span class="ekf">EKF_Freq</span
+                    ><span class="local" id="legend" hidden>Candidate</span>
+                    <label
+                        ><input id="zoom" type="checkbox" /> Zoom to
+                        onset</label
+                    >
+                </div>
+                <canvas
+                    id="plot"
+                    role="img"
+                    aria-label="Block 1. Voltage in pu, frequency estimates and errors in Hz on the same timeline. Event at zero milliseconds."
+                ></canvas>
+                <div class="foot">
+                    <span
+                        >Block 01 &nbsp; / &nbsp; 10 kHz &nbsp; / &nbsp; 60 Hz
+                        nominal</span
+                    ><span>Time from event (ms)</span>
+                </div>
+            </section>
+            <section class="results">
+                <div class="title">
+                    <h2>Paired results</h2>
+                    <button id="save" disabled>Export JSON ↓</button>
+                </div>
+                <p id="note">
+                    Exploratory · 0.1 to 500 ms after the event · equal block
+                    weights
+                </p>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Estimator</th>
+                                <th>Valid samples</th>
+                                <th>RMSE (Hz)</th>
+                                <th>Δ vs ZeroCrossing (Hz)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="metrics"></tbody>
+                    </table>
+                </div>
+                <p id="support"></p>
+            </section>
+            <details>
+                <summary>Method editor and local Wasm</summary>
+                <p>
+                    Run one optional candidate alongside both controls. The JSON
+                    editor accepts a constant frequency from 40 to 80 Hz and a
+                    delay of 0–800 samples. This negative control only checks
+                    timing and masking.
+                </p>
+                <div class="edit">
+                    <label
+                        >Candidate<select id="kind">
+                            <option value="off">None</option>
+                            <option value="constant">Constant control</option>
+                            <option value="wasm">Approved Wasm v1</option>
+                        </select></label
+                    >
+                    <label
+                        >Control JSON<input
+                            id="spec"
+                            value='{"hz":60,"delay":0}'
+                    /></label>
+                    <label
+                        >Local module<input
+                            type="file"
+                            accept=".wasm"
+                            id="file"
+                    /></label>
+                </div>
+                <p>
+                    Use trusted modules only. The worker allows no host imports,
+                    up to 16 MiB and 5 seconds per block. No code is exported.
+                </p>
+                <a id="template" href="TEMPLATE_FILE" download
+                    >Download the C++ template ↓</a
+                >
+            </details>
+            <details>
+                <summary>Protocol, limits and verification</summary>
+                <p>
+                    Single-phase synthetic inputs, seed 241000 + block index,
+                    uniform noise ±0.001 pu. The first 300 ms warm up each
+                    method. Errors use the regular frequency, excluding the jump
+                    impulse. Each scored block needs at least 95% support shared
+                    by every method. The dashed line marks the event. No
+                    held-out data or IEEE conformance claims.
+                </p>
+                <p id="caps"></p>
+                <p>
+                    Export, then verify from a repository checkout with
+                    <code>python -m scripts.verify_lab results.json</code>. For
+                    other estimators, recordings or larger studies, install the
+                    Python package and run <code>ofb --help</code>. Local Python
+                    runs with your account privileges.
+                </p>
+            </details>
+            <footer>
+                OpenFreqBench &nbsp; / &nbsp; Exploratory protocol 241-v1 &nbsp;
+                / &nbsp; No uploads
+            </footer>
+        </main>
+    </body>
+</html>
