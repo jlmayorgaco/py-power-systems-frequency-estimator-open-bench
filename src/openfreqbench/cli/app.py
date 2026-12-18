@@ -18,6 +18,7 @@ from openfreqbench.cli.commands.fairness import fairness_cmd
 from openfreqbench.cli.commands.iec import iec_cmd
 from openfreqbench.cli.commands.list_items import list_cmd
 from openfreqbench.cli.commands.matrix import matrix_app
+from openfreqbench.cli.commands.models import models_cmd
 from openfreqbench.cli.commands.panel import panel_app
 from openfreqbench.cli.commands.pilot import pilot_app
 from openfreqbench.cli.commands.pmu import pmu_cmd
@@ -55,6 +56,7 @@ app.command("ieee13-emt")(emt_cmd)
 app.command("reference")(reference_cmd)
 app.command("publish")(publish_cmd)
 app.command("list")(list_cmd)
+app.command("models")(models_cmd)
 app.command("compare")(compare_cmd)
 app.command("doctor")(doctor_cmd)
 app.command("status")(status_cmd)
