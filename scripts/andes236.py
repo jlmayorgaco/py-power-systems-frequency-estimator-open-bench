@@ -14,6 +14,14 @@ import numpy as np
 def generate(out: Path, step=0.0078125, duration=2.0):
     import andes
 
+    if (
+        not np.isfinite(step)
+        or step <= 0
+        or not np.isfinite(duration)
+        or duration <= 1.4
+    ):
+        raise ValueError("Step must be positive and duration must include all events")
+
     if andes.__version__ != "2.0.0":
         raise RuntimeError("ANDES 2.0.0 required")
     from openfreqbench.io.physical import (
@@ -26,6 +34,8 @@ def generate(out: Path, step=0.0078125, duration=2.0):
 
     source = Path(andes.get_case("ieee39/ieee39_full.xlsx"))
     sha = hashlib.sha256(source.read_bytes()).hexdigest()
+    if sha != "9c2048dc94201ee48ffe816de65d53831fa1f4b0e7fdf32f24c50f1017edcfe5":
+        raise ValueError("ANDES IEEE39 case digest differs from the reviewed case")
     out.mkdir(parents=True, exist_ok=False)
     results = {}
     for event in ("control", "load", "trip", "fault"):
@@ -66,6 +76,13 @@ def generate(out: Path, step=0.0078125, duration=2.0):
         if not success:
             raise RuntimeError(f"{event}: TDS failed")
         t = np.asarray(ss.dae.ts.t, dtype=float)
+        if (
+            len(t) < 2
+            or not np.isfinite(t).all()
+            or t[-1] < duration - 1e-9
+            or np.any(np.diff(t) < 0)
+        ):
+            raise RuntimeError(f"{event}: incomplete or invalid solver clock")
         y = np.asarray(ss.dae.ts.y)
         x = np.asarray(ss.dae.ts.x)
         mag = y[:, ss.Bus.v.a[15]]

@@ -30,3 +30,12 @@ def test_antialias_and_absolute_event():
 def test_invalid_clock():
     with pytest.raises(ValueError):
         convert(np.array([0.0, 0.0]), np.zeros((2, 3)), 4)
+
+
+@pytest.mark.parametrize(
+    "t",
+    [np.array([0.1, 0.5]), np.array([0.0, np.nan]), np.array([0.0, -1.0])],
+)
+def test_missing_or_nonfinite_solver_clock(t):
+    with pytest.raises(ValueError):
+        convert(t, np.zeros((len(t), 3)), 4)

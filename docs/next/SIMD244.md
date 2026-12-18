@@ -14,3 +14,18 @@ La salida contiene CSV de cinco repeticiones, resumen con rangos, primeras llama
 En Windows 11, 22 CPU lógicas Intel, Python 3.13.9 y NumPy 2.5.5, las medianas de 128 flujos con un trabajador fueron 10,21 ms para NumPy, 11,88 ms escalar, 10,90 ms SIMD y 10,54 ms ABI. SIMD con dos y cuatro trabajadores tardó 19,99 y 19,37 ms. La carga y el modo energético no se controlaron. Los términos y máscaras coincidieron exactamente. Se conserva NumPy y el ABI existente para esta carga. La comparación no mide el motor recursivo completo.
 
 GPU queda sin evaluar. En equipos sin compilador compatible se puede usar NumPy o el ABI disponible. No se habilita una ruta GPU automática. Se requiere una segunda máquina antes de generalizar.
+
+## One OpenCL candidate
+
+Run `python -m scripts.gpu244 --output artifacts/program/gpu244 --power Balanced` with PyOpenCL, NumPy, psutil and threadpoolctl. The script writes its device and exact f64 policy before dispatch. Devices without double precision use the CPU route. An absent OpenCL loader or ICD requires the CPU route as well.
+
+On Intel Arc Graphics, driver 32.0.101.9033, OpenCL 3.0 NEO and PyOpenCL 2026.1.5, setup took 834 ms and kernel build took 3,499 ms. Each row uses the median of seven alternating warm pairs, in milliseconds. The host allocates reusable device buffers before each batch series. Timed GPU calls include dispatch, two transfers to device, synchronization, transfer back and the same ordered host reduction. The CPU uses one NumPy stream loop. This is a terms-only candidate, with no device-side estimator.
+
+| Streams × 8,001 samples | CPU | GPU |
+| --- | ---: | ---: |
+| 1 | 0.106 | 0.312 |
+| 8 | 1.557 | 1.938 |
+| 32 | 3.614 | 6.163 |
+| 128 | 16.020 | 24.936 |
+
+All terms, nonfinite positions, reductions and ages matched exactly. The GPU did not recover transfer costs on these batches. Leave this kernel disabled on this configuration. These times do not predict performance for other hardware or larger transforms.

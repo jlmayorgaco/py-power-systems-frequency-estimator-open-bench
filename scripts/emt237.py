@@ -31,6 +31,7 @@ from openfreqbench.scenarios.ieee13_emt import (
     ON,
     PHASE,
     SAG,
+    SOURCE_SHA256,
     STOP,
     L,
     R,
@@ -64,7 +65,16 @@ def convert(raw_t, raw_v, substeps, output_hz=4800):
     """Interpolate solver steps to the declared fine grid, then zero-phase FIR decimate."""
     if substeps not in (4, 8) or output_hz not in (2400, 4800):
         raise ValueError("Unsupported sampling configuration")
-    if np.any(np.diff(raw_t) <= 0) or raw_v.shape != (len(raw_t), 3):
+    if (
+        len(raw_t) < 2
+        or raw_t.ndim != 1
+        or raw_v.shape != (len(raw_t), 3)
+        or not np.isfinite(raw_t).all()
+        or not np.isfinite(raw_v).all()
+        or raw_t[0] < 0
+        or raw_t[0] > 1 / (FS * substeps) + 1e-12
+        or np.any(np.diff(raw_t) <= 0)
+    ):
         raise ValueError("Invalid solver clock or channels")
     rate = FS * substeps
     grid = np.arange(round(STOP * rate) + 1) / rate
@@ -185,6 +195,8 @@ def run(solver, out, output_hz=4800):
                 substeps=substeps,
                 solver_seconds=elapsed,
                 deck_sha256=digest,
+                source_master_sha256=SOURCE_SHA256,
+                source_line="Line.650632",
                 record_sha256=digest_record,
                 rmse_v=float(np.sqrt(np.mean(err**2))),
                 max_v=float(np.max(np.abs(err))),

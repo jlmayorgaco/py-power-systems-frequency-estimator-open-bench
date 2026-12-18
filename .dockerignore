@@ -62,3 +62,11 @@
 **/*.dll
 **/*.so
 **/.env*
+
+# Pinned public IEEE 13 manifest and reference only
+!assets/
+assets/**
+!assets/opendss/
+!assets/opendss/ieee13/
+!assets/opendss/ieee13/case.json
+!assets/opendss/ieee13/reference.csv
