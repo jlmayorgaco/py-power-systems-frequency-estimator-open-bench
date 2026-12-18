@@ -88,7 +88,7 @@ class RLSEstimator(BaseEstimator):
     RLS AR(2) frequency estimator with optional decimation and MA post-filter.
 
     Complexity: O(1) per decimated sample (4-element matrix algebra).
-    Latency:    ``win_smooth * decim`` samples before first valid output.
+    Latency:    ``(win_smooth + startup_lags) * decim`` samples through first valid output.
 
     Parameters
     ----------
@@ -102,6 +102,10 @@ class RLSEstimator(BaseEstimator):
     decim : int
         Decimation factor (process every ``decim``-th sample).  Default 50.
         Effective sample rate = fs / decim.
+    startup_policy : str
+        "padded-v1" (historical default) fits from the first decimated sample.
+        "measured-v1" collects two real lags before fitting. The prior ages
+        on both ticks, and the smoother only counts actual fits.
     """
 
     SPEC = EstimatorSpec(
@@ -168,6 +172,12 @@ class RLSEstimator(BaseEstimator):
         self._decim: int = max(1, int(self._config.get("decim", 50)))
         self._smooth_win: int = max(1, int(self._config.get("win_smooth", 20)))
 
+        startup = self._config.get("startup_policy", "padded-v1")
+        if startup not in ("padded-v1", "measured-v1"):
+            raise ValueError("Unknown RLS startup_policy")
+        self._startup_lags = 2 if startup == "measured-v1" else 0
+        if self._startup_lags and not 0.0 < self._lam <= 1.0:
+            raise ValueError("Measured RLS requires 0 < lam <= 1")
         self._dt_eff: float = self._decim / fs
 
         # AR(2) initialisation at nominal frequency
@@ -181,14 +191,16 @@ class RLSEstimator(BaseEstimator):
 
         # Shift register for the two most recent *decimated* observations
         # (maxlen=3 so after appending y[n] we can still retrieve y[n-1] and y[n-2])
-        self._y_sr: deque[float] = deque([0.0, 0.0, 0.0], maxlen=3)
+        self._y_sr: deque[float] = deque(
+            [] if self._startup_lags else [0.0] * 3, maxlen=3,
+        )
 
         self._decim_cnt: int = 0
         self._f_buf: deque[float] = deque(maxlen=self._smooth_win)
         self._last_f: float = self.NOMINAL_FREQ_HZ
 
     def structural_latency_samples(self) -> int:
-        return self._smooth_win * self._decim
+        return (self._smooth_win + self._startup_lags) * self._decim
 
     # ── Public interface ───────────────────────────────────────────────────────
 
@@ -207,6 +219,12 @@ class RLSEstimator(BaseEstimator):
                 valid=len(self._f_buf) >= self._smooth_win,
             )
         self._decim_cnt = 0
+
+        if len(self._y_sr) < self._startup_lags:
+            # Advance the forgetting clock without inventing a lag or a fit.
+            self._y_sr.append(z)
+            self._P /= self._lam
+            return EstimatorOutput(frequency_hz=self._last_f, valid=False)
 
         self._rls_step(z)
 
