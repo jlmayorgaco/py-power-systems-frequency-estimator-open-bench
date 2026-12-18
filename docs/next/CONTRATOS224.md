@@ -20,7 +20,7 @@ P03 usa ventana de un ciclo nominal y subespacios deslizantes. Local usa ventana
 
 [P03 · IPDFT_Estimator](https://github.com/jlmayorgaco/paper-P03-sgsma-frequency-estimators-benchmark/blob/1f0a249989574fd7be402192597ed5a9b46ab220/src/estimators/ipdft.py) · [Local · IpDFTEstimator](../../src/openfreqbench/estimators/monophasic/f2_window/ipdft.py)
 
-P03 usa dos ciclos y decimación configurable, interpolación espectral y control de límites. Local usa ventana de 1024 muestras por defecto e interpolación de DFT. Salida tras llenar ventana, con límites de validez.
+P03 usa dos ciclos y decimación configurable, interpolación espectral y control de límites. Local usa ventana de 1024 muestras y salto de 512 con interpolación de DFT. Salida tras llenar ventana, con límites de validez.
 
 ### Koopman_RKDPMU
 
@@ -32,7 +32,7 @@ P03 usa ventana de 1,5 ciclos y calcula cada diez muestras si hay señal suficie
 
 [P03 · LKF2_Estimator](https://github.com/jlmayorgaco/paper-P03-sgsma-frequency-estimators-benchmark/blob/1f0a249989574fd7be402192597ed5a9b46ab220/src/estimators/lkf2.py) · [Local · LinearKalmanEstimator](../../src/openfreqbench/estimators/monophasic/f1_kalman/linear_kalman.py)
 
-P03 estima DC y dos componentes con referencia móvil y A identidad. Obtiene frecuencia integrando diferencias de fase envueltas, con LPF opcional. Local LKF usa tres estados y referencia temporal, estima omega como estado. Validez tras un ciclo y amplitud suficiente. No confundir LKF2 con el LKF de dos componentes de P03.
+P03 estima DC y dos componentes con referencia móvil y A identidad. Obtiene frecuencia integrando diferencias de fase envueltas, con LPF opcional. Local LKF usa tres estados y referencia temporal, estima omega como estado. La validez exige una frecuencia finita dentro de 40–80 Hz tras el arranque de un ciclo. No confundir LKF2 con el LKF de dos componentes de P03.
 
 ### SRF_PLL
 
@@ -52,11 +52,13 @@ P03 ajusta polos por SVD en ventana de dos ciclos nominales por defecto y usa un
 
 P03 usa fase, omega, amplitud y ROCOF, tensión y derivada filtrada, ponderación robusta y Q selectiva. Limita a 40–80 Hz. Local usa fase y omega, amplitud RMS EMA, Huber y adaptación de R. Entrega por muestra con validez tras dos ciclos y banda 40–80 Hz.
 
+El archivo [ra_ekf.py](../../src/openfreqbench/estimators/monophasic/f1_kalman/ra_ekf.py) también contiene una clase de cuatro estados denominada `RA_EKF`. El registro de 40 métodos enlaza `RAEKF` con `raekf.py`. La variante de cuatro estados queda fuera de esta matriz y requiere revisión independiente antes de registrarse.
+
 ### RLS
 
 [P03 · RLS_Estimator](https://github.com/jlmayorgaco/paper-P03-sgsma-frequency-estimators-benchmark/blob/1f0a249989574fd7be402192597ed5a9b46ab220/src/estimators/rls.py) · [Local · RLSEstimator](../../src/openfreqbench/estimators/monophasic/f3_recursive/rls.py)
 
-P03 identifica coeficientes recursivos con factor de olvido fijo de 0,995 en esta configuración, controla radios de polos y suaviza frecuencia. Local identifica recursivamente y filtra frecuencia con ventana. Entrega por muestra con latencia declarada.
+P03 identifica coeficientes recursivos con factor de olvido fijo de 0,995 en esta configuración, controla radios de polos y suaviza frecuencia. El registro diezma por 50, usa un factor de 0,99, limita la estimación a 40–80 Hz y promedia 20 actualizaciones. Retiene el último valor entre actualizaciones.
 
 ### SOGI_FLL
 
@@ -68,7 +70,7 @@ P03 integra SOGI por Euler semiimplícito, adapta omega con producto de error y 
 
 [P03 · SOGIPLLEstimator](https://github.com/jlmayorgaco/paper-P03-sgsma-frequency-estimators-benchmark/blob/1f0a249989574fd7be402192597ed5a9b46ab220/src/estimators/sogi_pll.py) · [Local · SOGIPllEstimator](../../src/openfreqbench/estimators/monophasic/f0_pll/sogi_pll.py)
 
-Ambos mantienen estados SOGI y lazo de fase. P03 aplica PI y suavizado de frecuencia con tiempo de establecimiento. Local entrega fase y frecuencia con validez temporal.
+Ambos mantienen estados SOGI y lazo de fase con PI, suavizado de frecuencia y límites de 50 a 70 Hz. P03 envuelve la fase al salir del intervalo de ±π y el registro la envuelve en cada paso. La ganancia SOGI predeterminada es 1,414 en P03 y √2 en el registro. Las latencias estructurales declaradas son 1.200 y 167 muestras respectivamente. Solo el registro devuelve una máscara de validez.
 
 ### TFT
 

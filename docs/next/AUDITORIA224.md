@@ -57,3 +57,72 @@ limitado inferiormente a cero.
   los cruces del tono de 59,3 Hz por interpolación directa. Se espera que P03
   actualice tras dos cruces ascendentes y el registro local tras dos cambios de
   signo de la media móvil de cinco muestras.
+
+
+## Resultados del 18 de diciembre de 2026
+
+Protocolo fijado en `909e977`. Se ejecutó el paquete construido desde el código de
+[`b2a0944`](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/tree/b2a0944d8a0f340c70ddeae934574bf83bd606bf)
+con Python 3.13.9 en Windows, sin PyTorch en el entorno de la comparación.
+Los únicos cambios respecto a la base en el código de cálculo son los del auditor.
+Los estimadores y el generador 209-v1 se conservaron.
+
+- [Contratos físicos y fuentes de las 15 parejas](CONTRATOS224.md).
+- [Identidades, parámetros efectivos, latencias, versiones y controles de repetición](evidencia/identidades-224.json).
+  Este extracto de `audit.json` omite solo el desglose de las huellas de todos los
+  módulos Python. La salida local completa conserva ese desglose.
+- [105 comparaciones por configuración y señal](evidencia/auditoria-224.csv).
+  Las rutas NPZ son relativas al informe local generado por la CLI. Un cambio de entorno
+  puede afectar los últimos dígitos y las huellas de archivos.
+
+**Las 15 parejas se distinguen con los parámetros predeterminados.** En 102 de los
+105 casos las salidas o sus máscaras de finitud difieren. Las tres coincidencias
+corresponden a TKEO en tono nominal, salto de fase y hueco. Al restringir el cálculo
+a índices desde el evento con dos frecuencias finitas y validez local, quedan 96
+casos con alguna diferencia por encima del umbral. Cada una de las 15 parejas
+conserva al menos un contraejemplo en ese intervalo. No se ha establecido una
+equivalencia que permita sustituir un método en el panel histórico.
+
+### Revisión numérica
+
+Un recálculo escalar independiente revisó 420.105 pares de muestras. En 415.849
+ambas frecuencias eran finitas y en 4.256 la finitud difería. Los 15 controles
+de repetición nominal y los prefijos con futuros distintos coincidieron.
+En 60 de las 105 filas la salida local era inválida en el máximo bruto.
+Por ejemplo, en TFT con tono nominal el máximo de 128,45 Hz ocurre al arrancar.
+Al considerar solo salidas con validez local, la diferencia de ese caso queda
+dentro de la tolerancia. Los siguientes casos requieren interpretaciones distintas.
+
+| Caso | Hallazgo y decisión |
+| --- | --- |
+| ZCD a 59,3 Hz | El registro indica validez desde el índice 47 pero mantiene 60 Hz hasta el 118 inclusive. Cambia a 59,300019 Hz en el 119. P03 actualiza por primera vez en el 286. Un cálculo por ceros analíticos e interpolación local reproduce ambas trazas con error inferior a 7 × 10⁻¹³ Hz. |
+| RLS compuesto | En el índice 2.106, P03 entrega 1.161,1861 Hz y el registro 40,1827 Hz. Investigar la identificación de polos, el acondicionamiento y la limitación de frecuencia en [#230](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/230). No atribuir el pico a un mecanismo sin aislarlo. |
+| Prony y ESPRIT nominales | La diferencia de finitud se concentra en el arranque. El acuerdo en los índices finitos de esos tonos no se conserva en todos los transitorios. Los fallos de descomposición del estudio anterior requieren [#229](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/229). |
+| SOGI-PLL | La máxima diferencia con ambos conjuntos de valores predeterminados es de 0,747 mHz. En un análisis exploratorio posterior se sustituyó únicamente la ganancia local √2 por el 1,414 de P03. El máximo de las 28.007 diferencias bajó a 1,85 × 10⁻¹³ Hz. El ensayo queda fuera de las 105 filas. Las latencias declaradas siguen siendo diferentes y P03 carece de indicador de validez. |
+
+Las comprobaciones opcionales de PI-GRU se hicieron por separado. Con PyTorch
+2.10.0 para CPU, `pi_gru_pmu.pt` cargó en la clase registrada y produjo valores
+válidos desde la muestra 99 en tonos de 57, 60 y 63 Hz. La carga estricta de
+`pi_gru_pmu_v2.pt` falló por diferencias de claves y dimensiones. Ningún peso
+participa en el contraste de 15 parejas. El origen de la partición de entrenamiento
+queda pendiente en [#231](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/231).
+
+### Reproducción
+
+Desde el repositorio de OpenFreqBench, con una copia Git local de confianza de P03
+que contenga la revisión histórica, usar una carpeta de resultados nueva.
+
+```sh
+python -m pip install ".[panel]"
+ofb panel audit --p03 ../paper-P03-sgsma-frequency-estimators-benchmark -o audit224
+python scripts/check_control_traces.py audit224
+```
+
+El segundo comando revisa ZCD y el ensayo exploratorio de SOGI-PLL.
+Abrir `audit224/index.html` permite consultar las dos curvas, su diferencia y la
+validez local. En `comparison.csv`, `first_difference` incluye diferencias en
+finitud. El máximo numérico considera únicamente índices finitos compartidos.
+Una señal sin muestras finitas compartidas con validez local desde el evento
+queda sin comparación suficiente. Se conserva el fallo con código de salida 3.
+Una discrepancia comprobada es un resultado válido de la auditoría.
+La huella del perfil 209-v1 se conserva en el campo `panel_sha256`.
