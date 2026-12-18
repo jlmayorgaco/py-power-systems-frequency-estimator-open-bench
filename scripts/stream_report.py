@@ -130,7 +130,11 @@ def figure(folder, title, series, methods):
             color=INK,
             fontsize=11,
         )
-        ax.set_xlim(left=0)
+        if "rising" in methods and j == 0:
+            ax.set_xscale("log")
+            ax.set_xlabel("RMSE (Hz, escala logarítmica)", color=INK)
+        elif "rising" not in methods:
+            ax.set_xlim(left=0)
         ax.grid(axis="x", color="#c7d4da", lw=0.65)
         ax.spines[["top", "right", "left"]].set_visible(False)
         ax.tick_params(axis="x", colors=INK, labelsize=9)
