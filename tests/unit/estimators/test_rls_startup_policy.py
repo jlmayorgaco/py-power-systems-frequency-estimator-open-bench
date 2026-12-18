@@ -74,7 +74,8 @@ def test_measured_latency_and_partition_invariance(decim: int, window: int) -> N
     chunks = [_run(estimator, signal[a:b]) for a, b in pairwise(cuts)]
     np.testing.assert_array_equal(np.concatenate([c[0] for c in chunks]), expected_hz)
     np.testing.assert_array_equal(
-        np.concatenate([c[1] for c in chunks]), expected_valid,
+        np.concatenate([c[1] for c in chunks]),
+        expected_valid,
     )
 
 
