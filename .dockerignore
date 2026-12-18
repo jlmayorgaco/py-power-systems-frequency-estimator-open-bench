@@ -15,6 +15,10 @@
 !web/
 !web/lab/
 !web/lab/candidate.js
+!web/catalog/
+!web/catalog/index.html
+!web/catalog/plot.js
+!web/catalog/report.css
 !scripts/
 !scripts/*.py
 !scripts/*.cjs

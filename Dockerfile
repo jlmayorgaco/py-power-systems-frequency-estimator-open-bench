@@ -23,6 +23,8 @@ COPY legacy_sgsma/chamorro_case7_3ph.csv legacy_sgsma/
 COPY scripts/ scripts/
 COPY tests/ tests/
 COPY web/lab/candidate.js web/lab/
+COPY web/catalog/ web/catalog/
+COPY assets/opendss/ieee13/case.json assets/opendss/ieee13/reference.csv assets/opendss/ieee13/
 COPY examples/ examples/
 COPY docs/next/ docs/next/
 COPY docs/guide/ docs/guide/
