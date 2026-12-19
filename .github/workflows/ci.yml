@@ -58,6 +58,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -e ".[opendss,tables]"
+      - name: Replay both frozen UKF controls from the full Git history
+        run: python -m scripts.controls212 --check
       - name: Verify regulator tap snapshots and synthetic replay
         run: python scripts/ieee13_case.py --output artifacts/regulator
       - name: Measure the buffered profiler

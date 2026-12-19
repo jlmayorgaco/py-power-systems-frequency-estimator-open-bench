@@ -77,11 +77,11 @@ def comparison(folder, index):
         13,
         9,
         "Error sobre soporte compartido",
-        "Media del RMSE por ensayo y máximo absoluto · Hz · las ausencias quedan sin punto",
+        "Media del RMSE por ensayo y máximo absoluto · RMSE lineal hasta 0,05 Hz y logarítmico después · sin punto si faltan pares",
     )
     for col, nominal in enumerate((50, 60)):
         for row, field in enumerate(("rmse", "peak")):
-            ax = fig.add_axes([0.17 + col * 0.43, 0.51 - row * 0.37, 0.37, 0.30])
+            ax = fig.add_axes([0.17 + col * 0.43, 0.535 - row * 0.39, 0.37, 0.268])
             y = np.arange(len(CASES))
             for k, (suffix, label) in enumerate(
                 (("plain_hz", "PLL PI"), ("type3_hz", "PLL tipo III")),
@@ -103,6 +103,13 @@ def comparison(folder, index):
                 fontsize=11,
             )
             ax.set_xlabel("Hz")
+            if field == "rmse":
+                ax.set_xscale("symlog", linthresh=0.05)
+                ax.set_xticks(
+                    [0, 0.02, 0.04, 0.1, 0.5, 1.0, 1.5],
+                    ["0", "0,02", "0,04", "0,1", "0,5", "1", "1,5"],
+                )
+                ax.set_xlim(0, 2.0)
             ax.grid(axis="x", alpha=0.2)
     fig.legend(
         *ax.get_legend_handles_labels(),

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -69,6 +70,44 @@ def validate(rows: list[dict]) -> None:
             raise ValueError(f"Controls have different {key}")
 
 
+def config_hash(config: dict) -> str:
+    raw = json.dumps(
+        config,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    ).encode()
+    return hashlib.sha256(raw).hexdigest()
+
+
+def verify_stored(stored: dict, replay: dict) -> None:
+    """Allow platform floating-point variation while checking both source trees."""
+    for document in (stored, replay):
+        validate(document["controls"])
+        if document["config_sha256"] != config_hash(document["config"]):
+            raise ValueError("Incorrect control configuration digest")
+        if (
+            document["config"] != CONFIG
+            or document["signal"] != SIGNAL
+            or document["tolerance_hz"] != TOLERANCE
+        ):
+            raise ValueError("Changed UKF control definition")
+    for a, b in zip(stored["controls"], replay["controls"], strict=True):
+        for key in (
+            "revision",
+            "source_sha256",
+            "package_python_sha256",
+            "mask_sha256",
+            "expected_rmse_hz",
+        ):
+            if a[key] != b[key]:
+                raise ValueError(f"Changed archived control {key}")
+        # Platform libm implementations can differ by one ulp in sampled sines.
+        # Each run separately requires identical input bytes for the two filters.
+        if abs(a["rmse_hz"] - b["rmse_hz"]) > TOLERANCE:
+            raise ValueError("RMSE drift exceeds the registered tolerance")
+
+
 def reproduce() -> dict:
     rows = []
     for revision, expected in REVISIONS:
@@ -92,7 +131,13 @@ def reproduce() -> dict:
             row.update(revision=revision, expected_rmse_hz=expected)
             rows.append(row)
     validate(rows)
-    return dict(config=CONFIG, signal=SIGNAL, tolerance_hz=TOLERANCE, controls=rows)
+    return dict(
+        config=CONFIG,
+        config_sha256=config_hash(CONFIG),
+        signal=SIGNAL,
+        tolerance_hz=TOLERANCE,
+        controls=rows,
+    )
 
 
 def main() -> None:
@@ -110,13 +155,7 @@ def main() -> None:
         )
     else:
         stored = json.loads(EVIDENCE.read_text(encoding="utf-8"))
-        # Runtime versions are recorded for provenance and may differ on replay.
-        for document in (stored, result):
-            for row in document["controls"]:
-                row.pop("python")
-                row.pop("numpy")
-        if stored != result:
-            raise SystemExit("Evidence differs from the reproduced controls")
+        verify_stored(stored, result)
     for row in result["controls"]:
         print(row["revision"], row["rmse_hz"], row["first_valid"], row["valid_count"])
 

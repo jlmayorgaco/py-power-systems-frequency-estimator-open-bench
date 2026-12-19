@@ -137,7 +137,7 @@ class Type3SOGIPLL(BaseEstimator):
         if v.ndim == 2 and v.shape[1] == 1:
             v = v[:, 0]
         self.reset()
-        _, f, ok = self.update_many(v, np.arange(len(v)) * self._dt)
+        _, f, ok = self.update_many(v, np.arange(len(v), dtype=np.float64) * self._dt)
         return np.where(ok, f, np.nan)
 
     def update_many(

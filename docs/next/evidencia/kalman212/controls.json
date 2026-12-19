@@ -7,6 +7,7 @@
     "q_omega": 1.0,
     "r": 0.01
   },
+  "config_sha256": "af40e58e85378c51b18af4c8aa59f91b5d852ef6ab520f5fa0027b5a1d85bfe1",
   "controls": [
     {
       "expected_rmse_hz": 0.600855,
