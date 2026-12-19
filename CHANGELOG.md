@@ -4,12 +4,20 @@
 
 ### Added
 
+- Run paired Monte Carlo studies, verify recorded inputs and explore errors across time windows in offline reports. The research protocols cover noise families, TKEO, zero crossings and a 40-method catalog.
+- Enable causal five-sample impulse filtering for Hilbert_IF with `robust_policy: median5`. The legacy default remains available for historical reproduction. See [coverage, acquisition delay and limitations](docs/next/HILBERT214.md).
+- Compare selected native and WebAssembly kernels on identical inputs, with browser-local experiments and export verification. Acceleration remains experimental.
+- Inspect scenario provenance and model limitations for OpenDSS, ANDES and a reduced electromagnetic transient case.
+
 - Compare phase estimates with a separately supplied frequency record using `ofb reference`. Both methods use the same observation midpoints. The output records gaps, data age, input hashes and declared reference uncertainty.
 - Reproduce the Czech Metrology Institute PMU comparison at 246 midpoints. The source log marks this run `Fail`. Its programmed setpoint lacks a measurement of the frequency delivered to the device.
 - Run Prony, ESPRIT, MUSIC and Hilbert instantaneous frequency on causal voltage windows. Eight random-feature regressors fit linear readouts on a separate synthetic dataset before evaluation.
 - Use `ofb matrix plan`, `run` and `verify` to audit 40 estimators across 28 scenarios. Each seed gives 1,120 combinations. The report separates scores, observations without a reference, unavailable methods, invalid outputs and execution errors. One trial measures coverage only.
 
 ### Changed
+
+- Build release distributions from the requested Git revision. Replay the pinned catalog from its archived sources with `python -m scripts.reproduce238`.
+- Reject inconsistent solver trajectories, invalid regulator bounds, incomplete browser parity evidence and mismatched streaming checkpoints.
 
 - The Chamorro Case 7 playback preserves the CSV time base and identifies the archived simulation by content. It has no independent frequency reference. Supply the playback CSV separately for installed runs. PI-GRU also needs PyTorch and compatible weights.
 

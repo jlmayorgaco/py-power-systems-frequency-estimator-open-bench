@@ -1,0 +1,17 @@
+# Revisión científica de #264
+
+Revisión técnica local de los tickets indicados. Las pruebas automatizadas y los controles numéricos aportan evidencia limitada a los casos examinados. Queda pendiente la revisión humana independiente antes de promover resultados.
+
+| Ticket | Hallazgo y alcance |
+| --- | --- |
+| #221 | El hash del programa y el del protocolo coinciden con el registro. Se verificaron marcas físicas, edad, cobertura compartida y retención con pruebas negativas. El reloj de emisión es simulado y el tiempo de CPU es agregado. Solo se sustenta el contraste admisible a 80 ms para esta señal y tasa de reporte. |
+| #225 | El escalado usa potencia esperada y conserva realizaciones sin pulsos. La validación Monte Carlo impide continuar ante un fallo. Los intervalos son puntuales y se remuestrean bloques. Los pulsos sincronizados son estrés no estacionario y no admiten interpretación de ocupación estacionaria. |
+| #259 | El FIR causal conserva su retardo al puntuar. Las decisiones de inversión, escalado y caducidad se contrastaron con cálculo escalar y el estimador existente. La cobertura incluye retenciones hasta el límite; el resumen pareado requiere soporte común. No hay partición confirmatoria nueva para adoptar el filtro. |
+| #260 | Los cruces se contrastan con raíces continuas por polaridad. Los saltos y las señales armónicas pueden producir alias o pérdida de soporte. La regla del 12 % es exploratoria. El objetivo del caso subarmónico es la portadora y difiere de su fundamental física. |
+| #234 | Las pruebas cubren alineación, procedencia declarada, máscaras, unidades y digest. El formato no puede certificar independencia física de una referencia declarada por el productor. |
+| #235 | Se contrastan secuencias con el motor y observaciones archivadas en dos estados. Se endureció el rechazo de límites de tap degenerados o no finitos. Los estados son instantáneas de flujo de potencia. La portadora opcional es sintética y carece de transitorio físico. |
+| #236 | Se rechazan ahora trayectorias no finitas, relojes decrecientes y columnas incompatibles en la comparación de refinamiento. La interpolación en discontinuidades limita la interpretación. La velocidad de rotor es un proxy y las trayectorias del bus no aportan frecuencia independiente. |
+| #237 | Se contrastó la solución modal con integración temporal independiente. Se corrigió la propagación general del estado entre intervalos. Los cambios actuales ocurren en ciclos enteros de 60 Hz, por lo que la diferencia observada con la solución anterior es solo de redondeo. El ensayo cubre una línea RL reducida con cargas de laboratorio. La frecuencia de fuente es un proxy. |
+| #238 | El inventario y los denominadores distinguen incompatibilidad, fallos y retenciones. La identidad del registro depende del contenido de estimadores, escenarios y matriz; cualquier cambio de esos archivos invalida la reproducción estricta. El lanzador de reproducción usa el árbol Git registrado. Se recuperaron 557 bloques guardados y se volvió a generar uno de E13. Los seis archivos resultantes del reductor coincidieron byte por byte con los de la campaña anterior. Los presupuestos estructurales no miden latencia de hardware y la cobertura finita incluye retenciones. |
+
+Se ejecutaron las pruebas focales de los nueve tickets. La regeneración de campañas completas y la verificación independiente de los modelos físicos siguen sujetas a los requisitos de cada protocolo y a los recursos de ejecución.

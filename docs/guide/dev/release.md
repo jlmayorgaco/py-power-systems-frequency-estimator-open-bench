@@ -13,6 +13,10 @@ The source version is **0.4.0 under development**. Use the
 for the current release. A version string or a successful build cannot establish
 publication. Record the exact commit for any development build.
 
+The release CLI exports package inputs directly from the supplied full Git commit.
+Local edits and untracked package files stay out of the archives. Run the
+rehearsal from a clone with the target commit available.
+
 ## 1. Check the current version
 
 The package version is dynamic and owned by `src/openfreqbench/_version.py`.

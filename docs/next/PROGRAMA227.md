@@ -35,4 +35,6 @@ La fracción de salidas finitas incluye valores retenidos. El presupuesto estruc
 
 ## Integración
 
-Revisar #264 sobre #263 y ejecutar las pruebas tras integrar la cadena anterior. Mantener los datos privados y los insumos de terceros fuera del repositorio. La evaluación local y la revisión de metadatos son independientes. La publicación, una nueva versión y los cambios de método predeterminado quedan fuera de este lote.
+La [revisión científica](REVISION-CIENTIFICA-264.md) y la [revisión del motor y el laboratorio](REVISION-MOTOR-264.md) cubren los 17 tickets de #264. El [estudio de Hilbert_IF](HILBERT214.md) reproduce los 27 fallos y evalúa una variante causal con semillas reservadas. Se mantiene el denominador histórico del catálogo.
+
+Los datos privados y los insumos de terceros permanecen fuera del repositorio. La evaluación local y la revisión de metadatos son independientes. El cierre de #200 requiere verificar los artefactos publicados.

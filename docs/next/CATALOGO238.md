@@ -1,12 +1,12 @@
 # Reducción de la matriz de catálogo
 
-El perfil #238 conserva los 1.120 pares originales de escenario y método, además de dos variantes. Los bloques estocásticos son 60 y los controles deterministas se ejecutan una vez. El lector verifica el digest de cada archivo, la identidad del corredor y de cada entrada, el inventario, el orden de métodos y la cuadrícula temporal. La reproducción consume las trazas existentes sin volver a ejecutar estimadores.
+El perfil #238 conserva los 1.120 pares originales de escenario y método, además de dos variantes. Los bloques estocásticos son 60 y los controles deterministas se ejecutan una vez. El lector verifica el digest de cada archivo, la identidad del corredor y de cada entrada, el inventario, el orden de métodos y la cuadrícula temporal. La reducción consume trazas guardadas. El primer comando de simulación recupera los ficheros de la revisión `90a25922c2a7f8473055fcd285785f0e8573708f` con `git archive` desde un clon con ese historial. El registro de esa revisión conserva las versiones de RLS y Hilbert_IF de la campaña original. El ejecutor histórico comprueba la identidad de la implementación y de cada punto de control. En un destino nuevo se generan todos los registros. En una carpeta con trazas verificadas solo se calculan los bloques ausentes. La reducción posterior comprueba los contenidos y reconstruye las tablas.
 
 ```powershell
 $env:PYTHONPATH = (Resolve-Path src).Path
 $py = './.venv-ofb/Scripts/python.exe'
 & $py -B -m pytest tests/test_reduce238.py -q
-& $py -m scripts.catalog238 run --output artifacts/program/qualify238 --workers 9
+& $py -m scripts.reproduce238 --output artifacts/program/qualify238 --workers 9
 & $py -B scripts/reduce238.py --evidence artifacts/program/qualify238 --output artifacts/program/reduced238-v2
 & $py -m scripts.audit238
 ```

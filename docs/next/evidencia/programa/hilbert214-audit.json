@@ -1,0 +1,9 @@
+{
+  "records": 306,
+  "summary_groups": 11,
+  "original_238_inputs_equal": 60,
+  "original_238_blocks": 60,
+  "max_frequency_error_hz": 4.121147867408581e-13,
+  "errors": [],
+  "passed": true
+}
