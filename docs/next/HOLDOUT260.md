@@ -21,7 +21,7 @@ Se comparan la interpolación ascendente, la espera mínima y la política de am
 
 ## Lectura de resultados
 
-blocks.csv conserva identidad de entrada, cobertura, duración ausente y retenida, error RMSE, P95 y pico, actualizaciones, rechazos, falsas aceptaciones, aceptaciones sobre el límite y desplazamiento y demora máximos. El RMSE marginal usa las muestras disponibles. pairs.csv calcula diferencias contra la salida ascendente sobre instantes comunes. Cada bloque exige 95 % de cobertura común. Se retiene el contraste con menos de 57 bloques elegibles. Los intervalos puntuales del 95 % remuestrean bloques completos 2.000 veces con semilla 260999. No hay corrección por comparaciones múltiples.
+blocks.csv conserva identidad de entrada, cobertura, duración ausente y retenida, error RMSE, P95 y pico, actualizaciones, rechazos, falsas aceptaciones, aceptaciones sobre el límite y desplazamiento y demora máximos. El RMSE marginal usa las muestras disponibles. pairs.csv calcula diferencias contra la salida ascendente sobre instantes comunes. Cada bloque exige 95 % de cobertura común. Se omite el contraste con menos de 57 bloques elegibles. Los intervalos puntuales del 95 % remuestrean bloques completos 2.000 veces con semilla 260999. No hay corrección por comparaciones múltiples.
 
 example.png y example.pdf muestran el primer bloque preseleccionado de 60 Hz a 80,1 Hz limpio. coverage.png y coverage.pdf muestran la relación entre error y cobertura por ensayo. example.npz conserva la señal y las salidas de ese ejemplo. Un error bajo con cobertura escasa requiere lectura conjunta de ambas medidas.
 
