@@ -1,12 +1,13 @@
 # Changes
 
-## OpenFreqBench 0.4.0 under development
+## OpenFreqBench 0.4.0 · 2026-12-19
 
-Use a source checkout for these changes and record its commit. The latest signed
-download is [OpenFreqBench 0.3.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.3.0).
+[Download the signed release](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.4.0) or read the [archived guide](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/v0.4.0/).
 
 - [Compare phase estimates with a separate frequency record](reference.md) at shared midpoints. The [laboratory example](calibrator.md) retains the source test's `Fail` status and explains the limits of using a programmed setpoint.
 - Inspect coverage for [40 estimators and 28 scenarios](coverage.md) with [`ofb matrix`](matrix.md). New methods include Prony, ESPRIT, MUSIC, Hilbert instantaneous frequency and eight random-feature regressors with fitted linear readouts. A single trial cannot establish a ranking.
+- Use [your own estimator](researcher.md) to create a local report. The verifier can recheck the saved evidence without running your code.
+- Compare the optional causal five-sample median with historical Hilbert_IF outputs using the [impulse study](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/v0.4.0/docs/next/HILBERT214.md). Long bursts can still leave gaps.
 - Keep the original inputs when reproducing older studies. Changes to phase integration affect some waveforms at the same seed. The simulated Chamorro playback provides timing and voltage only. It contributes no frequency error score.
 
 ## OpenFreqBench 0.3.0

@@ -8,8 +8,7 @@ separate authorization from the repository owner.
 
 Inspect the [Release package rehearsal](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/.github/workflows/release.yml) before running it.
 
-The source version is **0.4.0 under development**. Use the
-[signed 0.3.0 downloads](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.3.0)
+Use the [signed 0.4.0 downloads](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.4.0)
 for the current release. A version string or a successful build cannot establish
 publication. Record the exact commit for any development build.
 

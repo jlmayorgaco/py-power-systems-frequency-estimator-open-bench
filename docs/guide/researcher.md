@@ -6,10 +6,9 @@ For a larger comparison, [reuse the full paired study](panel.md) to score the sa
 
 ## Run a first comparison
 
-Use a checkout that contains the researcher workflow. Install it in a virtual environment and choose a new directory for each run.
+[Install the signed 0.4.0 package](getting-started.md) in a virtual environment and choose a new directory for each run.
 
 ```sh
-python -m pip install -e .
 ofb new-method method.py
 ofb benchmark method.py --trials 2 -o preview
 ```

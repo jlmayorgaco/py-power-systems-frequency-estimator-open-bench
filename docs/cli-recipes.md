@@ -15,7 +15,7 @@ Run commands from the repository root unless you are installing a wheel in a cle
 
 ## Quickstart with a downloaded wheel
 
-Use the [v0.2.0 assets](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.2.0) to [verify the signatures and hashes](../README.md#verify-a-signed-release) before installing the [Python wheel](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/download/v0.2.0/openfreqbench-0.2.0-py3-none-any.whl).
+Use the [v0.4.0 assets](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.4.0) to [verify the signatures and hashes](../README.md#verify-a-signed-release) before installing the [Python wheel](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/download/v0.4.0/openfreqbench-0.4.0-py3-none-any.whl).
 Check the [package inventory](next/package_provenance.md) for the package contents.
 
 In a new directory outside the checkout, create an environment and install the
@@ -27,7 +27,7 @@ mkdir ofb-quickstart
 cd ofb-quickstart
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install "/absolute/path/to/openfreqbench-0.2.0-py3-none-any.whl"
+python -m pip install "/absolute/path/to/openfreqbench-0.4.0-py3-none-any.whl"
 ofb study run --engine python --runs 2 --workers 1 -o first
 ofb study verify first
 ofb study report first --window-ms 50 -o first-50ms
