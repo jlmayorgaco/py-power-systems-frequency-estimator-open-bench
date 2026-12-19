@@ -8,6 +8,7 @@ from html import escape
 import json
 import math
 from pathlib import Path
+import shutil
 
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
@@ -262,7 +263,12 @@ def trace_plot(folder, study):
 def table(headers, rows):
     head = "".join(f"<th scope='col'>{escape(h)}</th>" for h in headers)
     body = "".join(
-        "<tr>" + "".join(f"<td>{escape(str(v))}</td>" for v in row) + "</tr>"
+        "<tr>"
+        + "".join(
+            f'<td data-name="{escape(h)}">{escape(str(v))}</td>'
+            for h, v in zip(headers, row, strict=True)
+        )
+        + "</tr>"
         for row in rows
     )
     return f"<div class='scroll' tabindex='0'><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>"
@@ -353,29 +359,62 @@ def render(study, output):
                     sum(int(r["settled"]) for r in group),
                 ],
             )
+    shutil.copyfile(
+        Path(__file__).resolve().parents[1] / "docs/guide/assets/brand.png",
+        output / "brand.png",
+    )
+    downloads = []
+    for name, label in (
+        ("summary.csv", "Resultados"),
+        ("pairs.csv", "Contrastes"),
+        ("exploratory_methods.csv", "Entre métodos (exploratorio)"),
+    ):
+        if (study / name).is_file():
+            if (study / name).resolve() != (output / name).resolve():
+                shutil.copyfile(study / name, output / name)
+            downloads.append(f'<a download href="{name}">{label} · CSV</a>')
+    rejected = sum(int(r["blocks"]) - int(r["eligible"]) for r in summary)
+    trials = sum(int(r["blocks"]) for r in summary)
+    counts = sorted({int(r["blocks"]) for r in summary})
+    repeats = str(counts[0]) if len(counts) == 1 else f"{counts[0]} a {counts[-1]}"
     page = f"""<!doctype html><html lang="es"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpenFreqBench · Kalman 212</title><style>
+<link rel=icon href=brand.png><title>OpenFreqBench · Kalman 212</title><style>
 *{{box-sizing:border-box}}body{{font:16px/1.55 system-ui,sans-serif;color:#17324a;background:#f3f6f8;margin:0}}
 main{{max-width:1250px;margin:auto;padding:clamp(18px,4vw,56px)}}header,section{{background:white;border:1px solid #dce5ea;border-radius:12px;padding:clamp(18px,3vw,36px);margin-bottom:20px}}
 h1,h2{{line-height:1.15;letter-spacing:-.025em}}h1{{font-size:clamp(2rem,5vw,3.5rem);margin:.3em 0}}h2{{margin-top:0}}
 .brand,a{{color:#007d70}}.brand{{font-weight:750;letter-spacing:.08em}}img{{width:100%;height:auto;display:block}}.scroll{{overflow:auto}}
 table{{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}}th,td{{padding:10px;text-align:left;white-space:nowrap;border-bottom:1px solid #dce5ea}}th{{background:#eaf2f4}}tbody tr:nth-child(even){{background:#f5f8fa}}
 a{{margin-right:1em}}p{{max-width:85ch}}summary{{cursor:pointer;font-weight:650}}.muted{{color:#526579}}
-</style><main><header><div class="brand">OPENFREQBENCH / 212</div><h1>Estimadores Kalman</h1>
+header{{border-top:4px solid #17385f}}.brand{{display:flex;align-items:center;justify-content:space-between;font-size:.8rem}}
+.brand img{{width:102px}}.brand span{{text-align:right}}
+nav{{display:flex;gap:.7em 1.2em;flex-wrap:wrap;margin:1rem 0}}nav a{{text-underline-offset:.25em;font-size:.93rem}}
+.facts{{display:flex;gap:.6rem 1.5rem;flex-wrap:wrap;border-top:1px solid #b8d0d8;padding-top:1rem;color:#475d73}}
+.facts strong{{display:block;color:#17385f;font-size:1.7rem;line-height:1.2}}.warn strong{{color:#a44523}}
+details{{margin-top:1em}}summary{{padding-bottom:.6em}}.scroll:focus-visible{{outline:3px solid #007d70;outline-offset:-3px}}
+@media(max-width:880px){{main{{padding:10px}}header,section{{padding:16px}}.brand img{{width:86px}}
+h1{{font-size:clamp(1.9rem,7vw,2.75rem)}}.facts{{font-size:.9rem}}.facts strong{{font-size:1.4rem}}
+.scroll table,.scroll tbody{{display:block}}.scroll thead{{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+.scroll tr{{display:block;padding:8px;border-top:2px solid #cadde4}}
+.scroll td{{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.2em .7em;padding:3px 0;white-space:normal;overflow-wrap:anywhere;font-weight:600}}
+.scroll td::before{{content:attr(data-name);font-weight:400;color:#475d73}}
+.scroll td:first-child{{color:#007d70}}.scroll td:last-child{{border-bottom:0}}}}
+</style><main><header><div class="brand"><img src="brand.png" alt="OpenFreqBench"><span>ESTUDIO 212<br>UKF · CKF · EKF</span></div><h1>Calibración de filtros Kalman</h1>
 <p>Comparación de amplitud histórica y RMS, con y sin ajuste de parámetros. Señales sintéticas a 10 kHz, con frecuencias nominales de 50 y 60 Hz.</p>
-<p class="muted">Ventana de puntuación [0,2; 0,5) s · inicio a nominal - 0,5 Hz · rampas desde 0,2 s.</p></header>
+<p class="muted">Ventana de puntuación [0,2; 0,5) s · inicio a nominal - 0,5 Hz · rampas desde 0,2 s.</p>
+<div class="facts"><div><strong>{len(cells)}</strong>condiciones</div><div><strong>{repeats}</strong>repeticiones</div><div><strong>{format(trials,',').replace(',',' ')}</strong>evaluaciones</div><div class="warn"><strong>{rejected}</strong>sin cobertura suficiente</div></div>
+<nav><a href="#map">Mapa de error</a><a href="#pairs">Contrastes</a><a href="#trace">Trazas</a><a href="#data">Tablas y CSV</a></nav></header>
 <section><h2>Precisión y disponibilidad</h2>
 <p>Las {len(cells)} condiciones pesan lo mismo. Lea el RMSE junto a los ensayos sin cobertura suficiente. Los cálculos de error excluyen esos ensayos. Cada semilla se repite entre condiciones.</p>
 {table(["Método","Variante","Elegibles","Excluidos","RMSE medio (Hz)","Pico (Hz)","Asentados"],totals)}</section>
-<section><h2>Protocolo</h2><p>El RMS estima el pico a partir del ciclo nominal anterior mediante √(2·media(v²)). Los brazos históricos usan rectificación absoluta. Los parámetros ajustados se seleccionaron solo en calibración. Los valores predeterminados se conservan.</p>
+<section><h2>Protocolo</h2><p>El parámetro q es la desviación de la innovación de frecuencia angular por paso (rad/s). La varianza de medición r se expresa en pu². El RMS estima el pico a partir del ciclo nominal anterior mediante √(2·media(v²)). Los brazos históricos usan rectificación absoluta. Los parámetros ajustados se seleccionaron solo en calibración. Los valores predeterminados se conservan.</p>
 {params}<p>La cobertura es la fracción de muestras válidas posteriores al evento. Se requieren al menos 95 % por ensayo para resumir métricas. El pico es el máximo entre ensayos elegibles. El asentamiento exige 200 muestras consecutivas válidas con error absoluto ≤ 0,1 Hz. Se informa la mediana entre ensayos asentados.</p>
 <p>El sesgo y la ondulación de amplitud se calculan en [0,1; 0,2) s. La ondulación de frecuencia es la desviación estándar del error antes del evento. Los resultados corresponden a estas condiciones simuladas y no establecen desempeño en campo.</p></section>
-<section><h2>Error por condición</h2><img src="error.png" alt="Mapa de RMSE por condición y brazo"><a href="error.pdf">PDF</a></section>
-<section><h2>Contrastes pareados</h2><p>Las diferencias se calculan sobre semillas comunes dentro de cada método. Los intervalos bootstrap son puntuales y se omiten con menos de 57 pares elegibles. No se corrigen por comparaciones múltiples.</p>
+<section id='map'><h2>Error por condición</h2><img src="error.png" alt="Mapa de RMSE por condición y brazo"><a href="error.pdf">PDF</a></section>
+<section id='pairs'><h2>Contrastes pareados</h2><p>Las diferencias se calculan sobre semillas comunes dentro de cada método. Los intervalos bootstrap son puntuales y se omiten con menos de 57 pares elegibles. No se corrigen por comparaciones múltiples.</p>
 <img src="contrastes.png" alt="Intervalos de diferencias pareadas"><a href="contrastes.pdf">PDF</a></section>
-<section>{trace}</section>
-<section><h2>Resultados detallados</h2><details><summary>Resumen por condición y brazo</summary>
+<section id='trace'>{trace}</section>
+<section id='data'><h2>Resultados detallados</h2><nav>{''.join(downloads)}</nav><details><summary>Resumen por condición y brazo</summary>
 {table(["Condición", "Método", "Brazo", "Ensayos", "Elegibles", "Cobertura", "RMSE Hz", "Pico Hz", "Asentados", "Mediana ms", "Sesgo pu", "Rizado pu", "Rizado Hz"], rows)}</details>
 <details><summary>Contrastes completos</summary>{table(["Condición", "Método", "Brazo", "Base", "Pares", "Δ Hz", "Inferior Hz", "Superior Hz"], pair_rows)}</details></section></main></html>"""
     (output / "index.html").write_text(page, encoding="utf8")

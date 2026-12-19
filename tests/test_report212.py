@@ -82,3 +82,8 @@ def test_report(tmp_path):
         assert (output / (name + ".pdf")).stat().st_size > 1000
     page = (output / "index.html").read_text(encoding="utf8")
     assert "OpenFreqBench" in page and "Contrastes completos" in page
+
+    assert (output / "brand.png").is_file()
+    assert 'data-name="Elegibles"' in page and 'href="pairs.csv"' in page
+    assert (output / "pairs.csv").read_bytes() == (study / "pairs.csv").read_bytes()
+    assert "http://" not in page and "https://" not in page
