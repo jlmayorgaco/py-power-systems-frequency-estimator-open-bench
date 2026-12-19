@@ -1,5 +1,14 @@
 # OpenFreqBench changelog
 
+## [0.5.0.dev0] - Unreleased
+
+### Added
+
+- Reproduce the [paired Kalman study](docs/next/CALIBRACION212.md) with separate calibration and validation draws, offline plots and tables. The study retains the UKF trials that lost tracking and records differences between numerical environments.
+- Try [Type3_SOGI_PLL_v1](docs/next/TIPO3-228.md) through the experimental registry. The published catalog and all existing estimator defaults remain unchanged.
+- Inspect near-limit crossing behavior and missing coverage in a [registered 60-block study](docs/next/RESULTADOS260.md).
+- Check rolling state, covariance, signed derivatives, missing data and archived source identity. The [milestone index](docs/next/V0.5.0.md) links the review records and performance measurements.
+
 ## [0.4.0] - 2026-12-19
 
 ### Added

@@ -1,6 +1,6 @@
 # OpenFreqBench · Del catálogo al laboratorio web
 
-17 de diciembre de 2026 · [Seguimiento en GitHub](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/227) · [Plan de base](PLAN.md) · [Primera entrega científica](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/224)
+[Validación del hito 0.5.0](V0.5.0.md) · [Seguimiento en GitHub](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/227) · [Plan de base](PLAN.md) · [Primera entrega científica](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/224)
 
 **Objetivo.** Un investigador entrega su método, indica qué muestras necesita y cuándo produce cada resultado. OpenFreqBench lo ejecuta sobre observaciones compartidas, contrasta el error y la disponibilidad de los estimadores elegibles y genera un informe que otro laboratorio puede verificar sin ejecutar código ajeno.
 
