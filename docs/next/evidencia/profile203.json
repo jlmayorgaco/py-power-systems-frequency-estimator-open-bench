@@ -1,0 +1,96 @@
+{
+  "revisions": [
+    {
+      "revision": "80c0a80eb127961cbd0795d1f894996470e951ad",
+      "kernel": {
+        "python": "3.13.9",
+        "numpy": "2.5.5",
+        "cpu": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+        "rows": [
+          {
+            "scenario": "G1_E1_1_Pure_60Hz",
+            "samples": 50000,
+            "valid": 49667,
+            "input_sha256": "1a33e562c13679181551a789b24a10277d368bcd2203b9b1b9b2f57276af9e1f",
+            "times_s": [
+              3.012916199999836,
+              2.9218885999998747,
+              2.9912913999996817,
+              3.105344900000091,
+              3.0561397999999826
+            ],
+            "median_s": 3.012916199999836
+          },
+          {
+            "scenario": "G1_E2_Gaussian_Noise",
+            "samples": 20000,
+            "valid": 19667,
+            "input_sha256": "b8cabda71030eb9116f5cc8b7b86f17956212c01a0ccb915571262f33892e543",
+            "times_s": [],
+            "median_s": null
+          },
+          {
+            "scenario": "G2_E2_FreqRamp",
+            "samples": 20000,
+            "valid": 19667,
+            "input_sha256": "5e89dc4ad4f8306a38883655e462bf4274cee52c604e0257c00a40cb46f643cd",
+            "times_s": [],
+            "median_s": null
+          }
+        ]
+      },
+      "matrix_seconds": 6.850954399999864
+    },
+    {
+      "revision": "a643abc36b56cb776dc1b6c20dfa97821477b1d3",
+      "kernel": {
+        "python": "3.13.9",
+        "numpy": "2.5.5",
+        "cpu": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+        "rows": [
+          {
+            "scenario": "G1_E1_1_Pure_60Hz",
+            "samples": 50000,
+            "valid": 49667,
+            "input_sha256": "1a33e562c13679181551a789b24a10277d368bcd2203b9b1b9b2f57276af9e1f",
+            "times_s": [
+              1.828596700000162,
+              1.8378717999999026,
+              1.9306392000003143,
+              1.8610357000002296,
+              1.883140099999764
+            ],
+            "median_s": 1.8610357000002296
+          },
+          {
+            "scenario": "G1_E2_Gaussian_Noise",
+            "samples": 20000,
+            "valid": 19667,
+            "input_sha256": "b8cabda71030eb9116f5cc8b7b86f17956212c01a0ccb915571262f33892e543",
+            "times_s": [],
+            "median_s": null
+          },
+          {
+            "scenario": "G2_E2_FreqRamp",
+            "samples": 20000,
+            "valid": 19667,
+            "input_sha256": "5e89dc4ad4f8306a38883655e462bf4274cee52c604e0257c00a40cb46f643cd",
+            "times_s": [],
+            "median_s": null
+          }
+        ]
+      },
+      "matrix_seconds": 5.722216399999979
+    }
+  ],
+  "parity": {
+    "G1_E1_1_Pure_60Hz": 0.0,
+    "G1_E2_Gaussian_Noise": 0.0,
+    "G2_E2_FreqRamp": 0.0
+  },
+  "matrix_scope": "CLI startup, one CKF, three scenarios, one trial, export and verification",
+  "threads": 1,
+  "seed": 123,
+  "kernel_scope": "update loop including output objects; five warmed tone runs",
+  "baseline_profile": "         4050002 function calls in 4.396 seconds\n\n   Ordered by: cumulative time\n   List reduced from 42 to 25 due to restriction <25>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n        1    0.020    0.020    4.396    4.396 profile203.py:37(consume)\n    50000    0.160    0.000    4.375    0.000 ckf.py:124(update)\n    50000    2.442    0.000    4.167    0.000 ckf.py:149(_ckf_step)\n   250000    0.537    0.000    0.675    0.000 numeric.py:905(outer)\n    50000    0.253    0.000    0.586    0.000 _linalg.py:789(cholesky)\n    50000    0.086    0.000    0.111    0.000 numeric.py:97(zeros_like)\n    50000    0.063    0.000    0.108    0.000 numeric.py:323(full)\n    50000    0.050    0.000    0.099    0.000 _linalg.py:201(_commonType)\n   500000    0.093    0.000    0.093    0.000 {method 'ravel' of 'numpy.ndarray' objects}\n   250000    0.082    0.000    0.082    0.000 {built-in method numpy.zeros}\n    50000    0.041    0.000    0.082    0.000 _ufunc_config.py:472(__enter__)\n   600000    0.071    0.000    0.071    0.000 {built-in method numpy.asarray}\n    50000    0.053    0.000    0.053    0.000 {built-in method numpy.array}\n    50000    0.026    0.000    0.040    0.000 _linalg.py:163(_makearray)\n   200000    0.035    0.000    0.035    0.000 {built-in method math.sin}\n    50000    0.019    0.000    0.034    0.000 _ufunc_config.py:488(__exit__)\n   100000    0.021    0.000    0.031    0.000 _linalg.py:168(isComplexType)\n    50000    0.027    0.000    0.027    0.000 {built-in method numpy._core._multiarray_umath._make_extobj}\n    50000    0.016    0.000    0.027    0.000 _linalg.py:182(_realType)\n    50000    0.022    0.000    0.022    0.000 _linalg.py:250(_assert_stacked_square)\n   250000    0.022    0.000    0.022    0.000 numeric.py:901(_outer_dispatcher)\n    50000    0.022    0.000    0.022    0.000 ckf.py:121(structural_latency_samples)\n    50000    0.019    0.000    0.019    0.000 {built-in method numpy.empty}\n    50000    0.019    0.000    0.019    0.000 <string>:2(__init__)\n    50000    0.018    0.000    0.018    0.000 {method 'astype' of 'numpy.ndarray' objects}\n\n\n"
+}
