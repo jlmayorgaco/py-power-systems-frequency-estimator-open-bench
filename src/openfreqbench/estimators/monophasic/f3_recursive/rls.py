@@ -21,10 +21,14 @@ downsampling by an integer factor ``decim``.
 A standard matrix RLS recursion (forgetting factor λ) estimates [a₁, a₂]
 from successive input pairs:
 
-    φ[n] = [y[n-1], y[n-2]]  (regression vector, built BEFORE storing y[n])
-    K[n]  = P[n-1] φ[n] / (λ + φ[n]ᵀ P[n-1] φ[n])
-    θ[n]  = θ[n-1] + K[n] (y[n] - φ[n]ᵀ θ[n-1])
-    P[n]  = (P[n-1] - K[n] φ[n]ᵀ P[n-1]) / λ
+    φ[n] = [y[n-1], y[n-2]]  (before storing y[n])
+    s = ||φ[n]||₂ + 1e-12, u = φ[n] / s, d = y[n] / s
+    K[n] = P[n-1] u / (λ + uᵀ P[n-1] u)
+    θ[n] = θ[n-1] + K[n] (d - uᵀ θ[n-1])
+    A = I - K[n] uᵀ
+    P[n] = A P[n-1] Aᵀ / λ + K[n] K[n]ᵀ  (joseph-v1)
+
+The historical legacy-v1 covariance omits the final outer product.
 
 Frequency is recovered from â₁:
 
@@ -88,7 +92,7 @@ class RLSEstimator(BaseEstimator):
     RLS AR(2) frequency estimator with optional decimation and MA post-filter.
 
     Complexity: O(1) per decimated sample (4-element matrix algebra).
-    Latency:    ``win_smooth * decim`` samples before first valid output.
+    Latency:    ``(win_smooth + startup_lags) * decim`` samples through first valid output.
 
     Parameters
     ----------
@@ -102,6 +106,14 @@ class RLSEstimator(BaseEstimator):
     decim : int
         Decimation factor (process every ``decim``-th sample).  Default 50.
         Effective sample rate = fs / decim.
+    startup_policy : str
+        "padded-v1" (historical default) fits from the first decimated sample.
+        "measured-v1" collects two real lags before fitting. The prior ages
+        on both ticks, and the smoother only counts actual fits.
+    covariance_policy : str
+        "legacy-v1" preserves the original covariance update.
+        "joseph-v1" includes the unit-weight observation term after
+        normalization and checks that the covariance stays positive definite.
     """
 
     SPEC = EstimatorSpec(
@@ -168,6 +180,20 @@ class RLSEstimator(BaseEstimator):
         self._decim: int = max(1, int(self._config.get("decim", 50)))
         self._smooth_win: int = max(1, int(self._config.get("win_smooth", 20)))
 
+        startup = self._config.get("startup_policy", "padded-v1")
+        if startup not in ("padded-v1", "measured-v1"):
+            raise ValueError("Unknown RLS startup_policy")
+        self._startup_lags = 2 if startup == "measured-v1" else 0
+        covariance = self._config.get("covariance_policy", "legacy-v1")
+        if covariance not in ("legacy-v1", "joseph-v1"):
+            raise ValueError("Unknown RLS covariance_policy")
+        self._joseph = covariance == "joseph-v1"
+        self._strict_rls = bool(self._startup_lags or self._joseph)
+        if self._strict_rls:
+            if not 0.0 < self._lam <= 1.0:
+                raise ValueError("RLS requires 0 < lam <= 1")
+            if not math.isfinite(fs) or fs <= 0:
+                raise ValueError("RLS requires a finite positive sampling rate")
         self._dt_eff: float = self._decim / fs
 
         # AR(2) initialisation at nominal frequency
@@ -181,14 +207,17 @@ class RLSEstimator(BaseEstimator):
 
         # Shift register for the two most recent *decimated* observations
         # (maxlen=3 so after appending y[n] we can still retrieve y[n-1] and y[n-2])
-        self._y_sr: deque[float] = deque([0.0, 0.0, 0.0], maxlen=3)
+        self._y_sr: deque[float] = deque(
+            [] if self._startup_lags else [0.0] * 3,
+            maxlen=3,
+        )
 
         self._decim_cnt: int = 0
         self._f_buf: deque[float] = deque(maxlen=self._smooth_win)
         self._last_f: float = self.NOMINAL_FREQ_HZ
 
     def structural_latency_samples(self) -> int:
-        return self._smooth_win * self._decim
+        return (self._smooth_win + self._startup_lags) * self._decim
 
     # ── Public interface ───────────────────────────────────────────────────────
 
@@ -199,16 +228,32 @@ class RLSEstimator(BaseEstimator):
     ) -> EstimatorOutput:
         z = float(np.atleast_1d(voltage)[0])
 
+        if self._strict_rls and not math.isfinite(z):
+            raise ValueError("RLS requires finite voltage samples")
+
         # Decimation gate: only update the RLS filter every `_decim` samples
-        self._decim_cnt += 1
-        if self._decim_cnt < self._decim:
+        if self._decim_cnt + 1 < self._decim:
+            self._decim_cnt += 1
             return EstimatorOutput(
                 frequency_hz=self._last_f,
                 valid=len(self._f_buf) >= self._smooth_win,
             )
-        self._decim_cnt = 0
+        if self._joseph:
+            self._check_covariance(self._P)
+        if len(self._y_sr) < self._startup_lags:
+            # Advance the forgetting clock without inventing a lag or a fit.
+            aged = self._P / self._lam
+            self._check_covariance(aged)
+            self._P = aged
+            self._y_sr.append(z)
+            self._decim_cnt = 0
+            return EstimatorOutput(frequency_hz=self._last_f, valid=False)
 
+        if not self._strict_rls:
+            # Preserve the historical tick even when a legacy fit raises.
+            self._decim_cnt = 0
         self._rls_step(z)
+        self._decim_cnt = 0
 
         return EstimatorOutput(
             frequency_hz=self._last_f,
@@ -220,6 +265,17 @@ class RLSEstimator(BaseEstimator):
 
     # ── Internal algorithm ────────────────────────────────────────────────────
 
+    @staticmethod
+    def _check_covariance(cov: np.ndarray[Any, Any]) -> None:
+        if not np.isfinite(cov).all() or cov[0, 1] != cov[1, 0]:
+            raise FloatingPointError("Invalid RLS covariance")
+        # Sylvester's criterion for this symmetric 2x2 matrix. Scaling
+        # avoids overflow and rejects numerically singular positive diagonals.
+        a, b, c = float(cov[0, 0]), float(cov[0, 1]), float(cov[1, 1])
+        scale = max(a, abs(b), c)
+        if a <= 0 or c <= 0 or (a / scale) * (c / scale) <= (b / scale) ** 2:
+            raise FloatingPointError("RLS covariance lost positive definiteness")
+
     def _rls_step(self, z: float) -> None:
         """One RLS update step on a single decimated observation *z*."""
         # Build φ = [y[n-1], y[n-2]] BEFORE storing y[n] = z.
@@ -230,6 +286,8 @@ class RLSEstimator(BaseEstimator):
         norm = float(np.linalg.norm(phi)) + 1e-12
         phi_n = phi / norm
         d = z / norm
+        if self._strict_rls and not (math.isfinite(norm) and math.isfinite(d)):
+            raise FloatingPointError("Nonfinite normalized RLS observation")
 
         # RLS innovation
         y_pred = float(self._theta @ phi_n)
@@ -238,15 +296,27 @@ class RLSEstimator(BaseEstimator):
         # Kalman-gain update
         Pphi = self._P @ phi_n
         denom = self._lam + float(phi_n @ Pphi)
-        denom = max(denom, 1e-12)
+        if self._strict_rls and (not math.isfinite(denom) or denom <= 0):
+            raise FloatingPointError("Invalid normalized RLS gain")
+        if not self._joseph:
+            denom = max(denom, 1e-12)
 
         K = Pphi / denom
-        self._theta = self._theta + K * err
+        theta = self._theta + K * err
 
-        # Joseph-form covariance update (numerically stable, maintains symmetry)
+        # Prediction covariance is P/lam. The observation contribution K Kᵀ
+        # has unit weight in the normalized problem and is outside that division.
         IKphi = np.eye(2) - np.outer(K, phi_n)
-        self._P = (IKphi @ self._P @ IKphi.T) / self._lam
-        self._P = 0.5 * (self._P + self._P.T)  # enforce symmetry
+        cov = (IKphi @ self._P @ IKphi.T) / self._lam
+        if self._joseph:
+            cov += np.outer(K, K)
+        cov = 0.5 * (cov + cov.T)
+        if self._strict_rls:
+            if not np.isfinite(theta).all() or not np.isfinite(cov).all():
+                raise FloatingPointError("Nonfinite RLS update")
+            if self._joseph:
+                self._check_covariance(cov)
+        self._theta, self._P = theta, cov
 
         # Store current observation
         self._y_sr.append(z)
