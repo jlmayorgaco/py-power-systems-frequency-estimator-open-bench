@@ -25,7 +25,7 @@ TOLERANCE = 1e-6
 
 # Executed in a separate interpreter with only the archived package on PYTHONPATH.
 WORKER = r"""
-import hashlib, json, sys
+import gzip, hashlib, json, sys
 from pathlib import Path
 import numpy as np
 import openfreqbench
@@ -35,7 +35,9 @@ config, spec = json.loads(sys.argv[1])
 method = EstimatorRegistry.build('UKF', config=config)
 assert method.default_config() == config
 t = np.arange(spec['samples'], dtype=np.float64) / config['fs']
-signal = spec['amplitude'] * np.sin(2 * np.pi * spec['frequency_hz'] * t + spec['phase_rad'])
+analytic = spec['amplitude'] * np.sin(2 * np.pi * spec['frequency_hz'] * t + spec['phase_rad'])
+signal = np.frombuffer(gzip.decompress(Path(sys.argv[2]).read_bytes()), dtype='<f8')
+np.testing.assert_allclose(signal,analytic,rtol=0,atol=2e-15)
 values = [method.update(float(v), float(s)) for v, s in zip(signal, t, strict=True)]
 y = np.array([v.frequency_hz for v in values])
 valid = np.array([v.valid for v in values], dtype=bool)
@@ -64,7 +66,9 @@ def validate(rows: list[dict]) -> None:
             or row["first_valid"] != 333
             or row["valid_count"] != 19667
         ):
-            raise ValueError("Control differs from the acceptance criteria")
+            raise ValueError(
+                f"Archived control {revision}, RMSE={row['rmse_hz']!r}, expected {expected} +/- {TOLERANCE}, first={row['first_valid']}, valid={row['valid_count']}",
+            )
     for key in ("mask_sha256", "signal_sha256"):
         if rows[0][key] != rows[1][key]:
             raise ValueError(f"Controls have different {key}")
@@ -98,12 +102,11 @@ def verify_stored(stored: dict, replay: dict) -> None:
             "source_sha256",
             "package_python_sha256",
             "mask_sha256",
+            "signal_sha256",
             "expected_rmse_hz",
         ):
             if a[key] != b[key]:
                 raise ValueError(f"Changed archived control {key}")
-        # Platform libm implementations can differ by one ulp in sampled sines.
-        # Each run separately requires identical input bytes for the two filters.
         if abs(a["rmse_hz"] - b["rmse_hz"]) > TOLERANCE:
             raise ValueError("RMSE drift exceeds the registered tolerance")
 
@@ -123,7 +126,14 @@ def reproduce() -> dict:
                 OMP_NUM_THREADS="1",
             )
             raw = subprocess.check_output(
-                [sys.executable, "-B", "-c", WORKER, json.dumps([CONFIG, SIGNAL])],
+                [
+                    sys.executable,
+                    "-B",
+                    "-c",
+                    WORKER,
+                    json.dumps([CONFIG, SIGNAL]),
+                    str(EVIDENCE.with_name("sine595.f64le.gz")),
+                ],
                 cwd=tree,
                 env=env,
             )

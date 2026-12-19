@@ -1,10 +1,13 @@
 """Acceptance and failure checks for the frozen UKF controls."""
 
 from copy import deepcopy
+import gzip
+import hashlib
 import json
 import shutil
 import subprocess
 
+import numpy as np
 import pytest
 from scripts.controls212 import (
     EVIDENCE,
@@ -75,3 +78,15 @@ def test_replay_matches_recorded_controls():
         ).returncode:
             pytest.skip("Requires both historical commits")
     verify_stored(json.loads(EVIDENCE.read_bytes()), reproduce())
+
+
+def test_archived_sine_is_the_registered_input(rows):
+    raw = gzip.decompress(EVIDENCE.with_name("sine595.f64le.gz").read_bytes())
+    assert hashlib.sha256(raw).hexdigest() == rows[0]["signal_sha256"]
+    t = np.arange(20000, dtype=np.float64) / 10000
+    np.testing.assert_allclose(
+        np.frombuffer(raw, dtype="<f8"),
+        np.sin(2 * np.pi * 59.5 * t),
+        atol=2e-15,
+        rtol=0,
+    )

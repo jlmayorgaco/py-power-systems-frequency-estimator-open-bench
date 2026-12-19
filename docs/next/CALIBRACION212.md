@@ -40,7 +40,7 @@ En las seis condiciones de 60 Hz las semillas 512619 y 512641 dieron cero muestr
 
 ## Reproducción desde el repositorio
 
-Con el paquete instalado en modo editable, NumPy y Matplotlib, usar una carpeta de estudio nueva. El control histórico requiere acceso Git a las dos revisiones. Se conservan comprimidas las filas de [calibración](evidencia/kalman212/calibration.csv.gz) y [validación](evidencia/kalman212/results.csv.gz). El manifiesto identifica el CSV descomprimido. El verificador independiente reconstruye entradas, amplitudes, métricas, máscaras de elegibilidad y contrastes desde las trazas.
+Con el paquete instalado en modo editable, NumPy y Matplotlib, usar una carpeta de estudio nueva. El control histórico requiere acceso Git a las dos revisiones. Para aislar las diferencias de redondeo entre bibliotecas se guarda [la senoide original](evidencia/kalman212/sine595.f64le.gz) en float64 little endian. Se comprueba su huella registrada y se contrasta cada muestra con la expresión analítica antes de ejecutar ambos filtros. Se conservan comprimidas las filas de [calibración](evidencia/kalman212/calibration.csv.gz) y [validación](evidencia/kalman212/results.csv.gz). El manifiesto identifica el CSV descomprimido. El verificador independiente reconstruye entradas, amplitudes, métricas, máscaras de elegibilidad y contrastes desde las trazas.
 
 ```sh
 python -m scripts.controls212 --check

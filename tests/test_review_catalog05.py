@@ -31,7 +31,7 @@ def test_crosswalk_counts_and_mask_negative_control():
     assert {r["modulo"]: r["candidato_local"] or None for r in controls} == CANDIDATES
     check_inventory(names)
     with pytest.raises(ValueError):
-        check_inventory(names[:-1] + [names[0]])
+        check_inventory([*names[:-1], names[0]])
     x = np.linspace(59, 61, 4001)
     mask = np.ones(4001, dtype=bool)
     same = compare(Trace(x), Trace(x.copy(), mask))
