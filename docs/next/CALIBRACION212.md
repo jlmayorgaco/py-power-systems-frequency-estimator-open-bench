@@ -53,3 +53,10 @@ python -m scripts.report212 --study artifacts/k212 --output artifacts/report212
 ```
 
 Abrir `artifacts/report212/index.html` sin conexión. Los gráficos incluyen el ensayo 512600 con rampa positiva de 60 Hz y SNR 40 dB, las tablas, la señal de entrada, los errores y las amplitudes por filtro. Las 720 trazas completas se regeneran localmente.
+
+
+### Portabilidad de los controles históricos
+
+La referencia reproducida con Windows, Python 3.13.9 y NumPy 2.5.5 dio 0,6008550462 y 1,1640188844 Hz. La prueba estricta conserva la tolerancia de 10⁻⁶ Hz. En el [trabajo de Linux](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/runs/50429904169/job/155600509269) la revisión anterior dio 0,6008612849 Hz con la misma entrada archivada y la misma cantidad de muestras útiles. Excede la tolerancia. No se ha aislado la causa numérica.
+
+Se conservan las predicciones [anteriores](evidencia/kalman212/ukf-80c0a80.f64le.gz) y [corregidas](evidencia/kalman212/ukf-2f97364.f64le.gz) con NaN para las 333 muestras iniciales. En cualquier plataforma se recalculan ambos RMSE desde esos archivos con la tolerancia registrada. La tarea de Windows también ejecuta de nuevo ambas fuentes y exige los dos objetivos. En Linux, `python -m scripts.controls212 --portability` comprueba la identidad de código, configuración, entradas y máscaras, y cuantifica la diferencia de RMSE. Ese diagnóstico no valida la tolerancia. Para exigirla en cualquier entorno usar `--check`.

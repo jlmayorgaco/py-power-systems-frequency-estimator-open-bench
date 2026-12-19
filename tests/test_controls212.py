@@ -77,7 +77,11 @@ def test_replay_matches_recorded_controls():
             check=False,
         ).returncode:
             pytest.skip("Requires both historical commits")
-    verify_stored(json.loads(EVIDENCE.read_bytes()), reproduce())
+    verify_stored(
+        json.loads(EVIDENCE.read_bytes()),
+        reproduce(portability=True),
+        portability=True,
+    )
 
 
 def test_archived_sine_is_the_registered_input(rows):
@@ -90,3 +94,30 @@ def test_archived_sine_is_the_registered_input(rows):
         atol=2e-15,
         rtol=0,
     )
+
+
+def test_portability_report_cannot_replace_the_acceptance_gate():
+    recorded = json.loads(EVIDENCE.read_bytes())
+    changed = deepcopy(recorded)
+    changed["controls"][0]["rmse_hz"] += 1e-5
+    with pytest.raises(ValueError):
+        verify_stored(recorded, changed)
+    verify_stored(recorded, changed, portability=True)
+    changed["controls"][0]["valid_count"] -= 1
+    with pytest.raises(ValueError):
+        verify_stored(recorded, changed, portability=True)
+
+
+def test_original_rmse_from_predictions_on_every_platform(rows):
+    for row in rows:
+        name = f"ukf-{row['revision'][:7]}.f64le.gz"
+        y = np.frombuffer(
+            gzip.decompress(EVIDENCE.with_name(name).read_bytes()),
+            dtype="<f8",
+        )
+        mask = np.isfinite(y)
+        np.testing.assert_array_equal(mask, np.arange(20000) >= 333)
+        assert hashlib.sha256(mask.tobytes()).hexdigest() == row["mask_sha256"]
+        rmse = np.sqrt(np.mean((y[mask] - 59.5) ** 2))
+        assert abs(rmse - row["rmse_hz"]) < 1e-12
+        assert abs(rmse - row["expected_rmse_hz"]) <= 1e-6

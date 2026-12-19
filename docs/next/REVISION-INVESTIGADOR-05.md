@@ -22,7 +22,7 @@ Disposición propuesta · Aceptable para código de confianza. Riesgo medio de c
 
 ## #216 · Soporte compartido
 
-El control independiente calcula el RMSE escalar sobre 990 muestras compartidas y contrasta los resultados en mHz. Otro control retira 40 de 1.000 muestras difíciles y cambia el signo del efecto aun con 96 % de cobertura. Las pruebas existentes cubren límites, duplicación, soporte nulo y bloques incompletos. El intervalo remuestrea realizaciones completas y se retiene con menos de 60 identidades independientes.
+El control independiente calcula el RMSE escalar sobre 990 muestras compartidas y contrasta los resultados en mHz. Otro control retira 40 de 1.000 muestras difíciles y cambia el signo del efecto aun con 96 % de cobertura. Las pruebas existentes cubren límites, duplicación, soporte nulo y bloques incompletos. El intervalo remuestrea realizaciones completas y se omite con menos de 60 identidades independientes.
 
 Disposición propuesta · Aceptable para el estimando sobre la intersección observada. Riesgo alto de interpretación si faltan muestras de forma selectiva. El umbral no elimina ese sesgo. Los controles están en tests/test_review_research05.py.
 
@@ -34,7 +34,7 @@ Disposición propuesta · Aceptable con alcance limitado. No se repitió una ins
 
 ## #218 · Ejecución y verificación
 
-La rueda ejecutó creación, comparación y verificación desde un directorio externo. Se comprobó el rechazo de sobrescritura y de un CSV modificado. El verificador reconstruye entradas y recalcula puntuaciones sin importar el candidato. El plan fija semillas, orden y parámetros de controles. El diagnóstico corto retiene incertidumbre.
+La rueda ejecutó creación, comparación y verificación desde un directorio externo. Se comprobó el rechazo de sobrescritura y de un CSV modificado. El verificador reconstruye entradas y recalcula puntuaciones sin importar el candidato. El plan fija semillas, orden y parámetros de controles. El diagnóstico corto omite los intervalos de incertidumbre.
 
 Disposición propuesta · Aceptable para integridad local. Riesgo alto si se confía en un manifiesto que un atacante puede reescribir. Conservar el digest externamente y usar --expected-sha256. No se autenticaron las figuras binarias mediante regeneración independiente.
 
@@ -43,3 +43,10 @@ Disposición propuesta · Aceptable para integridad local. Riesgo alto si se con
 Se contrastaron código, pruebas de física y puntuación y los controles independientes anteriores. La fase regular excluye el impulso instantáneo del salto de fase. Los resultados incluyen salidas retenidas. Los detalles de la reconstrucción previa y los intervalos están en research-review.md. Los 47 tests locales complementan esa revisión.
 
 Disposición propuesta · Mantener revisión de las afirmaciones limitada al perfil sintético. Riesgo alto para afirmaciones metrológicas o de latencia. Las salidas retenidas pueden incluir valores mantenidos, sin medir antigüedad de información, coste de ejecución ni retardo de adquisición. La comparación offline es descriptiva. Los intervalos son puntuales y la selección de semillas no representa una validación ciega de campo. Se requiere referencia independiente y presupuesto de latencia para esa calificación.
+
+
+## Comprobación adicional del flujo completo
+
+Se exportaron las fuentes de `ffbea9f` mediante Git, se construyó una rueda en un directorio temporal externo y se instaló con sus dependencias en un entorno virtual nuevo de Python 3.13.9. La versión del paquete seguía en 0.4.0 durante el desarrollo. `pip check` pasó. Se generó el método de ejemplo con `ofb new-method method.py`. La orden `ofb benchmark method.py --trials 60 --workers 2 -o report` completó 300 entradas. `ofb verify-benchmark report` comprobó huellas, entradas y puntuación. El SHA-256 del manifiesto local fue `b6fb7f6700d4f0b41751840c14a6c6f34c845de1710ff4f87db3ad7dff5182dd`.
+
+Doce comparaciones tuvieron intervalos. Las dos de ruido impulsivo quedaron sin contraste por soporte triple insuficiente. La cobertura mínima fue 51,71 % y hubo cero bloques elegibles de 60. Una revisión en Chrome desde un servidor estático local comprobó los anchos de 320, 360 y 1 280 px, sin desbordamiento horizontal de la página y con las tres imágenes cargadas. No se registraron errores en la consola del informe. No se realizó una auditoría completa de accesibilidad.

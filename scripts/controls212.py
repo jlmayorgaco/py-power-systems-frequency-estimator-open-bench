@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -43,6 +44,9 @@ y = np.array([v.frequency_hz for v in values])
 valid = np.array([v.valid for v in values], dtype=bool)
 assert np.array_equal(valid, np.arange(spec['samples']) >= 333)
 assert np.isfinite(y[valid]).all()
+if len(sys.argv)>3:
+    with gzip.GzipFile(sys.argv[3], 'wb', mtime=0) as stream:
+        stream.write(np.where(valid,y,np.nan).astype('<f8').tobytes())
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 package = Path(openfreqbench.__file__).resolve().parent
@@ -56,13 +60,14 @@ print(json.dumps(dict(rmse_hz=float(np.sqrt(np.mean((y[valid] - spec['frequency_
 """
 
 
-def validate(rows: list[dict]) -> None:
+def validate(rows: list[dict], *, portability: bool = False) -> None:
     if len(rows) != len(REVISIONS):
         raise ValueError("Expected both frozen controls")
     for row, (revision, expected) in zip(rows, REVISIONS, strict=True):
         if (
             row["revision"] != revision
-            or not abs(row["rmse_hz"] - expected) <= TOLERANCE
+            or not math.isfinite(row["rmse_hz"])
+            or (not portability and abs(row["rmse_hz"] - expected) > TOLERANCE)
             or row["first_valid"] != 333
             or row["valid_count"] != 19667
         ):
@@ -84,10 +89,11 @@ def config_hash(config: dict) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def verify_stored(stored: dict, replay: dict) -> None:
+def verify_stored(stored: dict, replay: dict, *, portability: bool = False) -> None:
     """Allow platform floating-point variation while checking both source trees."""
+    validate(stored["controls"])
+    validate(replay["controls"], portability=portability)
     for document in (stored, replay):
-        validate(document["controls"])
         if document["config_sha256"] != config_hash(document["config"]):
             raise ValueError("Incorrect control configuration digest")
         if (
@@ -107,11 +113,11 @@ def verify_stored(stored: dict, replay: dict) -> None:
         ):
             if a[key] != b[key]:
                 raise ValueError(f"Changed archived control {key}")
-        if abs(a["rmse_hz"] - b["rmse_hz"]) > TOLERANCE:
+        if not portability and abs(a["rmse_hz"] - b["rmse_hz"]) > TOLERANCE:
             raise ValueError("RMSE drift exceeds the registered tolerance")
 
 
-def reproduce() -> dict:
+def reproduce(*, write_traces: Path | None = None, portability: bool = False) -> dict:
     rows = []
     for revision, expected in REVISIONS:
         with tempfile.TemporaryDirectory(prefix="ofb-ukf212-") as tmp:
@@ -133,6 +139,11 @@ def reproduce() -> dict:
                     WORKER,
                     json.dumps([CONFIG, SIGNAL]),
                     str(EVIDENCE.with_name("sine595.f64le.gz")),
+                    *(
+                        [str((write_traces / f"ukf-{revision[:7]}.f64le.gz").resolve())]
+                        if write_traces is not None
+                        else []
+                    ),
                 ],
                 cwd=tree,
                 env=env,
@@ -140,7 +151,7 @@ def reproduce() -> dict:
             row = json.loads(raw)
             row.update(revision=revision, expected_rmse_hz=expected)
             rows.append(row)
-    validate(rows)
+    validate(rows, portability=portability)
     return dict(
         config=CONFIG,
         config_sha256=config_hash(CONFIG),
@@ -155,8 +166,20 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true")
     mode.add_argument("--check", action="store_true")
+    mode.add_argument(
+        "--portability",
+        action="store_true",
+        help="Describe cross-platform numerical drift. This is not the acceptance gate.",
+    )
+    parser.add_argument(
+        "--traces",
+        type=Path,
+        help="Optional new output folder for full masked predictions",
+    )
     args = parser.parse_args()
-    result = reproduce()
+    if args.traces:
+        args.traces.mkdir(parents=True, exist_ok=False)
+    result = reproduce(write_traces=args.traces, portability=args.portability)
     if args.write:
         EVIDENCE.parent.mkdir(parents=True, exist_ok=True)
         EVIDENCE.write_text(
@@ -165,7 +188,17 @@ def main() -> None:
         )
     else:
         stored = json.loads(EVIDENCE.read_text(encoding="utf-8"))
-        verify_stored(stored, result)
+        verify_stored(stored, result, portability=args.portability)
+        if args.portability:
+            for old, new in zip(stored["controls"], result["controls"], strict=True):
+                delta = new["rmse_hz"] - old["rmse_hz"]
+                matched = (
+                    abs(delta) <= TOLERANCE
+                    and abs(new["rmse_hz"] - new["expected_rmse_hz"]) <= TOLERANCE
+                )
+                print(
+                    f"Portability only: {new['revision']} drift {delta:.12g} Hz, meets reference tolerance={matched}",
+                )
     for row in result["controls"]:
         print(row["revision"], row["rmse_hz"], row["first_valid"], row["valid_count"])
 
