@@ -1,0 +1,13 @@
+{
+  "id": "type3-228-v1",
+  "methods": ["SOGI_PLL", "Type3_SOGI_PLL_v1"],
+  "cases": ["tone", "minus2", "plus2", "down", "up", "jump", "sag", "dropout"],
+  "nominal": [50, 60],
+  "fs": 10000,
+  "samples": 6000,
+  "event": 2000,
+  "restore": 3000,
+  "seeds": [528800, 528859],
+  "input": "PCG64(seed), phase uniform [-pi,pi), sine peak 1 pu. Constant offsets +/-2 Hz from start. Ramps +/-4 Hz/s from 0.2 s with integrated phase. Phase jump +pi/4. Sag 0.35 pu and dropout 0 pu on [0.2,0.3) s. Deterministic amplitude and noiseless. Same initial phase across cells.",
+  "score": "Measure availability separately from accuracy. Window [0.2,0.6) s excluding the phase discontinuity sample and interrupted interval. Count validity inside interruption separately. Paired RMSE and peak per trial on exact common valid support >=90% of scorable window. Suppress aggregate errors under 57 pairs. First 200 consecutive jointly valid reports with each absolute error <=0.1 Hz after event or restoration for sag/dropout. No default adoption, certification or general superiority claim."
+}
