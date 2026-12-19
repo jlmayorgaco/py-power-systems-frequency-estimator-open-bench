@@ -25,13 +25,13 @@ Hann-weighted WLS (identical to the DynamicPhasor estimator but
 multi-harmonic) yields coefficient vector θ.  The fundamental phasor
 and its derivative are extracted from the h=1 block of θ:
 
-    X₀ = A_{1,0} + j B_{1,0}       (complex phasor, m=0 of h=1)
-    Ẋ₀ = A_{1,1} + j B_{1,1}       (phasor derivative, m=1 of h=1)
+    X₀ = A_{1,0} - j B_{1,0}       (complex phasor, m=0 of h=1)
+    Ẋ₀ = A_{1,1} - j B_{1,1}       (phasor derivative, m=1 of h=1)
 
 Frequency and ROCOF identical to the DynamicPhasor case:
 
     f̂    = f₀ + Im(Ẋ₀ · X₀*) / (2π |X₀|²)
-    df/dt = (1/2π) · Re(Ẍ₀/X₀ - (Ẋ₀/X₀)²)  [if K ≥ 2]
+    df/dt = (1/2π) · Im(Ẍ₀/X₀ - (Ẋ₀/X₀)²)  [if K ≥ 2]
 
 Differences from DynamicPhasor
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -144,6 +144,7 @@ class TFTEstimator(BaseEstimator):
     def default_config(cls) -> dict[str, Any]:
         return {
             "fs": 10_000.0,
+            "nominal_hz": 60.0,
             "window_size": 512,
             "taylor_order": 2,
             "n_harmonics": 3,
@@ -187,12 +188,15 @@ class TFTEstimator(BaseEstimator):
     # ── Lifecycle ─────────────────────────────────────────────────────────────
 
     def reset(self) -> None:
+        self._nominal = float(self._config["nominal_hz"])
+        if not self.MIN_VALID_FREQ_HZ < self._nominal < self.MAX_VALID_FREQ_HZ:
+            raise ValueError("Nominal frequency outside the supported range")
         self._fs: float = float(self._config.get("fs", 10_000.0))
         self._N: int = max(8, int(self._config.get("window_size", 512)))
         self._K: int = max(1, min(3, int(self._config.get("taylor_order", 2))))
         self._H: int = max(1, int(self._config.get("n_harmonics", 3)))
 
-        self._f_est: float = self.NOMINAL_FREQ_HZ
+        self._f_est: float = self._nominal
         self._rocof_est: float = float("nan")
         self._amp_est: float = float("nan")
 
@@ -202,7 +206,7 @@ class TFTEstimator(BaseEstimator):
         # Sliding buffer
         self._buf: np.ndarray[Any, Any] = np.zeros(self._N)
         self._fill: int = 0
-        self._block_cnt: int = 0
+        self._frame_valid = False
         self._hop: int = max(1, self._N // 2)
 
     def structural_latency_samples(self) -> int:
@@ -215,28 +219,19 @@ class TFTEstimator(BaseEstimator):
         voltage: float | np.ndarray[Any, Any],
         timestamp: float = 0.0,
     ) -> EstimatorOutput:
-        """Per-sample stub: accumulate samples, emit per hop."""
-        v = float(np.atleast_1d(voltage)[0])
-
-        if self._fill < self._N:
-            self._buf[self._fill] = v
-            self._fill += 1
-        else:
-            self._buf = np.roll(self._buf, -1)
-            self._buf[-1] = v
-
-        self._block_cnt += 1
-
-        if self._fill < self._N:
-            return EstimatorOutput(frequency_hz=self._f_est, valid=False)
-
-        if self._block_cnt >= self._hop:
-            self._block_cnt = 0
+        """Hold the last completed frame and shift the overlap just once per hop."""
+        self._buf[self._fill] = (
+            float(voltage.flat[0]) if isinstance(voltage, np.ndarray) else voltage
+        )
+        self._fill += 1
+        if self._fill == self._N:
             self._process_frame(self._buf)
+            self._fill -= self._hop
+            self._buf[: self._fill] = self._buf[self._hop :]
 
         return EstimatorOutput(
             frequency_hz=self._f_est,
-            valid=True,
+            valid=self._frame_valid,
             rocof_hz_s=self._rocof_est,
             amplitude_pu=self._amp_est,
         )
@@ -246,7 +241,7 @@ class TFTEstimator(BaseEstimator):
         self.reset()
         v = np.asarray(v_array, dtype=float)
         n_total = len(v)
-        out = np.full(n_total, self.NOMINAL_FREQ_HZ, dtype=float)
+        out = np.full(n_total, self._nominal, dtype=float)
 
         hop = max(1, self._N // 2)
         ends: list[int] = []
@@ -256,7 +251,7 @@ class TFTEstimator(BaseEstimator):
             frame = v[start : start + self._N]
             self._process_frame(frame)
             ends.append(start + self._N - 1)
-            freqs.append(self._f_est)
+            freqs.append(self._f_est if self._frame_valid else float("nan"))
 
         for j, end_idx in enumerate(ends):
             next_end = ends[j + 1] if j + 1 < len(ends) else n_total
@@ -285,7 +280,7 @@ class TFTEstimator(BaseEstimator):
         K = self._K
         H = self._H
         fs = self._fs
-        omega0 = 2.0 * np.pi * self.NOMINAL_FREQ_HZ
+        omega0 = 2.0 * np.pi * self._nominal
 
         t = np.arange(N) / fs
         t_c = (N - 1) / (2.0 * fs)
@@ -323,6 +318,9 @@ class TFTEstimator(BaseEstimator):
             h=2: …
         Indices 0..2K+1 correspond to the fundamental (h=1).
         """
+        self._frame_valid = False
+        self._rocof_est = float("nan")
+        self._amp_est = float("nan")
         theta = self._Phi_pinv @ frame
 
         # Fundamental phasor zeroth-order coefficients (h=1, m=0)
@@ -330,7 +328,7 @@ class TFTEstimator(BaseEstimator):
         B0 = float(theta[1])
         amp_sq = A0 * A0 + B0 * B0
 
-        if amp_sq < _MIN_AMP_SQ:
+        if not np.isfinite(amp_sq) or amp_sq < _MIN_AMP_SQ:
             return
 
         self._amp_est = float(np.sqrt(amp_sq))
@@ -339,21 +337,21 @@ class TFTEstimator(BaseEstimator):
         if self._K >= 1:
             A1 = float(theta[2])
             B1 = float(theta[3])
-            # Sine-convention phasor: Im(Ż·Z*/|Z|²)/(2π) = (B₀A₁-A₀B₁)/(2π|X₀|²)
+            # Cosine phasor: Im(Ż·Z*/|Z|²)/(2π) = (B₀A₁-A₀B₁)/(2π|X₀|²)
             df = (B0 * A1 - A0 * B1) / (2.0 * np.pi * amp_sq)
-            f_hat = self.NOMINAL_FREQ_HZ + df
+            f_hat = self._nominal + df
         else:
-            f_hat = self.NOMINAL_FREQ_HZ
+            f_hat = self._nominal
 
         if not (self.MIN_VALID_FREQ_HZ < f_hat < self.MAX_VALID_FREQ_HZ):
             return
         self._f_est = float(f_hat)
 
-        # ROCOF from second-order coefficient (K ≥ 2)
-        # Sine-convention phasor: Z = -B + jA, Ż = -B₁+jA₁, Z̈ = -B₂+jA₂
+        self._frame_valid = True
         if self._K >= 2:
-            Z0 = complex(-B0, A0)
-            Z1 = complex(-float(theta[3]), float(theta[2]))
-            Z2 = complex(-float(theta[5]), float(theta[4]))
-            rocof = (1.0 / (2.0 * np.pi)) * float((Z2 / Z0 - (Z1 / Z0) ** 2).real)
-            self._rocof_est = float(rocof)
+            # Basis columns use tau**m without a factorial. X'' is 2 times
+            # the quadratic coefficient. Phase acceleration is Im((log X)'').
+            x = complex(A0, -B0)
+            dx = complex(theta[2], -theta[3])
+            ddx = 2 * complex(theta[4], -theta[5])
+            self._rocof_est = (ddx / x - (dx / x) ** 2).imag / (2.0 * np.pi)

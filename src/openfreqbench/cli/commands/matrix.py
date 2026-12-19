@@ -16,6 +16,7 @@ from openfreqbench.application.matrix import (
 )
 from openfreqbench.io.matrix import export_matrix, verify_matrix
 from openfreqbench.io.trace_store import file_hash
+from openfreqbench.metrics.matrix_support import summarize_support
 
 matrix_app = typer.Typer(
     help="Check exploratory registry coverage. One trial cannot establish rankings.",
@@ -94,10 +95,23 @@ def run_cmd(
         typer.Option(help="Chamorro CSV with time and phase A."),
     ] = None,
     weights: Annotated[Path, typer.Option(help="PI-GRU checkpoint.")] = DEFAULT_WEIGHTS,
+    checkpoint: Annotated[
+        Path | None,
+        typer.Option(
+            "--checkpoint-dir",
+            help="Local restart directory for this exact plan. Single writer.",
+        ),
+    ] = None,
 ) -> None:
     """Run the selected matrix. Missing resources and failed cells stay in the evidence."""
     plan = _plan(methods, scenarios, seed, trials)
     try:
+        if checkpoint is not None and (
+            output.resolve() == checkpoint.resolve()
+            or output.resolve() in checkpoint.resolve().parents
+            or checkpoint.resolve() in output.resolve().parents
+        ):
+            raise ValueError("Keep output and checkpoint directories separate")
         if output.exists() or output.is_symlink():
             raise FileExistsError("Output already exists")
         rows = evaluate_matrix(
@@ -105,6 +119,7 @@ def run_cmd(
             workers=workers,
             playback=playback,
             weights=weights,
+            checkpoint=checkpoint,
         )
         _summary(output, export_matrix(output, plan, rows))
     except (OSError, ValueError, RuntimeError) as exc:
@@ -121,4 +136,19 @@ def verify_cmd(
         _summary(output, verify_matrix(output))
     except (OSError, ValueError) as exc:
         typer.echo(f"Matrix verification failed: {exc}", err=True)
+        raise typer.Exit(1) from exc
+
+
+@matrix_app.command("support")
+def support_cmd(
+    output: Annotated[Path, typer.Argument(help="Verified matrix results directory.")],
+) -> None:
+    """Verify and summarize scored and strict planned-method support without rerunning."""
+    try:
+        verify_matrix(output)
+        plan = json.loads((output / "plan.json").read_text(encoding="utf-8"))
+        rows = json.loads((output / "rows.json").read_text(encoding="utf-8"))
+        typer.echo(json.dumps(summarize_support(plan, rows), indent=2, allow_nan=False))
+    except (OSError, ValueError) as exc:
+        typer.echo(f"Matrix support audit failed: {exc}", err=True)
         raise typer.Exit(1) from exc

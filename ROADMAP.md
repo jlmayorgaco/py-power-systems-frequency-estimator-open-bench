@@ -1,85 +1,44 @@
-# OpenFreqBench — Ph.D. Level & IEEE Q1 Publication Roadmap
-> Target: IEEE Transactions on Instrumentation and Measurement / IEEE TPWRD + JOSS
-> Branch: `q1-arch-final` → `main` | Updated: 2026-03-22
-> Perspective: Exigent Peer-Review Protocol (Reviewer 2 Proofing)
+# OpenFreqBench roadmap
 
-The project has achieved massive architectural milestones. The canonical `BaseEstimator` structure is sound, multiple algorithms from legacy versions are now fully integrated as robust O(1) structures, and statistical reporting is active. 
+The next releases answer three questions. How do methods behave against explicit measurement limits? What happens during electromagnetic transients? What evidence survives independent measurement and paired replication?
 
-However, to guarantee acceptance in top-tier journals (Q1), the platform must survive the harshest methodological scrutiny. The following roadmap outlines the rigid path to final publication readiness.
+[Signed releases](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases) · [Open issues](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues) · [Experiment guide](docs/guide/protocols.md) · [Engineering plan](docs/next/PLAN.md) · [Measurements and limits](docs/next/PROTOCOL-EVIDENCE.md)
 
----
+## Release order
 
-## Phase 0: The Current State (Consolidated) ✅
+The 0.4.0 qualification remains open in [#200](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/200). Keep its reviewed revision and measured tables separate from subsequent changes to estimator behavior. Requalify the actual revision before any signature. A milestone records scope. Publication requires passing checks and owner approval.
 
-*   **Architectural Core:** `EstimatorRegistry`, `ScenarioBase`, determinism, and CLI orchestration are fully functional.
-*   **Methodological SOTA Estimators:** We successfully ported standard and state-of-the-art algorithms: SRF-PLL, SOGI-FLL, RA-EKF, PI-GRU, IpDFT, TKEO, TFT, RLS, VFF-RLS. 
-*   **Adversarial Datasets:** `IBR_Nightmare`, `IBR_MultiEvent`, `Chamorro` faults are live and active.
-*   **Statistical Backbone:** Non-parametric hypothesis testing (Wilcoxon, Kruskal-Wallis) is implemented.
+| Milestone | Priority | Issue and deliverable | Evidence for review |
+| --- | --- | --- | --- |
+| [0.5.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/15) | P0 | [#201](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/201) Class-specific frequency and ROCOF screens | Check boundaries, units, gaps and signed bias |
+| [0.5.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/15) | P0 | [#204](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/204) UKF point geometry | Recover correlated covariance and disclose regressions |
+| [0.5.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/15) | P0 | [#211](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/211) Taylor coefficient derivatives | Track both signs at 50 and 60 Hz with explicit invalid frames |
+| [0.5.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/15) | P0 | [#202](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/202) Analytic CLI experiments | Replay all 20 declared cases and verify frame tables |
+| [0.5.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/15) | P0 | [#203](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/203) Filter execution cost | Compare masks and values before reporting wall time |
+| [0.5.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/15) | P1 | [#212](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/212) Kalman tracking sensitivity | Separate training and evaluation, test amplitude and initialization |
+| [0.6.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/16) | P0 | [#205](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/205) Reduced IEEE line and ngspice | Check phase voltages against a second solver with step refinement |
+| [0.6.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/16) | P1 | [#207](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/207) Resumable paired execution | Compare serial, parallel and restarted studies with corruption controls |
+| [0.6.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/16) | P1 | [#206](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/206) Complete feeder and second network | Match all energized phases, then compare switched transients |
+| [0.7.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/17) | P0 | [#208](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/208) Calibrated simultaneous reference | Record clock, channel delay, uncertainty and trace rights |
+| [0.7.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/17) | P0 | [#209](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/209) Matched Monte Carlo study | Audit input uniqueness, coverage and paired intervals |
+| [0.7.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/17) | P1 | [#210](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/210) Phasor and response tests | Verify amplitude, angle convention, timing and missing outputs |
 
----
+## Researcher workflow
 
-## Phase 1: Metrological Rigor & IEEE Standards Compliance `P0` (Missing for Q1)
-*Reviewer Context: "The paper claims compliance with IEEE standards but fails to explicitly model Total Vector Error (TVE) or test Out-of-Band interference."*
+The [implementation and review plan](docs/next/RESEARCHER.md) tracks the [single-file workflow](docs/guide/researcher.md). It can be exercised independently of release qualification.
 
-### P0-01 Analytical TVE Computation
-- **Gap:** Currently computing Frequency Error (FE) and ROCOF Error (RFE). We must compute Total Vector Error (TVE) accurately.
-- **Action:** Implement exact TVE metrics capturing amplitude and phase derivation inside `metrics/tve.py`.
+| Milestone | Work | Completion evidence |
+| --- | --- | --- |
+| 0.5.0 | #214–#219, shared support, estimator interface, paired scoring, report, CLI and independent audit | Reproduce the impulse failure and inspect every scored window from a clean wheel run |
+| 0.6.0 | #220, cross-language exchange | Repeat a hashed waveform with independent programs, then qualify the packaged adapters in another laboratory |
+| 0.7.0 | #221, split integrity and latency | Preserve withheld outcomes on new draws and measure information age and emission delay separately |
 
-### P0-02 Out-of-Band Interference (OOBI) Scenarios
-- **Gap:** IEEE C37.118.1a-2014 requires resilience against inter-harmonics near the fundamental frequency.
-- **Action:** Create `g2/e21_oobi_interference.py` simulating standard-defined sweeping inter-harmonics.
+## Scientific boundaries
 
-### P0-03 Explicit Pre-Fault / Post-Fault Signal Segmentation 
-- **Gap:** True dynamic metric compliance requires measuring Settling Time *only* after standard fault clearing limits.
-- **Action:** Harden event detection masks inside `metrics/frequency.py` for absolute accuracy on transient windows.
+- Preserve the waveform seen by each method. Keep the reference, event schedule and seed outside the estimator. Compare each case at a common set of report times and retain missing outputs.
+- Distinguish analytical frequency, a source setting, simulated circuit response, field observations and calibrated measurements. Each supports a different conclusion.
+- For the paired study, register 16 or more methods and 40 distinct conditions. Require at least 60 paired draws per stochastic condition. Count repeated deterministic inputs separately. Audit observable diversity before pooling or estimating uncertainty.
+- Gate performance claims on equivalent work. Report warm-up, per-method costs, process startup, reports, I/O and checkpoint reuse separately. A successful restart measures saved work.
+- Keep the CLI and numerical work local. The site offers methods, recipes and selected examples. New native implementations require numerical parity before switching defaults.
 
----
-
-## Phase 2: Fairness & Hyperparameter Optimization `P1` (Missing for Ph.D. Level)
-*Reviewer Context: "How were the hyperparameters chosen for the benchmark? It is unfair to compare a manually-tuned PLL against a default RLS."*
-
-### P1-01 Bayesian Hyperparameter Tuner
-- **Gap:** No automated way to find optimal parameters out of the `TuningSpec` defined in each estimator.
-- **Action:** Integrate `optuna` into a `tuning/optuna_tuner.py` module.
-- **Workflow:** For each method, run 100 Optuna trials over the tuning space on a validation scenario set to find the Pareto optimal config *before* the final benchmark.
-
----
-
-## Phase 3: Unbalanced 3-Phase Physics `P1`
-*Reviewer Context: "Modern grids are rarely perfectly balanced during faults. How do these algorithms perform under severe negative sequence injections?"*
-
-### P1-02 Unbalanced Sag / Swell Scenarios (Types A, B, C, D)
-- **Gap:** We have 3-phase matrix ingestions, but no pure mathematically constructed asymmetrical faults.
-- **Action:** Implement `g3/e20_unbalanced_sags.py` modeling negative and zero sequence vectors mathematically.
-
----
-
-## Phase 4: Big-Data Scale & Performance `P2`
-
-### P2-01 SuiteRunner Parallel Execution Engine
-- **Gap:** Monte Carlo bounds (1000 seeds) × 15 algorithms × 20 scenarios = 300,000 runs. Python `for` loops will take days.
-- **Action:** Refactor `runners/suite_runner.py` to use `concurrent.futures.ProcessPoolExecutor` to parallelize over scenarios/methods seamlessly.
-
-### P2-02 Memory / GC Profiling during Execution
-- **Gap:** Python Garbage Collection can cause latency spikes, ruining execution time benchmarking.
-- **Action:** Add `gc.disable()` context managers and `tracemalloc` hooks inside `runners/trace_runner.py` to accurately capture algorithmic memory complexity footprint alongside CPU ticks.
-
----
-
-## Phase 5: Reproducibility & Publication Pack `P2`
-
-### P2-03 Dockerized Environment
-- **Action:** Create an immutable `Dockerfile` representing the exact system state that generates the Paper's plots.
-
-### P2-04 CI/CD Verification
-- **Action:** Setup `.github/workflows/tests.yml` to run the baseline checks continuously against Python 3.10 to 3.12.
-
----
-
-## Final Reviewer Summary Matrix
-| Metric / Feature | Current State | Target State (Q1 Ready) |
-| :--- | :--- | :--- |
-| **Statistical Proofs** | Wilcoxon / Kruskal | + Effect Sizes, Confidence Intervals |
-| **Testing Regimes** | Nominals, Harmonics, Steps | + OOBI, Unbalanced 3-Phase, TVE |
-| **Method Tuning** | Hardcoded Defaults | Optuna Bayesian Optimization |
-| **Benchmarking Engine** | Single-threaded | Multi-processing Parallel Engine |
+The [March 2026 planning notes](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/80c0a80/ROADMAP.md) preserve earlier proposals. Use the linked issues for the current acceptance criteria.

@@ -11,6 +11,14 @@
 !src/openfreqbench/**
 !native/
 !native/*.cpp
+!native/ofb_stream.hpp
+!web/
+!web/lab/
+!web/lab/candidate.js
+!web/catalog/
+!web/catalog/index.html
+!web/catalog/plot.js
+!web/catalog/report.css
 !scripts/
 !scripts/*.py
 !scripts/*.cjs
@@ -62,3 +70,11 @@
 **/*.dll
 **/*.so
 **/.env*
+
+# Pinned public IEEE 13 manifest and reference only
+!assets/
+assets/**
+!assets/opendss/
+!assets/opendss/ieee13/
+!assets/opendss/ieee13/case.json
+!assets/opendss/ieee13/reference.csv

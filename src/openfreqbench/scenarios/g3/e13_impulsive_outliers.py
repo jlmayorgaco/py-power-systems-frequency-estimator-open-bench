@@ -1,7 +1,7 @@
 """
 openfreqbench/scenarios/g3/e13_impulsive_outliers.py
 
-G3_E13_Impulsive_Outliers — 60 Hz sine with sparse Bernoulli-Gaussian impulsive noise.
+G3_E13_Impulsive_Outliers — 60 Hz sine with sparse Bernoulli arrivals and signed exponential impulses.
 
 Signal model:
     v(t) = A0 * sin(2*pi*60*t) + n_impulse(t)
@@ -31,10 +31,10 @@ from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput, Scenario
 @dataclass
 class G3_E13_Impulsive_Outliers(ScenarioBase):
     """
-    Pure 60 Hz sine contaminated with sparse Bernoulli-Gaussian impulsive noise.
+    Pure 60 Hz sine contaminated with sparse Bernoulli arrivals and signed exponential impulses.
 
     impulse_prob = 0.05 means 5% of samples are independently corrupted.
-    impulse_sigma = 5.0 gives outlier magnitudes 5x the nominal amplitude.
+    impulse_sigma = 5.0 sets the mean absolute impulse magnitude to 5 times the nominal amplitude.
     True frequency is constant at 60 Hz throughout.  Tests estimator
     robustness to large, rare-event noise typical of communication channel
     errors, arc flashes, and switching transients.
@@ -66,7 +66,7 @@ class G3_E13_Impulsive_Outliers(ScenarioBase):
         A = np.full(n, float(self.A0))
         v_clean = float(self.A0) * np.sin(phi)
 
-        # Bernoulli-Gaussian impulse noise: each sample corrupted independently
+        # Independent Bernoulli arrivals with signed exponential magnitudes
         rng = np.random.default_rng(int(self.seed))
         mask = rng.random(n) < float(self.impulse_prob)
         n_impulses = int(np.sum(mask))

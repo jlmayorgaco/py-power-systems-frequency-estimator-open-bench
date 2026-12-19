@@ -1,0 +1,19 @@
+benchmark:
+  name: hilbert-median5
+  output_dir: artifacts/hilbert-median5
+  n_runs: 1
+  seed_start: 614200
+
+scenarios:
+  - id: G3_E13_Impulsive_Outliers
+    params: {}
+
+estimators:
+  - id: Hilbert_IF
+    params:
+      robust_policy: median5
+      fs: 10000.0
+
+metrics:
+  fs_hz: 10000.0
+  f_nom: 60.0

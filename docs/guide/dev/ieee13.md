@@ -23,6 +23,8 @@ the run. Inspect `snapshots.csv` and `tap_states.csv`.
 | Phase 1 voltage, pu RMS | 0.925508 | 0.949283 |
 | Phase 1 angle, degrees | −5.599228 | −5.587494 |
 
+For an electromagnetic transient on a single line, run the [coupled circuit experiment](../protocols.md#coupled-line-transient).
+
 ## Synthetic replay
 
 `synthetic_replay.csv` joins two 60 Hz sinusoids at an assigned event

@@ -16,8 +16,10 @@ from typing import TYPE_CHECKING, Any
 import zipfile
 
 if TYPE_CHECKING or __package__:
+    from .frozen_source import export_tree
     from .release_verify import verify_dist
 else:
+    from frozen_source import export_tree
     from release_verify import verify_dist
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -168,7 +170,22 @@ def main() -> int:
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     try:
-        build_release(ROOT, args.output, args.git_sha)
+        # Never attribute uncommitted package files to the requested Git object.
+        with tempfile.TemporaryDirectory(prefix="ofb-committed-") as temp:
+            source = Path(temp) / "release"
+            export_tree(
+                ROOT,
+                source,
+                _sha(args.git_sha),
+                (
+                    "src/openfreqbench",
+                    "pyproject.toml",
+                    "README.md",
+                    "LICENSE",
+                    "THIRD_PARTY_NOTICES.md",
+                ),
+            )
+            build_release(source, args.output, args.git_sha)
     except (
         OSError,
         ValueError,

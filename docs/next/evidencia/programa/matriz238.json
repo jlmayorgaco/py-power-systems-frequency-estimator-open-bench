@@ -1,0 +1,14 @@
+{
+  "identity": "ca7c322015f0822a1a8b1dc82dff83712c897ee975d72acc1c41b944bbae972c",
+  "records": 558,
+  "classifications": 1120,
+  "unique_inputs": 558,
+  "repeated_across_scenarios": 0,
+  "statuses": {
+    "ok": 22292,
+    "negative-control": 558,
+    "unavailable-training-split": 558,
+    "incompatible-nominal": 1,
+    "no valid estimates": 27
+  }
+}

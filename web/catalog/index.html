@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>OpenFreqBench · Catálogo</title>
+        <link rel="stylesheet" href="report.css" />
+        <script defer src="catalog.js"></script>
+        <script defer src="plot.js"></script>
+    </head>
+    <body>
+        <main>
+            <header>
+                <strong>∿ OpenFreqBench</strong
+                ><span>ESTUDIO 238 &nbsp; / &nbsp; EXPLORATORIO</span>
+            </header>
+            <h1>Estimadores bajo prueba</h1>
+            <p>
+                40 métodos originales y 2 variantes en 28 escenarios. Los trazos
+                corresponden al primer bloque de cada escenario. La tabla resume
+                todos los bloques.
+            </p>
+            <div class="options">
+                <label>Escenario<select id="scenario"></select></label
+                ><label>Método destacado<select id="method"></select></label
+                ><label>Ventana<select id="window"></select></label
+                ><label
+                    >Latencia estructural<select id="budget">
+                        <option value="long">Hasta 80 ms</option>
+                        <option value="short">Hasta 20 ms</option>
+                    </select></label
+                >
+            </div>
+            <section>
+                <div class="key">
+                    <span>— Voltaje</span><span>┄ Referencia</span
+                    ><span>— ZeroCrossing</span><span id="name"></span
+                    ><label
+                        ><input type="checkbox" id="zoom" /> Ampliar
+                        evento</label
+                    >
+                </div>
+                <canvas
+                    id="chart"
+                    aria-label="Tensión, frecuencia y error del bloque cero en función del tiempo relativo al evento."
+                ></canvas>
+                <div id="status"></div>
+            </section>
+            <h2 id="title"></h2>
+            <p id="decision" role="status"></p>
+            <p>
+                Δ es la media de las diferencias de RMSE en Hz frente a
+                ZeroCrossing sobre las mismas muestras. Un valor negativo
+                favorece al candidato. La cobertura incluye valores retenidos.
+                Se exige el 95 % de apoyo compartido por bloque y el 95 % de
+                bloques elegibles por celda.
+            </p>
+            <div class="scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Método</th>
+                            <th>Plan</th>
+                            <th>Fallos</th>
+                            <th>Elegibles</th>
+                            <th>Δ (Hz)</th>
+                            <th>EE Monte Carlo</th>
+                            <th>P95 |Δ|</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <footer>
+                <a href="cells.csv">Resultados CSV</a
+                ><a href="strata.csv">Denominadores</a
+                ><a href="sensitivity.csv">Sensibilidad por familia</a>
+            </footer>
+        </main>
+    </body>
+</html>

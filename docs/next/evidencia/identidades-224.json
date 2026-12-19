@@ -1,0 +1,1959 @@
+{
+  "profile": "224-v1",
+  "p03_revision": "1f0a249989574fd7be402192597ed5a9b46ab220",
+  "panel_sha256": "be814405961fb38116474f87a82a48fbf7d7a1b6496b9bbebbd7e80a2036464f",
+  "time": "s, same sample, no shift",
+  "fs_hz": 10000,
+  "nominal_hz": 60,
+  "samples": 4001,
+  "event_index": 2000,
+  "voltage": "phase A peak pu",
+  "atol_hz": 1e-08,
+  "runtime": {
+    "python": "3.13.9",
+    "machine": "AMD64",
+    "system": "Windows",
+    "versions": {
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "numba": "0.68.1",
+      "llvmlite": "0.50.0",
+      "threadpoolctl": "3.8.0"
+    },
+    "libraries": [
+      [
+        "openblas",
+        "0.3.34.237.2",
+        "Haswell"
+      ],
+      [
+        "openblas",
+        "0.3.31.dev",
+        "Haswell"
+      ]
+    ],
+    "package_sha256": "6c21b614b23d72636d45cdc65f4d65c3e790f358bf30de6cc223c1f67c53f60a"
+  },
+  "registry": {
+    "ANF": {
+      "implementation": "openfreqbench.estimators.monophasic.f0_pll.anf.ANFEstimator",
+      "source_sha256": "51a089925f68b7c5b99126411613e8287acb482d96e96bbda0b4c166223460d7",
+      "settings": {
+        "fs": 10000.0,
+        "mu": 0.05,
+        "r": 0.98
+      },
+      "spec": {
+        "name": "ANF",
+        "family": "PLL",
+        "family_path": "monophasic/f0_pll",
+        "complexity": "O(1)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "Adaptive_EKF": {
+      "implementation": "openfreqbench.estimators.monophasic.f1_kalman.adaptive_ekf.AdaptiveEKFEstimator",
+      "source_sha256": "5bebc747bbffa62050079a20503ce3b5316d95d6f5b703a5e026e248e0d43bc1",
+      "settings": {
+        "fs": 10000.0,
+        "q_omega": 1.0,
+        "r": 0.01,
+        "window_size": 50,
+        "forget_factor": 0.98
+      },
+      "spec": {
+        "name": "Adaptive_EKF",
+        "family": "Kalman",
+        "family_path": "monophasic/f1_kalman",
+        "complexity": "O(1)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "Baseline_Passthrough": {
+      "implementation": "openfreqbench.estimators.common.baseline_passthrough.BaselinePassthrough",
+      "source_sha256": "ee80acfbbfbd8d9805277874ec8870cb46abfdc28078fea9c3d6d32cade10799",
+      "settings": {
+        "fs": 10000.0,
+        "f_nom": 60.0
+      },
+      "spec": {
+        "name": "Baseline_Passthrough",
+        "family": "Baseline",
+        "family_path": "common",
+        "complexity": "O(1)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "BiLSTM_Regressor": {
+      "implementation": "openfreqbench.estimators.monophasic.f4_data_driven.bilstm_regressor.BiLSTMRegressorEstimator",
+      "source_sha256": "fb0ccb8c154caf49b500994f1c1060611ea83c25cac77d34611f71114ef6fa08",
+      "settings": {
+        "fs": 10000.0,
+        "window_size": 512,
+        "hop_size": 128
+      },
+      "spec": {
+        "name": "BiLSTM_Regressor",
+        "family": "DataDriven",
+        "family_path": "monophasic/f4_data_driven",
+        "complexity": "O(NL + LH²)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": {
+        "kind": "fixed encoder and fitted readout",
+        "model": {
+          "architecture": "BiLSTM",
+          "input_features": 1,
+          "sequence_length": 16,
+          "output_features": 1,
+          "hidden_dim": 12,
+          "num_layers": 1,
+          "dropout": 0.0,
+          "backend": "numpy",
+          "pretrained_path": null
+        },
+        "training": {
+          "dataset_name": "synthetic_sine_40_80_hz_v1",
+          "n_train_scenarios": 512,
+          "n_val_scenarios": 0,
+          "batch_size": 512,
+          "max_epochs": 1,
+          "learning_rate": 0.0,
+          "optimizer": "ridge",
+          "loss": "squared_error",
+          "lr_scheduler": "none",
+          "early_stopping_patience": 0,
+          "grad_clip_norm": 0.0,
+          "device": "cpu",
+          "seed": 197040,
+          "checkpoint_dir": null,
+          "extra": {
+            "model_id": "BiLSTM_Regressor/random-features-v1",
+            "license": "Apache-2.0",
+            "encoder_seed": 197041,
+            "fitted": "readout and intercept",
+            "ridge": 1e-05
+          }
+        },
+        "data": {
+          "input_type": "raw_voltage",
+          "normalization": "peak scale, symmetric normalized autocorrelation",
+          "output_type": "frequency_hz",
+          "latency_samples": 511,
+          "requires_calibration": true
+        },
+        "independent_split": "not verified"
+      }
+    },
+    "CKF": {
+      "implementation": "openfreqbench.estimators.monophasic.f1_kalman.ckf.CKFEstimator",
+      "source_sha256": "cafac8eb9c17e71a71b609b5634584a31fcee171744229976f8d2581b4be18bf",
+      "settings": {
+        "fs": 10000.0,
+        "q_omega": 1.0,
+        "r": 0.01
+      },
+      "spec": {
+        "name": "CKF",
+        "family": "Kalman",
+        "family_path": "monophasic/f1_kalman",
+        "complexity": "O(1)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "DDSRF_PLL": {
+      "implementation": "openfreqbench.estimators.monophasic.f0_pll.ddsrf_pll.DDSRFPLLEstimator",
+      "source_sha256": "93eaa0cdf230193bfe852d5edcfd754966ba51c7876f645e8a41e7e8ef651d33",
+      "settings": {
+        "fs": 10000.0,
+        "kp": 125.0,
+        "ki": 3906.25,
+        "k_sogi": 1.414
+      },
+      "spec": {
+        "name": "DDSRF_PLL",
+        "family": "PLL",
+        "family_path": "monophasic/f0_pll",
+        "complexity": "O(1)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "DSOGI_FLL": {
+      "implementation": "openfreqbench.estimators.monophasic.f0_pll.dsogi_fll.DSOGIFLLEstimator",
+      "source_sha256": "c3cfb27f52c8779d5e6be2ee7d909ca72cb0404d4f5047cef520bcb9680f86bd",
+      "settings": {
+        "fs": 10000.0,
+        "k": 1.414,
+        "gamma": 50.0
+      },
+      "spec": {
+        "name": "DSOGI_FLL",
+        "family": "PLL",
+        "family_path": "monophasic/f0_pll",
+        "complexity": "O(1)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "DynamicPhasor": {
+      "implementation": "openfreqbench.estimators.monophasic.f2_window.dynamic_phasor.DynamicPhasorEstimator",
+      "source_sha256": "b87d87fae89792c8147600da03575d488e558f1ab5aadb9fa7bc4b614f36c2a5",
+      "settings": {
+        "fs": 10000.0,
+        "nominal_hz": 60.0,
+        "window_size": 512,
+        "taylor_order": 2
+      },
+      "spec": {
+        "name": "DynamicPhasor",
+        "family": "Window",
+        "family_path": "monophasic/f2_window",
+        "complexity": "O(N·K)",
+        "latency_type": "block",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "EKF_Freq": {
+      "implementation": "openfreqbench.estimators.monophasic.f1_kalman.ekf_freq.EKFFreqEstimator",
+      "source_sha256": "008449c3a7a6dfc59622c14db8511bc6d11e788aeb26b87440322d40cdf7797c",
+      "settings": {
+        "fs": 10000.0,
+        "q_omega": 1.0,
+        "r": 0.01
+      },
+      "spec": {
+        "name": "EKF_Freq",
+        "family": "Kalman",
+        "family_path": "monophasic/f1_kalman",
+        "complexity": "O(1)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "EPLL": {
+      "implementation": "openfreqbench.estimators.monophasic.f0_pll.epll.EPLLEstimator",
+      "source_sha256": "2457171d2fb60ac09a799f5a1593f4272b9a1a60a34ee39543efcbd30a66ef17",
+      "settings": {
+        "fs": 10000.0,
+        "mu_theta": 50.0,
+        "mu_A": 0.5,
+        "mu_omega": 800.0
+      },
+      "spec": {
+        "name": "EPLL",
+        "family": "PLL",
+        "family_path": "monophasic/f0_pll",
+        "complexity": "O(1)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "ESPRIT": {
+      "implementation": "openfreqbench.estimators.monophasic.f5_parametric.esprit.ESPRITEstimator",
+      "source_sha256": "c54a3871f008a0f079e7c45c884cf96c44262e385eacff875b0004b90b33efee",
+      "settings": {
+        "fs": 10000.0,
+        "window_size": 512,
+        "hop_size": 32,
+        "model_order": 2
+      },
+      "spec": {
+        "name": "ESPRIT",
+        "family": "Parametric",
+        "family_path": "monophasic/f5_parametric",
+        "complexity": "O(N·M² + M³)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "EchoState_Reservoir": {
+      "implementation": "openfreqbench.estimators.monophasic.f4_data_driven.reservoir_echo.ReservoirEchoStateEstimator",
+      "source_sha256": "7653b2fbde5858139d75bd90e7bb905535f4a6e877b30513c3972da6bd3e16d0",
+      "settings": {
+        "fs": 10000.0,
+        "window_size": 512,
+        "hop_size": 128
+      },
+      "spec": {
+        "name": "EchoState_Reservoir",
+        "family": "DataDriven",
+        "family_path": "monophasic/f4_data_driven",
+        "complexity": "O(NL + LH²)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": {
+        "kind": "fixed encoder and fitted readout",
+        "model": {
+          "architecture": "EchoState",
+          "input_features": 1,
+          "sequence_length": 16,
+          "output_features": 1,
+          "hidden_dim": 12,
+          "num_layers": 1,
+          "dropout": 0.0,
+          "backend": "numpy",
+          "pretrained_path": null
+        },
+        "training": {
+          "dataset_name": "synthetic_sine_40_80_hz_v1",
+          "n_train_scenarios": 512,
+          "n_val_scenarios": 0,
+          "batch_size": 512,
+          "max_epochs": 1,
+          "learning_rate": 0.0,
+          "optimizer": "ridge",
+          "loss": "squared_error",
+          "lr_scheduler": "none",
+          "early_stopping_patience": 0,
+          "grad_clip_norm": 0.0,
+          "device": "cpu",
+          "seed": 197040,
+          "checkpoint_dir": null,
+          "extra": {
+            "model_id": "EchoState_Reservoir/random-features-v1",
+            "license": "Apache-2.0",
+            "encoder_seed": 197041,
+            "fitted": "readout and intercept",
+            "ridge": 1e-05
+          }
+        },
+        "data": {
+          "input_type": "raw_voltage",
+          "normalization": "peak scale, symmetric normalized autocorrelation",
+          "output_type": "frequency_hz",
+          "latency_samples": 511,
+          "requires_calibration": true
+        },
+        "independent_split": "not verified"
+      }
+    },
+    "FFTPeak": {
+      "implementation": "openfreqbench.estimators.monophasic.f2_window.fft_peak.FFTPeakEstimator",
+      "source_sha256": "7157189d4fb6a63c3c83713f87f75847802860cd1b273ce03b0164b5b45a79c0",
+      "settings": {
+        "fs": 10000.0,
+        "window_size": 512
+      },
+      "spec": {
+        "name": "FFTPeak",
+        "family": "Spectral",
+        "family_path": "monophasic/f2_window",
+        "complexity": "O(N log N)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "GRU_Regressor": {
+      "implementation": "openfreqbench.estimators.monophasic.f4_data_driven.gru_regressor.GRURegressorEstimator",
+      "source_sha256": "b2ee74f67b05bca404daa287829ed4940348e16238460354320dc40566d274f7",
+      "settings": {
+        "fs": 10000.0,
+        "window_size": 512,
+        "hop_size": 128
+      },
+      "spec": {
+        "name": "GRU_Regressor",
+        "family": "DataDriven",
+        "family_path": "monophasic/f4_data_driven",
+        "complexity": "O(NL + LH²)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": {
+        "kind": "fixed encoder and fitted readout",
+        "model": {
+          "architecture": "GRU",
+          "input_features": 1,
+          "sequence_length": 16,
+          "output_features": 1,
+          "hidden_dim": 12,
+          "num_layers": 1,
+          "dropout": 0.0,
+          "backend": "numpy",
+          "pretrained_path": null
+        },
+        "training": {
+          "dataset_name": "synthetic_sine_40_80_hz_v1",
+          "n_train_scenarios": 512,
+          "n_val_scenarios": 0,
+          "batch_size": 512,
+          "max_epochs": 1,
+          "learning_rate": 0.0,
+          "optimizer": "ridge",
+          "loss": "squared_error",
+          "lr_scheduler": "none",
+          "early_stopping_patience": 0,
+          "grad_clip_norm": 0.0,
+          "device": "cpu",
+          "seed": 197040,
+          "checkpoint_dir": null,
+          "extra": {
+            "model_id": "GRU_Regressor/random-features-v1",
+            "license": "Apache-2.0",
+            "encoder_seed": 197041,
+            "fitted": "readout and intercept",
+            "ridge": 1e-05
+          }
+        },
+        "data": {
+          "input_type": "raw_voltage",
+          "normalization": "peak scale, symmetric normalized autocorrelation",
+          "output_type": "frequency_hz",
+          "latency_samples": 511,
+          "requires_calibration": true
+        },
+        "independent_split": "not verified"
+      }
+    },
+    "Goertzel": {
+      "implementation": "openfreqbench.estimators.monophasic.f2_window.goertzel.GoertzelEstimator",
+      "source_sha256": "3e8f5d391be74aaca7aeeda249b077455367638fa51f57378665d300d60f387d",
+      "settings": {
+        "fs": 10000.0,
+        "window_size": 512
+      },
+      "spec": {
+        "name": "Goertzel",
+        "family": "Window",
+        "family_path": "monophasic/f2_window",
+        "complexity": "O(N)",
+        "latency_type": "block",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "Hilbert_IF": {
+      "implementation": "openfreqbench.estimators.monophasic.f6_time_frequency.hilbert_freq.HilbertFrequencyEstimator",
+      "source_sha256": "d96350c7e64eebfb2d52d5135f7b5d191140295867571cc01ca6fe513a5ad886",
+      "settings": {
+        "fs": 10000.0,
+        "fir_order": 63,
+        "smoothing_win": 10,
+        "hop_size": 16
+      },
+      "spec": {
+        "name": "Hilbert_IF",
+        "family": "TimeFrequency",
+        "family_path": "monophasic/f6_time_frequency",
+        "complexity": "O(N·S)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "IZC": {
+      "implementation": "openfreqbench.estimators.monophasic.f3_recursive.interp_zero_crossing.InterpolatedZeroCrossingEstimator",
+      "source_sha256": "c119aaad6f06d823d237516b77f68e1e8f291b816754f6fbb36a005b3df32322",
+      "settings": {
+        "fs": 10000.0,
+        "interpolation": "linear",
+        "filter_win": 5
+      },
+      "spec": {
+        "name": "IZC",
+        "family": "Recursive",
+        "family_path": "monophasic/f3_recursive",
+        "complexity": "O(W)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "IpDFT": {
+      "implementation": "openfreqbench.estimators.monophasic.f2_window.ipdft.IpDFTEstimator",
+      "source_sha256": "fe2afc174cee6e89fd8154c402e03debfe58314948ab276e9056f3039ec73d4a",
+      "settings": {
+        "fs": 10000.0,
+        "window_size": 1024
+      },
+      "spec": {
+        "name": "IpDFT",
+        "family": "Spectral",
+        "family_path": "monophasic/f2_window",
+        "complexity": "O(N log N)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "Koopman_RKDPMU": {
+      "implementation": "openfreqbench.estimators.monophasic.f4_data_driven.koopman_rkdpmu.KoopmanRKDPMUEstimator",
+      "source_sha256": "4e939687f212bf5883c012b9947d4ce7f510da5816e6a84e59a19acd6c81e13b",
+      "settings": {
+        "fs": 10000.0,
+        "window_size": 512,
+        "rank": 8,
+        "kernel": "rbf",
+        "gamma": 0.1,
+        "hop_size": 128
+      },
+      "spec": {
+        "name": "Koopman_RKDPMU",
+        "family": "Data-Driven",
+        "family_path": "monophasic/f4_data_driven",
+        "complexity": "O(N r² + r³)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "LKF": {
+      "implementation": "openfreqbench.estimators.monophasic.f1_kalman.linear_kalman.LinearKalmanEstimator",
+      "source_sha256": "463daca89476ae881eca1d77e36f0f8e68449d0adb24112955604b932cfbed4a",
+      "settings": {
+        "fs": 10000.0,
+        "q": 1.0,
+        "r": 0.01
+      },
+      "spec": {
+        "name": "LKF",
+        "family": "Kalman",
+        "family_path": "monophasic/f1_kalman",
+        "complexity": "O(1)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "LSTM_Regressor": {
+      "implementation": "openfreqbench.estimators.monophasic.f4_data_driven.lstm_regressor.LSTMRegressorEstimator",
+      "source_sha256": "822f45e1f4668741df94e2be3ab665864c8f85c34e2e9445f592ca53bc6ee4a2",
+      "settings": {
+        "fs": 10000.0,
+        "window_size": 512,
+        "hop_size": 128
+      },
+      "spec": {
+        "name": "LSTM_Regressor",
+        "family": "DataDriven",
+        "family_path": "monophasic/f4_data_driven",
+        "complexity": "O(NL + LH²)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": {
+        "kind": "fixed encoder and fitted readout",
+        "model": {
+          "architecture": "LSTM",
+          "input_features": 1,
+          "sequence_length": 16,
+          "output_features": 1,
+          "hidden_dim": 12,
+          "num_layers": 1,
+          "dropout": 0.0,
+          "backend": "numpy",
+          "pretrained_path": null
+        },
+        "training": {
+          "dataset_name": "synthetic_sine_40_80_hz_v1",
+          "n_train_scenarios": 512,
+          "n_val_scenarios": 0,
+          "batch_size": 512,
+          "max_epochs": 1,
+          "learning_rate": 0.0,
+          "optimizer": "ridge",
+          "loss": "squared_error",
+          "lr_scheduler": "none",
+          "early_stopping_patience": 0,
+          "grad_clip_norm": 0.0,
+          "device": "cpu",
+          "seed": 197040,
+          "checkpoint_dir": null,
+          "extra": {
+            "model_id": "LSTM_Regressor/random-features-v1",
+            "license": "Apache-2.0",
+            "encoder_seed": 197041,
+            "fitted": "readout and intercept",
+            "ridge": 1e-05
+          }
+        },
+        "data": {
+          "input_type": "raw_voltage",
+          "normalization": "peak scale, symmetric normalized autocorrelation",
+          "output_type": "frequency_hz",
+          "latency_samples": 511,
+          "requires_calibration": true
+        },
+        "independent_split": "not verified"
+      }
+    },
+    "MLP_Window": {
+      "implementation": "openfreqbench.estimators.monophasic.f4_data_driven.mlp_window.MLPWindowRegressorEstimator",
+      "source_sha256": "be4b2ade4ed0dd50d7b32bc4522cd58a0495eabc75df9bd9fa7d2fbbb8380e14",
+      "settings": {
+        "fs": 10000.0,
+        "window_size": 512,
+        "hop_size": 128
+      },
+      "spec": {
+        "name": "MLP_Window",
+        "family": "DataDriven",
+        "family_path": "monophasic/f4_data_driven",
+        "complexity": "O(NL + LH + H²)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": {
+        "kind": "fixed encoder and fitted readout",
+        "model": {
+          "architecture": "MLP",
+          "input_features": 1,
+          "sequence_length": 16,
+          "output_features": 1,
+          "hidden_dim": 12,
+          "num_layers": 2,
+          "dropout": 0.0,
+          "backend": "numpy",
+          "pretrained_path": null
+        },
+        "training": {
+          "dataset_name": "synthetic_sine_40_80_hz_v1",
+          "n_train_scenarios": 512,
+          "n_val_scenarios": 0,
+          "batch_size": 512,
+          "max_epochs": 1,
+          "learning_rate": 0.0,
+          "optimizer": "ridge",
+          "loss": "squared_error",
+          "lr_scheduler": "none",
+          "early_stopping_patience": 0,
+          "grad_clip_norm": 0.0,
+          "device": "cpu",
+          "seed": 197040,
+          "checkpoint_dir": null,
+          "extra": {
+            "model_id": "MLP_Window/random-features-v1",
+            "license": "Apache-2.0",
+            "encoder_seed": 197041,
+            "fitted": "readout and intercept",
+            "ridge": 1e-05
+          }
+        },
+        "data": {
+          "input_type": "raw_voltage",
+          "normalization": "peak scale, symmetric normalized autocorrelation",
+          "output_type": "frequency_hz",
+          "latency_samples": 511,
+          "requires_calibration": true
+        },
+        "independent_split": "not verified"
+      }
+    },
+    "MUSIC": {
+      "implementation": "openfreqbench.estimators.monophasic.f5_parametric.music.MUSICEstimator",
+      "source_sha256": "d3d79dda8bc02734a6803c07d853e717bcde225a140216b674ed7427f9d6694a",
+      "settings": {
+        "fs": 10000.0,
+        "window_size": 512,
+        "hop_size": 32,
+        "model_order": 2,
+        "n_freq_bins": 1024
+      },
+      "spec": {
+        "name": "MUSIC",
+        "family": "Parametric",
+        "family_path": "monophasic/f5_parametric",
+        "complexity": "O(N·M² + M³ + B·M·p)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "PI_GRU": {
+      "implementation": "openfreqbench.estimators.monophasic.f4_data_driven.pi_gru.PIGRUEstimator",
+      "source_sha256": "266396e8554a9eba9aaaa5c9ef59f6a830c1d134d9dd6efef362864254774564",
+      "settings": {
+        "fs": 10000.0,
+        "window_size": 100,
+        "hop_size": 1,
+        "hidden_dim": 128,
+        "num_layers": 2,
+        "weights_path": "legacy_sgsma/pi_gru_pmu.pt"
+      },
+      "spec": {
+        "name": "PI_GRU",
+        "family": "Data-Driven",
+        "family_path": "monophasic/f4_data_driven",
+        "complexity": "O(H²)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": {
+        "kind": "external checkpoint",
+        "dependency": "torch",
+        "independent_split": "unknown",
+        "weights": "not used by 224-v1"
+      }
+    },
+    "Prony": {
+      "implementation": "openfreqbench.estimators.monophasic.f5_parametric.prony.PronyEstimator",
+      "source_sha256": "f078d75e5355730970b0c1983ea0ac0a1c58cff73297ce7366b63a829f57af5f",
+      "settings": {
+        "fs": 10000.0,
+        "window_size": 512,
+        "hop_size": 32,
+        "model_order": 4
+      },
+      "spec": {
+        "name": "Prony",
+        "family": "Parametric",
+        "family_path": "monophasic/f5_parametric",
+        "complexity": "O(N·M² + M³)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "RAEKF": {
+      "implementation": "openfreqbench.estimators.monophasic.f1_kalman.raekf.RAEKFEstimator",
+      "source_sha256": "f0d2a489fdefd5c225916ed9583679bffadf0d02ec999941334c0ad787a1ebe3",
+      "settings": {
+        "fs": 10000.0,
+        "q_omega": 1.0,
+        "r": 0.01,
+        "huber_delta": 1.345,
+        "forget_factor": 0.98
+      },
+      "spec": {
+        "name": "RAEKF",
+        "family": "Kalman",
+        "family_path": "monophasic/f1_kalman",
+        "complexity": "O(1)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "RDFT": {
+      "implementation": "openfreqbench.estimators.monophasic.f3_recursive.rdft.RDFTEstimator",
+      "source_sha256": "5175339e239a37d25dd31e619251a45b6fb0048ad1536d8d23a78abfda8d4d20",
+      "settings": {
+        "fs": 10000.0,
+        "window_size": 256,
+        "phase_avg": 8
+      },
+      "spec": {
+        "name": "RDFT",
+        "family": "Recursive",
+        "family_path": "monophasic/f3_recursive",
+        "complexity": "O(1)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "RLS": {
+      "implementation": "openfreqbench.estimators.monophasic.f3_recursive.rls.RLSEstimator",
+      "source_sha256": "7e1f7985fc23c383e46f9e05c366a92f1c7f4eb9b8684a2652f9c36c0e5f9881",
+      "settings": {
+        "fs": 10000.0,
+        "lam": 0.99,
+        "win_smooth": 20,
+        "decim": 50
+      },
+      "spec": {
+        "name": "RLS",
+        "family": "Recursive",
+        "family_path": "monophasic/f3_recursive",
+        "complexity": "O(1)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "RLS_VFF": {
+      "implementation": "openfreqbench.estimators.monophasic.f3_recursive.rls_vff.RLSVFFEstimator",
+      "source_sha256": "fbefaf8916825863b43654d67973d4d329b8b984358edb3e9c66d1d68a3322cc",
+      "settings": {
+        "fs": 10000.0,
+        "lambda_min": 0.9,
+        "sigma_ref": 0.1,
+        "win_smooth": 20,
+        "decim": 50
+      },
+      "spec": {
+        "name": "RLS_VFF",
+        "family": "Recursive",
+        "family_path": "monophasic/f3_recursive",
+        "complexity": "O(1)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "SOGI_FLL": {
+      "implementation": "openfreqbench.estimators.monophasic.f0_pll.sogi_fll.SOGIFLLEstimator",
+      "source_sha256": "ab554e536b2759e36380777c7b9ba9cbcae737b9bfbb1665f9c766075531ffda",
+      "settings": {
+        "fs": 10000.0,
+        "k_gain": 1.414,
+        "gamma": 50.0
+      },
+      "spec": {
+        "name": "SOGI_FLL",
+        "family": "PLL",
+        "family_path": "monophasic/f0_pll",
+        "complexity": "O(1)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "SOGI_PLL": {
+      "implementation": "openfreqbench.estimators.monophasic.f0_pll.sogi_pll.SOGIPllEstimator",
+      "source_sha256": "7344bd243795444718bd09fd92c60d5b0f8eb3f3f72f3c0d01116614ed7b2635",
+      "settings": {
+        "fs": 10000.0,
+        "nominal_hz": 60.0,
+        "k_sogi": 1.4142135623730951,
+        "settling_time_s": 0.06,
+        "kp_scale": 1.0,
+        "ki_scale": 1.0,
+        "output_smoothing": 0.015,
+        "f_min_hz": null,
+        "f_max_hz": null
+      },
+      "spec": {
+        "name": "SOGI_PLL",
+        "family": "PLL",
+        "family_path": "monophasic/f0_pll",
+        "complexity": "O(1)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "SRF_PLL": {
+      "implementation": "openfreqbench.estimators.monophasic.f0_pll.srf_pll.SRFPLLEstimator",
+      "source_sha256": "3b965018684a4809338057e0ccea7d4c63c728be47f801e49575be47856df4a0",
+      "settings": {
+        "fs": 10000.0,
+        "kp": 125.0,
+        "ki": 3906.25,
+        "k_sogi": 1.414
+      },
+      "spec": {
+        "name": "SRF_PLL",
+        "family": "PLL",
+        "family_path": "monophasic/f0_pll",
+        "complexity": "O(1)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "TCN_Freq": {
+      "implementation": "openfreqbench.estimators.monophasic.f4_data_driven.tcn_frequency.TCNFrequencyEstimator",
+      "source_sha256": "f26a7547c1ab39e9cbbe1b4aceb573e0de89fd2c8f418d5c364f7f393238dc9d",
+      "settings": {
+        "fs": 10000.0,
+        "window_size": 512,
+        "hop_size": 128
+      },
+      "spec": {
+        "name": "TCN_Freq",
+        "family": "DataDriven",
+        "family_path": "monophasic/f4_data_driven",
+        "complexity": "O(NL + LH²)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": {
+        "kind": "fixed encoder and fitted readout",
+        "model": {
+          "architecture": "TCN",
+          "input_features": 1,
+          "sequence_length": 16,
+          "output_features": 1,
+          "hidden_dim": 12,
+          "num_layers": 4,
+          "dropout": 0.0,
+          "backend": "numpy",
+          "pretrained_path": null
+        },
+        "training": {
+          "dataset_name": "synthetic_sine_40_80_hz_v1",
+          "n_train_scenarios": 512,
+          "n_val_scenarios": 0,
+          "batch_size": 512,
+          "max_epochs": 1,
+          "learning_rate": 0.0,
+          "optimizer": "ridge",
+          "loss": "squared_error",
+          "lr_scheduler": "none",
+          "early_stopping_patience": 0,
+          "grad_clip_norm": 0.0,
+          "device": "cpu",
+          "seed": 197040,
+          "checkpoint_dir": null,
+          "extra": {
+            "model_id": "TCN_Freq/random-features-v1",
+            "license": "Apache-2.0",
+            "encoder_seed": 197041,
+            "fitted": "readout and intercept",
+            "ridge": 1e-05
+          }
+        },
+        "data": {
+          "input_type": "raw_voltage",
+          "normalization": "peak scale, symmetric normalized autocorrelation",
+          "output_type": "frequency_hz",
+          "latency_samples": 511,
+          "requires_calibration": true
+        },
+        "independent_split": "not verified"
+      }
+    },
+    "TFT": {
+      "implementation": "openfreqbench.estimators.monophasic.f2_window.tft.TFTEstimator",
+      "source_sha256": "c7103df603b27a05bb2b222452286360aa7cab929b7e6557296ffb526fe56393",
+      "settings": {
+        "fs": 10000.0,
+        "nominal_hz": 60.0,
+        "window_size": 512,
+        "taylor_order": 2,
+        "n_harmonics": 3
+      },
+      "spec": {
+        "name": "TFT",
+        "family": "Spectral",
+        "family_path": "monophasic/f2_window",
+        "complexity": "O(N²)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "TKEO_DESA2": {
+      "implementation": "openfreqbench.estimators.monophasic.f6_time_frequency.teager_kaiser.TeagerKaiserEstimator",
+      "source_sha256": "31250e1c036103335da6f0e19293bc4389bcc7b736e8b4456c72c064d0ef917d",
+      "settings": {
+        "fs": 10000.0,
+        "smooth_win": 167
+      },
+      "spec": {
+        "name": "TKEO_DESA2",
+        "family": "Time-Frequency",
+        "family_path": "monophasic/f6_time_frequency",
+        "complexity": "O(1)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "TemporalCNN": {
+      "implementation": "openfreqbench.estimators.monophasic.f4_data_driven.temporal_cnn.TemporalCNNEstimator",
+      "source_sha256": "10cf52b4dd05df0e30e157689b6c15ea4f21f455df50d4a04910eaea1e132515",
+      "settings": {
+        "fs": 10000.0,
+        "window_size": 512,
+        "hop_size": 128
+      },
+      "spec": {
+        "name": "TemporalCNN",
+        "family": "DataDriven",
+        "family_path": "monophasic/f4_data_driven",
+        "complexity": "O(NL + LH²)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": {
+        "kind": "fixed encoder and fitted readout",
+        "model": {
+          "architecture": "TemporalCNN",
+          "input_features": 1,
+          "sequence_length": 16,
+          "output_features": 1,
+          "hidden_dim": 12,
+          "num_layers": 2,
+          "dropout": 0.0,
+          "backend": "numpy",
+          "pretrained_path": null
+        },
+        "training": {
+          "dataset_name": "synthetic_sine_40_80_hz_v1",
+          "n_train_scenarios": 512,
+          "n_val_scenarios": 0,
+          "batch_size": 512,
+          "max_epochs": 1,
+          "learning_rate": 0.0,
+          "optimizer": "ridge",
+          "loss": "squared_error",
+          "lr_scheduler": "none",
+          "early_stopping_patience": 0,
+          "grad_clip_norm": 0.0,
+          "device": "cpu",
+          "seed": 197040,
+          "checkpoint_dir": null,
+          "extra": {
+            "model_id": "TemporalCNN/random-features-v1",
+            "license": "Apache-2.0",
+            "encoder_seed": 197041,
+            "fitted": "readout and intercept",
+            "ridge": 1e-05
+          }
+        },
+        "data": {
+          "input_type": "raw_voltage",
+          "normalization": "peak scale, symmetric normalized autocorrelation",
+          "output_type": "frequency_hz",
+          "latency_samples": 511,
+          "requires_calibration": true
+        },
+        "independent_split": "not verified"
+      }
+    },
+    "Transformer_Freq": {
+      "implementation": "openfreqbench.estimators.monophasic.f4_data_driven.transformer_regressor.TransformerRegressorEstimator",
+      "source_sha256": "7820b093d12fcbee3cb1f1ec118f4f999c05b5e40c447b2bc8e26b7e815fcd95",
+      "settings": {
+        "fs": 10000.0,
+        "window_size": 512,
+        "hop_size": 128
+      },
+      "spec": {
+        "name": "Transformer_Freq",
+        "family": "DataDriven",
+        "family_path": "monophasic/f4_data_driven",
+        "complexity": "O(NL + L²H + LH²)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": {
+        "kind": "fixed encoder and fitted readout",
+        "model": {
+          "architecture": "Transformer",
+          "input_features": 1,
+          "sequence_length": 16,
+          "output_features": 1,
+          "hidden_dim": 12,
+          "num_layers": 1,
+          "dropout": 0.0,
+          "backend": "numpy",
+          "pretrained_path": null
+        },
+        "training": {
+          "dataset_name": "synthetic_sine_40_80_hz_v1",
+          "n_train_scenarios": 512,
+          "n_val_scenarios": 0,
+          "batch_size": 512,
+          "max_epochs": 1,
+          "learning_rate": 0.0,
+          "optimizer": "ridge",
+          "loss": "squared_error",
+          "lr_scheduler": "none",
+          "early_stopping_patience": 0,
+          "grad_clip_norm": 0.0,
+          "device": "cpu",
+          "seed": 197040,
+          "checkpoint_dir": null,
+          "extra": {
+            "model_id": "Transformer_Freq/random-features-v1",
+            "license": "Apache-2.0",
+            "encoder_seed": 197041,
+            "fitted": "readout and intercept",
+            "ridge": 1e-05
+          }
+        },
+        "data": {
+          "input_type": "raw_voltage",
+          "normalization": "peak scale, symmetric normalized autocorrelation",
+          "output_type": "frequency_hz",
+          "latency_samples": 511,
+          "requires_calibration": true
+        },
+        "independent_split": "not verified"
+      }
+    },
+    "UKF": {
+      "implementation": "openfreqbench.estimators.monophasic.f1_kalman.ukf.UKFEstimator",
+      "source_sha256": "ddf4182d31d3408fd4f3ddebe4455290186216fcaa145f3991c452bf40857289",
+      "settings": {
+        "fs": 10000.0,
+        "q_omega": 1.0,
+        "r": 0.01,
+        "alpha": 0.001,
+        "beta": 2.0,
+        "kappa": 0.0
+      },
+      "spec": {
+        "name": "UKF",
+        "family": "Kalman",
+        "family_path": "monophasic/f1_kalman",
+        "complexity": "O(1)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "WLS": {
+      "implementation": "openfreqbench.estimators.monophasic.f3_recursive.windowed_ls.WindowedLeastSquaresEstimator",
+      "source_sha256": "b3dab1bd8e822081a6d4edf9323b8435dd6d15b7614e497bb733cb290cc20890",
+      "settings": {
+        "fs": 10000.0,
+        "window_size": 512,
+        "hop_size": 256
+      },
+      "spec": {
+        "name": "WLS",
+        "family": "Recursive",
+        "family_path": "monophasic/f3_recursive",
+        "complexity": "O(N²)",
+        "latency_type": "block",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    },
+    "ZeroCrossing": {
+      "implementation": "openfreqbench.estimators.monophasic.f3_recursive.zero_crossing.ZeroCrossingEstimator",
+      "source_sha256": "513450efa48b214f9c2635f34b19a670a222747cbf0e90dabc45a84aa7bd7e36",
+      "settings": {
+        "fs": 10000.0,
+        "filter_win": 5
+      },
+      "spec": {
+        "name": "ZeroCrossing",
+        "family": "TimeDomain",
+        "family_path": "monophasic/f3_recursive",
+        "complexity": "O(W)",
+        "latency_type": "causal",
+        "nominal_freq_hz": 60.0,
+        "min_valid_freq_hz": 40.0,
+        "max_valid_freq_hz": 80.0,
+        "is_three_phase": false
+      },
+      "model": null
+    }
+  },
+  "historical": {
+    "ekf": {
+      "estimator": "EKF",
+      "estimator_class": "EKF_Estimator",
+      "defaults": {
+        "nominal_f": 60.0,
+        "q_dc": 1e-06,
+        "q_alpha": 0.0001,
+        "q_beta": 0.0001,
+        "q_omega": 0.0001,
+        "r_meas": 0.001,
+        "output_smoothing": 0.02
+      },
+      "source_sha256": "c565245da02f6abbe9f9298049d0b16014827674bdfd7c25fae342a7428bdb4d"
+    },
+    "esprit": {
+      "estimator": "ESPRIT",
+      "estimator_class": "ESPRIT_Estimator",
+      "defaults": {
+        "nominal_f": 60.0,
+        "n_cycles": 1.0,
+        "execution_stride": 10.0
+      },
+      "source_sha256": "5a46d3238f722e6d715f3d6a26fe296a1e751eb4639ba160e42f86aaa1f2eba7"
+    },
+    "ipdft": {
+      "estimator": "IPDFT",
+      "estimator_class": "IPDFT_Estimator",
+      "defaults": {
+        "nominal_f": 60.0,
+        "cycles": 2.0,
+        "decim": 1
+      },
+      "source_sha256": "721de5a3d8907b0c2580f17e2c4f50fb1694821bec0c82395798e97d77e3003b"
+    },
+    "koopman": {
+      "estimator": "Koopman (RK-DPMU)",
+      "estimator_class": "Koopman_Estimator",
+      "defaults": {
+        "nominal_f": 60.0
+      },
+      "source_sha256": "1c42092bd1891fabfa89ac68234d81429632f57b1870ceb24ceb91f461129638"
+    },
+    "lkf2": {
+      "estimator": "LKF2",
+      "estimator_class": "LKF2_Estimator",
+      "defaults": {
+        "nominal_f": 60.0,
+        "q_dc": 0.005,
+        "q_vc": 0.05,
+        "q_vs": 0.05,
+        "r": 1.0,
+        "beta": 50.0,
+        "lpf_mu": 1.0
+      },
+      "source_sha256": "b632f8058f9e947d9a318a84e94dfee0ebe99e889d51e5ea0d49800e28d3a691"
+    },
+    "pll": {
+      "estimator": "PLL",
+      "estimator_class": "PLL_Estimator",
+      "defaults": {
+        "nominal_f": 60.0,
+        "settle_time": 0.08,
+        "amp_alpha": 0.01,
+        "output_smoothing": 0.02,
+        "pd_lpf_alpha": 0.02,
+        "kp_scale": 0.15,
+        "ki_scale": 0.05
+      },
+      "source_sha256": "e6a41a89c7a499ce17b3fed22f3956ff961635d8ee8d17a21d1dc678fd4bc249"
+    },
+    "prony": {
+      "estimator": "Prony",
+      "estimator_class": "Prony_Estimator",
+      "defaults": {
+        "nominal_f": 60.0,
+        "order": 4.0,
+        "n_cycles": 2.0,
+        "execution_stride": 10.0
+      },
+      "source_sha256": "ed8bccd10f4a57224b9fa517a73d39644618b4008ee7f2acaaf00f06bc6aa5d7"
+    },
+    "ra_ekf": {
+      "estimator": "RA-EKF",
+      "estimator_class": "RAEKF_Estimator",
+      "defaults": {
+        "nominal_f": 60.0,
+        "q_theta": 1e-06,
+        "q_omega": 0.0005,
+        "q_A": 1e-06,
+        "q_rocof": 0.005,
+        "r_meas": 0.0001,
+        "sigma_v": 0.05,
+        "gamma": 8.0,
+        "deriv_lpf_alpha": 0.08,
+        "tau_rocof": 0.15
+      },
+      "source_sha256": "1d8021f8eb407d966eb2eedd4350336ad3a9e5ef64cf94c69cd9787232ad3163"
+    },
+    "rls": {
+      "estimator": "RLS",
+      "estimator_class": "RLS_Estimator",
+      "defaults": {
+        "nominal_f": 60.0,
+        "is_vff": false,
+        "lambda_fixed": 0.995,
+        "alpha_vff": 0.2,
+        "lambda_min": 0.9,
+        "lambda_max": 0.9995,
+        "vff_beta": 0.02,
+        "output_smoothing": 0.03,
+        "pole_radius_min": 0.95,
+        "pole_radius_max": 1.0,
+        "p0": 0.01
+      },
+      "source_sha256": "d19c7c9d70379692a0accee1160276d861ec89d78801d29bf03d6ea471d481d8"
+    },
+    "sogi_fll": {
+      "estimator": "SOGI-FLL",
+      "estimator_class": "SOGI_FLL_Estimator",
+      "defaults": {
+        "nominal_f": 60.0,
+        "k_sogi": 1.414,
+        "gamma": 50.0
+      },
+      "source_sha256": "6b2a04773d9894f0d8fa062f3a20943e78d3007f63e353ea56dfd831fbadd2c1"
+    },
+    "sogi_pll": {
+      "estimator": "SOGI-PLL",
+      "estimator_class": "SOGIPLLEstimator",
+      "defaults": {
+        "nominal_f": 60.0,
+        "k_sogi": 1.414,
+        "settle_time": 0.06,
+        "output_smoothing": 0.015
+      },
+      "source_sha256": "3ce953aa42f139ca7d75595f9b357b65077a3957d847daf03c756e924b46426f"
+    },
+    "tft": {
+      "estimator": "TFT",
+      "estimator_class": "TFT_Estimator",
+      "defaults": {
+        "nominal_f": 60.0,
+        "n_cycles": 2.0
+      },
+      "source_sha256": "76a30364d61fbebc4e10626f5ea97f5afcd9573ada1226c74aa7a2e7217ec418"
+    },
+    "tkeo": {
+      "estimator": "TKEO",
+      "estimator_class": "TKEO_Estimator",
+      "defaults": {
+        "nominal_f": 60.0,
+        "output_smoothing": 0.01
+      },
+      "source_sha256": "62205c347af82d2f9a689f30cef1bfd9737d7c75cd676a1de0a5286cfb71348d"
+    },
+    "type3_sogi_pll": {
+      "estimator": "Type-3 SOGI-PLL",
+      "estimator_class": "Type3_SOGI_PLL_Estimator",
+      "defaults": {
+        "nominal_f": 60.0,
+        "k_sogi": 1.414,
+        "kp": 90.0,
+        "ki": 2700.0,
+        "ki2": 27000.0
+      },
+      "source_sha256": "4c912ca216b4f52eae1a60e8877506b5fa61b92316eca3c81b619485bec863d7"
+    },
+    "ukf": {
+      "estimator": "UKF",
+      "estimator_class": "UKF_Estimator",
+      "defaults": {
+        "nominal_f": 60.0,
+        "q_dc": 1e-06,
+        "q_alpha": 0.0001,
+        "q_beta": 0.0001,
+        "q_omega": 0.05,
+        "r_meas": 0.001,
+        "output_smoothing": 0.02,
+        "alpha_ut": 0.1,
+        "beta_ut": 2.0,
+        "kappa_ut": 0.0
+      },
+      "source_sha256": "82ee507eb988ddc419ecd1ee4d7eeb9608572bbb179d389ef335c3cecb50bbb7"
+    },
+    "zcd": {
+      "estimator": "ZCD",
+      "estimator_class": "ZCDEstimator",
+      "defaults": {
+        "nominal_f": 60.0
+      },
+      "source_sha256": "4c250fb39549b7c4e6531c96e3859fddb2110dccc25d9635ee7cc458e3a8a62b"
+    }
+  },
+  "pairs": {
+    "ekf": {
+      "registry_id": "EKF_Freq",
+      "pair_sha256": "dab2f8571fcfbd4fbe32c539c3eb2b6df1b0f08e40589c57ef0172d52a983f81",
+      "p03": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "settings": {
+          "nominal_f": 60.0,
+          "q_dc": 1e-06,
+          "q_alpha": 0.0001,
+          "q_beta": 0.0001,
+          "q_omega": 0.0001,
+          "r_meas": 0.001,
+          "output_smoothing": 0.02,
+          "dt": 0.0001
+        },
+        "declared_latency_samples": 0
+      },
+      "registry": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "declared_latency_samples": 333
+      },
+      "decision": "different",
+      "complete": true,
+      "repeat_sha256": "2ba0a37aa14e4bc153c0eb3584ab83dfa42659bb6d3034d759c9d40dacd7c8b7"
+    },
+    "ra_ekf": {
+      "registry_id": "RAEKF",
+      "pair_sha256": "34d96e13c7cfdaaeea56e68078f4ba1d6b930198f16bc82a1d039be8ad25d786",
+      "p03": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "settings": {
+          "nominal_f": 60.0,
+          "q_theta": 1e-06,
+          "q_omega": 0.0005,
+          "q_A": 1e-06,
+          "q_rocof": 0.005,
+          "r_meas": 0.0001,
+          "sigma_v": 0.05,
+          "gamma": 8.0,
+          "dt": 0.0001,
+          "deriv_lpf_alpha": 0.08,
+          "tau_rocof": 0.15
+        },
+        "declared_latency_samples": 0
+      },
+      "registry": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "declared_latency_samples": 333
+      },
+      "decision": "different",
+      "complete": true,
+      "repeat_sha256": "eb98afbacfed55ec3631153381f99e25ccd8bc0609bb33dc2df89ca928db3a33"
+    },
+    "prony": {
+      "registry_id": "Prony",
+      "pair_sha256": "264d5a2bdadefa5b87f96d7ee62a5026eec01632f1ea9392fcd5285083dcb192",
+      "p03": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "settings": {
+          "nominal_f": 60.0,
+          "order": 4.0,
+          "n_cycles": 2.0,
+          "dt": 0.0001,
+          "execution_stride": 10.0
+        },
+        "declared_latency_samples": 333
+      },
+      "registry": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "declared_latency_samples": 511
+      },
+      "decision": "different",
+      "complete": true,
+      "repeat_sha256": "5a498a5b17dc3eaea9ab3851c96110713d409f9a6ab6dfb0227027074de7d919"
+    },
+    "zcd": {
+      "registry_id": "ZeroCrossing",
+      "pair_sha256": "f39ae90c4e4705360818c5e10a960f30ea4b4404edbd9e1bf556a977ed0d2588",
+      "p03": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "settings": {
+          "nominal_f": 60.0,
+          "dt": 0.0001
+        },
+        "declared_latency_samples": 167
+      },
+      "registry": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "declared_latency_samples": 43
+      },
+      "decision": "different",
+      "complete": true,
+      "repeat_sha256": "ae71e41104eb9c075be42fe275f4167cae1a8e5bcb078b8967780c50d21c3ea1"
+    },
+    "sogi_fll": {
+      "registry_id": "SOGI_FLL",
+      "pair_sha256": "f50fb50e2466edcdcd9077ab072d5d57e02bef05b6b83fafaf4c9f97c3cc1ef2",
+      "p03": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "settings": {
+          "nominal_f": 60.0,
+          "k_sogi": 1.414,
+          "gamma": 50.0,
+          "dt": 0.0001
+        },
+        "declared_latency_samples": 0
+      },
+      "registry": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "declared_latency_samples": 166
+      },
+      "decision": "different",
+      "complete": true,
+      "repeat_sha256": "e0b780f3dcf48cc6cff5d0ebd41b29089614c6858478ac35cca6ebc34d782e6b"
+    },
+    "esprit": {
+      "registry_id": "ESPRIT",
+      "pair_sha256": "d32cfb8b4db92880902583dec8fb840d910fa9a5dddf61ceb54a81eb69bcb49d",
+      "p03": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "settings": {
+          "nominal_f": 60.0,
+          "n_cycles": 1.0,
+          "dt": 0.0001,
+          "execution_stride": 10.0
+        },
+        "declared_latency_samples": 83
+      },
+      "registry": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "declared_latency_samples": 511
+      },
+      "decision": "different",
+      "complete": true,
+      "repeat_sha256": "48d43c69f950a2fb1dd5fa77ce831c1732e089a782ed745ad9940dc09ca5c682"
+    },
+    "ipdft": {
+      "registry_id": "IpDFT",
+      "pair_sha256": "095a57d3556932b3be6942f43a28ee10d78cfa089c3d4bf69ecfeefe27671490",
+      "p03": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "settings": {
+          "nominal_f": 60.0,
+          "cycles": 2.0,
+          "decim": 1
+        },
+        "declared_latency_samples": 166
+      },
+      "registry": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "declared_latency_samples": 1023
+      },
+      "decision": "different",
+      "complete": true,
+      "repeat_sha256": "32f13a615a6074447e5b7f35f87b89e7d30408587df876952c52264fcc324e28"
+    },
+    "koopman": {
+      "registry_id": "Koopman_RKDPMU",
+      "pair_sha256": "549cb8f6c980830953d451b75217e74137d2f72f2dddc2186532015826dae691",
+      "p03": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "settings": {
+          "nominal_f": 60.0,
+          "n_cycles": 1.5,
+          "dt": 0.0001
+        },
+        "declared_latency_samples": 125
+      },
+      "registry": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "declared_latency_samples": 511
+      },
+      "decision": "different",
+      "complete": true,
+      "repeat_sha256": "78e21e98b8019a1e3ae2d266fce1a0787ce7d3f19a66a2f03db214e4e02d7bc7"
+    },
+    "lkf2": {
+      "registry_id": "LKF",
+      "pair_sha256": "4ed617c889d83c091ee7f4e19a81a4d8207815acbdab2ce1d4f82341b655de32",
+      "p03": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "settings": {
+          "nominal_f": 60.0,
+          "q_dc": 0.005,
+          "q_vc": 0.05,
+          "q_vs": 0.05,
+          "r": 1.0,
+          "beta": 50.0,
+          "lpf_mu": 1.0,
+          "dt": 0.0001
+        },
+        "declared_latency_samples": 0
+      },
+      "registry": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "declared_latency_samples": 166
+      },
+      "decision": "different",
+      "complete": true,
+      "repeat_sha256": "d838ea881f3776b7e8a2116339cdbec86f7451ff36e910cc9e3a7da531c2ffa9"
+    },
+    "pll": {
+      "registry_id": "SRF_PLL",
+      "pair_sha256": "c854e2068bdaaf7cb4cd6bfd3a94aea65e6b067cc69df039be62d12a83ff90fc",
+      "p03": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "settings": {
+          "nominal_f": 60.0,
+          "settle_time": 0.08,
+          "amp_alpha": 0.01,
+          "output_smoothing": 0.02,
+          "pd_lpf_alpha": 0.02,
+          "kp_scale": 0.15,
+          "ki_scale": 0.05,
+          "dt": 0.0001
+        },
+        "declared_latency_samples": 1600
+      },
+      "registry": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "declared_latency_samples": 333
+      },
+      "decision": "different",
+      "complete": true,
+      "repeat_sha256": "152e4d91637b4b44559471fc931fd0cc850e415cdf3d6de2f263ed5e39d98b27"
+    },
+    "rls": {
+      "registry_id": "RLS",
+      "pair_sha256": "87fe553dd074fef1ff3e2bfe999a9724e1e4f89302520479cfd8f9b7d628b7f1",
+      "p03": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "settings": {
+          "nominal_f": 60.0,
+          "is_vff": false,
+          "lambda_fixed": 0.995,
+          "alpha_vff": 0.2,
+          "lambda_min": 0.9,
+          "lambda_max": 0.9995,
+          "vff_beta": 0.02,
+          "output_smoothing": 0.03,
+          "pole_radius_min": 0.95,
+          "pole_radius_max": 1.0,
+          "p0": 0.01,
+          "dt": 0.0001
+        },
+        "declared_latency_samples": 0
+      },
+      "registry": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "declared_latency_samples": 1000
+      },
+      "decision": "different",
+      "complete": true,
+      "repeat_sha256": "494ab7fdc5631ee9f8dc2f4055e0b80d8a211bd053c08362978e0992574fa835"
+    },
+    "sogi_pll": {
+      "registry_id": "SOGI_PLL",
+      "pair_sha256": "cc9f2df3469dd293bb2ab5ff41cc643f0d0d4db0ed79034cc1e194d8b3ce36ab",
+      "p03": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "settings": {
+          "nominal_f": 60.0,
+          "k_sogi": 1.414,
+          "settle_time": 0.06,
+          "output_smoothing": 0.015,
+          "dt": 0.0001
+        },
+        "declared_latency_samples": 1200
+      },
+      "registry": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "declared_latency_samples": 167
+      },
+      "decision": "different",
+      "complete": true,
+      "repeat_sha256": "57fb0087866c7c67f05fd1e9fbe115afcf4173052a15bb6297180fdbe45cc0a4"
+    },
+    "tft": {
+      "registry_id": "TFT",
+      "pair_sha256": "e9f340b337289a56236c6d02c63fd668aa750d4704d9bc4eeb10124618dbf10a",
+      "p03": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "settings": {
+          "nominal_f": 60.0,
+          "n_cycles": 2.0,
+          "dt": 0.0001
+        },
+        "declared_latency_samples": 166
+      },
+      "registry": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "declared_latency_samples": 511
+      },
+      "decision": "different",
+      "complete": true,
+      "repeat_sha256": "5b7893df4eea655f20585aed618aceedfcea172bedee7f039e37d9408f9f196c"
+    },
+    "tkeo": {
+      "registry_id": "TKEO_DESA2",
+      "pair_sha256": "bd7f4adfcf02b40f7867031bfa70e04243e373506ee40d494b218b52bb6f0b37",
+      "p03": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "settings": {
+          "nominal_f": 60.0,
+          "output_smoothing": 0.01,
+          "dt": 0.0001
+        },
+        "declared_latency_samples": 3
+      },
+      "registry": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "declared_latency_samples": 169
+      },
+      "decision": "different",
+      "complete": true,
+      "repeat_sha256": "fe1af7b0c470911c0e51054ed4529c4643de6d00405b89e78304a84e0019a002"
+    },
+    "ukf": {
+      "registry_id": "UKF",
+      "pair_sha256": "69bc8f9dd950362a5a05276d67cf85dd0a2b08e54ce073e524f8064760054fef",
+      "p03": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "settings": {
+          "nominal_f": 60.0,
+          "q_dc": 1e-06,
+          "q_alpha": 0.0001,
+          "q_beta": 0.0001,
+          "q_omega": 0.05,
+          "r_meas": 0.001,
+          "output_smoothing": 0.02,
+          "alpha_ut": 0.1,
+          "beta_ut": 2.0,
+          "kappa_ut": 0.0,
+          "dt": 0.0001
+        },
+        "declared_latency_samples": 0
+      },
+      "registry": {
+        "checks": {
+          "repeat": true,
+          "phase_step": true,
+          "sag": true
+        },
+        "failures": {},
+        "declared_latency_samples": 333
+      },
+      "decision": "different",
+      "complete": true,
+      "repeat_sha256": "bff5ced0f7a52335495c08f1ec06d29e0729d16ff048d0daec23436dd93567ea"
+    },
+    "type3_sogi_pll": {
+      "registry_id": null,
+      "decision": "unpaired"
+    }
+  },
+  "hash_policy": "registry and package use UTF-8 with LF, P03 uses Git blob bytes"
+}

@@ -1,0 +1,88 @@
+{
+  "version": "225-v1",
+  "calibration_seed": 225100,
+  "confirmation_seed": 225200,
+  "blocks": 60,
+  "fs": 10000,
+  "pre_samples": 3000,
+  "post_samples": 5001,
+  "nominal_hz": 60,
+  "nominal_power": 0.5,
+  "snr_db": [
+    30,
+    40,
+    50
+  ],
+  "kinds": [
+    "gaussian",
+    "ar1",
+    "laplace",
+    "sparse",
+    "clustered"
+  ],
+  "modes": [
+    "full",
+    "event"
+  ],
+  "severities": [
+    "ramp",
+    "composite"
+  ],
+  "rho": 0.95,
+  "occupancy": 0.01,
+  "mean_burst_ms": 5.0,
+  "background_variance_share": 0.2,
+  "phase": "uniform [-pi,pi), shared within block",
+  "nuisance": "fixed -2 Hz/s ramp; composite adds 45 degree jump, 0.75 sag, 0.15 pu DC with 30 ms decay",
+  "bandwidth": "sampled Nyquist 5 kHz; no additional channel filter",
+  "snr": "nominal sine power / expected noise variance; local clean power reported separately",
+  "clipping": "none; report fraction exceeding 1.5 pu",
+  "innovations": "SeedSequence([split_seed,block]); phase uniform first, then shared standard normal, uniform and independent background normal arrays; Laplace inverse CDF on uniforms",
+  "estimators": {
+    "demod20": "Causal 200-sample rectangular mean of v*exp(-j*2*pi*60*t), unwrapped phase backward difference times fs/(2*pi) plus 60; initial 200 outputs 60 Hz",
+    "demod40": "Same with 400 samples"
+  },
+  "windows_ms": [
+    [
+      -20,
+      0
+    ],
+    [
+      0,
+      20
+    ],
+    [
+      20,
+      100
+    ],
+    [
+      100,
+      300
+    ],
+    [
+      300,
+      500
+    ]
+  ],
+  "primary": "(0,500] ms",
+  "threshold_hz": 0.5,
+  "bootstrap_seed": 2252026,
+  "bootstrap_reps": 2000,
+  "mc_draws": 400,
+  "mc_samples": 8001,
+  "mc_relative_power_tolerance": 0.15,
+  "mc_occupancy_absolute_tolerance": 0.002,
+  "mc_mean_length_relative_tolerance": 0.15,
+  "stress": "Separate composite stress: 5 ms constant positive pulse with amplitude sqrt(0.8*variance/0.01), plus Gaussian background of variance 0.2*variance; offsets -10,0,10,20 ms crossed with phase quadrants, phase = quadrant*pi/2 + shared uniform jitter in [-pi/4,pi/4); 60 blocks",
+  "windows": "209-v1 indices relative to event: [-20,0), (0,20], (20,100], (100,300], (300,500] ms; primary (0,500]",
+  "truth": "Regular phase derivative 60-2*max(t,0) Hz; exclude phase jump impulse",
+  "clean": "One clean control per severity and block, independent of mode and SNR",
+  "mode_definition": "full applies noise to all samples; event applies identical noise only at t >= 0",
+  "noise_definition": "AR1 rho=.95 initialized stationary; sparse iid Bernoulli(.01) gate on iid Gaussian; clustered stationary two-state Markov gate, exit=1/50, enter=.01/(.99*50), independent Gaussian amplitudes; both add independent continuous Gaussian background with variance share .2 and gated variance share .8",
+  "split_rule": "SeedSequence([split_seed,block]); calibration and confirmation distinct; no fitting or alignment; calibration is exploratory only",
+  "mc_seed": 225300,
+  "mc_length_rule": "Complete runs only, excluding boundary-censored runs; compare mean to 5 ms",
+  "paired_reference": "Gaussian of same severity, mode, SNR, block and estimator; clean compared separately",
+  "stress_snr_db": 40,
+  "stress_phase_rule": "quadrant = block % 4; phase = quadrant*pi/2 + shared uniform jitter in [-pi/4,pi/4); all four offsets -10,0,10,20 ms per block"
+}

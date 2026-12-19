@@ -33,7 +33,14 @@ from openfreqbench.estimators.monophasic._causal_window import CausalWindowEstim
 
 
 class HilbertFrequencyEstimator(CausalWindowEstimator):
-    """Hilbert-transform instantaneous frequency estimator."""
+    """Hilbert-transform instantaneous frequency estimator.
+
+    The optional ``robust_policy="median5"`` applies a five-sample median
+    before the analytic FIR. It targets isolated sample impulses and adds
+    four samples to acquisition. The default ``legacy`` policy preserves
+    the original calculation. Dense bursts and rapid waveform changes can
+    bias the median-filtered estimate.
+    """
 
     SPEC = EstimatorSpec(
         name="Hilbert_IF",
@@ -73,6 +80,11 @@ class HilbertFrequencyEstimator(CausalWindowEstimator):
         )
 
     def _configure(self) -> int:
+        # Keep the historical configuration and computation unchanged unless
+        # the caller explicitly selects the robust preprocessing policy.
+        self._robust_policy = self._config.get("robust_policy", "legacy")
+        if self._robust_policy not in ("legacy", "median5"):
+            raise ValueError("robust_policy must be 'legacy' or 'median5'")
         order = self._integer("fir_order", 31, 1023)
         if order % 2 == 0:
             raise ValueError("fir_order must be odd for the half-sample FIR")
@@ -90,9 +102,20 @@ class HilbertFrequencyEstimator(CausalWindowEstimator):
         prototype = np.sinc(80 * t) * np.kaiser(order + 1, 10)
         taps = prototype * np.exp(2j * np.pi * 60 * t)
         self._kernel = np.repeat(taps, stride) * (2 / (stride * prototype.sum()))
-        return length + smoothing
+        return length + smoothing + (4 if self._robust_policy == "median5" else 0)
 
     def _estimate(self, frame: NDArray[np.float64]) -> float:
+        if self._robust_policy == "median5":
+            # A trailing five-sample median rejects isolated impulses. Using
+            # valid windows preserves the two-sample center delay and never
+            # requires samples beyond the current publication time.
+            windows = np.lib.stride_tricks.sliding_window_view(frame, 5)
+            frame = np.median(windows, axis=-1)
+            scale = float(np.max(np.abs(frame)))
+            if scale <= 1e-12 or np.ptp(frame) <= 1e-12:
+                return float("nan")
+            # The parent scales by the raw peak, which can be an impulse.
+            frame = frame / scale
         # Correlation conjugates the complex taps. Each output consumes a
         # complete, equally delayed FIR window, one raw sample apart.
         analytic = np.correlate(frame, self._kernel, mode="valid")

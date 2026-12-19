@@ -1,0 +1,178 @@
+{
+  "summary": [
+    {
+      "streams": 1,
+      "backend": "portable",
+      "workers": 1,
+      "median_ms": 0.12999999523162842,
+      "min_ms": 0.11000001430511475,
+      "max_ms": 0.6499999761581421
+    },
+    {
+      "streams": 1,
+      "backend": "simd",
+      "workers": 1,
+      "median_ms": 0.11000001430511475,
+      "min_ms": 0.10500001907348633,
+      "max_ms": 0.6349999904632568
+    },
+    {
+      "streams": 1,
+      "backend": "threaded",
+      "workers": 1,
+      "median_ms": 0.11999988555908203,
+      "min_ms": 0.11000001430511475,
+      "max_ms": 0.309999942779541
+    },
+    {
+      "streams": 1,
+      "backend": "threaded",
+      "workers": 2,
+      "median_ms": 0.11500000953674316,
+      "min_ms": 0.11000001430511475,
+      "max_ms": 0.6299999952316284
+    },
+    {
+      "streams": 1,
+      "backend": "threaded",
+      "workers": 4,
+      "median_ms": 0.11500000953674316,
+      "min_ms": 0.11500000953674316,
+      "max_ms": 0.2200000286102295
+    },
+    {
+      "streams": 8,
+      "backend": "portable",
+      "workers": 1,
+      "median_ms": 0.4299999475479126,
+      "min_ms": 0.41499996185302734,
+      "max_ms": 0.49499988555908203
+    },
+    {
+      "streams": 8,
+      "backend": "simd",
+      "workers": 1,
+      "median_ms": 0.4299999475479126,
+      "min_ms": 0.3799999952316284,
+      "max_ms": 0.43999993801116943
+    },
+    {
+      "streams": 8,
+      "backend": "threaded",
+      "workers": 1,
+      "median_ms": 0.4950000047683716,
+      "min_ms": 0.48500001430511475,
+      "max_ms": 0.5099999904632568
+    },
+    {
+      "streams": 8,
+      "backend": "threaded",
+      "workers": 2,
+      "median_ms": 0.5449999570846558,
+      "min_ms": 0.5399999618530273,
+      "max_ms": 0.9700000286102295
+    },
+    {
+      "streams": 8,
+      "backend": "threaded",
+      "workers": 4,
+      "median_ms": 0.5450000762939453,
+      "min_ms": 0.5349999666213989,
+      "max_ms": 0.5900000333786011
+    },
+    {
+      "streams": 32,
+      "backend": "portable",
+      "workers": 1,
+      "median_ms": 1.934999942779541,
+      "min_ms": 1.8949999809265137,
+      "max_ms": 2
+    },
+    {
+      "streams": 32,
+      "backend": "simd",
+      "workers": 1,
+      "median_ms": 1.8949999809265137,
+      "min_ms": 1.8700000047683716,
+      "max_ms": 1.9249999523162842
+    },
+    {
+      "streams": 32,
+      "backend": "threaded",
+      "workers": 1,
+      "median_ms": 2.3799999952316284,
+      "min_ms": 2.190000057220459,
+      "max_ms": 2.4800000190734863
+    },
+    {
+      "streams": 32,
+      "backend": "threaded",
+      "workers": 2,
+      "median_ms": 2.350000023841858,
+      "min_ms": 2.1200000047683716,
+      "max_ms": 2.4199999570846558
+    },
+    {
+      "streams": 32,
+      "backend": "threaded",
+      "workers": 4,
+      "median_ms": 2.1999999284744263,
+      "min_ms": 2.0549999475479126,
+      "max_ms": 2.28000009059906
+    },
+    {
+      "streams": 128,
+      "backend": "portable",
+      "workers": 1,
+      "median_ms": 6.949999928474426,
+      "min_ms": 4.205000042915344,
+      "max_ms": 7.775000095367432
+    },
+    {
+      "streams": 128,
+      "backend": "simd",
+      "workers": 1,
+      "median_ms": 6.684999942779541,
+      "min_ms": 4.3450000286102295,
+      "max_ms": 7.024999976158142
+    },
+    {
+      "streams": 128,
+      "backend": "threaded",
+      "workers": 1,
+      "median_ms": 8.879999995231628,
+      "min_ms": 5.799999952316284,
+      "max_ms": 9.65499997138977
+    },
+    {
+      "streams": 128,
+      "backend": "threaded",
+      "workers": 2,
+      "median_ms": 6.495000004768372,
+      "min_ms": 5.509999990463257,
+      "max_ms": 8.809999942779541
+    },
+    {
+      "streams": 128,
+      "backend": "threaded",
+      "workers": 4,
+      "median_ms": 6.804999947547913,
+      "min_ms": 5.389999985694885,
+      "max_ms": 8.805000066757202
+    }
+  ],
+  "cold_ms": {
+    "portable": 4.930000066757202,
+    "simd": 3.75,
+    "threaded": 28.5349999666214
+  },
+  "isolated": true,
+  "unsupported_rejected": true,
+  "compiler_image": "emscripten/emsdk:4.0.20",
+  "sha256": {
+    "thread.js": "fc497d413f17baf4b6e7725c710a5ae2e439f90f5804a199a40a04dd696f929b",
+    "thread.wasm": "f2a93e0db4c32c3bc3e212a92cc08f97295af136c4ec259db2a221473b63ffab"
+  },
+  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
+  "logical_cpus": 22
+}

@@ -15,6 +15,17 @@ BoolVector = NDArray[np.bool_]
 Estimate = Callable[[FloatVector, FloatVector], ArrayLike | tuple[ArrayLike, ArrayLike]]
 
 
+def reject_masked(value: object) -> None:
+    """Never discard a NumPy mask while coercing estimator output to an array."""
+    if isinstance(value, np.ma.MaskedArray):
+        raise ValueError(
+            "Use explicit boolean validity or NaN instead of masked arrays",
+        )
+    if isinstance(value, list | tuple):
+        for element in value:
+            reject_masked(element)
+
+
 def python_function(
     name: str,
     estimate: Estimate,
@@ -46,6 +57,7 @@ def python_function(
             raise ValueError(
                 "Expected positive finite sampling and nominal frequencies",
             )
+        reject_masked(voltage)
         raw_voltage = np.asarray(voltage)
         if (
             raw_voltage.dtype.kind not in "iuf"
@@ -59,6 +71,7 @@ def python_function(
         n = v.size
         t = np.arange(n, dtype=np.float64) / fs_hz
         result = estimate(t, v)
+        reject_masked(result)
         has_mask = False
         mask_input: ArrayLike | None = None
         if (
@@ -69,6 +82,12 @@ def python_function(
             result, mask_input = result
             has_mask = True
 
+        if isinstance(result, list | tuple) and any(
+            isinstance(x, bool | np.bool_)
+            or (isinstance(x, np.ndarray) and x.dtype.kind == "b")
+            for x in result
+        ):
+            raise ValueError("Boolean values are not frequencies")
         raw = np.asarray(result)
         if raw.dtype.kind not in "iuf" or raw.ndim != 1 or raw.shape != (n,):
             raise ValueError(

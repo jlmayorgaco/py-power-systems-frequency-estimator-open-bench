@@ -1,0 +1,32 @@
+{
+  "config": {
+    "budgets_ms": [
+      20,
+      40,
+      80
+    ],
+    "confirmatory_seed": 50000,
+    "confirmatory_trials": 60,
+    "cost": "perf_counter_ns around initialization and complete streaming loop separately",
+    "coverage_min": 0.95,
+    "delay_samples": 20,
+    "endpoint": "paired trial RMSE against truth at report emission grid; age since physical time",
+    "exploratory_seed": 1000,
+    "exploratory_trials": 3,
+    "failure": "withhold pair if shared eligible grid coverage below 0.95 in any trial",
+    "fs_hz": 1000,
+    "methods": [
+      "crossing",
+      "held",
+      "delayed"
+    ],
+    "report_stride": 10,
+    "samples": 400,
+    "schema": "timing221-v1",
+    "score_start": 50,
+    "signal": "f=60+4*sin(2*pi*3*t+phase)+3*t Hz; Gaussian voltage noise sigma=0.002",
+    "timing": "physical time is midpoint of last two rising crossings; emit on 10-sample grid"
+  },
+  "source_sha256": "93a2203c7b021b841b9d5590f8e4f76dec7cd961bb2bfda283a5116933f1b1a5",
+  "status": "prospective"
+}

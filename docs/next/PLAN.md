@@ -1,8 +1,10 @@
 # OpenFreqBench · Arquitectura y plan de ejecución
 
+**Actualización del 17 de diciembre de 2026.** La [hoja de ruta 0.4–0.9](RUTA.md) organiza el trabajo de validación, simuladores y ejecución en navegador. El [#224](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/224) inicia la revisión del catálogo. Los inventarios históricos de este documento corresponden a las revisiones originales.
+
 Decisión de diseño del 15 de diciembre de 2026 para [py-power-systems-frequency-estimator-open-bench](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench). La integración parte de `q1-arch-final` en `03fd584` e incorpora los cambios locales de la revisión `b86c96f` relacionados con el motor y los experimentos. [Tablero](README.md) · [Seguimiento en GitHub](GITHUB.md) · [Cómo trabajar](../../CONTRIBUTING.md) · [Ejemplo ejecutable](../../examples/paired_ibr.py). El documento [anterior](../architecture.md) conserva contexto del diseño Q1. Este plan gobierna las piezas nuevas.
 
-**Decisión actual.** Rediseñar todo el flujo de investigación mediante sustituciones verificables. Conservar Python para el SDK, CLI, escenarios, métricas y análisis. Acelerar los bucles críticos mediante un motor C++17 intercambiable que se ejecuta localmente. La web se reserva para consultar y revisar resultados. [Decisión, mediciones y comandos](MOTOR.md) · [Pruebas multinúcleo y OpenCL](ACELERACION.md) · [99 entradas de P03](P03-CATALOGO.md) · [Procedencia de experimentos y paneles](P03-FIGURAS.md).
+**Decisión actual.** Rediseñar todo el flujo de investigación mediante sustituciones verificables. Conservar Python para el SDK, CLI, escenarios, métricas y análisis. Acelerar los bucles críticos mediante un motor C++17 intercambiable que se ejecuta localmente. El laboratorio web incorporará ejecución local por etapas para los métodos con paridad comprobada. [Decisión, mediciones y comandos](MOTOR.md) · [Pruebas multinúcleo y OpenCL](ACELERACION.md) · [99 entradas de P03](P03-CATALOGO.md) · [Procedencia de experimentos y paneles](P03-FIGURAS.md).
 
 [La guía de ejecución](USO.md) cubre el flujo actual. `ofb study` recorre receta → plan → predicciones emparejadas → trazas verificables → evaluación → informe. Docker instala el mismo paquete con el motor C++17. La ruta escalar sigue disponible. Se cubren dos métodos Q1 y una familia de falla IBR. La [comparación externa](USO.md#5-probar-un-algoritmo-propio) acepta métodos offline de terceros y utiliza los dos métodos anteriores como bases. El resto del registro sigue disponible mediante `ofb run`. El catálogo P03 está inventariado y sus equivalencias científicas siguen pendientes.
 
@@ -56,7 +58,7 @@ Usamos un monolito modular instalable y adaptadores explícitos. En la composici
                                    |
                       estadísticas y ReportModel
                         /                     \
-               figuras y HTML local     exportación revisada → web
+               figuras y HTML local     navegador → cálculo local y exportación
 ```
 
 | Zona y propietarios | Responsabilidad | Dependencias excluidas |
@@ -174,8 +176,8 @@ Separar tiempo representado, instante de la última entrada consumida, entrega y
 | Figuras | Diagnóstico de señal, zoom de falla, estimador, error, bandas Monte Carlo, barridos de severidad, fallos y coste. Ejes en unidades explícitas, escalas comparables, leyendas fuera de trazas y texto alternativo. Conservar datos de cada figura. |
 | Informes | HTML autónomo, PNG, SVG, PDF y tablas CSV/JSON a partir de las trazas guardadas. Ampliar a tablas LaTeX y navegación por realización mediante un modelo común. |
 | Distribución | Wheel puro verificado en Windows y paquete con biblioteca compilada en Docker Linux. La CLI y el paquete comparten la versión. Los metadatos se alinearon con LICENSE Apache-2.0 el 15 de diciembre de 2026. Verificar macOS antes de distribuir. |
-| Web por etapas | Catálogo estático con Astro y TypeScript, Svelte si aporta interacción. Si hace falta una cola de revisiones, FastAPI, PostgreSQL y un almacén de objetos con cuotas. El servidor acepta datos y metadatos, nunca código ejecutable de terceros. |
-| Publicación futura | Paquete privado por defecto. Previsualizar contenido y tamaño. Exportar por lista permitida con licencia y autorización. Diferenciar declarado, integridad comprobada, métrica recalculada y réplica independiente. WebAssembly y escritorio quedan condicionados a problemas de instalación medidos. |
+| Web por etapas | Conservar la guía estática. Añadir un laboratorio en TypeScript con Web Workers y núcleos C++ compilados a WebAssembly. Si hace falta una cola de revisiones, FastAPI, PostgreSQL y un almacén de objetos con cuotas. El servidor acepta datos y metadatos, nunca código ejecutable de terceros. |
+| Publicación futura | Paquete privado por defecto. Previsualizar contenido y tamaño. Exportar por lista permitida con licencia y autorización. Diferenciar declarado, integridad comprobada, métrica recalculada y réplica independiente. Mantener una vía local por CLI para los casos grandes y dependencias especiales. |
 
 ## 8. Entregas y reglas de cierre
 

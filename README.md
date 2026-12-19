@@ -34,6 +34,8 @@
 
 **0.4.0 in development** · [Measure against a separate reference](docs/guide/reference.md) · [Calibrator study](docs/guide/calibrator.md) · [Run the 40 × 28 matrix](docs/guide/matrix.md) · [Measured coverage](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/coverage/) · [Plan](docs/next/V0.4.0.md)
 
+**Experimental commands in this checkout** · [Screen frequency and ROCOF](docs/guide/protocols.md) · [Run the IEEE line transient](docs/guide/protocols.md#coupled-line-transient) · [Resume a matrix](docs/guide/protocols.md#restart-a-matrix)
+
 The [SGSMA 2026 paper](https://doi.org/10.1109/SGSMA65955.2026.11618772) compares 16 estimators across 34 disturbances. The current registry coverage run is a separate, single-trial check. See [the study and citation](docs/guide/research.md).
 
 **Signed 0.3.0** · [Try the phase lab](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/lab/) · [Inspect field PMU agreement](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/field-pmu/) · [Browse methods and scenarios](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/catalog/) · [0.3.0 plan](docs/next/V0.3.0.md)
@@ -92,13 +94,38 @@ Open `artifacts/first-50ms/index.html`. Compare the new 50 ms results with the o
 
 ## Test your own estimator
 
-Start with [`examples/my_estimator.py`](examples/my_estimator.py). Replace `estimate(t_s, v_pu)` and give your method a unique ID. Return one frequency in hertz per sample and, optionally, a boolean validity mask. The supplied Hilbert example uses future samples and is intended for offline analysis.
+From this development checkout you can compare a trusted local method in one command. Run `python -m pip install -e .` first. Create the example once, then edit its `update` method or supply a complete-record `estimate(t_s, v_pu)` function.
+
+```sh
+ofb new-method method.py
+ofb benchmark method.py --workers 4 -o results
+ofb verify-benchmark results
+```
+
+Open `results/index.html` for voltage and tracking plots, coverage, paired effects and vector figures. The [researcher guide](docs/guide/researcher.md) explains all five synthetic conditions, the 60 paired trials per condition, and when to withhold a comparison. For a quick interface test, add `--trials 2` and use a fresh output folder. Local code has your user permissions. The verifier works from saved arrays without the method.
+
+For an existing study, start with [`examples/my_estimator.py`](examples/my_estimator.py). Replace `estimate(t_s, v_pu)` and give your method a unique ID. Return one frequency in hertz per sample and, optionally, a boolean validity mask. The supplied Hilbert example uses future samples and is intended for offline analysis.
 
 ```sh
 python examples/my_estimator.py artifacts/first artifacts/predictions artifacts/comparison
 ```
 
 The comparison uses both baselines from the first study. For a streaming estimator, implement [`reset` and `update`](docs/guide/dev/estimators.md). For MATLAB, Julia, Rust or another language, use the [CSV exchange format](docs/next/USO.md#5-probar-un-algoritmo-propio).
+
+## Reproduce the 16-method benchmark
+
+The [paired study](docs/guide/panel.md) runs **16 fixed paper-P03 implementations × 40 conditions × 60 paired trials**. Five extra controls isolate noise shape and available history. Open the offline report to compare two estimators, inspect the first 20 ms and the full 500 ms, and see how changing the reporting instant affects their order.
+
+From this checkout, point the runner to a trusted local paper-P03 Git repository. If you already have a complete campaign, install OpenFreqBench and run just the last command with your own method.
+
+```sh
+python -m pip install ".[panel]"
+ofb panel run --p03 ../paper-P03 --workers 4 -o campaign
+ofb panel verify campaign --report campaign/report
+ofb panel compare method.py campaign -o candidate
+```
+
+The comparison reuses 2,400 stored waveforms. It recomputes all control scores on samples shared with your candidate. See the [frozen conditions](docs/next/PANEL209.md) and [coverage gaps](docs/next/PANEL-GAPS.md) before generalizing from this synthetic study.
 
 ## From an experiment to a paper
 
@@ -120,7 +147,7 @@ The [phase fusion experiment](docs/next/validation/hybrid_phase.md) reduced mean
 
 [Report a bug or propose a method](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/new/choose). Include a small reproducible example, expected behavior and the signal parameters. For code changes, start with the [contribution guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md).
 
-[Architecture](docs/next/PLAN.md) · [CLI recipes](docs/cli-recipes.md) · [Roadmap](docs/next/GITHUB.md) · [Changelog](CHANGELOG.md)
+[Architecture](docs/next/PLAN.md) · [CLI recipes](docs/cli-recipes.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 ## Citation
 

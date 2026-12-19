@@ -10,10 +10,42 @@ console = Console()
 
 
 def list_cmd(
-    kind: str = typer.Argument("all", help="'estimators', 'scenarios', or 'all'"),
+    kind: str = typer.Argument(
+        "all",
+        help="'estimators', 'models', 'scenarios', or 'all'",
+    ),
 ) -> None:
     """List registered estimators and/or scenarios."""
     from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
+
+    if kind == "models":
+        from openfreqbench.application.model_inventory import inventory
+
+        catalog = Table(
+            "Name",
+            "Kind",
+            "Window",
+            "Hop",
+            "Future",
+            title="Streaming model catalog",
+        )
+        for card in inventory():
+            catalog.add_row(
+                card["name"],
+                card["kind"],
+                str(card["window_samples"]),
+                str(card["hop_samples"]),
+                (
+                    "unknown"
+                    if card["future_samples"] is None
+                    else str(card["future_samples"])
+                ),
+            )
+        console.print(catalog)
+        console.print(
+            "Use ofb models -o REPORT for availability and measured execution costs.",
+        )
+        return
 
     show_est = kind in ("all", "estimators")
     show_scen = kind in ("all", "scenarios")
@@ -37,6 +69,6 @@ def list_cmd(
         console.print(t)
     if not show_est and not show_scen:
         console.print(
-            f"[red]Unknown kind {kind!r}. Use 'estimators', 'scenarios', or 'all'.[/red]",
+            f"[red]Unknown kind {kind!r}. Use 'estimators', 'models', 'scenarios', or 'all'.[/red]",
         )
         raise typer.Exit(code=1)

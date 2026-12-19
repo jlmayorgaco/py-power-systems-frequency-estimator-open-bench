@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from concurrent.futures import ProcessPoolExecutor
+from collections import deque
+from collections.abc import Iterator
+from concurrent.futures import Future, ProcessPoolExecutor
+from contextlib import nullcontext
 from dataclasses import dataclass
 from itertools import product
 import math
@@ -14,7 +17,9 @@ from threadpoolctl import threadpool_limits
 
 from openfreqbench.application.identity import array_id, digest
 from openfreqbench.estimators.registry import EstimatorRegistry
+from openfreqbench.io.matrix_checkpoint import MatrixCheckpoint
 from openfreqbench.io.trace_store import file_hash
+from openfreqbench.scenarios.g4.e18_chamorro_event import ChamorroFaultScenario
 from openfreqbench.scenarios.matrix import build_case
 from openfreqbench.scenarios.registry import ScenarioRegistry
 
@@ -126,6 +131,8 @@ def _predict(
     fs: float,
     nominal: float,
     weights: Path,
+    *,
+    rocof: Array | None = None,
 ) -> tuple[Row, Array]:
     """Only observations, public settings and optional model parameters cross this boundary."""
     row: Row = {
@@ -138,6 +145,10 @@ def _predict(
         "reason": None,
     }
     predictions = np.full(len(voltage), np.nan)
+    if rocof is not None:
+        if rocof.shape != predictions.shape or rocof.dtype.kind != "f":
+            raise ValueError("Expected one floating ROCOF output per voltage sample")
+        rocof.fill(np.nan)
     settings: Row = {"fs": fs}
     defaults = EstimatorRegistry.get(name).default_config()
     if "nominal_hz" in defaults or name == "RDFT":
@@ -146,9 +157,10 @@ def _predict(
         settings["f_nom"] = nominal
     if name == "PI_GRU":
         settings.update(window_size=100, hop_size=100)
-    row["config_sha256"] = digest(
-        {**EstimatorRegistry.get(name).default_config(), **settings},
-    )
+    identity = {**defaults, **settings}
+    if name == "UKF":
+        identity["sigma_points"] = "lower-cholesky-columns-v2"
+    row["config_sha256"] = digest(identity)
     if EstimatorRegistry.is_scaffold(name):
         row["reason"] = "unimplemented"
         return row, predictions
@@ -169,6 +181,8 @@ def _predict(
             if not math.isfinite(output.frequency_hz):
                 raise ValueError("Non-finite output marked valid")
             predictions[i] = output.frequency_hz
+            if rocof is not None and math.isfinite(output.rocof_hz_s):
+                rocof[i] = output.rocof_hz_s
     indices = np.flatnonzero(np.isfinite(predictions))
     row["valid"] = len(indices)
     row["valid_fraction"] = len(indices) / len(times)
@@ -275,18 +289,64 @@ def evaluate_matrix(
     workers: int = 1,
     playback: Path | None = None,
     weights: Path = DEFAULT_WEIGHTS,
+    checkpoint: Path | None = None,
 ) -> list[Row]:
-    """Evaluate each signal once per trial. Sort output independently of completion timing."""
+    """Run each realization once. Bound queued tasks and preserve plan order."""
     if not 1 <= workers <= 32:
         raise ValueError("Expected 1 to 32 workers")
-    tasks = [
+    cache = None
+    if checkpoint is not None:
+        cache = MatrixCheckpoint(
+            checkpoint,
+            plan,
+            (
+                (playback or Path(ChamorroFaultScenario.csv_path))
+                if PLAYBACK in plan["scenarios"]
+                else None
+            ),
+            weights if "PI_GRU" in plan["methods"] else None,
+        )
+    tasks = (
         Task(name, seed, plan["methods"], playback, weights)
         for name, seed in product(
             plan["scenarios"],
             range(plan["seed"], plan["seed"] + plan["trials"]),
         )
-    ]
-    if workers == 1:
-        return [row for task in tasks for row in _case(task)]
-    with ProcessPoolExecutor(max_workers=min(workers, len(tasks))) as pool:
-        return [row for group in pool.map(_case, tasks) for row in group]
+    )
+    count = min(workers, len(plan["scenarios"]) * plan["trials"])
+    with ProcessPoolExecutor(max_workers=count) if count > 1 else nullcontext() as pool:
+        rows = [
+            r for group in _ordered_groups(tasks, cache, pool, count) for r in group
+        ]
+    if cache:
+        cache.verify_sources()
+    return rows
+
+
+def _ordered_groups(
+    tasks: Iterator[Task],
+    cache: MatrixCheckpoint | None,
+    pool: ProcessPoolExecutor | None,
+    workers: int,
+) -> Iterator[list[Row]]:
+    pending: deque[tuple[Task, Future[list[Row]] | list[Row], bool]] = deque()
+
+    def consume() -> list[Row]:
+        task, result, hit = pending.popleft()
+        rows = result.result() if isinstance(result, Future) else result
+        if cache and not hit:
+            cache.save(task.scenario, task.seed, rows)
+        return rows
+
+    for task in tasks:
+        saved = cache.read(task.scenario, task.seed) if cache else None
+        if saved is not None:
+            pending.append((task, saved, True))
+        else:
+            pending.append(
+                (task, pool.submit(_case, task) if pool else _case(task), False),
+            )
+        if len(pending) >= (2 * workers if pool else 1):
+            yield consume()
+    while pending:
+        yield consume()

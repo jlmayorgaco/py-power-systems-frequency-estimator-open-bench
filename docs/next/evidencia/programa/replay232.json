@@ -1,0 +1,23 @@
+[
+  {
+    "verified_input_read_and_reconstruction": 79.69505960156675,
+    "scoring": 10.7577518990729,
+    "confidence_intervals_and_effects": 6.087222800008021,
+    "tables_total": 102.63994899997488,
+    "table_persistence_and_other_residual": 6.099914699327201,
+    "figure_rendering": 11.116476799943484,
+    "html_rendering": 0.7040005999151617
+  },
+  {
+    "schema": "panel-report-v1",
+    "profile_sha256": "be814405961fb38116474f87a82a48fbf7d7a1b6496b9bbebbd7e80a2036464f",
+    "evidence_sha256": "df7e99c3f88ab18559e3ade0d8e615b03ae6bf1879d3f17402913fd9b89bf3ca",
+    "primary_evaluations": 38400,
+    "supplemental_evaluations": 4800,
+    "unique_inputs": 2700,
+    "method_failures": 2,
+    "complete_post_cells": 640,
+    "timing_pairs": 9600,
+    "timing_complete": 9600
+  }
+]

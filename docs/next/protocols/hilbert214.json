@@ -1,0 +1,21 @@
+{
+  "schema": "hilbert-impulses-v1",
+  "method": "Hilbert_IF",
+  "policies": ["legacy", "median5"],
+  "registry_scenario": "G3_E13_Impulsive_Outliers",
+  "samples": 8001,
+  "fs": 10000,
+  "score": [3001, 8001],
+  "first_seed": 614200,
+  "blocks": 60,
+  "f_nom_hz": [50.0, 57.375, 60.0],
+  "phase": 0.0,
+  "pulse_probability": 0.05,
+  "signed_exponential_scale": 5.0,
+  "support_threshold": 0.95,
+  "controls": ["clean", "single-positive", "single-negative", "flat", "step", "burst"],
+  "control_recipe": "60 Hz sine. +/-20 pu at index 3000, flat zero, continuous phase step to 63 Hz at 3000, +20 pu for 100 samples starting at 3000. Phase in radians starts at zero.",
+  "primary": "At 60 Hz, count entire records with no valid outputs and count blocks with >=95% post-window valid outputs for each policy. Secondary nominal controls share the same impulse seeds. Treat them separately.",
+  "pairs": "Use actual emission grid and finite outputs, including holds. Withhold per-block RMSE difference below 95% shared coverage. Withhold aggregate if fewer than 57 eligible pairs. Report descriptive RMSE on available outputs with support, never use it to rank unpaired methods.",
+  "historical_diagnostics": "Replay 73410..73469 at the original full duration and 238500..238559 on the first 8001 samples separately. Never tune on either. No change of defaults or compliance claim."
+}

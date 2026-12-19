@@ -42,6 +42,7 @@ from openfreqbench.estimators.common.types import (
     TuningParam,
     TuningSpec,
 )
+from openfreqbench.estimators.monophasic.f1_kalman._sigma import sigma_update
 
 
 class CKFEstimator(BaseEstimator):
@@ -114,6 +115,7 @@ class CKFEstimator(BaseEstimator):
         self._L = 2  # state dimension
         # Cubature parameter: sqrt(L) for scaling
         self._sqrt_L = math.sqrt(self._L)
+        self._weights = np.full(4, 0.25)
 
         self._f_est = self.NOMINAL_FREQ_HZ
         self._n_samples: int = 0
@@ -162,65 +164,20 @@ class CKFEstimator(BaseEstimator):
 
         # Cubature points: 2L points
         # Xi = [sqrt(L)*e1, -sqrt(L)*e1, sqrt(L)*e2, -sqrt(L)*e2] for L=2
-        # We'll generate sigma points as: x +/- sqrt(L) * S * e_i
-        sigma_points = np.zeros((2 * self._L, self._L))
-        weights = np.full(2 * self._L, 1.0 / (2 * self._L))
-
-        for i in range(self._L):
-            # Positive point along i-th axis
-            sigma_points[i] = self._x + self._sqrt_L * S[:, i]
-            # Negative point along i-th axis
-            sigma_points[i + self._L] = self._x - self._sqrt_L * S[:, i]
-
-        # ---- 2. Predict sigma points ----
-        sigma_points_pred = np.zeros_like(sigma_points)
-        for i in range(2 * self._L):
-            phi, omega = sigma_points[i]
-            # Process model: phi += omega * Ts, omega unchanged
-            sigma_points_pred[i, 0] = phi + omega * Ts
-            sigma_points_pred[i, 1] = omega
-
-        # Predicted state mean
-        x_pred = weights @ sigma_points_pred
-
-        # Predicted state covariance
-        P_pred = np.zeros((self._L, self._L))
-        for i in range(2 * self._L):
-            diff = sigma_points_pred[i] - x_pred
-            P_pred += weights[i] * np.outer(diff, diff)
-        # Add process noise
-        Q = np.array([[0.0, 0.0], [0.0, q_w**2]])
-        P_pred += Q
-
-        # ---- 3. Transform sigma points through measurement function ----
-        z_pred = np.zeros(2 * self._L)
-        for i in range(2 * self._L):
-            phi = sigma_points_pred[i, 0]
-            z_pred[i] = A * math.sin(phi)  # h(x) = A*sin(phi)
-
-        # Predicted measurement mean
-        z_pred_mean = weights @ z_pred
-
-        # Predicted measurement covariance
-        P_zz = 0.0
-        for i in range(2 * self._L):
-            diff = z_pred[i] - z_pred_mean
-            P_zz += weights[i] * diff * diff
-        P_zz += r  # measurement noise
-
-        # Cross-covariance
-        P_xz = np.zeros(self._L)
-        for i in range(2 * self._L):
-            diff_x = sigma_points_pred[i] - x_pred
-            diff_z = z_pred[i] - z_pred_mean
-            P_xz += weights[i] * diff_x * diff_z
-
-        # ---- 4. Kalman update ----
-        # Avoid division by zero or near-zero
-        K = np.zeros(self._L) if abs(P_zz) < 1e-12 else P_xz / P_zz
-
-        self._x = x_pred + K * (v - z_pred_mean)
-        self._P = P_pred - np.outer(K, K) * P_zz
+        offsets = self._sqrt_L * S.T
+        points = np.empty((4, 2))
+        points[:2] = self._x + offsets
+        points[2:] = self._x - offsets
+        self._x, self._P = sigma_update(
+            points,
+            self._weights,
+            self._weights,
+            Ts,
+            A,
+            q_w,
+            r,
+            v,
+        )
 
         # ---- 5. Enforce constraints ----
         # Wrap phase to [0, 2π)

@@ -1,0 +1,44 @@
+"""Edit update() to try your own causal method. Only use trusted local code.
+
+Example: interpolate rising zero crossings of a moving average. Rearm below
+-0.25 pu to suppress chatter. A period measures the preceding cycle with
+additional filter delay. Hold it for at most two nominal cycles. There is
+no delay correction. This is an educational example for unit-peak signals.
+"""
+
+from collections import deque
+
+
+class Tracker:
+    def __init__(self, fs_hz: float, nominal_hz: float) -> None:
+        self.window: deque[float] = deque(maxlen=max(1, round(fs_hz / nominal_hz / 8)))
+        self.timeout = 2.0 / nominal_hz
+        self.previous: tuple[float, float] | None = None
+        self.crossing: float | None = None
+        self.armed = False
+        self.frequency: float | None = None
+
+    def update(self, v_pu: float, t_s: float) -> float | None:
+        """Return the currently available frequency in Hz, or None while invalid."""
+        self.window.append(v_pu)
+        if len(self.window) < self.window.maxlen:
+            return None
+        sample = sum(self.window) / len(self.window)
+        if self.crossing is not None and t_s - self.crossing > self.timeout:
+            self.frequency = self.crossing = None
+        if sample < -0.25:
+            self.armed = True
+        if self.previous is not None and self.armed:
+            last, time = self.previous
+            if last < 0 <= sample:
+                crossing = time - last * (t_s - time) / (sample - last)
+                if self.crossing is not None:
+                    self.frequency = 1.0 / (crossing - self.crossing)
+                self.crossing = crossing
+                self.armed = False
+        self.previous = (sample, t_s)
+        return self.frequency
+
+
+def create(fs_hz: float, nominal_hz: float) -> Tracker:
+    return Tracker(fs_hz, nominal_hz)

@@ -1,0 +1,21 @@
+{
+  "device": "Intel(R) Arc(TM) Graphics",
+  "driver": "32.0.101.9033",
+  "runtime": "OpenCL 3.0 NEO ",
+  "power": "Balanced",
+  "batches": [
+    1,
+    8,
+    32,
+    128
+  ],
+  "samples": 8001,
+  "seed": 244,
+  "warm_pairs": 7,
+  "candidate": "terms-only",
+  "precision": "f64",
+  "atol": 0,
+  "rtol": 0,
+  "pyopencl": "2026.1.5",
+  "numpy": "2.5.5"
+}

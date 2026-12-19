@@ -50,6 +50,7 @@ from openfreqbench.estimators.common.types import (
     TuningParam,
     TuningSpec,
 )
+from openfreqbench.estimators.monophasic.f1_kalman._sigma import sigma_update
 
 
 class UKFEstimator(BaseEstimator):
@@ -190,70 +191,31 @@ class UKFEstimator(BaseEstimator):
 
     # ── Internal UKF algorithm ─────────────────────────────────────────────────
 
+    def _sigma_points(self) -> np.ndarray[Any, Any]:
+        # P = L @ L.T. Each offset must be a COLUMN of the lower factor.
+        offsets = np.linalg.cholesky((self._L + self._lambda) * self._P).T
+        points = np.empty((5, 2))
+        points[0] = self._x
+        points[1:3] = self._x + offsets
+        points[3:] = self._x - offsets
+        return points
+
     def _ukf_step(self, v: float) -> float:
         Ts = self._Ts
         q_w = self._q_w
         r = self._r
         A = self._A
 
-        # ---- 1. Generate sigma points ----
-        # Square root of (L+lambda) * P
-        sqrt_P = np.linalg.cholesky((self._L + self._lambda) * self._P)
-
-        # Sigma points matrix (2L+1 x L)
-        X = np.zeros((2 * self._L + 1, self._L))
-        X[0] = self._x
-        for i in range(self._L):
-            X[i + 1] = self._x + sqrt_P[i]
-            X[i + 1 + self._L] = self._x - sqrt_P[i]
-
-        # ---- 2. Predict sigma points ----
-        X_pred = np.zeros_like(X)
-        for i in range(2 * self._L + 1):
-            phi, omega = X[i]
-            # Process model: phi += omega * Ts, omega unchanged
-            X_pred[i, 0] = phi + omega * Ts
-            X_pred[i, 1] = omega
-
-        # Predicted state mean
-        x_pred = self._Wm @ X_pred
-
-        # Predicted state covariance
-        P_pred = np.zeros((self._L, self._L))
-        for i in range(2 * self._L + 1):
-            diff = X_pred[i] - x_pred
-            P_pred += self._Wc[i] * np.outer(diff, diff)
-        # Add process noise
-        Q = np.array([[0.0, 0.0], [0.0, q_w**2]])
-        P_pred += Q
-
-        # ---- 3. Transform sigma points through measurement function ----
-        Z_pred = np.zeros(2 * self._L + 1)
-        for i in range(2 * self._L + 1):
-            phi = X_pred[i, 0]
-            Z_pred[i] = A * math.sin(phi)  # h(x) = A*sin(phi)
-
-        # Predicted measurement mean
-        z_pred = self._Wm @ Z_pred
-
-        # Predicted measurement covariance
-        P_zz = 0.0
-        for i in range(2 * self._L + 1):
-            diff = Z_pred[i] - z_pred
-            P_zz += self._Wc[i] * diff * diff
-        P_zz += r  # measurement noise
-
-        # Cross-covariance
-        P_xz = np.zeros(self._L)
-        for i in range(2 * self._L + 1):
-            diff_x = X_pred[i] - x_pred
-            diff_z = Z_pred[i] - z_pred
-            P_xz += self._Wc[i] * diff_x * diff_z
-
-        # ---- 4. Kalman update ----
-        K = P_xz / P_zz  # Kalman gain (L x 1)
-        self._x = x_pred + K * (v - z_pred)
-        self._P = P_pred - np.outer(K, K) * P_zz
+        self._x, self._P = sigma_update(
+            self._sigma_points(),
+            self._Wm,
+            self._Wc,
+            Ts,
+            A,
+            q_w,
+            r,
+            v,
+        )
 
         # ---- 5. Enforce constraints ----
         # Wrap phase to [0, 2π)

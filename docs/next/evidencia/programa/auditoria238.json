@@ -1,0 +1,10 @@
+{
+  "counts": {
+    "estimator_replays": 1673,
+    "block_rows": 281232,
+    "cell_rows": 14112
+  },
+  "error_count": 0,
+  "first_errors": [],
+  "scope": "Independent block/cell numerical reduction and three estimator replays"
+}

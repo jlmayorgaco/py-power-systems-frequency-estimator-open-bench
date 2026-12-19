@@ -1,0 +1,112 @@
+[
+  {
+    "substeps": 4,
+    "solver_seconds": 0.446491300011985,
+    "deck_sha256": "e929ecb8a12f1b56a18ad0528aa563a614f1523c4c04a9bdd467652bf8969712",
+    "source_master_sha256": "033ccd4005c6538e9de5b2218e83001802ce14fbc5b6c312896ae8cbc5d4a504",
+    "source_line": "Line.650632",
+    "record_sha256": "313786d2fb1f34d8fe94b5938539ac073c171ead899120e0d5439ef13e60d7e9",
+    "rmse_v": 5.419620041228202e-06,
+    "max_v": 1.1980078678641704e-05,
+    "discarded": 232,
+    "output_hz": 4800,
+    "diagnostics": [
+      {
+        "start_s": 0.04,
+        "stop_s": 0.12,
+        "estimated_hz": 60.0000023982122,
+        "proxy_difference_hz": 2.3982122030474784e-06,
+        "residual_v2": 4.59692078332151e-12,
+        "estimator_seconds": 0.0077809999929741025
+      },
+      {
+        "start_s": 0.22,
+        "stop_s": 0.28,
+        "estimated_hz": 60.00000183855873,
+        "proxy_difference_hz": 1.838558731037665e-06,
+        "residual_v2": 1.7114801930192972e-12,
+        "estimator_seconds": 0.0005595999537035823
+      },
+      {
+        "start_s": 0.34,
+        "stop_s": 0.42,
+        "estimated_hz": 60.000002464824895,
+        "proxy_difference_hz": 2.464824895298534e-06,
+        "residual_v2": 4.621124182557048e-12,
+        "estimator_seconds": 0.0006139000179246068
+      }
+    ],
+    "window_errors": [
+      {
+        "start_s": 0.04,
+        "stop_s": 0.12,
+        "rmse_v": 5.433207042039421e-06
+      },
+      {
+        "start_s": 0.22,
+        "stop_s": 0.28,
+        "rmse_v": 5.023623948129163e-06
+      },
+      {
+        "start_s": 0.34,
+        "stop_s": 0.42,
+        "rmse_v": 5.438370031163474e-06
+      }
+    ]
+  },
+  {
+    "substeps": 8,
+    "solver_seconds": 0.48913929995615035,
+    "deck_sha256": "c665ba28d293b0fa94c1d3471d73ca9fbcafc02e95e4becc049ace61d34413f8",
+    "source_master_sha256": "033ccd4005c6538e9de5b2218e83001802ce14fbc5b6c312896ae8cbc5d4a504",
+    "source_line": "Line.650632",
+    "record_sha256": "6bd63a4cda5fe8741955b7debd797d20b6c90e323a01f8d91bcb074126eed9a0",
+    "rmse_v": 1.4253234435209716e-06,
+    "max_v": 3.00285400456346e-06,
+    "discarded": 460,
+    "output_hz": 4800,
+    "diagnostics": [
+      {
+        "start_s": 0.04,
+        "stop_s": 0.12,
+        "estimated_hz": 60.00000053584219,
+        "proxy_difference_hz": 5.358421901746624e-07,
+        "residual_v2": 5.298667336043765e-13,
+        "estimator_seconds": 0.0012294999323785305
+      },
+      {
+        "start_s": 0.22,
+        "stop_s": 0.28,
+        "estimated_hz": 59.99999918326855,
+        "proxy_difference_hz": -8.167314504703427e-07,
+        "residual_v2": 2.285666167211765e-13,
+        "estimator_seconds": 0.001005499972961843
+      },
+      {
+        "start_s": 0.34,
+        "stop_s": 0.42,
+        "estimated_hz": 60.00000020835621,
+        "proxy_difference_hz": 2.083562122834337e-07,
+        "residual_v2": 5.572873307781664e-13,
+        "estimator_seconds": 0.0009397000540047884
+      }
+    ],
+    "window_errors": [
+      {
+        "start_s": 0.04,
+        "stop_s": 0.12,
+        "rmse_v": 1.5415342516318345e-06
+      },
+      {
+        "start_s": 0.22,
+        "stop_s": 0.28,
+        "rmse_v": 1.1291105566778943e-06
+      },
+      {
+        "start_s": 0.34,
+        "stop_s": 0.42,
+        "rmse_v": 1.4709071114159385e-06
+      }
+    ]
+  }
+]

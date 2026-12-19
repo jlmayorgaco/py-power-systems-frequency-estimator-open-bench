@@ -41,6 +41,9 @@ nav:
       - Benchmark paper and citation: research.md
       - Results by scenario: coverage.md
       - Run the matrix: matrix.md
+      - Compare your own estimator: researcher.md
+      - Full paired study: panel.md
+      - Frequency screens and EMT: protocols.md
   - Getting Started:
       - Local experiment: getting-started.md
       - Phase lab: lab.md

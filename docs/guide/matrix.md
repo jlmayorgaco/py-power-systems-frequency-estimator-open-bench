@@ -46,6 +46,8 @@ PI-GRU uses the archived 100-sample context, a hop of 100 and the frequency head
 
 ## Check tracking before comparing methods
 
+The following table records the earlier 0.4.0 candidate before the UKF and Taylor coefficient corrections. See the [new measurement experiments](protocols.md) for the changed behavior.
+
 A one-second clean-tone diagnostic exposed large offsets in several default configurations. At 10 kHz we supplied a unit sine starting at 0.4 rad, then averaged finite estimates over the last 400 ms. The nominal setting was 50 Hz for the 50 Hz tone and 60 Hz otherwise. An estimator can use its own fixed starting frequency. These are output means in Hz, with no tuning.
 
 | Estimator | 50 Hz input | 55 Hz input | 60 Hz input | 64 Hz input |

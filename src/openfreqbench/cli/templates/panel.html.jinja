@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file:">
+<title>OpenFreqBench · Paired frequency study</title>
+<style>
+:root{--ink:#163753;--accent:#046e76;--teal:#0a6866;--rule:#d5e1e5;--muted:#486173}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);font:16px/1.55 system-ui,sans-serif;background:#f7f9f9}
+header,main,footer,nav{max-width:78rem;margin:auto;padding:0 clamp(1rem,4vw,3.7rem)}header{padding-top:2.2rem;padding-bottom:2rem}
+h1,h2,h3{line-height:1.13;letter-spacing:-.032em}h1{font-size:clamp(2rem,4.6vw,3.9rem);max-width:23ch;margin:.5em 0 .3em}
+h2{font-size:clamp(1.5rem,3vw,2.2rem);margin:.3em 0 .55em}h3{font-size:1.2rem}
+.top{border-top:6px solid #7ec143}.mast{font-weight:750;font-size:1.22rem}.mast b{color:#9de282}.mast span{color:#b6d9dd;font-weight:500;font-size:.88rem;margin-left:1em}
+.top,.top a{background:var(--ink);color:white}.top p{color:#d7e6ee;font-size:1.08rem}.stats{display:flex;gap:1.6em 3em;flex-wrap:wrap;margin-top:1.7rem}
+.stats strong{display:block;font-size:1.7em;color:#a2e1db}.stats span{font-size:.95rem}
+nav{display:flex;flex-wrap:wrap;gap:.3rem 1.6rem;padding-top:1rem;padding-bottom:1rem;background:white;font-weight:650}
+a{color:var(--accent);text-underline-offset:.19em}section{padding:2.3rem 0;border-bottom:1px solid var(--rule)}
+p{max-width:80ch}p,figcaption{color:var(--muted)}.eyebrow{font-weight:700;font-size:.82rem;text-transform:uppercase;letter-spacing:.1em;color:var(--teal)}
+.scroller{overflow-x:auto;margin:1.1rem 0}table{background:white;width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.88rem}
+th,td{text-align:right;vertical-align:middle;padding:.55rem .8rem;border-bottom:1px solid var(--rule);white-space:nowrap}th{background:#e6eff1}
+tr>:first-child{text-align:left}tbody tr:hover{background:#ecf7f1}label{display:flex;flex-direction:column;gap:.25rem;font-size:.83rem;font-weight:650;flex:1}
+select{background:white;min-width:0;border:1px solid #8aa6b1;border-radius:4px;color:var(--ink);font:inherit;padding:.7rem .6rem;max-width:100%}.pick{display:grid;grid-template-columns:1.4fr .9fr 1fr 1fr;gap:.8rem}
+output{display:block;padding:1.2rem;margin-top:1rem;background:#e5f3f1;color:#153b53;border-left:4px solid var(--teal);font-variant-numeric:tabular-nums}
+figure{margin:1.8rem auto}figure img{display:block;width:100%;height:auto;background:white}figcaption{font-size:.9rem;margin-top:.7rem}
+details{padding:1.1rem;background:white;border:1px solid var(--rule);margin:.85rem 0}summary{font-weight:650;cursor:pointer}
+.files{display:flex;flex-wrap:wrap;gap:.6rem 1.25rem}footer{padding-top:1.2rem;padding-bottom:2rem;font-size:.85rem}
+code{overflow-wrap:anywhere}a:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #16818b;outline-offset:3px}
+.notice{padding:.85rem 1rem;background:#fff4de;border-left:4px solid #a65110;margin-top:1rem;color:#5e3410}.notice a{color:#653510}.notice ul{margin:.4em 0}
+@media(max-width:740px){.pick,.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.mast span{display:block;margin:0}.pick label{min-width:0}}
+@media print{nav,.pick{display:none}.scroller{overflow:visible}th,td{font-size:8pt;padding:3pt}figure{break-before:page;break-inside:avoid}figure img{max-height:88vh;object-fit:contain}.top,.top p,.stats strong{color:black;background:white}}
+</style></head><body>
+{% macro figure(file,alt,caption) -%}
+<figure><a href="figures/{{ file }}.svg"><img loading="lazy" src="figures/{{ file }}.svg" alt="{{ alt }}"></a>
+<figcaption>{{ caption }} · <a href="figures/{{file}}.svg">Editable SVG</a> · <a href="figures/{{file}}.pdf">Vector PDF</a></figcaption></figure>
+{%- endmacro %}
+<div class="top"><header><div class="mast"><b>Open</b>FreqBench <span>PAIRED STUDY &nbsp; / &nbsp; 209-v1</span></div>
+<h1>Frequency tracking across 40 disturbances and controls</h1>
+<p>Sixteen pinned implementations see the same voltage samples. Compare the first 20 ms of response with the full half-second, then test how noise, reporting time and weighting affect the result.</p>
+<div class="stats"><span><strong>16 × 40 × 60</strong>methods, cases, blocks</span><span><strong>{{ "{:,}".format(summary.primary_evaluations) }}</strong>primary evaluations</span><span><strong>{{summary.complete_post_cells}} / 640</strong>complete 500 ms cells</span><span><strong>{{ "%.2f"|format(summary.min_shared*100) }}%</strong>minimum shared coverage</span></div></header></div>
+<nav><a href="#compare">Compare methods</a><a href="#event">Event</a><a href="#atlas">All conditions</a><a href="#noise">Noise</a><a href="#time">Timing</a><a href="#evidence">Evidence</a></nav>
+<main>
+{% if failures %}<aside class="notice" aria-label="Retained prediction failures">
+<strong>{{summary.method_failures}} failed predictions retained</strong>
+<ul>{% for failure in failures %}<li>{{failure.case}} · block {{failure.block}} · {{failure.estimator}} · {{failure.failure}}</li>{% endfor %}</ul>
+{% if summary.method_failures > failures|length %}Showing the first {{failures|length}} failures. {% endif %}
+A missing method can withhold a contrast for every estimator on the shared grid. See <a href="scores.csv">trial scores</a> for the full denominator.
+</aside>{% endif %}
+<section id="compare"><div class="eyebrow">01 &nbsp; / &nbsp; Error by window</div><h2>Which comparison matters?</h2>
+<p>Choose two methods. The difference is the first method’s RMSE minus the second’s, in mHz. A negative value favors the first method on the shared samples. Intervals are descriptive and pointwise.</p>
+<div class="pick">
+<label>Condition or weighting<select id="scope"><option value="equal_cases">All 40 conditions equally</option><option value="equal_families">All 10 families equally</option>{% for key in primary %}<option value="{{key}}">{{key}} · {{conditions[key].family}} {{conditions[key].value}}</option>{% endfor %}</select></label>
+<label>Window<select id="win"><option value="post">0–500 ms</option><option value="onset">0–20 ms</option></select></label>
+{% for tag in ['first','second'] %}<label>{{tag|title}} method<select id="{{tag}}">{% for name in names %}<option{% if tag=='second' and loop.index==2 %} selected{% endif %}>{{name}}</option>{% endfor %}</select></label>{% endfor %}
+</div><output id="effect" aria-live="polite">See pairs.csv for all paired differences.</output>
+<p>Each row below averages trial RMSE with equal weight for each condition. The last column gives equal weight to each family instead. The interval describes the 500 ms mean. Read it alongside the paired difference for the selected methods.</p>
+<div class="scroller" tabindex="0"><table><thead><tr><th>Estimator</th><th>20 ms · mHz</th><th>500 ms · mHz</th><th>95% interval · mHz</th><th>By family · mHz</th></tr></thead><tbody>
+{% for name in ordered %}{% set r=by_method[name][('equal_cases','post')] %}<tr><td>{{name}}</td><td>{{by_method[name][('equal_cases','onset')].mean_mhz|num}}</td><td><strong>{{r.mean_mhz|num}}</strong></td><td>{{r.lo95|num}} to {{r.hi95|num}}</td><td>{{by_method[name][('equal_families','post')].mean_mhz|num}}</td></tr>{% endfor %}
+</tbody></table></div>
+<p>A constant 60 Hz output has zero reference error on {{summary.stationary}} of 40 cases. Its full-grid mean across cases is {{summary.constant|num}} mHz. It is a diagnostic outside the comparison. A low average on this mix alone does not establish tracking performance.</p>
+</section><section id="event"><div class="eyebrow">02 &nbsp; / &nbsp; Read the waveform</div><h2>Same fault, two noise levels</h2>
+<p>At zero, the sinusoidal peak falls to 0.75 pu, phase advances by 45 degrees and a 0.15 pu DC offset decays over a 30 ms time constant. The reference follows a −2 Hz/s ramp. The target excludes the impulse of the phase jump. Noise is present before and after the event.</p>
+{{figure('event','Voltages, reference, tracking and signed errors at 50 and 30 dB','The first planned block. Prony uses a separate scale. The trace table contains all 16 estimates.')}}
+</section><section id="atlas"><div class="eyebrow">03 &nbsp; / &nbsp; All 640 primary cells</div><h2>Inspect a method across conditions</h2>
+<p>Each cell gives equal weight to 60 trials. Open the figure at full size or inspect the trial table for intermittent failures. F32 is a noisy tone. Each composite case includes the ramp, even when only a single additional disturbance is named.</p>
+{{figure('atlas','Mean RMSE for 40 conditions by 16 methods','Post-event error in mHz. Read colors on a logarithmic scale.')}}
+<details><summary>Inspect a single case and its tails</summary>
+<label>Condition<select id="inspect">{% for code,spec in conditions.items() %}<option value="{{code}}"{% if code=="F34" %} selected{% endif %}>{{code}} · {{spec.family}} {{spec.value}} · {{spec.db}} dB · {{spec.noise}} · {{spec.history // 10}} ms history</option>{% endfor %}</select></label>
+<div class="scroller" tabindex="0"><table><thead><tr><th>Estimator</th><th>Pre · mHz</th><th>20 ms</th><th>500 ms</th><th>Median</th><th>P95</th><th>Worst</th><th>Dwell count</th><th>Median start · ms</th></tr></thead><tbody id="inspectRows"></tbody></table></div>
+<p>Error columns use mHz. The last two columns count trials that start a 20 ms continuous interval inside ±0.1 Hz and show the median observed start time. Trials without such an interval remain in the denominator of 60. Dwell can precede reaction to a disturbance.</p></details>
+</section><section id="noise"><div class="eyebrow">04 &nbsp; / &nbsp; Matched perturbations</div><h2>Noise power and noise shape</h2>
+<p>F26–F30 change the Gaussian noise level during the same damped frequency oscillation. The second comparison keeps the F34 event and expected noise power fixed. N01–N03 are additional controls. Their measurements do not enter the 40-case mean.</p>
+<div class="scroller"><table><thead><tr><th>Case</th><th>Process</th><th>Pooled SNR · dB</th><th>Minimum · dB</th><th>Maximum · dB</th></tr></thead><tbody>
+{% for r in noise %}<tr><td>{{r.case}}</td><td>{{r.kind}}</td><td>{{"%.3f"|format(r.pooled)}}</td><td>{{"%.2f"|format(r.low)}}</td><td>{{"%.2f"|format(r.high)}}</td></tr>{% endfor %}</tbody></table></div>
+<p>SNR uses nominal sine RMS as the reference. The sag lowers local fundamental SNR by about 2.5 dB. AR(1) uses ρ = 0.95. Laplace draws are independent in time. Sparse Gaussian pulses occur with probability 1% per sample, without background noise. {{summary.no_pulses}} of 60 sparse records contain no pulse during onset.</p>
+{{figure('noise','Estimator sensitivity to SNR and noise distribution','Each comparison changes the entire record, including the pre-event state.')}}
+<h3>How much does one change cost?</h3>
+<p>Each row compares one method with itself across the same 60 blocks. Positive differences mean more error in the first condition. The last two options measure interactions on the RMSE scale.</p>
+<div class="pick">
+<label>Paired change<select id="change">{% for key in changes %}<option>{{key}}</option>{% endfor %}</select></label>
+<label>Window<select id="duration"><option value="post">0–500 ms</option><option value="onset">0–20 ms</option></select></label>
+</div>
+<p id="meaning"></p>
+<div class="scroller" tabindex="0"><table><thead><tr><th>Estimator</th><th>Change · mHz</th><th>Lower 95%</th><th>Upper 95%</th><th>MC SE · mHz</th><th>Eligible blocks</th></tr></thead><tbody id="changes"></tbody></table></div>
+</section><section id="time"><div class="eyebrow">05 &nbsp; / &nbsp; Sensitivity</div><h2>Moving the reporting instant</h2>
+<p>Across method pairs and cases, the sign of the mean difference changed for {{summary.fps50.flips}} of {{summary.fps50.n}} comparisons at 50 reports/s and {{summary.fps100.flips}} of {{summary.fps100.n}} at 100 reports/s. Of these, {{summary.fps50.margin}} and {{summary.fps100.margin}} respectively exceeded 10 mHz in both directions.</p>
+<p>Read the same estimates at every possible first-sample offset in the initial 20 ms. The 50 reports/s schedule contributes one reading. The 100 reports/s schedule contributes two readings 10 ms apart. This checks alignment at fixed estimator stride phase. Every offset must have complete coverage.</p>
+{{figure('timing','Reversals of method ordering for all 120 pairs per condition','Offset sweeps are descriptive. The offsets reuse the same predictions.')}}
+<h3>Startup and history</h3><p>Minimum shared availability during the first 200 ms of the primary records was {{ "%.2f"|format(summary.startup*100) }}%. The 95% rule applies even during acquisition. A finite initialized or held value may contain no fresh measurement. H01 and H02 retain the final 100 ms of prehistory of F34 and F32, respectively. Compare these changes in contrasts.csv.</p>
+</section><section id="evidence"><div class="eyebrow">06 &nbsp; / &nbsp; Reproduction</div><h2>Inspect the numbers</h2>
+<p>{{summary.unique_inputs}} unique synthetic records, {{summary.supplemental_evaluations}} supplemental method runs and {{summary.method_failures}} failed method runs. All windows require at least 95% common support in each block for window scores. Missing effects are withheld. The event sample is processed and excluded from the post-event score. Repeated values count as available.</p>
+<p>Draws use seed {{plan.seed}} and block indices 0 to 59. Resample the 60 paired blocks, keeping all conditions and methods together, 10,000 times with seed {{plan.boot_seed}}. The reported MC standard error is the standard deviation of block differences divided by √60. Intervals do not adjust for multiple comparisons.</p>
+<div class="files">{% for f in ['inputs','scores','cells','methods','pairs','contrasts','timing','trace'] %}<a href="{{ f }}.csv">{{f|title}} CSV</a>{% endfor %}<a href="plan.json">Plan</a><a href="runtime.json">Runtime</a><a href="summary.json">Summary</a><a href="manifest.json">Manifest</a></div>
+<p>Evidence SHA-256<br><code>{{summary.evidence_sha256}}</code></p></section></main>
+<footer>OpenFreqBench · Historical paper-P03 implementations at {{plan.revision[:10]}} · Synthetic, single-phase tests. No device certification or measured reporting latency.</footer>
+<script>
+const pairs={{pairs|tojson}},cells={{cells|tojson}};
+const byId=k=>document.getElementById(k),fmt=x=>Number(x).toLocaleString('en-US',{maximumSignificantDigits:5});
+function compare(){
+ const [s,w,a,b]=['scope','win','first','second'].map(k=>byId(k).value),out=byId('effect');
+ if(a===b){out.textContent='Choose two different methods.';return;}
+ const r=pairs.find(t=>t[0]===s && t[1]===w && ((a===t[2] && b===t[3])||(a===t[3] && b===t[2])));
+ if(!r||!r[4]){out.textContent='Withheld due to incomplete support.';return;}
+ const d=a===r[2]?1:-1;
+ out.textContent=a+' minus '+b+'   ·   '+fmt(d*r[4])+' mHz   ·   95% interval ['+fmt(d*r[d===1?5:6])+', '+fmt(d*r[d===1?6:5])+']   ·   MC SE '+fmt(r[7])+' mHz';
+}
+const comparisons={{contrasts|tojson}};
+const descriptions={
+ "F35 - F34":"Gaussian noise at 30 versus 50 dB on the composite event.",
+ "N01 - F34":"AR(1) versus white Gaussian noise at 50 dB nominal power.",
+ "N02 - F34":"Laplace versus white Gaussian noise at 50 dB nominal power.",
+ "N03 - F34":"Sparse pulses versus white Gaussian noise at 50 dB nominal power.",
+ "H01 - F34":"100 versus 300 ms of history before the same composite event.",
+ "H02 - F32":"100 versus 300 ms of history before the same tone.",
+ "F34 - F38":"Positive versus negative 45-degree phase jump in the composite event.",
+ "sag x DC":"F37 − F39 − F40 + F01. Joint effect of sag and DC beyond their separate changes from the ramp.",
+ "jump x sag/DC":"F34 − F36 − F37 + F01. Joint effect of the phase jump and the sag with DC beyond their separate changes from the ramp."
+};
+function perturb(){
+ const scope=byId('change').value, span=byId('duration').value;
+ const body=byId('changes');body.replaceChildren();
+ const db={'F26':60,'F28':40,'F29':30,'F30':20};
+ byId('meaning').textContent=descriptions[scope]||('Ringdown in Gaussian noise at '+db[scope.slice(0,3)]+' versus 50 dB.');
+ for(const row of comparisons.filter(r=>r.contrast===scope&&r.window===span)){
+  const tr=body.insertRow();
+  for(const key of ['estimator','mean_mhz','lo95','hi95','mcse_mhz','eligible']){
+   tr.insertCell().textContent=key==='estimator'?row[key]:row[key]===''?'Withheld':fmt(row[key]);
+  }
+ }
+}
+for(const k of ['change','duration'])byId(k).addEventListener('change',perturb);
+perturb();
+function inspect(){
+ const body=byId('inspectRows');body.replaceChildren();
+ for(const row of cells.filter(r=>r.case===byId('inspect').value)){
+  const tr=body.insertRow();
+  for(const key of ['estimator','pre','onset','post','post_p50','post_p95','post_worst','dwell_observed','dwell_median_ms']){
+   tr.insertCell().textContent=key==='estimator'?row[key]:row[key]===''?'Unavailable':fmt(row[key]);
+  }
+ }
+}
+for(const k of ['first','second','win','scope'])byId(k).addEventListener('change',compare);
+byId('inspect').addEventListener('change',inspect);compare();inspect();
+</script></body></html>

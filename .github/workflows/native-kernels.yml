@@ -61,7 +61,7 @@ jobs:
       - name: Run native ABI and precision integration
         shell: bash
         run: |
-          python -m pytest -q tests/integration/test_native.py tests/integration/test_native_abi.py 2>&1 | tee artifacts-test.log
+          python -m pytest -q tests/integration/test_native.py tests/integration/test_native_abi.py tests/integration/test_stream_native.py 2>&1 | tee artifacts-test.log
           python -c "import hashlib, os; p=os.environ['OFB_NATIVE_LIBRARY']; print(hashlib.sha256(open(p,'rb').read()).hexdigest())" > artifacts-library-sha256.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -123,7 +123,7 @@ jobs:
           UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
         shell: bash
         run: |
-          LD_PRELOAD="$(g++ -print-file-name=libasan.so)" python -m pytest -q tests/integration/test_native.py tests/integration/test_native_abi.py 2>&1 | tee sanitizer-test.log
+          LD_PRELOAD="$(g++ -print-file-name=libasan.so)" python -m pytest -q tests/integration/test_native.py tests/integration/test_native_abi.py tests/integration/test_stream_native.py 2>&1 | tee sanitizer-test.log
       - name: Hash diagnostic binary
         run: sha256sum build/native/ofb_kernels_sanitized.so > sanitizer-sha256.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

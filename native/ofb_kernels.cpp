@@ -121,3 +121,5 @@ OFB_API int ofb_ekf_v1(const double *v, size_t n, double fs, double *y,
     }
     return 0;
 }
+
+#include "ofb_stream.hpp"

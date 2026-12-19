@@ -6,6 +6,7 @@ from collections import Counter
 import csv
 from itertools import product
 import json
+import math
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -171,6 +172,16 @@ def _check_scores(row: _Scores) -> None:
             raise ValueError("Equal support requires equal masks and scores")
     elif row.common_mask_sha256 == row.valid_mask_sha256:
         raise ValueError("Different sample counts require different masks")
+    elif row.rmse_hz is not None:
+        # The common subset cannot contain more squared error than all valid
+        # samples. Compare scaled RMSEs instead of squaring large values.
+        lower_bound = row.common_rmse_hz * math.sqrt(row.common_samples / expected)
+        if lower_bound > row.rmse_hz and not math.isclose(
+            lower_bound,
+            row.rmse_hz,
+            rel_tol=1e-12,
+        ):
+            raise ValueError("Common squared error exceeds total squared error")
 
 
 def _check_group(group: list[Row]) -> None:
