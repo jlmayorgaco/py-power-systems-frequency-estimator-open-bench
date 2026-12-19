@@ -192,6 +192,14 @@ def _files(folder: Path) -> dict[str, str]:
     return files
 
 
+def write_report_inventory(folder: Path) -> None:
+    """Seal the same report inventory for normal and instrumented runs."""
+    write_json(
+        folder / "manifest.json",
+        {"schema": "panel-report-inventory-v1", "files": _files(folder)},
+    )
+
+
 def report_panel(
     evidence: Path,
     output: Path,
@@ -211,10 +219,7 @@ def report_panel(
         render_figures(stage)
         render_trace(stage)
         render_page(stage)
-        write_json(
-            stage / "manifest.json",
-            {"schema": "panel-report-inventory-v1", "files": _files(stage)},
-        )
+        write_report_inventory(stage)
     return summary
 
 
