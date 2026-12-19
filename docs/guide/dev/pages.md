@@ -10,11 +10,11 @@ The public root follows the latest deployment. The `v0.2.0/` directory comes fro
 
 ## Archive the next signed guide
 
-After approval and a verified push of the signed `v0.4.0` tag, dispatch **Publish documentation to GitHub Pages** on `main`. A manual dispatch requires the tag. Earlier pushes to `main` build the development guide alongside the two previous archives. Once the new tag exists, both kinds of run include `v0.4.0/`.
+The [0.4.0 archive](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/v0.4.0/) is built from commit `2f9736487cec7de15113004efabe31709a927ddf`. The workflow checks the signed tag object and commit on every push to `main` and on manual deployments. A missing or changed tag stops deployment.
 
-The job matches the remote tag object to the fetched object and requires its target to be an ancestor of `main` or the same commit. The verifier from `main` checks the annotated tag, package version, signing workflow identity and OIDC issuer before the build can run code from the tag. A failed check stops deployment. Keep the tag protected. Record its full commit and pin it in the archive workflow once the release revision is known, as for 0.2.0 and 0.3.0.
+The job matches the remote tag object to the fetched object and requires its target to be an ancestor of `main` or the same commit. The verifier from `main` checks the annotated tag, package version, signing workflow identity and OIDC issuer before the build can run code from the tag. A failed check stops deployment. Keep the tag protected. Pin each subsequent archive to its reviewed tag object and commit before promoting the public links.
 
-Inspect the results for the root and all three archives before authorizing publication of the release. An archived guide identifies a source revision. The [release procedure](release.md) separately requires review of the signed checksums, downloads and approval for distribution.
+The archived guide preserves the source as it stood when signed. Its download links can refer to a previous version. Use [the current installation guide](../getting-started.md) for the published packages. Inspect the root and all three archives before publishing a new release. An archived guide identifies a source revision. The [release procedure](release.md) separately requires review of the signed checksums, downloads and approval for distribution.
 
 ## Verify a deployment
 

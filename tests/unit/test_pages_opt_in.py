@@ -90,8 +90,9 @@ def test_pages_verifies_the_signed_archive_before_loading_tagged_code() -> None:
     sequence = [
         "ref=refs/tags/v0.4.0",
         'git ls-remote origin "$ref"',
-        'test "$GITHUB_EVENT_NAME" = push',
+        'test "$oid" = "600cdf81e50cf249db60715acbf9c42ccb002ce3"',
         'git rev-parse --verify "$ref"',
+        'test "$sha" = "2f9736487cec7de15113004efabe31709a927ddf"',
         'git merge-base --is-ancestor "$sha" "$GITHUB_SHA"',
         'git cat-file tag "$ref"',
         "2bc625472a08fea3bb6a57982c7d8b4978d1032251d305ceef3bf2ded0ca4483",

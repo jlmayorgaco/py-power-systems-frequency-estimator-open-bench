@@ -45,19 +45,19 @@ Use the [IEEE paper][doi] for the protocol and findings.
 
 ## Cite the software
 
-Use the `CITATION.cff` from the version you ran. This example covers [OpenFreqBench 0.3.0][cff]. For a source checkout, include the exact commit with your recipe and seeds.
+Use the `CITATION.cff` from the version you ran. GitHub published the signed 0.4.0 release on 19 December 2026 (UTC). This example covers [OpenFreqBench 0.4.0][cff]. For a source checkout, include the exact commit with your recipe and seeds.
 
 ```bibtex
-@misc{openfreqbench030,
+@misc{openfreqbench040,
   author = {{OpenFreqBench Contributors}},
   title  = {{OpenFreqBench}: Reproducible benchmarks for power-system
             frequency estimation},
   year   = {2026},
-  note   = {Software, version 0.3.0},
-  url    = {https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.3.0}
+  note   = {Software, version 0.4.0},
+  url    = {https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.4.0}
 }
 ```
 
 [doi]: https://doi.org/10.1109/SGSMA65955.2026.11618772
 [program]: https://sgsma2026.cl/paper-sessions
-[cff]: https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/v0.3.0/CITATION.cff
+[cff]: https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/v0.4.0/CITATION.cff

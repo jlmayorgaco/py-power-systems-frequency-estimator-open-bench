@@ -1,11 +1,11 @@
 # Local experiment
 
-The signed 0.3.0 release supports the paired example below. The [40 × 28 matrix](matrix.md) and [separate reference command](reference.md) require a 0.4.0 source checkout.
+The signed 0.4.0 release includes the paired study, the [40 × 28 matrix](matrix.md) and the [separate reference command](reference.md).
 
 Use Python 3.10–3.13 and a fresh virtual environment. Download the [release assets][downloads] and follow the [signature verification instructions](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/README.md#verify-a-signed-release). Use the version shown on the release page if it differs from this checkout. From the download folder, run the following commands.
 
 ```bash
-python -m pip install ./openfreqbench-0.3.0-py3-none-any.whl
+python -m pip install ./openfreqbench-0.4.0-py3-none-any.whl
 ofb study run --engine python --runs 2 --workers 1 -o first
 ofb study verify first
 ofb study report first --window-ms 50 -o first-50ms
@@ -13,7 +13,7 @@ ofb study report first --window-ms 50 -o first-50ms
 
 Open `first/report/index.html` and `first-50ms/index.html`. The first comparison produces twelve scores from two trials, two methods and three windows.
 
-[downloads]: https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/latest
+[downloads]: https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.4.0
 
 ## Run from a source checkout
 

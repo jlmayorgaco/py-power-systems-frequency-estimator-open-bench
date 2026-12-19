@@ -1,6 +1,6 @@
 # OpenFreqBench changelog
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-12-19
 
 ### Added
 

@@ -1,6 +1,6 @@
 # Run the estimator matrix
 
-The 0.4.0 source checkout adds `ofb matrix`. For a comparison with resampling, retained traces and a signed historical recipe, use the [two-method study](getting-started.md). [Browse the measured coverage](coverage.md) to check which outputs were valid before interpreting a difference.
+OpenFreqBench 0.4.0 includes `ofb matrix`. For a comparison with resampling, retained traces and a signed historical recipe, use the [two-method study](getting-started.md). [Browse the measured coverage](coverage.md) to check which outputs were valid before interpreting a difference.
 
 ## Start with two methods
 

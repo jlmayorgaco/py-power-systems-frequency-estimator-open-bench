@@ -4,6 +4,7 @@ authors:
   - name: "OpenFreqBench Contributors"
 title: "OpenFreqBench: Reproducible benchmarks for power-system frequency estimation"
 version: "0.4.0"
+date-released: 2026-12-19
 license: Apache-2.0
 url: "https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench"
 repository-code: "https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench"

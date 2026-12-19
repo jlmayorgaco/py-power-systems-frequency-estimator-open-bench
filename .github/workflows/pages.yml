@@ -42,17 +42,10 @@ jobs:
           set -euo pipefail
           ref=refs/tags/v0.4.0
           oid="$(git ls-remote origin "$ref" | cut -f1)"
-          if [[ -z "$oid" ]]; then
-            # A dispatch specifically requests the archive. Only pre-tag pushes may omit it.
-            test "$GITHUB_EVENT_NAME" = push
-            if git show-ref --verify --quiet "$ref"; then
-              echo "The remote tag disappeared after checkout" >&2
-              exit 1
-            fi
-            exit 0
-          fi
+          test "$oid" = "600cdf81e50cf249db60715acbf9c42ccb002ce3"
           test "$oid" = "$(git rev-parse --verify "$ref")"
           sha="$(git rev-parse --verify "$ref^{commit}")"
+          test "$sha" = "2f9736487cec7de15113004efabe31709a927ddf"
           git merge-base --is-ancestor "$sha" "$GITHUB_SHA"
           git cat-file tag "$ref" > "$RUNNER_TEMP/tag.object"
           curl --fail --location --retry 3 https://github.com/sigstore/gitsign/releases/download/v0.18.0/gitsign_0.18.0_linux_amd64 -o "$RUNNER_TEMP/gitsign"
