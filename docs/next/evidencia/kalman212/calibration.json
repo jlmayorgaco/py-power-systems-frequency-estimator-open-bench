@@ -1,0 +1,20 @@
+{
+  "blocks": 96,
+  "digest": "43ec06f135ed6111bd4977f2fae2f3e285106efc5a224a81cdb21f021841c1ea",
+  "identity": {
+    "numpy": "2.5.5",
+    "protocol": "c0b6f819b07ab588eff5e8cc34b596b0b09bd52a69c864e15d1a6c928b6a200b",
+    "python": "3.13.9",
+    "sources": {
+      "_sigma.py": "18751916dc50774944b1e98cd31397444a159b28f546305697a159a68eea8331",
+      "base.py": "e9f6f29741387e149e87701d365353b1c43cd5ccf60405137718f63c0fad9e49",
+      "ckf.py": "cafac8eb9c17e71a71b609b5634584a31fcee171744229976f8d2581b4be18bf",
+      "ekf_freq.py": "008449c3a7a6dfc59622c14db8511bc6d11e788aeb26b87440322d40cdf7797c",
+      "kalman212.py": "a16d382efc4be74b3fcd84a1ab39574bb56b2e23e934bba63e2b55b722a046d6",
+      "registry.py": "c6592cb90aba963f936bd4952a4cffc41aab95f3dcaa08ac05f28b96981df9c1",
+      "ukf.py": "ddf4182d31d3408fd4f3ddebe4455290186216fcaa145f3991c452bf40857289"
+    }
+  },
+  "seconds": 62.92801210000016,
+  "workers": 10
+}
