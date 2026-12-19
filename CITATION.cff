@@ -1,10 +1,9 @@
 cff-version: 1.2.0
-message: "Cite the version you used. For development builds, include the exact commit. For a signed release, use the citation from its tag."
+message: "For this development build cite the exact Git revision. For a stable release use the citation from its tag."
 authors:
   - name: "OpenFreqBench Contributors"
 title: "OpenFreqBench: Reproducible benchmarks for power-system frequency estimation"
-version: "0.4.0"
-date-released: 2026-12-19
+version: "0.5.0.dev0"
 license: Apache-2.0
 url: "https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench"
 repository-code: "https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench"

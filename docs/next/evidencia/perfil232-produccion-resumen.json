@@ -1,0 +1,264 @@
+{
+  "full": {
+    "revision": "6ebed2b55e56a1de43f1c0cf82fc9955dc001c80",
+    "machine": {
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+      "logical_cpus": 22,
+      "cpu_percent": 40.0,
+      "python": "3.13.9",
+      "numpy": "2.5.5",
+      "libraries": [
+        {
+          "user_api": "blas",
+          "internal_api": "openblas",
+          "num_threads": 1,
+          "prefix": "libscipy_openblas",
+          "version": "0.3.34.237.2",
+          "threading_layer": "pthreads",
+          "architecture": "Haswell"
+        }
+      ],
+      "thread_limit": 1,
+      "revision": "6ebed2b55e56a1de43f1c0cf82fc9955dc001c80"
+    },
+    "mode": "full",
+    "workers": 12,
+    "source_extraction_seconds": 1.8501117000000704,
+    "cold_diagnostic": {
+      "result": {
+        "record": {
+          "name": "F34-00.npz",
+          "seconds": 39.93229659999997,
+          "stages": {
+            "input_generation": 0.0005973000002086337,
+            "prediction_ekf": 2.0103744000002735,
+            "prediction_esprit": 13.414026899999953,
+            "prediction_ipdft": 0.7905898999997589,
+            "prediction_koopman": 5.845555000000331,
+            "prediction_lkf2": 0.7151878999998189,
+            "prediction_pll": 0.5026128999998036,
+            "prediction_prony": 5.240962500000023,
+            "prediction_ra_ekf": 5.008910700000342,
+            "prediction_rls": 0.9177218999998331,
+            "prediction_sogi_fll": 0.22277630000007775,
+            "prediction_sogi_pll": 0.4718238000000383,
+            "prediction_tft": 0.3679911999997785,
+            "prediction_tkeo": 0.4943919000002097,
+            "prediction_type3_sogi_pll": 0.3587537000003067,
+            "prediction_ukf": 3.243853400000262,
+            "prediction_zcd": 0.3117360000001099,
+            "npz_write": 0.0023505999997723848,
+            "checkpoint_hash": 0.006938500000160275
+          },
+          "init_seconds": 0.33766449999984616,
+          "pid": 33880,
+          "other_seconds": 0.005141799998909846
+        },
+        "exclusive_profile_seconds": {
+          "numba_compiler_self": 1.6566454999999995,
+          "linalg_self": 0.001825,
+          "other_self": 38.24463470000018
+        }
+      },
+      "wall_seconds": 41.00688660000014,
+      "sampled_tree_rss": 403763200
+    },
+    "pool_wall_seconds": 1601.3134904999997,
+    "sampled_tree_rss": 1715990528,
+    "records": 2700,
+    "records_per_second": 1.6861158143100028,
+    "validation_seconds": 55.041783399999986,
+    "validation_failures": [],
+    "max_drift_hz": 0.0,
+    "stage_worker_seconds": {
+      "checkpoint_hash": 34.95197930002087,
+      "input_generation": 3.13803070002632,
+      "npz_write": 515.1164771999597,
+      "prediction_ekf": 24.05491079999001,
+      "prediction_esprit": 2483.7251720000054,
+      "prediction_ipdft": 36.31440980000116,
+      "prediction_koopman": 5659.387552599983,
+      "prediction_lkf2": 2.402392199978749,
+      "prediction_pll": 1.2257113999753528,
+      "prediction_prony": 10259.923944199993,
+      "prediction_ra_ekf": 29.921891700029846,
+      "prediction_rls": 1.9168063999804872,
+      "prediction_sogi_fll": 0.5442499000232601,
+      "prediction_sogi_pll": 1.6070926000088548,
+      "prediction_tft": 35.87746720000223,
+      "prediction_tkeo": 0.8324867999454,
+      "prediction_type3_sogi_pll": 1.1983732999751737,
+      "prediction_ukf": 43.11457290000999,
+      "prediction_zcd": 0.6006898000096044
+    },
+    "control_summary": {
+      "one_scalar": {
+        "median": 0.021206000000347558,
+        "minimum": 0.021010499999647436,
+        "maximum": 0.022122700000181794
+      },
+      "one_block": {
+        "median": 0.015636900000572496,
+        "minimum": 0.01547969999955967,
+        "maximum": 0.015820999999959895
+      },
+      "eight_reacquire": {
+        "median": 0.003630499999417225,
+        "minimum": 0.0035528999997040955,
+        "maximum": 0.003846700000394776
+      },
+      "eight_reuse": {
+        "median": 0.0023617999995622085,
+        "minimum": 0.0021749999996245606,
+        "maximum": 0.002816299999722105
+      }
+    },
+    "bytes_written": 3261385336
+  },
+  "sample_and_report_replay": {
+    "revision": "6b101199e90605064f11dbdce267f71bacf303b3",
+    "machine": {
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+      "logical_cpus": 22,
+      "cpu_percent": 5.6,
+      "python": "3.13.9",
+      "numpy": "2.5.5",
+      "libraries": [
+        {
+          "user_api": "blas",
+          "internal_api": "openblas",
+          "num_threads": 1,
+          "prefix": "libscipy_openblas",
+          "version": "0.3.34.237.2",
+          "threading_layer": "pthreads",
+          "architecture": "Haswell"
+        }
+      ],
+      "thread_limit": 1,
+      "revision": "6b101199e90605064f11dbdce267f71bacf303b3"
+    },
+    "mode": "sample",
+    "workers": 1,
+    "source_extraction_seconds": 1.8326932999998462,
+    "cold_diagnostic": {
+      "result": {
+        "record": {
+          "name": "F34-00.npz",
+          "seconds": 36.930601099999876,
+          "stages": {
+            "input_generation": 0.001510800000232848,
+            "prediction_ekf": 1.9403173000000606,
+            "prediction_esprit": 10.244955000000118,
+            "prediction_ipdft": 0.5288285000001451,
+            "prediction_koopman": 4.17672070000026,
+            "prediction_lkf2": 0.6777283999999781,
+            "prediction_pll": 0.4865210000002662,
+            "prediction_prony": 5.598535799999809,
+            "prediction_ra_ekf": 6.268997399999989,
+            "prediction_rls": 1.2114331000002494,
+            "prediction_sogi_fll": 0.22941670000000158,
+            "prediction_sogi_pll": 0.5476713000002746,
+            "prediction_tft": 0.39764070000001084,
+            "prediction_tkeo": 0.7160475999999107,
+            "prediction_type3_sogi_pll": 0.3663157000000865,
+            "prediction_ukf": 3.248392899999999,
+            "prediction_zcd": 0.2724812999999813,
+            "npz_write": 0.0024998999997478677,
+            "checkpoint_hash": 0.009362700000110635
+          },
+          "init_seconds": 0.35498710000001665,
+          "pid": 14804,
+          "other_seconds": 0.00522429999864471
+        },
+        "exclusive_profile_seconds": {
+          "numba_compiler_self": 1.5941745999999999,
+          "linalg_self": 0.0016039999999999993,
+          "other_self": 35.30627089999999
+        }
+      },
+      "wall_seconds": 38.085359300000164,
+      "sampled_tree_rss": 403451904
+    },
+    "pool_wall_seconds": 5.5479025000004185,
+    "sampled_tree_rss": 214052864,
+    "records": 1,
+    "records_per_second": 0.18024830104709386,
+    "validation_seconds": 0.027584400000250753,
+    "max_drift_hz": 0.0,
+    "stage_worker_seconds": {
+      "checkpoint_hash": 0.007459699999799341,
+      "input_generation": 0.0005997999996907311,
+      "npz_write": 0.0032883999997466162,
+      "prediction_ekf": 0.3289649999996982,
+      "prediction_esprit": 0.5258065999996688,
+      "prediction_ipdft": 0.03067449999980454,
+      "prediction_koopman": 1.2097061999998004,
+      "prediction_lkf2": 0.024395800000093004,
+      "prediction_pll": 0.0190189999998438,
+      "prediction_prony": 2.3675483000001805,
+      "prediction_ra_ekf": 0.04753900000014255,
+      "prediction_rls": 0.03001689999973678,
+      "prediction_sogi_fll": 0.02408389999982319,
+      "prediction_sogi_pll": 0.022136399999908463,
+      "prediction_tft": 0.030509100000017497,
+      "prediction_tkeo": 0.0226198000000295,
+      "prediction_type3_sogi_pll": 0.022760199999993347,
+      "prediction_ukf": 0.04171189999988201,
+      "prediction_zcd": 0.023440100000243547
+    },
+    "report_wall_seconds": 67.28189650000013,
+    "report_stages_seconds": {
+      "verified_input_read_and_reconstruction": 49.86118179998857,
+      "scoring": 5.671519200013336,
+      "confidence_intervals_and_effects": 3.6447791000000507,
+      "tables_total": 62.494119500000124,
+      "table_persistence_and_other_residual": 3.3166393999981665,
+      "figure_rendering": 4.067143600000236,
+      "html_rendering": 0.30971390000013344
+    },
+    "report_summary": {
+      "schema": "panel-report-v1",
+      "profile_sha256": "be814405961fb38116474f87a82a48fbf7d7a1b6496b9bbebbd7e80a2036464f",
+      "evidence_sha256": "df7e99c3f88ab18559e3ade0d8e615b03ae6bf1879d3f17402913fd9b89bf3ca",
+      "primary_evaluations": 38400,
+      "supplemental_evaluations": 4800,
+      "unique_inputs": 2700,
+      "method_failures": 2,
+      "complete_post_cells": 640,
+      "timing_pairs": 9600,
+      "timing_complete": 9600
+    },
+    "control_summary": {
+      "one_scalar": {
+        "median": 0.0207697000000735,
+        "minimum": 0.019275399999969522,
+        "maximum": 0.02247669999997015
+      },
+      "one_block": {
+        "median": 0.0167050999998537,
+        "minimum": 0.015399800000068353,
+        "maximum": 0.019794700000147714
+      },
+      "eight_reacquire": {
+        "median": 0.0028937000001860724,
+        "minimum": 0.0027620000000752043,
+        "maximum": 0.0045832000000700646
+      },
+      "eight_reuse": {
+        "median": 0.0013764999998784333,
+        "minimum": 0.001271199999791861,
+        "maximum": 0.002683400000023539
+      }
+    },
+    "bytes_written": 22832423
+  },
+  "timing_table": "perfil232-produccion-tiempos.csv",
+  "caveats": [
+    "Worker stage times overlap.",
+    "Shared machine load during part of full run.",
+    "Diagnostic process precedes full run and may prime disk caches.",
+    "Historical failures retained; output compared against frozen campaign."
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "scope": "F34-00, NUMBA_DISABLE_JIT=1, isolated instrumented NumPy calls",
+  "p03": "1f0a249989574fd7be402192597ed5a9b46ab220",
+  "input_sha256": "21c248a5c7d56322a306fe998ce9b69978ed3424630d4d419121e67781d1157d",
+  "python": "3.13.9",
+  "numpy": "2.5.5",
+  "methods": [
+    {
+      "method": "prony",
+      "calls": {
+        "svd": {
+          "166x168": {
+            "calls": 767,
+            "errors": 0,
+            "ns": 2384160000
+          }
+        },
+        "lstsq": {
+          "165x4": {
+            "calls": 767,
+            "errors": 0,
+            "ns": 35027700
+          }
+        },
+        "eigvals": {
+          "4x4": {
+            "calls": 767,
+            "errors": 0,
+            "ns": 24337700
+          }
+        }
+      },
+      "measured_ns": 2793361800,
+      "matching_masks": true,
+      "shared": 7662,
+      "max_drift_hz": 2.4442670110147446e-12,
+      "matches": true
+    },
+    {
+      "method": "koopman",
+      "calls": {
+        "svd": {
+          "125x125": {
+            "calls": 800,
+            "errors": 0,
+            "ns": 1175256200
+          }
+        },
+        "lstsq": {},
+        "eigvals": {
+          "2x2": {
+            "calls": 800,
+            "errors": 0,
+            "ns": 17701300
+          }
+        }
+      },
+      "measured_ns": 2631031300,
+      "matching_masks": true,
+      "shared": 7911,
+      "max_drift_hz": 8.810729923425242e-13,
+      "matches": true
+    },
+    {
+      "method": "esprit",
+      "calls": {
+        "svd": {
+          "83x85": {
+            "calls": 784,
+            "errors": 0,
+            "ns": 538133100
+          }
+        },
+        "lstsq": {
+          "82x2": {
+            "calls": 784,
+            "errors": 0,
+            "ns": 21058300
+          }
+        },
+        "eigvals": {
+          "2x2": {
+            "calls": 784,
+            "errors": 0,
+            "ns": 13258400
+          }
+        }
+      },
+      "measured_ns": 1319550900,
+      "matching_masks": true,
+      "shared": 7832,
+      "max_drift_hz": 5.400124791776761e-13,
+      "matches": true
+    }
+  ]
+}

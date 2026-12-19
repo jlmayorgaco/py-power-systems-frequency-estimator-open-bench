@@ -1,0 +1,87 @@
+{
+  "result": {
+    "record": {
+      "name": "F34-00.npz",
+      "seconds": 35.9542261000006,
+      "stages": {
+        "input_generation": 0.0006485000003522146,
+        "prediction_ekf": 2.043424000000414,
+        "prediction_esprit": 10.626665200000389,
+        "prediction_ipdft": 0.5518726000000242,
+        "prediction_koopman": 4.202322899999672,
+        "prediction_lkf2": 0.7148124000004827,
+        "prediction_pll": 0.5149857000005795,
+        "prediction_prony": 5.502226100000371,
+        "prediction_ra_ekf": 5.151359899999989,
+        "prediction_rls": 0.970172299999831,
+        "prediction_sogi_fll": 0.22955060000003868,
+        "prediction_sogi_pll": 0.4708418999998685,
+        "prediction_tft": 0.3879905999992843,
+        "prediction_tkeo": 0.5397964000003412,
+        "prediction_type3_sogi_pll": 0.4965216999999029,
+        "prediction_ukf": 3.25858049999988,
+        "prediction_zcd": 0.2777169999999387,
+        "npz_write": 0.0030588999998144573,
+        "checkpoint_hash": 0.007027800000287243
+      },
+      "init_seconds": 0.3657757999999376,
+      "pid": 29240,
+      "other_seconds": 0.004651099999136932
+    },
+    "exclusive_profile_seconds": {
+      "numba_compiler_self": 1.5891157999999987,
+      "linalg_self": 0.0015187000000000002,
+      "other_self": 34.335551999999986
+    },
+    "inclusive_named_calls": {
+      "solver": [
+        {
+          "function": "_linalg.py:inv",
+          "calls": 1,
+          "primitive_calls": 1,
+          "cumulative_seconds": 9.09e-05
+        }
+      ],
+      "compilation": [
+        {
+          "function": "dispatcher.py:compile",
+          "calls": 726,
+          "primitive_calls": 16,
+          "cumulative_seconds": 31.976329900000003
+        },
+        {
+          "function": "dispatcher.py:compile",
+          "calls": 131,
+          "primitive_calls": 16,
+          "cumulative_seconds": 30.939876100000003
+        },
+        {
+          "function": "dispatcher.py:_compile_core",
+          "calls": 131,
+          "primitive_calls": 16,
+          "cumulative_seconds": 30.939644100000002
+        },
+        {
+          "function": "compiler.py:compile_extra",
+          "calls": 131,
+          "primitive_calls": 16,
+          "cumulative_seconds": 30.9346187
+        },
+        {
+          "function": "compiler.py:compile_extra",
+          "calls": 148,
+          "primitive_calls": 16,
+          "cumulative_seconds": 30.9248717
+        },
+        {
+          "function": "compiler.py:_compile_core",
+          "calls": 148,
+          "primitive_calls": 16,
+          "cumulative_seconds": 30.879799000000002
+        }
+      ]
+    }
+  },
+  "wall_seconds": 36.99302759999955,
+  "sampled_tree_rss": 404205568
+}

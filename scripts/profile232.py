@@ -228,6 +228,8 @@ def replay(evidence, output):
             render_trace(output)
         with timed(stages, "html_rendering"):
             render_page(output)
+        with timed(stages, "inventory"):
+            report.write_report_inventory(output)
     finally:
         report.records, report.score, report.summarize_effects = (
             original_records,

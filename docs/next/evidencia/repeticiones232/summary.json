@@ -1,0 +1,45 @@
+{
+  "p03": "1f0a249989574fd7be402192597ed5a9b46ab220",
+  "shape": [
+    60,
+    8001
+  ],
+  "dtype": "float64",
+  "prefix": 3000,
+  "repeats": 5,
+  "workers": 6,
+  "cpu": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+  "python": "3.13.9",
+  "numpy": "2.5.5",
+  "omp": "1",
+  "blas": "1",
+  "startup_and_warmup_s": 25.930538399999932,
+  "round_wall_seconds": [
+    12.007059899999149,
+    11.936754800000017,
+    11.344615500000145,
+    11.897666500000014,
+    11.517710499999339
+  ],
+  "wall_s": {
+    "min": 11.344615500000145,
+    "median": 11.897666500000014,
+    "max": 12.007059899999149
+  },
+  "records_per_s": {
+    "min": 4.997060104614307,
+    "median": 5.043005702000467,
+    "max": 5.288852672001024
+  },
+  "task_ns": {
+    "min": 873272800,
+    "median": 1149601050.0,
+    "max": 1394747400
+  },
+  "peak_sampled_rss": 1053900800,
+  "cpu_percent": 33.0,
+  "max_drift_hz": 0.0,
+  "completed": 300,
+  "missing": 0,
+  "bytes_csv": 28137
+}

@@ -1,0 +1,142 @@
+[
+  {
+    "case": "one_scalar",
+    "repetition": 0,
+    "seconds": 0.021010499999647436,
+    "records": 1,
+    "records_per_second": 47.59524999484926
+  },
+  {
+    "case": "one_block",
+    "repetition": 0,
+    "seconds": 0.01580149999972491,
+    "records": 1,
+    "records_per_second": 63.285131159536064
+  },
+  {
+    "case": "eight_reacquire",
+    "repetition": 0,
+    "seconds": 0.0035696000004463713,
+    "records": 8,
+    "records_per_second": 2241.1474672231107
+  },
+  {
+    "case": "eight_reuse",
+    "repetition": 0,
+    "seconds": 0.0022049999997761915,
+    "records": 8,
+    "records_per_second": 3628.1179142004553
+  },
+  {
+    "case": "one_block",
+    "repetition": 1,
+    "seconds": 0.01548449999972945,
+    "records": 1,
+    "records_per_second": 64.58070974312844
+  },
+  {
+    "case": "eight_reacquire",
+    "repetition": 1,
+    "seconds": 0.003630499999417225,
+    "records": 8,
+    "records_per_second": 2203.553229936421
+  },
+  {
+    "case": "eight_reuse",
+    "repetition": 1,
+    "seconds": 0.0021749999996245606,
+    "records": 8,
+    "records_per_second": 3678.1609201751385
+  },
+  {
+    "case": "one_scalar",
+    "repetition": 1,
+    "seconds": 0.02132739999979094,
+    "records": 1,
+    "records_per_second": 46.88804073678941
+  },
+  {
+    "case": "eight_reacquire",
+    "repetition": 2,
+    "seconds": 0.0035528999997040955,
+    "records": 8,
+    "records_per_second": 2251.6817249757332
+  },
+  {
+    "case": "eight_reuse",
+    "repetition": 2,
+    "seconds": 0.002816299999722105,
+    "records": 8,
+    "records_per_second": 2840.6064697615275
+  },
+  {
+    "case": "one_scalar",
+    "repetition": 2,
+    "seconds": 0.022122700000181794,
+    "records": 1,
+    "records_per_second": 45.20243912324366
+  },
+  {
+    "case": "one_block",
+    "repetition": 2,
+    "seconds": 0.015636900000572496,
+    "records": 1,
+    "records_per_second": 63.95129469161971
+  },
+  {
+    "case": "eight_reuse",
+    "repetition": 3,
+    "seconds": 0.0023617999995622085,
+    "records": 8,
+    "records_per_second": 3387.24701561644
+  },
+  {
+    "case": "one_scalar",
+    "repetition": 3,
+    "seconds": 0.021104499999637483,
+    "records": 1,
+    "records_per_second": 47.38325949523453
+  },
+  {
+    "case": "one_block",
+    "repetition": 3,
+    "seconds": 0.01547969999955967,
+    "records": 1,
+    "records_per_second": 64.60073515820369
+  },
+  {
+    "case": "eight_reacquire",
+    "repetition": 3,
+    "seconds": 0.003846700000394776,
+    "records": 8,
+    "records_per_second": 2079.704681721731
+  },
+  {
+    "case": "one_scalar",
+    "repetition": 4,
+    "seconds": 0.021206000000347558,
+    "records": 1,
+    "records_per_second": 47.15646515059938
+  },
+  {
+    "case": "one_block",
+    "repetition": 4,
+    "seconds": 0.015820999999959895,
+    "records": 1,
+    "records_per_second": 63.20712976439763
+  },
+  {
+    "case": "eight_reacquire",
+    "repetition": 4,
+    "seconds": 0.0037200000006123446,
+    "records": 8,
+    "records_per_second": 2150.537634054605
+  },
+  {
+    "case": "eight_reuse",
+    "repetition": 4,
+    "seconds": 0.00259970000024623,
+    "records": 8,
+    "records_per_second": 3077.2781471870912
+  }
+]
