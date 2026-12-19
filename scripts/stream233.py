@@ -122,6 +122,9 @@ def job(args):
         if (
             saved["sha256"] != hash_bytes(encode(payload))
             or payload["identity"] != identity
+            or payload.get("backend") != backend
+            or payload.get("workers") != workers
+            or payload.get("case") != case
         ):
             raise ValueError("Invalid resume record")
         return dict(payload, resumed=True)
@@ -214,6 +217,20 @@ def run_group(folder, library, backend, workers, identity, ceiling):
     )
 
 
+def prepare_reference(path, case):
+    t, hz, valid, codes = reference(signal(case))
+    expected = dict(time=t, hz=hz, valid=valid, codes=codes)
+    if path.exists():
+        with np.load(path, allow_pickle=False) as cached:
+            if set(cached.files) != set(expected) or any(
+                cached[k].dtype != v.dtype or not np.array_equal(cached[k], v)
+                for k, v in expected.items()
+            ):
+                raise ValueError(f"Invalid reference cache for case {case}")
+    else:
+        np.savez(path, **expected)
+
+
 def run(library, output, memory_mib=4096):
     library = library.resolve(strict=True)
     if memory_mib < 256:
@@ -227,10 +244,7 @@ def run(library, output, memory_mib=4096):
         raise ValueError("Resume machine identity mismatch")
     config.write_bytes(encode(machine))
     for i in range(CASES):
-        path = folder / f"reference-{i:03}.npz"
-        if not path.exists():
-            t, hz, valid, codes = reference(signal(i))
-            np.savez(path, time=t, hz=hz, valid=valid, codes=codes)
+        prepare_reference(folder / f"reference-{i:03}.npz", i)
     groups = []
     with threadpool_limits(limits=1):
         for workers in WORKERS:

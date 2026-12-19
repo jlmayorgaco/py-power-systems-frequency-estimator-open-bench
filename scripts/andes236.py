@@ -199,6 +199,20 @@ def compare(coarse: Path, fine: Path):
     for event in ("control", "load", "trip", "fault"):
         a = np.genfromtxt(coarse / f"{event}.csv", delimiter=",", names=True)
         b = np.genfromtxt(fine / f"{event}.csv", delimiter=",", names=True)
+        for trajectory in (a, b):
+            if (
+                trajectory.ndim != 1
+                or len(trajectory) < 2
+                or not trajectory.dtype.names
+                or trajectory.dtype.names[0] != "time_s"
+                or any(
+                    not np.isfinite(trajectory[k]).all() for k in trajectory.dtype.names
+                )
+                or np.any(np.diff(trajectory["time_s"]) < 0)
+            ):
+                raise ValueError("Invalid trajectory or solver clock")
+        if a.dtype.names != b.dtype.names:
+            raise ValueError("Trajectory columns differ")
         if a["time_s"][0] < b["time_s"][0] or a["time_s"][-1] > b["time_s"][-1] + 1e-10:
             raise ValueError("Refined clock does not cover coarse clock")
         result[event] = {

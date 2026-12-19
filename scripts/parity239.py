@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import threading
 import time
@@ -137,17 +138,37 @@ def monitored(command, env):
     return stdout, peak[0]
 
 
-def run(library, manifest, output, playwright):
-    if not np.little_endian:
-        raise RuntimeError("Little-endian host required")
+def load_modules(manifest):
     spec = json.loads(manifest.read_text(encoding="utf8"))
-    output.mkdir(parents=True, exist_ok=False)
+    if (
+        spec.get("schema") != "ofb-wire-v2"
+        or not isinstance(spec.get("modules"), dict)
+        or set(spec["modules"]) != {"portable", "simd"}
+    ):
+        raise ValueError("Complete portable and SIMD manifest required")
     modules = {}
     for name, m in spec["modules"].items():
+        if (
+            not isinstance(m, dict)
+            or not isinstance(m.get("sha256"), str)
+            or not re.fullmatch(r"[0-9a-f]{64}", m["sha256"])
+            or type(m.get("bytes")) is not int
+            or m["bytes"] <= 0
+            or m.get("file") != f"{name}.{m['sha256'][:16]}.wasm"
+        ):
+            raise ValueError("Invalid module descriptor")
         data = (manifest.parent / m["file"]).read_bytes()
         if digest(data) != m["sha256"] or len(data) != m["bytes"]:
             raise ValueError("Stale or corrupt module")
         modules[name] = data
+    return spec, modules
+
+
+def run(library, manifest, output, playwright):
+    if not np.little_endian:
+        raise RuntimeError("Little-endian host required")
+    spec, modules = load_modules(manifest)
+    output.mkdir(parents=True, exist_ok=False)
     # Negative control: a one-sample shift must fail the same comparator.
     fixture = (
         np.arange(10, dtype=float),
@@ -218,6 +239,10 @@ def run(library, manifest, output, playwright):
                         actualDigest=digest(data),
                     ),
                 )
+    if len(jobs) != len(SCENARIOS) * len(TOL) * len(modules) or len(set(labels)) != len(
+        jobs,
+    ):
+        raise ValueError("Incomplete or duplicate parity jobs")
     jobpath = output / "jobs.json"
     jobpath.write_text(json.dumps(jobs), encoding="utf8")
     env = os.environ.copy()

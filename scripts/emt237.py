@@ -57,7 +57,8 @@ def analytic_at(t):
             + (np.exp(-(times - first) * rates) * initial) @ modes.T
         )
         output[mask] = response * LOAD
-        current = steady0 + (modes * np.exp(-(last - first) * rates)) @ initial
+        steady_end = np.real(np.exp(1j * OMEGA * last) * phasor)
+        current = steady_end + (modes * np.exp(-(last - first) * rates)) @ initial
     return output
 
 

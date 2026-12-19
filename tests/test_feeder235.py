@@ -33,6 +33,9 @@ def test_sequence_and_taps():
             f.tap_value(value, 0.9, 1.1, 32)
     with pytest.raises(ValueError):
         f.sequences(np.ones(2))
+    for minimum, maximum in ((1, 1), (1.1, 0.9), (float("nan"), 1.1)):
+        with pytest.raises(ValueError):
+            f.tap_value(1, minimum, maximum, 32)
 
 
 def test_absent_phase_and_archive_mismatch(tmp_path):

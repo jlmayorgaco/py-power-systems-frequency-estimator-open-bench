@@ -69,6 +69,8 @@ async function runModule({module64, input64, origin, method, expectedDigest, act
 async function main() {
   const job = JSON.parse(fs.readFileSync(process.argv[2],"utf8"));
   const runtime = process.argv[3];
+  if (!Array.isArray(job) || !job.length) throw Error("Nonempty parity jobs required");
+  if (!["node", "chromium", "firefox"].includes(runtime)) throw Error("Unsupported runtime");
   let browser, page;
   if (runtime !== "node") {
     const playwright = require(process.env.PLAYWRIGHT_PATH || "playwright");

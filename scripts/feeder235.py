@@ -41,7 +41,12 @@ def verify_source(source: Path, case: dict) -> str:
 
 
 def tap_value(tap: float, minimum: float, maximum: float, steps: int) -> float:
-    if not math.isfinite(tap) or not minimum <= tap <= maximum or steps <= 0:
+    if (
+        not all(math.isfinite(x) for x in (tap, minimum, maximum))
+        or not minimum < maximum
+        or not minimum <= tap <= maximum
+        or steps <= 0
+    ):
         raise ValueError("Tap outside regulator range")
     step = (maximum - minimum) / steps
     if not math.isclose(

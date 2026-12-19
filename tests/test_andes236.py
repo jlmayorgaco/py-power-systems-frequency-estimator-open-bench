@@ -21,3 +21,14 @@ def test_refinement_interpolation(tmp_path):
     (fine / "control.csv").write_text("time_s,voltage\n1,2\n2,4\n")
     with pytest.raises(ValueError, match="cover"):
         compare(coarse, fine)
+
+
+@pytest.mark.parametrize("rows", ["0,1\n1,nan\n2,3", "0,1\n2,3\n1,2"])
+def test_refinement_rejects_invalid_solver_data(tmp_path, rows):
+    coarse, fine = tmp_path / "coarse", tmp_path / "fine"
+    coarse.mkdir()
+    fine.mkdir()
+    for directory in (coarse, fine):
+        (directory / "control.csv").write_text("time_s,voltage\n" + rows)
+    with pytest.raises(ValueError, match="Invalid trajectory"):
+        compare(coarse, fine)
