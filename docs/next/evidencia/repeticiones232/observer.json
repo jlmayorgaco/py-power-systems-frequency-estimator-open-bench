@@ -1,0 +1,539 @@
+{
+  "schema": "observer232-v1",
+  "os": "Windows",
+  "cpu": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+  "cpus": 22,
+  "python": "3.13.9",
+  "numpy": "2.5.5",
+  "input_shape": [
+    320,
+    8,
+    4096
+  ],
+  "dtype": "float64",
+  "seed": 812,
+  "timing": "perf_counter_ns",
+  "warmup": "One AB pair per fresh interpreter excluded",
+  "summary": {
+    "threshold_fraction": 0.05,
+    "ci_style_ratio_by_start": [
+      -0.014661253186980184,
+      -0.019211051307686338,
+      0.003797020658211332,
+      0.017050408283509472,
+      -0.0009357488077453599,
+      0.01879681776072064,
+      -0.04691040399576292,
+      0.03671726985080702,
+      -0.01976693505190256
+    ],
+    "ci_style_exceedances": 0,
+    "median_ci_style_fraction": -0.0009357488077453599,
+    "median_ci_style_interval": [
+      -0.01976693505190256,
+      0.01879681776072064
+    ],
+    "paired_median_by_start": [
+      0.0019528486940041147,
+      -0.018509315954335984,
+      -0.003494556495093004,
+      -0.012144053423540357,
+      -0.012435689103867751,
+      0.007770855679999002,
+      0.005249646851613698,
+      -0.021995652853880276,
+      0.015497774411148631
+    ],
+    "median_of_paired_medians": -0.003494556495093004,
+    "paired_median_interval": [
+      -0.018509315954335984,
+      0.007770855679999002
+    ],
+    "pooled_descriptive_min_median_max": [
+      -0.31328958726246126,
+      -0.0027780130640047843,
+      0.45764592120640457
+    ],
+    "baseline_first_median": 0.023078025964856096,
+    "model_first_median": -0.01310580985613883
+  },
+  "starts": [
+    {
+      "cpu_percent": 7.2,
+      "tables": [
+        {
+          "library": "openblas",
+          "threads": 1,
+          "version": "0.3.34.237.2"
+        }
+      ],
+      "pairs_ns": [
+        {
+          "order": "AB",
+          "baseline": 55143400,
+          "model": 52652600
+        },
+        {
+          "order": "BA",
+          "model": 60864200,
+          "baseline": 53910500
+        },
+        {
+          "order": "AB",
+          "baseline": 55400800,
+          "model": 51918300
+        },
+        {
+          "order": "BA",
+          "model": 57080200,
+          "baseline": 54682100
+        },
+        {
+          "order": "AB",
+          "baseline": 53043000,
+          "model": 54598000
+        },
+        {
+          "order": "BA",
+          "model": 53808300,
+          "baseline": 52479500
+        },
+        {
+          "order": "AB",
+          "baseline": 54551400,
+          "model": 53383200
+        },
+        {
+          "order": "BA",
+          "model": 53823700,
+          "baseline": 55399100
+        }
+      ],
+      "rss_after": 124719104
+    },
+    {
+      "cpu_percent": 10.5,
+      "tables": [
+        {
+          "library": "openblas",
+          "threads": 1,
+          "version": "0.3.34.237.2"
+        }
+      ],
+      "pairs_ns": [
+        {
+          "order": "AB",
+          "baseline": 56576700,
+          "model": 54274300
+        },
+        {
+          "order": "BA",
+          "model": 59202500,
+          "baseline": 60049900
+        },
+        {
+          "order": "AB",
+          "baseline": 52948800,
+          "model": 51735900
+        },
+        {
+          "order": "BA",
+          "model": 53843800,
+          "baseline": 52911100
+        },
+        {
+          "order": "AB",
+          "baseline": 51092100,
+          "model": 53577600
+        },
+        {
+          "order": "BA",
+          "model": 52993500,
+          "baseline": 61032000
+        },
+        {
+          "order": "AB",
+          "baseline": 56899100,
+          "model": 52530300
+        },
+        {
+          "order": "BA",
+          "model": 55355700,
+          "baseline": 50473900
+        }
+      ],
+      "rss_after": 124858368
+    },
+    {
+      "cpu_percent": 6.9,
+      "tables": [
+        {
+          "library": "openblas",
+          "threads": 1,
+          "version": "0.3.34.237.2"
+        }
+      ],
+      "pairs_ns": [
+        {
+          "order": "AB",
+          "baseline": 55954400,
+          "model": 57052900
+        },
+        {
+          "order": "BA",
+          "model": 52444800,
+          "baseline": 52971600
+        },
+        {
+          "order": "AB",
+          "baseline": 53048400,
+          "model": 54606800
+        },
+        {
+          "order": "BA",
+          "model": 52552400,
+          "baseline": 54123300
+        },
+        {
+          "order": "AB",
+          "baseline": 57305300,
+          "model": 55180600
+        },
+        {
+          "order": "BA",
+          "model": 52709900,
+          "baseline": 55014900
+        },
+        {
+          "order": "AB",
+          "baseline": 55043600,
+          "model": 55206300
+        },
+        {
+          "order": "BA",
+          "model": 54945800,
+          "baseline": 53236500
+        }
+      ],
+      "rss_after": 124751872
+    },
+    {
+      "cpu_percent": 5.0,
+      "tables": [
+        {
+          "library": "openblas",
+          "threads": 1,
+          "version": "0.3.34.237.2"
+        }
+      ],
+      "pairs_ns": [
+        {
+          "order": "AB",
+          "baseline": 54567200,
+          "model": 56121000
+        },
+        {
+          "order": "BA",
+          "model": 51755800,
+          "baseline": 52585400
+        },
+        {
+          "order": "AB",
+          "baseline": 52133500,
+          "model": 55161500
+        },
+        {
+          "order": "BA",
+          "model": 53425800,
+          "baseline": 56630400
+        },
+        {
+          "order": "AB",
+          "baseline": 49925600,
+          "model": 54846400
+        },
+        {
+          "order": "BA",
+          "model": 53078600,
+          "baseline": 55931000
+        },
+        {
+          "order": "AB",
+          "baseline": 50065200,
+          "model": 48667100
+        },
+        {
+          "order": "BA",
+          "model": 47816300,
+          "baseline": 48226800
+        }
+      ],
+      "rss_after": 124895232
+    },
+    {
+      "cpu_percent": 9.8,
+      "tables": [
+        {
+          "library": "openblas",
+          "threads": 1,
+          "version": "0.3.34.237.2"
+        }
+      ],
+      "pairs_ns": [
+        {
+          "order": "AB",
+          "baseline": 53518900,
+          "model": 51371500
+        },
+        {
+          "order": "BA",
+          "model": 48115900,
+          "baseline": 49612100
+        },
+        {
+          "order": "AB",
+          "baseline": 50219100,
+          "model": 52859300
+        },
+        {
+          "order": "BA",
+          "model": 49292000,
+          "baseline": 51160900
+        },
+        {
+          "order": "AB",
+          "baseline": 51858200,
+          "model": 64828100
+        },
+        {
+          "order": "BA",
+          "model": 48794700,
+          "baseline": 48177800
+        },
+        {
+          "order": "AB",
+          "baseline": 53924500,
+          "model": 51551200
+        },
+        {
+          "order": "BA",
+          "model": 57066400,
+          "baseline": 56766300
+        }
+      ],
+      "rss_after": 124911616
+    },
+    {
+      "cpu_percent": 5.9,
+      "tables": [
+        {
+          "library": "openblas",
+          "threads": 1,
+          "version": "0.3.34.237.2"
+        }
+      ],
+      "pairs_ns": [
+        {
+          "order": "AB",
+          "baseline": 47647200,
+          "model": 51608800
+        },
+        {
+          "order": "BA",
+          "model": 50203600,
+          "baseline": 49751200
+        },
+        {
+          "order": "AB",
+          "baseline": 48957400,
+          "model": 49273100
+        },
+        {
+          "order": "BA",
+          "model": 47288600,
+          "baseline": 47867500
+        },
+        {
+          "order": "AB",
+          "baseline": 52787800,
+          "model": 48216300
+        },
+        {
+          "order": "BA",
+          "model": 48038300,
+          "baseline": 46980700
+        },
+        {
+          "order": "AB",
+          "baseline": 47290800,
+          "model": 49371800
+        },
+        {
+          "order": "BA",
+          "model": 49374700,
+          "baseline": 55672100
+        }
+      ],
+      "rss_after": 124661760
+    },
+    {
+      "cpu_percent": 17.5,
+      "tables": [
+        {
+          "library": "openblas",
+          "threads": 1,
+          "version": "0.3.34.237.2"
+        }
+      ],
+      "pairs_ns": [
+        {
+          "order": "AB",
+          "baseline": 46904700,
+          "model": 48148800
+        },
+        {
+          "order": "BA",
+          "model": 62717700,
+          "baseline": 63739100
+        },
+        {
+          "order": "AB",
+          "baseline": 81830300,
+          "model": 84784900
+        },
+        {
+          "order": "BA",
+          "model": 64978000,
+          "baseline": 62708300
+        },
+        {
+          "order": "AB",
+          "baseline": 58769000,
+          "model": 54557400
+        },
+        {
+          "order": "BA",
+          "model": 53584200,
+          "baseline": 55271800
+        },
+        {
+          "order": "AB",
+          "baseline": 47452400,
+          "model": 54133700
+        },
+        {
+          "order": "BA",
+          "model": 47585000,
+          "baseline": 48776000
+        }
+      ],
+      "rss_after": 124620800
+    },
+    {
+      "cpu_percent": 11.2,
+      "tables": [
+        {
+          "library": "openblas",
+          "threads": 1,
+          "version": "0.3.34.237.2"
+        }
+      ],
+      "pairs_ns": [
+        {
+          "order": "AB",
+          "baseline": 50570100,
+          "model": 73713300
+        },
+        {
+          "order": "BA",
+          "model": 53536900,
+          "baseline": 48826500
+        },
+        {
+          "order": "AB",
+          "baseline": 49741700,
+          "model": 51533900
+        },
+        {
+          "order": "BA",
+          "model": 49762500,
+          "baseline": 62739700
+        },
+        {
+          "order": "AB",
+          "baseline": 85843900,
+          "model": 58949900
+        },
+        {
+          "order": "BA",
+          "model": 48407800,
+          "baseline": 52618400
+        },
+        {
+          "order": "AB",
+          "baseline": 48341700,
+          "model": 53440400
+        },
+        {
+          "order": "BA",
+          "model": 74864900,
+          "baseline": 81495300
+        }
+      ],
+      "rss_after": 124747776
+    },
+    {
+      "cpu_percent": 13.1,
+      "tables": [
+        {
+          "library": "openblas",
+          "threads": 1,
+          "version": "0.3.34.237.2"
+        }
+      ],
+      "pairs_ns": [
+        {
+          "order": "AB",
+          "baseline": 50604200,
+          "model": 50962000
+        },
+        {
+          "order": "BA",
+          "model": 53924600,
+          "baseline": 52664600
+        },
+        {
+          "order": "AB",
+          "baseline": 54747600,
+          "model": 62170900
+        },
+        {
+          "order": "BA",
+          "model": 70582400,
+          "baseline": 53563300
+        },
+        {
+          "order": "AB",
+          "baseline": 54211200,
+          "model": 51181800
+        },
+        {
+          "order": "BA",
+          "model": 48684600,
+          "baseline": 49280900
+        },
+        {
+          "order": "AB",
+          "baseline": 48320100,
+          "model": 52936400
+        },
+        {
+          "order": "BA",
+          "model": 51191700,
+          "baseline": 59549900
+        }
+      ],
+      "rss_after": 124817408
+    }
+  ]
+}
