@@ -1,0 +1,74 @@
+{
+  "study": "kalman212-v1",
+  "original": "80c0a80eb127961cbd0795d1f894996470e951ad",
+  "filters": "2f9736487cec7de15113004efabe31709a927ddf",
+  "methods": [
+    "UKF",
+    "CKF",
+    "EKF_Freq"
+  ],
+  "arms": [
+    "default",
+    "rms",
+    "tuned_legacy",
+    "tuned_rms"
+  ],
+  "fs": 10000,
+  "samples": 5000,
+  "nominal": [
+    50,
+    60
+  ],
+  "slope": [
+    -4,
+    0,
+    4
+  ],
+  "noise": [
+    "clean",
+    "snr40"
+  ],
+  "calibration": [
+    512100,
+    512107
+  ],
+  "validation": [
+    512600,
+    512659
+  ],
+  "seed_intervals": "inclusive; reuse phase, peak and innovations for the 12 conditions within a seed. Never pool those cells as independent observations.",
+  "input": "PCG64(seed): uniform phase [-pi, pi), uniform peak [0.65,1.25) pu, 5000 standard normals. t=n/10000; u=max(0,t-0.2); voltage=peak*sin(phase+2*pi*((nominal-0.5)*t+0.5*slope*u^2)); add peak/(sqrt(2)*100) times standard normals only for snr40. Scheduled reference=nominal-0.5+slope*u. No clipping, alignment or rescaling.",
+  "state": "Original 60 Hz initialization and validity guards for every filter at either grid nominal. Structural start at zero-based index 333. Use timestamps n/fs. Only nominal class and causally prior voltage enter amplitude tracking. No truth, stage labels or seed delivered to filters.",
+  "amplitude": "Original rectified EMA or prior-only nominal-cycle RMS peak, L=round(fs/nominal), A[n]=1 while n<L, else max(0.001,sqrt(2*mean(v[n-L:n]^2))). Replaces only the amplitude consumed for prediction. Do not use the true amplitude.",
+  "q": [
+    0.05,
+    0.25,
+    1
+  ],
+  "r": [
+    0.01,
+    0.1
+  ],
+  "selection": "Q angular-frequency innovation variance per step is q^2; measurement variance R=r. For each filter minimize (mean loss over 96 RMS calibration blocks, q, r). Loss = RMS error over indices [2000,5000) imputing 40 Hz error per missing output for selection only. Default q=1, r=.01. Both tuned arms use the same chosen pair. Lock selection before evaluation.",
+  "metrics": "Coverage, marginal RMSE and maximum absolute error on [2000,5000). First index over entire record. Settling is first start of 200 consecutive valid errors <=0.1 Hz in absolute value after t=0.2, in ms relative to event; otherwise missing. Pre-event [1000,2000): bias of consumed amplitude vs peak, population standard deviations of amplitude and valid frequency error. Preserve invalid or failed records; require 95% post coverage and no exception. Use available values for marginal metrics; include missing trials in coverage and settling denominators.",
+  "contrasts": [
+    [
+      "rms",
+      "default"
+    ],
+    [
+      "tuned_legacy",
+      "default"
+    ],
+    [
+      "tuned_rms",
+      "default"
+    ],
+    [
+      "tuned_rms",
+      "tuned_legacy"
+    ]
+  ],
+  "paired": "Within each method, block and condition, require both arms eligible and >=2850 shared reports. Compute RMSE on that intersection before subtracting. Withhold all effects unless >=57 eligible blocks. Mean difference, pointwise percentile bootstrap 2.5 and 97.5 percent on 2000 draws of n blocks in seed order; fresh PCG64(512999) per comparison. No probability of superiority, universal ranking or automatic adoption.",
+  "baseline": "20,000 samples at 10 kHz, 59.5 Hz, unit peak sine, zero phase. UKF RMSE before/after 0.600855/1.164019 Hz +/-1e-6, 19667 valid after 333 startup samples."
+}

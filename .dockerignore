@@ -60,6 +60,9 @@
 !docs/next/**/*.md
 !docs/next/**/*.yaml
 !docs/next/**/*.json
+!docs/next/evidencia/kalman212/*.f64le.gz
+!docs/next/evidencia/registro-224.csv
+!docs/next/evidencia/controles-224.csv
 !docs/next/validation/records/hybrid-*.csv
 !docs/next/*.md
 !docs/next/tickets/

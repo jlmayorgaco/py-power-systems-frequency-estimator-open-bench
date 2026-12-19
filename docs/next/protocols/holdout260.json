@@ -1,0 +1,65 @@
+{
+  "schema": "holdout260-v1",
+  "seed_start": 260700,
+  "blocks": 60,
+  "sample_rates": [
+    10000,
+    12000
+  ],
+  "nominals": [
+    50,
+    60
+  ],
+  "transitions": [
+    [
+      "nominal",
+      79.9
+    ],
+    [
+      "nominal",
+      80.0
+    ],
+    [
+      "nominal",
+      80.1
+    ],
+    [
+      90,
+      79.9
+    ],
+    [
+      90,
+      80.0
+    ],
+    [
+      90,
+      80.1
+    ],
+    [
+      60,
+      40.05
+    ]
+  ],
+  "noise": [
+    "clean",
+    "gaussian40"
+  ],
+  "duration_s": 0.45,
+  "event_s": 0.2,
+  "score": "[event,duration)",
+  "phase": "uniform [0,2pi), independent per block; shared across conditions",
+  "noise_rule": "Gaussian innovations per block, fs and nominal, shared across transitions; variance amplitude^2 * 0.5e-4",
+  "methods": [
+    "raw",
+    "spacing",
+    "alternating260"
+  ],
+  "threshold": "80 Hz + 1e-8 arithmetic tolerance; alternating half-period mismatch <=12% of mean",
+  "coverage_min": 0.95,
+  "min_pairs": 57,
+  "bootstrap_draws": 2000,
+  "bootstrap_seed": 260999,
+  "contrasts": "spacing minus raw and alternating260 minus raw; shared delivered support per block",
+  "controls": "frozen nominal and true 40.05 Hz transition; no tuning",
+  "decision": "exploratory assessment only; no default adoption. Report coverage, missing, fresh and over-limit acceptance alongside errors; no effect if fewer than 57 eligible blocks"
+}

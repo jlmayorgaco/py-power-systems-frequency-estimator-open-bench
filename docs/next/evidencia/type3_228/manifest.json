@@ -1,0 +1,42 @@
+{
+  "protocol": {
+    "id": "type3-228-v1",
+    "methods": [
+      "SOGI_PLL",
+      "Type3_SOGI_PLL_v1"
+    ],
+    "cases": [
+      "tone",
+      "minus2",
+      "plus2",
+      "down",
+      "up",
+      "jump",
+      "sag",
+      "dropout"
+    ],
+    "nominal": [
+      50,
+      60
+    ],
+    "fs": 10000,
+    "samples": 6000,
+    "event": 2000,
+    "restore": 3000,
+    "seeds": [
+      528800,
+      528859
+    ],
+    "input": "PCG64(seed), phase uniform [-pi,pi), sine peak 1 pu. Constant offsets +/-2 Hz from start. Ramps +/-4 Hz/s from 0.2 s with integrated phase. Phase jump +pi/4. Sag 0.35 pu and dropout 0 pu on [0.2,0.3) s. Deterministic amplitude and noiseless. Same initial phase across cells.",
+    "score": "Measure availability separately from accuracy. Window [0.2,0.6) s excluding the phase discontinuity sample and interrupted interval. Count validity inside interruption separately. Paired RMSE and peak per trial on exact common valid support >=90% of scorable window. Suppress aggregate errors under 57 pairs. First 200 consecutive jointly valid reports with each absolute error <=0.1 Hz after event or restoration for sag/dropout. No default adoption, certification or general superiority claim."
+  },
+  "python": "3.13.9",
+  "numpy": "2.5.5",
+  "sources": {
+    "type3_228.json": "1f796340b02da5b5e27f9227540448df393528653a8cd05be3feba06b45ea0bc",
+    "compare228.py": "70121d3f44d53d16ad0e5480a77589f91986b0fb2206ee1c48edf15255e0a7a8",
+    "sogi_pll.py": "7344bd243795444718bd09fd92c60d5b0f8eb3f3f72f3c0d01116614ed7b2635",
+    "type3.py": "c332a745772ef3367c15ceb05d4c5e48fe2d0b7fa9c3bc917963f0435beb69ab"
+  },
+  "rows": "39fb0955e310702120889784b7f35305d0e02896bd13e4f3b201c4f77d5e4541"
+}

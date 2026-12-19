@@ -1,0 +1,21 @@
+{
+  "calibration_rows": 1728,
+  "paired_comparisons": 144,
+  "selected": {
+    "CKF": {
+      "q": 1.0,
+      "r": 0.1
+    },
+    "EKF_Freq": {
+      "q": 1.0,
+      "r": 0.1
+    },
+    "UKF": {
+      "q": 0.25,
+      "r": 0.01
+    }
+  },
+  "status": "passed",
+  "study": "kalman212-v1",
+  "validation_rows": 8640
+}

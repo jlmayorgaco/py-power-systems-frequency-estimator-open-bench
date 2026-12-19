@@ -47,6 +47,22 @@ jobs:
           run_ofb study report artifacts/ci --window-ms 50 -o artifacts/ci-50
           test -s artifacts/ci-50/index.html
 
+  archived-kalman:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    env:
+      OPENBLAS_CORETYPE: Haswell
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13.9"
+      - run: python -m pip install -e . numpy==2.5.5
+      - name: Enforce both archived RMSE targets on the reference platform
+        run: python -m scripts.controls212 --check
+
   measurements:
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -58,6 +74,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -e ".[opendss,tables]"
+      - name: Report cross-platform drift and check matching inputs, masks and code
+        run: python -m scripts.controls212 --portability
       - name: Verify regulator tap snapshots and synthetic replay
         run: python scripts/ieee13_case.py --output artifacts/regulator
       - name: Measure the buffered profiler
