@@ -1,0 +1,379 @@
+{
+  "policy": "esprit-229-v1",
+  "methods": {
+    "p03": "209-v1/esprit",
+    "primary": "esprit-229-v1/gesdd",
+    "retry": "esprit-229-v1/gesdd-gesvd"
+  },
+  "limits": {
+    "reconstruction": 1e-10,
+    "projector": 1e-08,
+    "frequency_hz": 1e-07
+  },
+  "fs_hz": 10000,
+  "window": 167,
+  "hop": 10,
+  "threads": 1,
+  "code_sha256": "54492bb9f9a255c913df7a474e61c82653a7e9fefd16bc43047829eb08542f08",
+  "runtime": {
+    "python": "3.13.9",
+    "machine": "AMD64",
+    "system": "Windows",
+    "versions": {
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "numba": "0.68.1",
+      "llvmlite": "0.50.0",
+      "threadpoolctl": "3.8.0"
+    },
+    "libraries": [
+      [
+        "openblas",
+        "0.3.34.237.2",
+        "Haswell"
+      ],
+      [
+        "openblas",
+        "0.3.31.dev",
+        "Haswell"
+      ]
+    ]
+  },
+  "cases": {
+    "tone": {
+      "input_sha256": "b7cba148aeeb7c31f8d1584d5127866836c9ba1e1a0c54f648d70c6db9b2e3e0",
+      "samples": 8001,
+      "methods": {
+        "p03": {
+          "seconds": 0.41300840000621974,
+          "failure": "",
+          "available": {
+            "n": 7832,
+            "rmse_hz": 1.2947371977146817e-13,
+            "peak_hz": 4.405364961712621e-13
+          },
+          "primary_failures": null,
+          "recovered": null,
+          "unavailable_windows": null
+        },
+        "primary": {
+          "seconds": 0.5203825999051332,
+          "failure": "",
+          "available": {
+            "n": 7832,
+            "rmse_hz": 1.1893941904508645e-13,
+            "peak_hz": 3.552713678800501e-13
+          },
+          "primary_failures": 0,
+          "recovered": 0,
+          "unavailable_windows": 0
+        },
+        "retry": {
+          "seconds": 0.5352574000135064,
+          "failure": "",
+          "available": {
+            "n": 7832,
+            "rmse_hz": 1.1893941904508645e-13,
+            "peak_hz": 3.552713678800501e-13
+          },
+          "primary_failures": 0,
+          "recovered": 0,
+          "unavailable_windows": 0
+        }
+      },
+      "p03_vs_retry": {
+        "original": {
+          "n": 7832,
+          "rmse_hz": 1.2947371977146817e-13,
+          "peak_hz": 4.405364961712621e-13
+        },
+        "candidate": {
+          "n": 7832,
+          "rmse_hz": 1.1893941904508645e-13,
+          "peak_hz": 3.552713678800501e-13
+        },
+        "max_gap_hz": 3.907985046680551e-13,
+        "gained": 0,
+        "gained_metrics": {
+          "n": 0,
+          "rmse_hz": null,
+          "peak_hz": null
+        },
+        "lost": 0
+      },
+      "primary_vs_retry": {
+        "original": {
+          "n": 7832,
+          "rmse_hz": 1.1893941904508645e-13,
+          "peak_hz": 3.552713678800501e-13
+        },
+        "candidate": {
+          "n": 7832,
+          "rmse_hz": 1.1893941904508645e-13,
+          "peak_hz": 3.552713678800501e-13
+        },
+        "max_gap_hz": 0.0,
+        "gained": 0,
+        "gained_metrics": {
+          "n": 0,
+          "rmse_hz": null,
+          "peak_hz": null
+        },
+        "lost": 0
+      }
+    },
+    "F26-00": {
+      "input_sha256": "9c711bc5e8019518afbf5eff2a0067457cf92ac86da440d8dc7b75cbc73f171b",
+      "samples": 8001,
+      "methods": {
+        "p03": {
+          "seconds": 0.5358419000403956,
+          "failure": "",
+          "available": {
+            "n": 7832,
+            "rmse_hz": 0.10616102162469976,
+            "peak_hz": 0.994350469071513
+          },
+          "primary_failures": null,
+          "recovered": null,
+          "unavailable_windows": null
+        },
+        "primary": {
+          "seconds": 0.650785299949348,
+          "failure": "",
+          "available": {
+            "n": 7832,
+            "rmse_hz": 0.1061610216246939,
+            "peak_hz": 0.9943504690711933
+          },
+          "primary_failures": 0,
+          "recovered": 0,
+          "unavailable_windows": 0
+        },
+        "retry": {
+          "seconds": 0.6769188999896869,
+          "failure": "",
+          "available": {
+            "n": 7832,
+            "rmse_hz": 0.1061610216246939,
+            "peak_hz": 0.9943504690711933
+          },
+          "primary_failures": 0,
+          "recovered": 0,
+          "unavailable_windows": 0
+        }
+      },
+      "p03_vs_retry": {
+        "original": {
+          "n": 7832,
+          "rmse_hz": 0.10616102162469976,
+          "peak_hz": 0.994350469071513
+        },
+        "candidate": {
+          "n": 7832,
+          "rmse_hz": 0.1061610216246939,
+          "peak_hz": 0.9943504690711933
+        },
+        "max_gap_hz": 5.471179065352771e-13,
+        "gained": 0,
+        "gained_metrics": {
+          "n": 0,
+          "rmse_hz": null,
+          "peak_hz": null
+        },
+        "lost": 0
+      },
+      "primary_vs_retry": {
+        "original": {
+          "n": 7832,
+          "rmse_hz": 0.1061610216246939,
+          "peak_hz": 0.9943504690711933
+        },
+        "candidate": {
+          "n": 7832,
+          "rmse_hz": 0.1061610216246939,
+          "peak_hz": 0.9943504690711933
+        },
+        "max_gap_hz": 0.0,
+        "gained": 0,
+        "gained_metrics": {
+          "n": 0,
+          "rmse_hz": null,
+          "peak_hz": null
+        },
+        "lost": 0
+      }
+    },
+    "N03-14": {
+      "input_sha256": "32b258b77abc1a02b7be168fe6221151d5271581312ef94678a9668418654d38",
+      "samples": 8001,
+      "methods": {
+        "p03": {
+          "seconds": 0.3970051999203861,
+          "failure": "ValueError: Internal algorithm failed to converge.",
+          "available": {
+            "n": 0,
+            "rmse_hz": null,
+            "peak_hz": null
+          },
+          "primary_failures": null,
+          "recovered": null,
+          "unavailable_windows": null
+        },
+        "primary": {
+          "seconds": 0.5753527999622747,
+          "failure": "",
+          "available": {
+            "n": 7822,
+            "rmse_hz": 1.3871411017131339,
+            "peak_hz": 12.892108371801328
+          },
+          "primary_failures": 1,
+          "recovered": 0,
+          "unavailable_windows": 1
+        },
+        "retry": {
+          "seconds": 0.5668788000475615,
+          "failure": "",
+          "available": {
+            "n": 7832,
+            "rmse_hz": 1.386255259063751,
+            "peak_hz": 12.892108371801328
+          },
+          "primary_failures": 1,
+          "recovered": 1,
+          "unavailable_windows": 0
+        }
+      },
+      "p03_vs_retry": {
+        "original": {
+          "n": 0,
+          "rmse_hz": null,
+          "peak_hz": null
+        },
+        "candidate": {
+          "n": 0,
+          "rmse_hz": null,
+          "peak_hz": null
+        },
+        "max_gap_hz": null,
+        "gained": 7832,
+        "gained_metrics": {
+          "n": 7832,
+          "rmse_hz": 1.386255259063751,
+          "peak_hz": 12.892108371801328
+        },
+        "lost": 0
+      },
+      "primary_vs_retry": {
+        "original": {
+          "n": 7822,
+          "rmse_hz": 1.3871411017131339,
+          "peak_hz": 12.892108371801328
+        },
+        "candidate": {
+          "n": 7822,
+          "rmse_hz": 1.3871411017131339,
+          "peak_hz": 12.892108371801328
+        },
+        "max_gap_hz": 0.0,
+        "gained": 10,
+        "gained_metrics": {
+          "n": 10,
+          "rmse_hz": 0.0005751092534513828,
+          "peak_hz": 0.000927398054777484
+        },
+        "lost": 0
+      }
+    },
+    "N03-47": {
+      "input_sha256": "ddee2845c722b1990682961d66a8b67bd27095d2659ad0dd2e060e0ebac3f82d",
+      "samples": 8001,
+      "methods": {
+        "p03": {
+          "seconds": 0.29623480001464486,
+          "failure": "ValueError: Internal algorithm failed to converge.",
+          "available": {
+            "n": 0,
+            "rmse_hz": null,
+            "peak_hz": null
+          },
+          "primary_failures": null,
+          "recovered": null,
+          "unavailable_windows": null
+        },
+        "primary": {
+          "seconds": 0.5470825999509543,
+          "failure": "",
+          "available": {
+            "n": 7822,
+            "rmse_hz": 1.658266669326385,
+            "peak_hz": 18.37445443777535
+          },
+          "primary_failures": 1,
+          "recovered": 0,
+          "unavailable_windows": 1
+        },
+        "retry": {
+          "seconds": 0.564506100025028,
+          "failure": "",
+          "available": {
+            "n": 7832,
+            "rmse_hz": 1.6572079459584537,
+            "peak_hz": 18.37445443777535
+          },
+          "primary_failures": 1,
+          "recovered": 1,
+          "unavailable_windows": 0
+        }
+      },
+      "p03_vs_retry": {
+        "original": {
+          "n": 0,
+          "rmse_hz": null,
+          "peak_hz": null
+        },
+        "candidate": {
+          "n": 0,
+          "rmse_hz": null,
+          "peak_hz": null
+        },
+        "max_gap_hz": null,
+        "gained": 7832,
+        "gained_metrics": {
+          "n": 7832,
+          "rmse_hz": 1.6572079459584537,
+          "peak_hz": 18.37445443777535
+        },
+        "lost": 0
+      },
+      "primary_vs_retry": {
+        "original": {
+          "n": 7822,
+          "rmse_hz": 1.658266669326385,
+          "peak_hz": 18.37445443777535
+        },
+        "candidate": {
+          "n": 7822,
+          "rmse_hz": 1.658266669326385,
+          "peak_hz": 18.37445443777535
+        },
+        "max_gap_hz": 0.0,
+        "gained": 10,
+        "gained_metrics": {
+          "n": 10,
+          "rmse_hz": 0.02613138700960305,
+          "peak_hz": 0.027025072000775197
+        },
+        "lost": 0
+      }
+    }
+  },
+  "panel_sha256": "be814405961fb38116474f87a82a48fbf7d7a1b6496b9bbebbd7e80a2036464f",
+  "p03_source_sha256": "5a46d3238f722e6d715f3d6a26fe296a1e751eb4639ba160e42f86aaa1f2eba7",
+  "settings": {
+    "nominal_f": 60.0,
+    "n_cycles": 1.0,
+    "execution_stride": 10.0
+  }
+}
