@@ -13,6 +13,7 @@ from openfreqbench.application.research_types import (
     EVENT_S,
     FS_HZ,
     NOMINAL_HZ,
+    Array,
     Trial,
 )
 from openfreqbench.metrics.event_windows import WindowSpan
@@ -31,7 +32,7 @@ BASELINES = ("nominal_hz", "frozen_candidate")
 FREEZE_INDEX = 4999
 
 
-def _rmse(prediction: np.ndarray, reference: np.ndarray) -> float | None:
+def _rmse(prediction: Array, reference: Array) -> float | None:
     if not reference.size:
         return None
     with np.errstate(over="ignore", invalid="ignore"):
