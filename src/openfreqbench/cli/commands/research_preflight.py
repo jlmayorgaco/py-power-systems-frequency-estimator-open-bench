@@ -10,24 +10,25 @@ from typing import Any
 import numpy as np
 
 from openfreqbench.adapters.research_method import load_method
-from openfreqbench.application.research_types import FS_HZ, NOMINAL_HZ
+from openfreqbench.application.research_types import FS_HZ, NOMINAL_HZ, SAMPLES
 
 
 def check_method(path: Path) -> dict[str, Any]:
-    """Execute a trusted method twice on a short deterministic local signal."""
+    """Execute a trusted method twice on a deterministic profile-length local signal."""
     method = load_method(path)
-    t = np.arange(2000, dtype=np.float64) / FS_HZ
+    t = np.arange(SAMPLES, dtype=np.float64) / FS_HZ
     voltage = np.sin(2 * np.pi * NOMINAL_HZ * t)
     first = method.predict(t, voltage, FS_HZ, NOMINAL_HZ)
     second = method.predict(t, voltage, FS_HZ, NOMINAL_HZ)
     if not np.array_equal(first, second, equal_nan=True):
         raise ValueError("Reset check failed: repeated fresh runs differ")
+    valid = int(np.isfinite(first).sum())
     return {
-        "status": "ok",
+        "status": "ok" if valid else "no_support",
         "mode": method.mode,
         "method_sha256": method.sha256,
         "samples": len(t),
-        "valid": int(np.isfinite(first).sum()),
+        "valid": valid,
     }
 
 

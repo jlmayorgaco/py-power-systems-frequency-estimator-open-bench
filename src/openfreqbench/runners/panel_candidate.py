@@ -24,6 +24,13 @@ from openfreqbench.io.trace_store import file_hash, new_directory, write_json
 from openfreqbench.metrics.panel import WINDOWS, paired
 
 SPANS = ("post", "onset")
+_COMPUTED_REASONS = {
+    "",
+    "control_failure",
+    "insufficient_shared_support",
+    "duplicate_input",
+    "nonfinite_rmse",
+}
 
 
 def shared_scores(
@@ -50,8 +57,16 @@ def shared_scores(
         coverage[i] = mask.mean()
         marginal[i] = valid[-1, start:stop].mean()
         if coverage[i] >= 0.95:
-            error = estimates[:, start:stop][:, mask] - reference[start:stop][mask]
-            scores[i] = np.sqrt(np.mean(error**2, axis=1)) * 1000
+            # Keep historical rounding for ordinary signals. Scale only rows
+            # whose squared errors overflow before the final unit conversion.
+            with np.errstate(over="ignore", invalid="ignore"):
+                error = estimates[:, start:stop][:, mask] - reference[start:stop][mask]
+                scores[i] = np.sqrt(np.mean(error**2, axis=1)) * 1000
+                for row in np.flatnonzero(~np.isfinite(scores[i])):
+                    scale = np.max(np.abs(error[row]))
+                    rms = np.sqrt(np.mean((error[row] / scale) ** 2))
+                    scores[i, row] = rms * scale * 1000
+            scores[i, ~np.isfinite(scores[i])] = np.nan
     return scores, coverage, marginal
 
 
@@ -65,7 +80,17 @@ def _effects(
     names: list[str],
     label: str,
 ) -> list[list[str]]:
-    mean, lo, hi, se = paired(values)
+    # Prevent overflow in bootstrap sums and squared deviations.
+    large = (np.abs(values) > np.sqrt(np.finfo(float).max / (4 * BLOCKS))).any(axis=0)
+    if large.any():
+        scale = np.max(np.abs(values[:, large]), axis=0)
+        scaled = values.copy()
+        scaled[:, large] /= scale
+        mean, lo, hi, se = paired(scaled)
+        for result in (mean, lo, hi, se):
+            result[large] *= scale
+    else:
+        mean, lo, hi, se = paired(values)
     rows = [
         [label, name, *(_number(v) for v in (mean[i], lo[i], hi[i], se[i]))]
         for i, name in enumerate(names)
@@ -109,10 +134,22 @@ def _build_report(
     if saved is not None:
         with (saved / "support.csv").open(newline="", encoding="utf-8") as stream:
             for row in csv.DictReader(stream):
-                key = (row["case"], int(row["block"]), row["window"])
+                block = row.get("block")
+                if (
+                    row.get("case") not in PRIMARY
+                    or not isinstance(block, str)
+                    or not block.isdecimal()
+                    or not 0 <= int(block) < BLOCKS
+                    or row.get("window") not in SPANS
+                    or not isinstance(row.get("reason"), str)
+                ):
+                    raise ValueError("Invalid candidate support record")
+                key = (row["case"], int(block), row["window"])
                 if key in saved_reasons:
                     raise ValueError("Duplicate support identity")
                 saved_reasons[key] = row["reason"]
+            if len(saved_reasons) != len(PRIMARY) * BLOCKS * len(SPANS):
+                raise ValueError("Incomplete candidate support records")
     for ci, case in enumerate(PRIMARY):
         predictions = np.full((BLOCKS, 8001), np.nan)
         inputs: list[str] = []
@@ -142,22 +179,11 @@ def _build_report(
                 predictions[b] = retained[b]
                 reported = [saved_reasons.get((case, b, w), "") for w in SPANS]
                 if reported[0] != reported[1] and any(
-                    r not in ("", "control_failure", "insufficient_shared_support")
-                    for r in reported
+                    r not in _COMPUTED_REASONS for r in reported
                 ):
                     raise ValueError("Inconsistent candidate exception")
                 reason = next(
-                    (
-                        r
-                        for r in reported
-                        if r
-                        not in (
-                            "",
-                            "control_failure",
-                            "insufficient_shared_support",
-                            "duplicate_input",
-                        )
-                    ),
+                    (r for r in reported if r not in _COMPUTED_REASONS),
                     "",
                 )
                 if reason and (
@@ -178,7 +204,11 @@ def _build_report(
             for wi in range(len(SPANS)):
                 if reason or not np.isfinite(scores[ci, b, wi]).all():
                     failed.add((ci, b))
-                    reasons[ci, b, wi] = reason or "insufficient_shared_support"
+                    reasons[ci, b, wi] = reason or (
+                        "insufficient_shared_support"
+                        if shared[ci, b, wi] < 0.95
+                        else "nonfinite_rmse"
+                    )
         if len(inputs) != BLOCKS:
             raise ValueError("Missing panel records")
         if saved is None:
@@ -246,8 +276,12 @@ def _build_report(
         for wi, window in enumerate(SPANS):
             # Each block averages all conditions. Missing trials withhold the entire effect.
             delta = scores[:, :, wi, -1, None] - scores[:, :, wi, :16]
+            if (np.abs(delta) > np.finfo(float).max / len(PRIMARY)).any():
+                pooled = np.sum(delta / len(PRIMARY), axis=0)
+            else:
+                pooled = np.mean(delta, axis=0)
             joint_rows.extend(
-                _effects(effects, np.mean(delta, axis=0), names, f"All / {window}"),
+                _effects(effects, pooled, names, f"All / {window}"),
             )
             for ci, case in enumerate(PRIMARY):
                 _effects(effects, delta[ci], names, f"{case} / {window}")
@@ -303,7 +337,10 @@ def _build_report(
 
 
 def compare_candidate(
-    method: Path, evidence: Path, output: Path, expected_sha256: str | None = None,
+    method: Path,
+    evidence: Path,
+    output: Path,
+    expected_sha256: str | None = None,
 ) -> int:
     """Evaluate a trusted local method on the primary records."""
     trusted = None
@@ -334,7 +371,9 @@ def read_candidate_array(path: Path) -> tuple[NDArray[np.float64], NDArray[np.st
     except (BadZipFile, EOFError) as exc:
         raise ValueError("Invalid candidate archive") from exc
     if (
-        predictions.shape != (BLOCKS, 8001)
+        not isinstance(predictions, np.ndarray)
+        or not isinstance(ids, np.ndarray)
+        or predictions.shape != (BLOCKS, 8001)
         or predictions.dtype != np.float64
         or np.isinf(predictions).any()
         or ids.shape != (BLOCKS,)

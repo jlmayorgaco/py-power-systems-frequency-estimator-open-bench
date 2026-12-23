@@ -242,6 +242,13 @@ def verify_benchmark(
         raise ValueError("Manifest differs from the independently retained digest")
     if (folder / "manifest.sha256").read_bytes() != (checksum + "\n").encode("ascii"):
         raise ValueError("Manifest checksum mismatch")
+    manifest = _json(folder / "manifest.json")
+    if (
+        manifest.get("schema") != _MANIFEST
+        or not isinstance(manifest.get("files"), dict)
+        or manifest["files"].get("plan.json") != file_hash(folder / "plan.json")
+    ):
+        raise ValueError("Evidence inventory or checksum mismatch")
     plan = _json(folder / "plan.json")
     if not {"mode", "method_sha256", "seed", "trials"} <= plan.keys():
         raise ValueError("Incomplete research plan")
@@ -263,7 +270,6 @@ def verify_benchmark(
         )
     if digest(expected) != digest(plan):
         raise ValueError("Unsupported or inconsistent research plan")
-    manifest = _json(folder / "manifest.json")
     if manifest != {"schema": _MANIFEST, "files": _inventory(folder, plan)}:
         raise ValueError("Evidence inventory or checksum mismatch")
     from openfreqbench.reports.research import report_html

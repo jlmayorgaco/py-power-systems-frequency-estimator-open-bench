@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import shutil
 from types import SimpleNamespace
+from zipfile import ZipFile
 
 import numpy as np
 import pytest
@@ -59,6 +60,8 @@ def report(tmp_path_factory):
             self.calls += 1
             if self.calls == 2:
                 raise ArithmeticError()
+            if self.calls == 3:
+                return np.full_like(ref, 1e308)
             return ref + 0.02
 
     patch.setattr(panel, "records", records)
@@ -76,7 +79,11 @@ def reseal(path):
     for name in manifest["files"]:
         manifest["files"][name] = panel.file_hash(path / name)
 
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    manifest_path.write_text(
+        json.dumps(manifest, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
 
 
 def test_verified_with_documented_exception(report):
@@ -89,12 +96,50 @@ def test_verified_with_documented_exception(report):
     assert result["planned_trials"] == 120
     assert result["window_scores"] == 4080
     assert result["candidate_exceptions"] == 1
-    assert result["failed_trials"] == 1
+    assert result["failed_trials"] == 2
+    assert (report / "support.csv").read_text().count("nonfinite_rmse") == 2
+
+
+def test_reseal_of_unchanged_files_preserves_manifest(report, tmp_path):
+    result = tmp_path / "result"
+    shutil.copytree(report, result)
+    reseal(result)
+    original = panel.file_hash(report / "manifest.json")
+    assert panel.file_hash(result / "manifest.json") == original
+    panel.verify_candidate(result, result.parent, panel._test_pin, original)
+
+
+def test_non_array_members_are_rejected(tmp_path):
+    path = tmp_path / "bad.npz"
+    with ZipFile(path, "w") as archive:
+        for key in ("input_sha256", "predictions"):
+            archive.writestr(f"{key}.npy", b"not an array")
+    with pytest.raises(ValueError, match="Invalid candidate"):
+        panel.read_candidate_array(path)
+
+
+def test_extreme_finite_errors_keep_support_and_units(tmp_path):
+    with np.errstate(over="raise", invalid="raise"):
+        scores, shared, marginal = panel.shared_scores(
+            np.full(8001, 60.0),
+            np.full((16, 8001), 60.0),
+            np.full(8001, 1e200),
+        )
+        assert np.all(shared == 1.0) and np.all(marginal == 1.0)
+        assert scores[:, -1] == pytest.approx([1e203, 1e203])
+        effects = panel._effects(
+            tmp_path / "effects.csv",
+            np.linspace(0.0, 1e203, 60)[:, None],
+            ["control"],
+            "onset",
+        )
+        assert float(effects[0][2]) == pytest.approx(5e202)
+        assert np.isfinite(float(effects[0][-1]))
 
 
 @pytest.mark.parametrize(
     "mutation",
-    ["prediction", "identity", "scores", "html", "missing"],
+    ["prediction", "identity", "scores", "effects", "support", "html", "missing"],
 )
 def test_rejects_resealed_changes(report, tmp_path, mutation):
     result = tmp_path / "report"
@@ -112,7 +157,7 @@ def test_rejects_resealed_changes(report, tmp_path, mutation):
     elif mutation == "missing":
         (result / "scores.csv").unlink()
     else:
-        path = result / ("scores.csv" if mutation == "scores" else "index.html")
+        path = result / ("index.html" if mutation == "html" else f"{mutation}.csv")
         path.write_bytes(path.read_bytes() + b"altered")
     if mutation != "missing":
         reseal(result)

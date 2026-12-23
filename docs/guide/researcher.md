@@ -88,7 +88,7 @@ ofb benchmark method.py --trials 60 --workers 2 -o study
 ofb verify-benchmark study --json
 ```
 
-The short check replays a synthetic input twice with fresh state. Reproducibility on that signal does not establish performance on the study. Verification distinguishes evidence integrity, candidate execution and statistical support. A valid report can describe a failed run. Keep the printed digest outside the result directory and use the producing distribution for exact verification.
+The check replays a two-second synthetic input at the profile sampling rate twice with fresh state. A `no_support` status means the method returned no finite estimates on that input. Reproducibility on that signal does not establish performance on the study. Verification distinguishes evidence integrity, candidate execution and statistical support. A valid report can describe a failed run. Keep the printed digest outside the result directory and use the producing distribution for exact verification.
 
 * **Primary comparisons** keep the original shared samples from all three methods. The first two windows overlap.
 * **Negative controls** use the same shared samples. The nominal control always reports 60 Hz. The frozen control repeats sample 4,999, immediately before the cutoff. An offline method or a missing sample cannot supply this control. Inspect `controls.csv` and `controls_summary.csv`.

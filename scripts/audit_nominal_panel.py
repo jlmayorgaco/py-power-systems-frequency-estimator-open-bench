@@ -205,7 +205,8 @@ def run(campaign: Path, expected: str, output: Path):
         for p in sorted(output.iterdir())
     }
     (output / "manifest.json").write_text(
-        json.dumps(inventory, indent=2), encoding="utf-8",
+        json.dumps(inventory, indent=2),
+        encoding="utf-8",
     )
 
 
