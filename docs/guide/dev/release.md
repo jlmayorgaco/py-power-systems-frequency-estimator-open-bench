@@ -34,8 +34,9 @@ before running this command:
 bash scripts/version_bump.sh --bump patch
 ```
 
-For a manual tag string check, compare the supplied value against the package
-version. This command does not inspect or create Git tags:
+For a manual tag string check, supply the version of the stable checkout.
+The following example applies to the published 0.4.0 checkout. Skip this
+step for a development version. The command only compares version strings.
 
 ```powershell
 .venv-ofb/Scripts/python.exe scripts/release_version.py check-tag v0.4.0
@@ -115,7 +116,8 @@ ofb matrix run --method Baseline_Passthrough --method PI_GRU --scenario G1_E2_Ga
 ofb matrix verify coverage
 ```
 
-Expect `openfreqbench 0.4.0`, one interpolated pair and a bias of −10 mHz for
+Check that `ofb version` matches the version in `release-artifacts.json`.
+Expect one interpolated pair and a bias of −10 mHz for
 each phase method. The full plan has 1,120 cells. With no playback file or
 weights, the four-cell run must preserve one score, one unavailable method and
 two case errors. Check the counts in `coverage/manifest.json`. Rehearse the

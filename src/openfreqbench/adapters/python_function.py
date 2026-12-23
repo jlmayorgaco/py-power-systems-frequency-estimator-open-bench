@@ -91,7 +91,7 @@ def python_function(
         raw = np.asarray(result)
         if raw.dtype.kind not in "iuf" or raw.ndim != 1 or raw.shape != (n,):
             raise ValueError(
-                f"{name}: expected one real frequency in Hz per input sample",
+                f"{name}: expected one real frequency in Hz per input sample (shape {(n,)}), got {raw.shape} with dtype {raw.dtype}",
             )
         values = np.array(raw, dtype=np.float64, copy=True)
         valid = np.isfinite(values)

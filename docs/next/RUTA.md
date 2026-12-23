@@ -1,14 +1,33 @@
 # OpenFreqBench · Del catálogo al laboratorio web
 
+## Revisión previa a publicar 0.5.0
+
+El [hito de 0.5.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/15) se reabrió tras probar un candidato que siempre informa 60 Hz. Las 26 tareas de desarrollo anteriores siguen cerradas. Los resultados históricos conservan sus propios parámetros y denominadores. El [protocolo y los resultados](CONTROLES-05.md) distinguen la inmunidad frente a perturbaciones de la capacidad de seguir una frecuencia variable.
+
+| Etapa | Trabajo y criterio de salida |
+| --- | --- |
+| 0.5.0 · evaluación | [#269](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/269) controles nominal y congelado, [#270](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/270) contrastes secundarios por pareja, [#271](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/271) prueba dinámica a 50 y 60 Hz. Deben reproducirse los denominadores y los casos excluidos. |
+| 0.5.0 · entrega | [#272](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/272) validación local del contrato e informe de estados, [#273](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/273) verificación del candidato desde trazas, [#274](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/274) ensayo de distribución, firma y comprobación pública cuando proceda. |
+| 0.6.0 · uso local | [#275](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/275) coste de Prony, [#276](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/276) entorno y paquete de reproducción y [#277](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/277) informe de candidato para publicaciones. Completar reanudación, intercambio y revisión de los simuladores. |
+| 0.7.0 · evidencia | [#278](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/278) antigüedad, [#279](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/279) captura Kalman, [#280](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/280) errores extremos, [#281](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/281) procedencia de modelos y [#282](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/282) errores de adquisición. Iniciar ya la búsqueda de medición sincronizada para [#208](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/208). |
+| 0.8.0 · navegador | [#239](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/239) a [#242](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/242). Comprobar paridad, cancelación, recuperación y exportación local con un usuario nuevo. |
+| 0.9.0 · publicación voluntaria | [#243](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/243) y [#244](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/244). Revisar evidencia compacta y medir aceleración en una segunda máquina antes de cambiar la ruta de ejecución. |
+
+El método del usuario se ejecuta en su equipo. La revisión desde archivos y la reproducción del código por otro laboratorio son procedimientos diferentes. La validación en campo requiere sincronización, trazabilidad e incertidumbre documentadas. La publicación de una versión de software no certifica una PMU.
+
 [Validación del hito 0.5.0](V0.5.0.md) · [Seguimiento en GitHub](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/227) · [Plan de base](PLAN.md) · [Primera entrega científica](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/224)
 
 **Objetivo.** Un investigador entrega su método, indica qué muestras necesita y cuándo produce cada resultado. OpenFreqBench lo ejecuta sobre observaciones compartidas, contrasta el error y la disponibilidad de los estimadores elegibles y genera un informe que otro laboratorio puede verificar sin ejecutar código ajeno.
 
 **Decisión propuesta.** Conservar el SDK y la CLI en Python. Medir dónde se consume el tiempo antes de ampliar los núcleos C++17. Compilar un subconjunto verificado para el navegador. Producir las simulaciones de red en equipos locales o en la infraestructura del laboratorio. El sitio público puede funcionar con archivos estáticos. La publicación es voluntaria y queda fuera de la ruta de cálculo.
 
-## Estado de partida
+## Estado actual
 
-La versión [publicada v0.3.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.3.0), el [código de desarrollo 0.4.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/tree/80c0a80eb127961cbd0795d1f894996470e951ad) y las propuestas abiertas tienen alcances diferentes. Esta hoja de ruta no autoriza una publicación.
+La [versión estable 0.4.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.4.0) cuenta con un paquete publicado. La rama de desarrollo prepara la 0.5.0. Los comandos y los resultados nuevos de esta página requieren esa rama.
+
+## Contexto histórico del primer ciclo
+
+La tabla y el inventario siguientes describen la planificación previa a 0.4.0. Los estados y las tareas pendientes de ese momento se conservan para interpretar la evidencia original. Para el trabajo activo, usar la tabla inicial y los hitos de GitHub.
 
 | Disponible o en revisión | Lo que falta demostrar |
 | --- | --- |
@@ -18,7 +37,7 @@ La versión [publicada v0.3.0](https://github.com/jlmayorgaco/py-power-systems-f
 | Hay dos [núcleos C++](../../native/ofb_kernels.cpp) con ABI 1, un [piloto paralelo](ACELERACION.md) y un [laboratorio web de fase](../guide/lab.md) con seis reportes. | Demostrar paridad y rendimiento de cada método en lotes reales. La demostración actual de fase no ejecuta la matriz de Monte Carlo. |
 | OpenDSS tiene un [adaptador de estado IEEE 13](../../src/openfreqbench/scenarios/opendss/ieee13_regtap.py) y lectura de CSV. El [importador IEEE 39](../../src/openfreqbench/adapters/ieee39.py) distingue el origen declarado de ANDES. El [#205](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/205) usa ngspice para una línea. | Ejecutar ANDES desde casos reproducibles, validar la cobertura física de cada circuito, construir el canal de medida y separar referencias independientes de aproximaciones. |
 
-## Primer ciclo de trabajo
+### Primer ciclo de trabajo
 
 1. **Fijar identidades con [#224](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/224).** Revisar el inventario siguiente y elegir un control representativo por familia. Comparar primero EKF, RA-EKF, Prony, ZCD y SOGI-FLL. Fijar tolerancias y ventanas antes de ver resultados. Una discrepancia explicada es evidencia válida.
 2. **Aislar los fallos.** Reproducir la no convergencia de ESPRIT [#229](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/229) y estudiar los errores extremos de cruces, selección de polos, recursión y TKEO [#230](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/230). Conservar el fallo original, la ventana, la causa comprobada y la salida corregida bajo otro ID. Coordinar amplitud y sintonía de Kalman con [#212](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/212).
@@ -84,9 +103,9 @@ El [piloto local](ACELERACION.md) midió 5,901 ms con cuatro trabajadores frente
 | [ngspice](https://ngspice.sourceforge.io/docs.html) y EMT | Línea acoplada calibrada, después alimentador completo y segunda red validada | Comprobar estado inicial, modelo, convergencia al refinar el paso, filtrado antialiasing y retraso. Los voltajes instantáneos por sí solos no proporcionan una frecuencia verdadera inequívoca durante una falta. |
 | PMU física | Registro bruto con procedencia y sincronización verificables | Exigir referencia independiente e incertidumbre para declarar exactitud. Si falta, medir acuerdo entre canales o disponibilidad. |
 
-## Secuencia de versiones
+## Secuencia inicial de versiones
 
-Los hitos expresan alcance propuesto. Las pruebas del navegador y el contrato físico pueden desarrollarse en paralelo. Ninguna fecha depende de suponer aceleraciones aún sin medir.
+Las ampliaciones de 0.5.0 a 0.7.0 figuran al inicio del documento. Las pruebas del navegador y el contrato físico pueden desarrollarse en paralelo. Ninguna fecha depende de suponer aceleraciones aún sin medir.
 
 | Hito | Trabajo asociado | Prueba de salida |
 | --- | --- | --- |

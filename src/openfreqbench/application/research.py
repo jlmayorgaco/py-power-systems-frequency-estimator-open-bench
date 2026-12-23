@@ -95,6 +95,12 @@ def plan_experiment(mode: str, method_sha256: str, seed: int, trials: int) -> Ro
         raise ValueError("Every trial seed must fit in an unsigned 32-bit integer")
     return dict(
         profile=PROFILE,
+        diagnostics={
+            "schema": "research-diagnostics-v1",
+            "negative_controls": ["nominal_hz", "frozen_candidate"],
+            "freeze_sample": int(EVENT_S * FS_HZ) - 1,
+            "pairwise": "separate candidate-control intersections",
+        },
         package_version=__version__,
         mode=mode,
         method_sha256=method_sha256,

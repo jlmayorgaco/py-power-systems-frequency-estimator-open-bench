@@ -1,0 +1,32 @@
+{
+  "id": "tracking-271-v1",
+  "sample_rate_hz": 10000,
+  "samples": 8500,
+  "nominal_hz": [
+    50,
+    60
+  ],
+  "calibration": {
+    "first_seed": 271000,
+    "blocks": 8
+  },
+  "confirmation": {
+    "first_seed": 271100,
+    "blocks": 60
+  },
+  "generator": "numpy.random.Generator(PCG64(seed)), one block shared across nominal and scenario. In order draw onset index uniform integer [2500,3501), phase uniform [-pi, pi), absolute offset uniform [0.35,0.90) Hz, positive ramp magnitude uniform [1,4) Hz/s, step magnitude uniform [0.4,1.2) Hz, then 8500 independent standard normals. Multiply noise by 0.002 pu.",
+  "cases": [
+    "fixed_sag",
+    "offset_minus",
+    "offset_plus",
+    "ramp_minus",
+    "ramp_plus",
+    "step_minus",
+    "step_plus"
+  ],
+  "waveform": "Phase A unit peak cosine plus noise. At onset apply a 0.75 pu sag in fixed_sag only, with no phase jump. Offsets apply from sample zero. Ramps and steps start from nominal at onset. Continuous phase in cycles is f_nom*t + offset*t + slope*u*u/2 + step*u, u=max(t-onset,0). Reference is the right-hand derivative, in Hz.",
+  "estimators": "Nominal, held pre-event output on the sample immediately before onset, and a causal rising zero crossing. Arm below -0.25 pu. Interpolate the last two rising zero crossings linearly. Report 1/period starting on the second crossing and hold between updates. No clipping or future samples. If the held value is missing preserve the failed observation. Assign measurement time to period midpoint and emission to detection. Nominal is a constant without a measurement time.",
+  "support": "Score all three on common finite instants for [onset,onset+20ms) and [onset+150ms,onset+500ms). Require >=95% support per trial and every planned block before aggregating. Report first acquisition relative to record start, mean age over scored samples and time to first 20 ms streak within 0.1 Hz after onset, with missing counts. Hold keeps the original timestamp.",
+  "primary": "Difference in mHz of trial RMSE for causal crossing minus nominal on six non-sag conditions in the late window. Average within a seed across both nominal frequencies and these six conditions equally before resampling. All 60 independent blocks required. 10000 paired bootstrap draws using PCG64(271995), percentile interval 2.5 to 97.5 percent. A single prespecified primary contrast. Other results exploratory, including the fixed-frequency immunity stratum and comparison to held output.",
+  "limitations": "Simulation only. Event parameters and references never enter the streaming estimator. Calibration is a smoke test without parameter tuning. Public seeds do not imply blind external validation. Neither physical device response nor standards compliance is inferred."
+}

@@ -39,7 +39,7 @@ def benchmark(
             failures += int(trial.reasons[0] is not None)
             if progress:
                 progress(number, len(CASES) * trials)
-        rows, summary, example = tables(stage, plan)
-        render_report(stage, plan, rows, summary, example)
+        rows, summary, example, diagnostics = tables(stage, plan)
+        render_report(stage, plan, rows, summary, example, diagnostics)
         checksum = seal(stage, plan)
     return checksum, summary, failures

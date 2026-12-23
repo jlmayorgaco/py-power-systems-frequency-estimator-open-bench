@@ -18,9 +18,10 @@ wheel tag, identical provenance bytes and matching version literals. Archive
 members are read in memory without extracting or importing package code.
 Only verified artifacts are copied to the output directory. Existing files
 with the same names cause an error. The returned verification report contains
-artifact hashes. The supplied SHA is recorded as provided after format
-validation. Its correspondence to the checkout must be established by the
-caller.
+artifact hashes. The command exports package inputs from the supplied commit
+with Git. Uncommitted edits and untracked files in the checkout are excluded.
+The lower-level build function accepts an already exported source tree. Its
+caller is responsible for matching that tree to the supplied revision.
 
 The unit tests construct small archives and simulate the build subprocess.
 They run offline without building packages. A local build requires the listed
