@@ -236,6 +236,7 @@ def render(summary: Row, folder: Path) -> None:
     from matplotlib.figure import Figure
 
     cells = summary["cells"]
+    right_limit = max(1400.0, 1.1 * max(row["rmse_mhz"] or 0.0 for row in cells))
     labels = [c.replace("_", " ") for c in SPEC["cases"]]
     with mpl.rc_context({"svg.hashsalt": "ofb271", "svg.fonttype": "none"}):
         fig = Figure(figsize=(12, 8), layout="constrained")
@@ -276,7 +277,11 @@ def render(summary: Row, folder: Path) -> None:
             ax.set_yticks(range(len(labels)), labels)
             ax.set_ylim(len(labels) - 0.45, -0.55)
             ax.set_xscale("symlog", linthresh=10)
-            ax.set_xlim(left=-0.6)
+            ax.set_xlim(-0.8, right_limit)
+            ax.set_xticks(
+                [0, 5, 10, 30, 100, 300, 1000],
+                ["0", "5", "10", "30", "100", "300", "1000"],
+            )
             ax.grid(axis="x", alpha=0.22)
             ax.spines[["top", "right"]].set_visible(False)
             ax.set_xlabel("Mean trial RMSE (mHz) · log scale above 10")
@@ -293,7 +298,14 @@ def render(summary: Row, folder: Path) -> None:
             + " paired blocks",
             fontsize=14,
         )
-        axes[0, 0].legend(fontsize=9, loc="best")
+        handles, names = axes[0, 0].get_legend_handles_labels()
+        fig.legend(
+            handles,
+            names,
+            loc="outside lower center",
+            ncols=3,
+            frameon=False,
+        )
         for ext in ("pdf", "svg"):
             metadata = {"Date": None} if ext == "svg" else {"CreationDate": None}
             fig.savefig(folder / f"tracking.{ext}", metadata=metadata)
