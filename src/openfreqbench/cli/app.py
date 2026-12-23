@@ -26,6 +26,7 @@ from openfreqbench.cli.commands.publish import publish_cmd
 from openfreqbench.cli.commands.reference import reference_cmd
 from openfreqbench.cli.commands.research import (
     benchmark_cmd,
+    check_method_cmd,
     new_method_cmd,
     verify_benchmark_cmd,
 )
@@ -47,6 +48,7 @@ console = Console()
 app.command("completion")(completion_cmd)
 app.command("run")(run_cmd)
 app.command("new-method")(new_method_cmd)
+app.command("check-method")(check_method_cmd)
 app.command("benchmark")(benchmark_cmd)
 app.command("verify-benchmark")(verify_benchmark_cmd)
 app.command("fairness")(fairness_cmd)

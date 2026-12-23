@@ -6,6 +6,8 @@ For a larger comparison, [reuse the full paired study](panel.md) to score the sa
 
 ## Run a first comparison
 
+The following workflow applies to the signed 0.4.0 distribution. The additional checks below require the development checkout with research diagnostics.
+
 [Install the signed 0.4.0 package](getting-started.md) in a virtual environment and choose a new directory for each run.
 
 ```sh
@@ -74,3 +76,22 @@ ofb verify-benchmark results --expected-sha256 "$DIGEST"
 Verification checks file hashes, reconstructs the planned inputs, recalculates scores and summaries and checks the HTML. The vector graphics are covered by hashes. The verifier never imports the estimator. Local checksums alone cannot establish authorship or authenticate a replaced folder. Preserve the exact source, dependencies and environment separately. Avoid opening an untrusted report before verification.
 
 This starter protocol measures simulated frequency tracking. The separate [frequency screens and EMT experiments](protocols.md) cover other questions. A calibrated instrument comparison requires a synchronized reference with documented uncertainty.
+
+## Development checks before 0.5.0
+
+In a checkout with research diagnostics, install the local package with `python -m pip install -e .`. Start with a trusted file in an empty working directory.
+
+```sh
+ofb new-method method.py
+ofb check-method method.py
+ofb benchmark method.py --trials 60 --workers 2 -o study
+ofb verify-benchmark study --json
+```
+
+The short check replays a synthetic input twice with fresh state. Reproducibility on that signal does not establish performance on the study. Verification distinguishes evidence integrity, candidate execution and statistical support. A valid report can describe a failed run. Keep the printed digest outside the result directory and use the producing distribution for exact verification.
+
+* **Primary comparisons** keep the original shared samples from all three methods. The first two windows overlap.
+* **Negative controls** use the same shared samples. The nominal control always reports 60 Hz. The frozen control repeats sample 4,999, immediately before the cutoff. An offline method or a missing sample cannot supply this control. Inspect `controls.csv` and `controls_summary.csv`.
+* **Secondary comparisons** recompute the intersection separately for each pair in `pairs.csv` and `pairs_summary.csv`. A missing third method can change which samples contribute. The differences are exploratory. Check the marginal and shared counts before comparing to the primary result.
+
+A nominal predictor can outperform a responsive estimator during the first cycle. Even a clock alone can predict a public event schedule. Assess late tracking and disturbance rejection separately. A held estimate is available but its measurement time can be old. These profiles do not establish device latency.

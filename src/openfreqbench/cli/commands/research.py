@@ -11,6 +11,10 @@ from typing import Annotated
 import typer
 
 from openfreqbench.application.research import Row
+from openfreqbench.cli.commands.research_preflight import (
+    check_method,
+    verified_diagnostics,
+)
 from openfreqbench.io.research import verify_benchmark
 from openfreqbench.runners.research import benchmark
 
@@ -32,8 +36,20 @@ def new_method_cmd(
     except OSError as exc:
         raise typer.BadParameter(str(exc)) from exc
     typer.echo(
-        f'Created {destination}. Try ofb benchmark "{destination}" --trials 2 -o demo',
+        f'Created {destination}. Try ofb check-method "{destination}" then ofb benchmark "{destination}" --trials 2 -o demo',
     )
+
+
+def check_method_cmd(
+    method: Annotated[Path, typer.Argument(help="Trusted local Python source.")],
+) -> None:
+    """Run a short local contract and reset check on a trusted method."""
+    try:
+        result = check_method(method)
+    except (Exception, SystemExit) as exc:
+        typer.echo(f"Method check failed: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(json.dumps(result, sort_keys=True))
 
 
 def _describe(output: Path, checksum: str, summary: list[Row]) -> None:
@@ -101,6 +117,10 @@ def benchmark_cmd(
 
 def verify_benchmark_cmd(
     output: Path,
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Print machine-readable diagnostics."),
+    ] = False,
     expected_sha256: Annotated[
         str | None,
         typer.Option(
@@ -113,6 +133,26 @@ def verify_benchmark_cmd(
     try:
         checksum, summary = verify_benchmark(output, expected_sha256=expected_sha256)
     except (OSError, ValueError, RuntimeError, TypeError, KeyError) as exc:
+        if as_json:
+            typer.echo(
+                json.dumps(
+                    {
+                        "integrity": {"status": "failed", "reason": str(exc)},
+                        "candidate_execution": {
+                            "status": "not_reexecuted",
+                            "reexecuted": False,
+                        },
+                        "statistical_support": {"status": "unknown"},
+                    },
+                    sort_keys=True,
+                ),
+            )
+            raise typer.Exit(1) from exc
         raise typer.BadParameter(str(exc)) from exc
+    if as_json:
+        typer.echo(
+            json.dumps(verified_diagnostics(output, checksum, summary), sort_keys=True),
+        )
+        return
     typer.echo("Verified file hashes, planned inputs and recomputed scores.")
     _describe(output, checksum, summary)

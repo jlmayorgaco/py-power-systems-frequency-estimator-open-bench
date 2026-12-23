@@ -239,3 +239,80 @@ def test_extreme_estimate_retains_evidence(tmp_path: Path) -> None:
     assert "omitted from this plot only" in (
         folder / "figures" / "tracking.svg"
     ).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["controls.csv", "controls_summary.csv", "pairs.csv", "pairs_summary.csv"],
+)
+def test_verifier_rescores_diagnostics_after_reseal(benchmark_run, name):
+    _, folder = benchmark_run
+    path = folder / name
+    path.write_bytes(path.read_bytes() + b"\n")
+    _reseal_file(folder, name)
+    with pytest.raises(ValueError, match="Rescoring disagrees"):
+        verify_benchmark(folder)
+
+
+def test_pairwise_rows_cannot_unblock_primary_effects(benchmark_run):
+    _, folder = benchmark_run
+
+    def impulse(name):
+        return [row for row in _rows(folder / name) if row["scenario"] == CASES[-1]]
+
+    assert {r["status"] for r in impulse("summary.csv")} == {"withheld"}
+    pairs = {r["baseline"]: r for r in impulse("pairs_summary.csv")}
+    assert pairs["ZeroCrossing"]["status"] == "diagnostic"
+    assert pairs["EKF_Freq"]["status"] == "withheld"
+    assert {r["status"] for r in impulse("controls_summary.csv")} == {"withheld"}
+    page = (folder / "index.html").read_text(encoding="utf8")
+    for name in (
+        "controls.csv",
+        "pairs.csv",
+        "pairs_summary.csv",
+        "controls_summary.csv",
+    ):
+        assert f'href="{name}"' in page
+
+
+def test_incompatible_package_explains_how_to_recheck(benchmark_run):
+    _, folder = benchmark_run
+    path = folder / "plan.json"
+    plan = json.loads(path.read_bytes())
+    plan["package_version"] = "0.1.0"
+    path.write_text(json.dumps(plan), encoding="utf8")
+    _reseal_file(folder, "plan.json")
+    with pytest.raises(
+        ValueError,
+        match=r"requires OpenFreqBench '0\.1\.0'.+Installed version",
+    ):
+        verify_benchmark(folder)
+
+
+def test_legacy_diagnostic_free_archive_verifies(benchmark_run):
+    from openfreqbench.io.research import seal, tables
+    from openfreqbench.io.trace_store import write_json
+    from openfreqbench.reports.research import report_html
+
+    _, folder = benchmark_run
+    path = folder / "plan.json"
+    plan = json.loads(path.read_bytes())
+    del plan["diagnostics"]
+    path.unlink()
+    write_json(path, plan)
+    for name in [
+        "controls.csv",
+        "pairs.csv",
+        "pairs_summary.csv",
+        "controls_summary.csv",
+        "manifest.json",
+        "manifest.sha256",
+    ]:
+        (folder / name).unlink()
+    rows, summary, example, extras = tables(folder, plan, verify=True)
+    assert not extras
+    (folder / "index.html").write_bytes(
+        report_html(plan, rows, summary, example).encode("utf8"),
+    )
+    digest = seal(folder, plan)
+    assert verify_benchmark(folder, expected_sha256=digest)[0] == digest

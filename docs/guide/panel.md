@@ -17,6 +17,28 @@ Open `candidate/index.html` locally. The command reads time and voltage from the
 
 Only run trusted Python files. They have your account's permissions. Use a `create` factory returning an object with `update` for streaming work or `estimate(t_s, v_pu)` for complete records. The latter can use future samples. Record any tuning and reserve fresh blocks for confirmation. The supplementary controls are excluded from the candidate mean.
 
+## Verify a candidate report
+
+Use the original campaign and its independently retained digest. The verifier
+reads saved predictions and recomputes the scores, support, paired effects and
+HTML without importing or running the candidate.
+
+```sh
+ofb panel verify-candidate candidate campaign --expected-sha256 DIGEST
+ofb panel verify-candidate candidate campaign --expected-sha256 DIGEST --candidate-sha256 MANIFEST_DIGEST
+```
+
+The optional digest is the SHA-256 of `manifest.json`, retained through a
+separate channel. A local manifest and its checksums establish internal
+consistency only. Someone can replace predictions and reseal the report.
+Even an independently retained manifest digest cannot prove that the named
+source produced the predictions, that the method was causal, or that no
+tuning or future information was used. Exceptions recorded for wholly missing
+candidate predictions are reported as documented exceptions. Their type cannot
+be independently authenticated from the arrays. Control failures are counted
+separately. Exit status 3 indicates incomplete trials in an otherwise
+verified report. All 60 blocks are required for each reported paired effect.
+
 ## Generate the historical controls once
 
 Use a clean Python environment with Git. Install the optional dependencies from this development checkout. Supply a trusted local copy of the paper-P03 Git repository with commit `1f0a249989574fd7be402192597ed5a9b46ab220` available. The runner reads the committed Python files and defaults, checks their identities, and runs the estimators locally. Working tree edits to that repository do not change the study.

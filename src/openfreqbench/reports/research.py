@@ -276,31 +276,7 @@ def _table(headings: tuple[str, ...], rows: list[list[str]]) -> str:
     return f'<div class="scroll" tabindex="0"><table><thead><tr>{header}</tr></thead><tbody>{body}</tbody></table></div>'
 
 
-def render_report(
-    folder: Path,
-    plan: dict[str, Any],
-    rows: list[dict[str, Any]],
-    summary: list[dict[str, Any]],
-    example: Trial,
-) -> None:
-    """Write an offline report and vector figures beside the caller's evidence."""
-    figures = folder / "figures"
-    figures.mkdir(exist_ok=True)
-    _trace_figures(figures, example)
-    _forest(figures, summary)
-    (folder / "index.html").write_bytes(
-        report_html(plan, rows, summary, example).encode("utf-8"),
-    )
-
-
-def report_html(
-    plan: dict[str, Any],
-    rows: list[dict[str, Any]],
-    summary: list[dict[str, Any]],
-    example: Trial,
-) -> str:
-    """Build a deterministic view of the measured comparisons."""
-    counts = Counter(row["status"] for row in summary)
+def _effects_table(summary: list[dict[str, Any]]) -> str:
     effects = []
     for r in summary:
         coverage = _finite(r.get("min_coverage"))
@@ -322,6 +298,66 @@ def report_html(
                 _cell(str(r.get("reason") or "—").replace("_", " ").replace("|", ", ")),
             ],
         )
+    return _table(
+        (
+            "Scenario",
+            "Window",
+            "Control",
+            "Status",
+            "Eligible / planned",
+            "Min coverage",
+            "Candidate RMSE [mHz]",
+            "Control RMSE [mHz]",
+            "Difference [mHz]",
+            "95% interval [mHz]",
+            "Reason",
+        ),
+        effects,
+    )
+
+
+def _diagnostics_html(results: dict[str, list[dict[str, Any]]] | None) -> str:
+    if not results:
+        return ""
+    return f"""<section id="controls"><h2>Does the estimate track the signal?</h2>
+<p><strong>Nominal</strong> always reports 60 Hz. <strong>Frozen candidate</strong> repeats the streaming output at sample 4,999 (499.9 ms). A missing sample or offline method leaves that comparison unavailable. Neither control uses the voltage after the cutoff.</p>
+<p>The nominal predictor is exact in the four noise cases. Compare each window separately. A method using only the known event schedule could also score well. Lower RMSE alone cannot establish that a method uses the voltage, measures fresh data or responds in real time.</p>
+<p>Candidate minus negative control, in mHz, on the original three-method intersection. Negative favors the candidate. Intervals are pointwise. <a href="controls.csv">Trials</a> · <a href="controls_summary.csv">Summary</a></p>
+{_effects_table(results['controls'])}</section>
+<section id="pairs"><h2>Secondary pairwise comparisons</h2>
+<p>Each row uses only the candidate, the named control and the reference on common instants. The third method can be unavailable. These exploratory differences can change sign when difficult samples disappear. Never rank methods across different masks. Primary effects above keep their original three-way support.</p>
+<p>The same 95% per-trial and complete-block rules apply separately to each pair. Trial data include marginal valid counts and paired sample counts. <a href="pairs.csv">Trials</a> · <a href="pairs_summary.csv">Summary</a></p>
+{_effects_table(results['pairs'])}</section>
+"""
+
+
+def render_report(
+    folder: Path,
+    plan: dict[str, Any],
+    rows: list[dict[str, Any]],
+    summary: list[dict[str, Any]],
+    example: Trial,
+    diagnostics: dict[str, list[dict[str, Any]]] | None = None,
+) -> None:
+    """Write an offline report and vector figures beside the caller's evidence."""
+    figures = folder / "figures"
+    figures.mkdir(exist_ok=True)
+    _trace_figures(figures, example)
+    _forest(figures, summary)
+    (folder / "index.html").write_bytes(
+        report_html(plan, rows, summary, example, diagnostics).encode("utf-8"),
+    )
+
+
+def report_html(
+    plan: dict[str, Any],
+    rows: list[dict[str, Any]],
+    summary: list[dict[str, Any]],
+    example: Trial,
+    diagnostics: dict[str, list[dict[str, Any]]] | None = None,
+) -> str:
+    """Build a deterministic view of the measured comparisons."""
+    counts = Counter(row["status"] for row in summary)
     support = []
     for r in rows:
         valid, expected = _finite(r.get("valid")), _finite(r.get("expected"))
@@ -405,22 +441,7 @@ def report_html(
             "methods",
         )
     )
-    effects_table = _table(
-        (
-            "Scenario",
-            "Window",
-            "Control",
-            "Status",
-            "Eligible / planned",
-            "Min coverage",
-            "Candidate RMSE [mHz]",
-            "Control RMSE [mHz]",
-            "Difference [mHz]",
-            "95% interval [mHz]",
-            "Reason",
-        ),
-        effects,
-    )
+    effects_table = _effects_table(summary)
     support_table = _table(
         (
             "Scenario",
@@ -433,6 +454,11 @@ def report_html(
             "Reason",
         ),
         support,
+    )
+    extra_links = (
+        '<a href="#controls">Negative controls</a> &nbsp; <a href="#pairs">Pairwise support</a> &nbsp; '
+        if diagnostics
+        else ""
     )
     page = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -460,7 +486,7 @@ th{{position:sticky;top:0}}.scroll{{max-height:36rem}}td:first-child{{overflow-w
 <header><div class="kicker">OpenFreqBench · Research report</div><h1>Frequency estimation under disturbance</h1>
 <p>{_cell(plan.get("trials","—"))} trials per condition · {_cell(plan.get("mode","—"))} candidate · 60 Hz · 10 kHz sampling</p>
 <div class="band"><span><strong>{counts['ok']}</strong> with intervals</span><span><strong>{counts['diagnostic']}</strong> diagnostic</span><span><strong>{counts['withheld']}</strong> withheld</span></div>
-<nav><a href="#effects">Compare windows</a> &nbsp; <a href="#support">Check coverage</a> &nbsp; <a href="summary.csv">Download CSV</a></nav></header>
+<nav>{extra_links}<a href="#effects">Compare windows</a> &nbsp; <a href="#support">Check coverage</a> &nbsp; <a href="summary.csv">Download CSV</a></nav></header>
 <details><summary>Experiment identity and files</summary><dl>{identity}<dt>Example</dt><dd>{_cell(example.scenario)} · seed {_cell(example.seed)} · {_cell(example.signal_sha256)}</dd></dl>
 <p>The first planned IBR realization is shown regardless of its outcome. Offline methods receive the full record and may use future samples. Streaming methods receive samples sequentially. Comparisons across these modes are descriptive. Neither mode establishes deployment latency or commercial PMU performance.</p>
 <p><a href="plan.json">Plan</a> · <a href="scores.csv">Scores</a> · <a href="summary.csv">Summary CSV</a> · <a href="summary.json">Summary JSON</a></p></details>
@@ -471,7 +497,7 @@ th{{position:sticky;top:0}}.scroll{{max-height:36rem}}td:first-child{{overflow-w
 <section id="effects"><h2>Paired window effects</h2><p>Each point is the mean of trial RMSE differences on three-way shared support. Negative differences favor the candidate. Lines show pointwise 95% percentile intervals from whole-trial bootstrap draws. The first two windows overlap. These effects describe jointly observed samples. Selective missingness can reverse the sign of a comparison even above the coverage threshold. Missing intervals or effects are withheld when evidence is insufficient.</p>
 {figure("effects", "Paired RMSE differences and available confidence intervals", "Paired effects · only available intervals are plotted")}
 {effects_table}</section>
-<section><h2>Signal definitions</h2><p>Each synthetic phase-A record lasts 2 s at 10 kHz with a unit sinusoidal peak and nominal frequency of 60 Hz. The noise cases use fixed Gaussian standard deviations of 0.01 and 0.05 pu, or a linear increase of 0.1 pu/s from zero. The impulse case uses independent events with probability 0.05 per sample and signed exponential amplitudes of mean magnitude 5 pu. Gaussian cases reuse standardized noise within a seed. Interpret each condition separately. A constant 60 Hz output scores zero error on the four constant-frequency noise cases. Those cases alone cannot establish tracking ability.</p>
+{_diagnostics_html(diagnostics)}<section><h2>Signal definitions</h2><p>Each synthetic phase-A record lasts 2 s at 10 kHz with a unit sinusoidal peak and nominal frequency of 60 Hz. The noise cases use fixed Gaussian standard deviations of 0.01 and 0.05 pu, or a linear increase of 0.1 pu/s from zero. The impulse case uses independent events with probability 0.05 per sample and signed exponential amplitudes of mean magnitude 5 pu. Gaussian cases reuse standardized noise within a seed. Interpret each condition separately. A constant 60 Hz output scores zero error on the four constant-frequency noise cases. Those cases alone cannot establish tracking ability.</p>
 <p>The controls use sample updates with no retrospective realignment. A held value counts as available until the estimator marks it invalid. Equal timestamps do not imply equal information age. These synthetic signals model prescribed waveforms. They cannot establish equipment conformity or predict a specific inverter response.</p></section>
 <section id="support"><h2>Support and exclusions</h2><p>Windows are half-open. After the event, 1cy covers one nominal cycle, 100ms covers the first 100 ms and 150-500ms covers 150 to 500 ms. Noise cases use 0.5 to 2 s. Shared coverage must reach 95% in every planned trial for an aggregate effect. Missing values are unavailable and do not represent zero error. A missing trial, repeated input identity, failed method or insufficient shared coverage withholds its entire window comparison. Diagnostic effects have fewer than 60 distinct trials and have no interval.</p>
 <h3>Minimum coverage across trials</h3><p>Each column shows the smallest fraction of available samples over all trials in the window. Minima may occur on different trials. The arrow marks coverage below 95%.</p>{coverage_table}

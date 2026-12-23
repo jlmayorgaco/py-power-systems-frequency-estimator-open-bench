@@ -28,7 +28,15 @@ from openfreqbench.application.research_types import (
     Trial,
 )
 from openfreqbench.io.trace_store import file_hash, write_json
-from openfreqbench.metrics.research import score_trial, summarize
+from openfreqbench.metrics.research import (
+    pair_rows,
+    score_trial,
+    summarize,
+    summarize_pairs,
+)
+from openfreqbench.metrics.research_controls import control_rows, summarize_controls
+
+_EXTRA = ("controls", "pairs")
 
 _FILES = ("plan.json", "scores.csv", "summary.csv", "summary.json", "index.html")
 _ARRAYS = ("time", "voltage", "reference", "predictions", "reasons")
@@ -137,14 +145,21 @@ def tables(
     plan: Row,
     *,
     verify: bool = False,
-) -> tuple[list[Row], list[Row], Trial]:
+) -> tuple[list[Row], list[Row], Trial, dict[str, list[Row]]]:
     """Score saved traces in fixed order. Hold only the first planned example in memory."""
     rows = []
+    extra: dict[str, list[Row]] = (
+        {k: [] for k in _EXTRA} if "diagnostics" in plan else {}
+    )
+    diagnostics: dict[str, list[Row]] = {}
     example = None
     for trial in read_trials(folder, plan):
         if example is None:
             example = trial
         rows.extend(score_trial(trial))
+        if extra:
+            extra["controls"].extend(control_rows(trial, plan["mode"]))
+            extra["pairs"].extend(pair_rows(trial))
     if example is None:
         raise ValueError("Empty experiment")
     seeds = list(range(plan["seed"], plan["seed"] + plan["trials"]))
@@ -156,6 +171,16 @@ def tables(
             "utf-8",
         ),
     }
+    if extra:
+        diagnostics["controls"] = summarize_controls(
+            extra["controls"],
+            list(CASES),
+            seeds,
+        )
+        diagnostics["pairs"] = summarize_pairs(extra["pairs"], list(CASES), seeds)
+        for key, details in extra.items():
+            files[f"{key}.csv"] = _csv(details)
+            files[f"{key}_summary.csv"] = _csv(diagnostics[key])
     for name, body in files.items():
         path = folder / name
         if verify:
@@ -164,11 +189,13 @@ def tables(
         else:
             with path.open("xb") as stream:
                 stream.write(body)
-    return rows, summary, example
+    return rows, summary, example, diagnostics
 
 
 def _inventory(folder: Path, plan: Row) -> dict[str, str]:
     expected = set(_FILES)
+    if "diagnostics" in plan:
+        expected.update(f"{key}{s}.csv" for key in _EXTRA for s in ("", "_summary"))
     expected.update(trace_name(name, seed) for name, seed in schedule(plan))
     expected.update(
         f"figures/{name}.{ext}"
@@ -224,6 +251,16 @@ def verify_benchmark(
         plan["seed"],
         plan["trials"],
     )
+    if "diagnostics" not in plan:
+        # The same development tag also produced pre-diagnostic archives.
+        expected.pop("diagnostics")
+    version = plan.get("package_version")
+    if version != expected["package_version"] and isinstance(version, str):
+        raise ValueError(
+            f"Report requires OpenFreqBench {version[:48]!r}. "
+            f"Installed version is {expected['package_version']!r}. "
+            "Use the original verified distribution and environment to rescore this report.",
+        )
     if digest(expected) != digest(plan):
         raise ValueError("Unsupported or inconsistent research plan")
     manifest = _json(folder / "manifest.json")
@@ -231,12 +268,13 @@ def verify_benchmark(
         raise ValueError("Evidence inventory or checksum mismatch")
     from openfreqbench.reports.research import report_html
 
-    rows, summary, example = tables(folder, plan, verify=True)
+    rows, summary, example, diagnostics = tables(folder, plan, verify=True)
     if (folder / "index.html").read_bytes() != report_html(
         plan,
         rows,
         summary,
         example,
+        diagnostics,
     ).encode("utf-8"):
         raise ValueError("Report HTML disagrees with the recomputed evidence")
     return checksum, summary

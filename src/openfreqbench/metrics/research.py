@@ -73,6 +73,19 @@ def score_trial(trial: Trial) -> list[dict[str, Any]]:
     intersection with finite reference. A method failure invalidates its
     entire prediction. RMSE is in mHz and is absent for empty intersections.
     """
+    return _score(trial, tuple(range(len(METHODS))))
+
+
+def pair_rows(trial: Trial) -> list[dict[str, Any]]:
+    """Score two separate contrasts, each on its own intersection with the reference."""
+    return [
+        {**r, "baseline": METHODS[i]}
+        for i in range(1, len(METHODS))
+        for r in _score(trial, (0, i))
+    ]
+
+
+def _score(trial: Trial, indices: tuple[int, ...]) -> list[dict[str, Any]]:
     windows = _windows(trial.scenario)
     _validate_trial(trial)
     reference = np.asarray(trial.reference, dtype=np.float64)
@@ -89,16 +102,17 @@ def score_trial(trial: Trial) -> list[dict[str, Any]]:
         for i, reason in enumerate(trial.reasons):
             if reason is not None:
                 valid[i] = False
-        common_mask = valid.all(axis=0)
+        common_mask = valid[list(indices)].all(axis=0)
         common = int(common_mask.sum())
-        for i, method in enumerate(METHODS):
+        for i in indices:
+            method = METHODS[i]
             count = int(valid[i].sum())
             reason = trial.reasons[i]
             if reason is None:
                 if count < expected:
                     reason = "incomplete_prediction_or_reference"
                 elif common / expected < MIN_COVERAGE:
-                    reason = "insufficient_three_way_support"
+                    reason = _support_reason(len(indices))
             rmse = None
             if common:
                 # Scaling avoids overflow in the square for large finite values.
@@ -181,6 +195,46 @@ def summarize(
     Repeated input identities within a scenario invalidate each affected
     realization. Intervals are pointwise and require 60 independent inputs.
     """
+    return _summarize(rows, scenarios, seeds, METHODS)
+
+
+def _support_reason(size: int) -> str:
+    return (
+        "insufficient_pair_support" if size == 2 else "insufficient_three_way_support"
+    )
+
+
+def summarize_pairs(
+    rows: list[dict[str, Any]],
+    scenarios: list[str],
+    seeds: list[int],
+) -> list[dict[str, Any]]:
+    """Keep pair-specific scores separate, including when the third method fails."""
+    identities: dict[tuple[str, int], str] = {}
+    for row in rows:
+        if row.get("baseline") not in METHODS[1:]:
+            raise ValueError("Unexpected pair identity")
+        key = row["scenario"], row["seed"]
+        if identities.setdefault(key, row["signal_sha256"]) != row["signal_sha256"]:
+            raise ValueError("Different inputs for paired diagnostics")
+    return [
+        summary
+        for baseline in METHODS[1:]
+        for summary in _summarize(
+            [row for row in rows if row["baseline"] == baseline],
+            scenarios,
+            seeds,
+            (METHODS[0], baseline),
+        )
+    ]
+
+
+def _summarize(
+    rows: list[dict[str, Any]],
+    scenarios: list[str],
+    seeds: list[int],
+    methods: tuple[str, ...],
+) -> list[dict[str, Any]]:
     if not scenarios or len(set(scenarios)) != len(scenarios):
         raise ValueError("Expected distinct scenarios")
     if (
@@ -210,9 +264,9 @@ def summarize(
             or not _nonnegative_int(seed)
             or seed not in seeds
             or window not in window_keys[scenario]
-            or method not in METHODS
+            or method not in methods
             or not isinstance(digest, str)
-            or not digest
+            or not re.fullmatch(r"[a-f0-9]{64}", digest)
         ):
             raise ValueError("Unexpected score identity")
         group = groups.setdefault((scenario, seed, window), {})
@@ -235,7 +289,7 @@ def summarize(
             if any(counts[digest] > 1 for digest in ds)
         }
         for window in window_keys[scenario]:
-            eligible: list[tuple[float, float, float]] = []
+            eligible: list[tuple[float, ...]] = []
             coverage: list[float] = []
             reasons: set[str] = set()
             definition = next(w for w in _windows(scenario) if w.key == window)
@@ -248,11 +302,11 @@ def summarize(
                 if seed in duplicate_seeds:
                     reasons.add("duplicate_input")
                 group = groups.get((scenario, seed, window), {})
-                if set(group) != set(METHODS):
+                if set(group) != set(methods):
                     coverage.append(0.0)
                     reasons.add("missing_trial_or_method")
                     continue
-                records = [group[m] for m in METHODS]
+                records = [group[m] for m in methods]
                 expected: list[Any] = [r.get("expected") for r in records]
                 common: list[Any] = [r.get("common") for r in records]
                 valid: list[Any] = [r.get("valid") for r in records]
@@ -262,7 +316,7 @@ def summarize(
                     and expected[0] == expected_count
                     and 0 <= common[0] <= expected[0]
                     and all(common[0] <= v <= expected[0] for v in valid)
-                    and common[0] >= sum(valid) - 2 * expected[0]
+                    and common[0] >= sum(valid) - (len(methods) - 1) * expected[0]
                     and len({r["signal_sha256"] for r in records}) == 1
                 )
                 fraction = common[0] / expected[0] if coherent else 0.0
@@ -273,7 +327,7 @@ def summarize(
                 if seed in duplicate_seeds:
                     problems.add("duplicate_input")
                 if coherent and fraction < MIN_COVERAGE:
-                    problems.add("insufficient_three_way_support")
+                    problems.add(_support_reason(len(methods)))
                 if any(not _finite_rmse(r.get("rmse_mhz")) for r in records):
                     problems.add("missing_or_invalid_rmse")
                 if any(
@@ -281,7 +335,7 @@ def summarize(
                     not in (
                         None,
                         "incomplete_prediction_or_reference",
-                        "insufficient_three_way_support",
+                        _support_reason(len(methods)),
                     )
                     for r in records
                 ):
@@ -289,8 +343,8 @@ def summarize(
                 if problems:
                     reasons.update(problems)
                     continue
-                eligible.append(tuple(float(r["rmse_mhz"]) for r in records))  # type: ignore[arg-type]
-            for i, baseline in enumerate(METHODS[1:], start=1):
+                eligible.append(tuple(float(r["rmse_mhz"]) for r in records))
+            for i, baseline in enumerate(methods[1:], start=1):
                 status = "withheld"
                 candidate = control = delta = low = high = None
                 if len(eligible) == len(seeds):

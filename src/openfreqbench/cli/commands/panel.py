@@ -11,7 +11,7 @@ import typer
 
 from openfreqbench.io.panel import verify_panel
 from openfreqbench.runners.panel import run_panel
-from openfreqbench.runners.panel_candidate import compare_candidate
+from openfreqbench.runners.panel_candidate import compare_candidate, verify_candidate
 from openfreqbench.runners.panel_report import report_panel, verify_report
 
 panel_app = typer.Typer(
@@ -130,6 +130,30 @@ def compare_cmd(
                 f"{failed} incomplete records retained. See support.csv.",
                 err=True,
             )
+            raise typer.Exit(3)
+
+
+@panel_app.command("verify-candidate")
+def verify_candidate_cmd(
+    result: Path,
+    campaign: Path,
+    expected_sha256: Annotated[str, typer.Option("--expected-sha256")],
+    candidate_sha256: Annotated[
+        str | None,
+        typer.Option("--candidate-sha256", help="Externally retained manifest digest."),
+    ] = None,
+) -> None:
+    """Recompute a candidate report without loading its Python implementation."""
+    with _checked():
+        summary = verify_candidate(result, campaign, expected_sha256, candidate_sha256)
+        typer.echo(
+            f"Verified {summary['window_scores']} window scores. "
+            f"Failed trials: {summary['failed_trials']}; "
+            f"candidate exceptions: {summary['candidate_exceptions']}; "
+            f"control failure trials: {summary['control_failure_trials']}. "
+            f"Manifest SHA-256 {summary['manifest_sha256']}",
+        )
+        if summary["failed_trials"]:
             raise typer.Exit(3)
 
 

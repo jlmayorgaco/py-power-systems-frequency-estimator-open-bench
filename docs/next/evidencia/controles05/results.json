@@ -1,0 +1,122 @@
+{
+  "id": "tracking-271-v1",
+  "protocol_sha256": "aa5d535818c61f7d0e5a4ee8ea3b6816a1dc6a19b04b612dc05dbb73601fde1e",
+  "split": "confirmation",
+  "primary": {
+    "planned": 60,
+    "eligible": 60,
+    "delta_mhz": -747.1178116407106,
+    "ci95_mhz": [
+      -785.2461848348069,
+      -708.94297119679
+    ]
+  },
+  "calibration": {
+    "planned": 8,
+    "eligible": 8,
+    "delta_mhz": -777.8787434055672,
+    "ci95_mhz": null
+  },
+  "panel_digest": "9b89856538a282ca190115a915c001d53599fd276ee9befe3f0a1bf2dff3bb92",
+  "panels": {
+    "onset-all_primary": {
+      "window": "onset",
+      "group": "all_primary",
+      "method": "fixed_60_hz",
+      "statistic": "rmse",
+      "planned_blocks": "60",
+      "complete_blocks": "60",
+      "mean_mhz": "169.42340369140908",
+      "lower_mhz": "169.4234036914091",
+      "upper_mhz": "169.4234036914092",
+      "mcse_mhz": "3.700191398957709e-15"
+    },
+    "onset-nominal_constant": {
+      "window": "onset",
+      "group": "nominal_constant",
+      "method": "fixed_60_hz",
+      "statistic": "rmse",
+      "planned_blocks": "60",
+      "complete_blocks": "60",
+      "mean_mhz": "0.0",
+      "lower_mhz": "0.0",
+      "upper_mhz": "0.0",
+      "mcse_mhz": "0.0"
+    },
+    "onset-dynamic_trajectory": {
+      "window": "onset",
+      "group": "dynamic_trajectory",
+      "method": "fixed_60_hz",
+      "statistic": "rmse",
+      "planned_blocks": "60",
+      "complete_blocks": "60",
+      "mean_mhz": "282.3723394856818",
+      "lower_mhz": "282.3723394856817",
+      "upper_mhz": "282.3723394856819",
+      "mcse_mhz": "7.400382797915419e-15"
+    },
+    "onset-ramps_F01_F09": {
+      "window": "onset",
+      "group": "ramps_F01_F09",
+      "method": "fixed_60_hz",
+      "statistic": "rmse",
+      "planned_blocks": "60",
+      "complete_blocks": "60",
+      "mean_mhz": "71.7954549902227",
+      "lower_mhz": "71.7954549902227",
+      "upper_mhz": "71.79545499022274",
+      "mcse_mhz": "1.8500956994788546e-15"
+    },
+    "post-all_primary": {
+      "window": "post",
+      "group": "all_primary",
+      "method": "fixed_60_hz",
+      "statistic": "rmse",
+      "planned_blocks": "60",
+      "complete_blocks": "60",
+      "mean_mhz": "575.6424956038378",
+      "lower_mhz": "575.6424956038377",
+      "upper_mhz": "575.642495603838",
+      "mcse_mhz": "0.0"
+    },
+    "post-nominal_constant": {
+      "window": "post",
+      "group": "nominal_constant",
+      "method": "fixed_60_hz",
+      "statistic": "rmse",
+      "planned_blocks": "60",
+      "complete_blocks": "60",
+      "mean_mhz": "0.0",
+      "lower_mhz": "0.0",
+      "upper_mhz": "0.0",
+      "mcse_mhz": "0.0"
+    },
+    "post-dynamic_trajectory": {
+      "window": "post",
+      "group": "dynamic_trajectory",
+      "method": "fixed_60_hz",
+      "statistic": "rmse",
+      "planned_blocks": "60",
+      "complete_blocks": "60",
+      "mean_mhz": "959.4041593397294",
+      "lower_mhz": "959.4041593397291",
+      "upper_mhz": "959.4041593397299",
+      "mcse_mhz": "2.9601531191661674e-14"
+    },
+    "post-ramps_F01_F09": {
+      "window": "post",
+      "group": "ramps_F01_F09",
+      "method": "fixed_60_hz",
+      "statistic": "rmse",
+      "planned_blocks": "60",
+      "complete_blocks": "60",
+      "mean_mhz": "1788.4503088177603",
+      "lower_mhz": "1788.4503088177594",
+      "upper_mhz": "1788.4503088177598",
+      "mcse_mhz": "2.9601531191661674e-14"
+    }
+  },
+  "stream_manifest_sha256": "ec417b1e028a7509e1344b91409eaa01125b63fee5e9f2b17d4dd1da5d0a0eea",
+  "nominal_manifest_sha256": "0a2000e1b353e1f625e3298b4f666ead043d935391c3267393e7e8ae9fe29a7c",
+  "candidate_manifest_sha256": "5de3988b971313e95d8df1a5b0f1d31d820efc85b0e78cfef7acb88eb6b45ed4"
+}
