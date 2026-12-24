@@ -6,6 +6,7 @@ import math
 from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 FS_HZ = 10_000
 MIN_COVERAGE = 0.95
@@ -15,7 +16,7 @@ def _arrays(
     reference: object,
     predictions: object,
     failures: tuple[str | None, ...],
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     if any(
         np.ma.isMaskedArray(x) or np.asarray(x).dtype.kind not in "iuf"
         for x in (reference, predictions)
@@ -32,7 +33,7 @@ def _arrays(
     return ref, pred
 
 
-def _rmse_mhz(pred: np.ndarray, ref: np.ndarray) -> float | None:
+def _rmse_mhz(pred: NDArray[np.float64], ref: NDArray[np.float64]) -> float | None:
     # Subtract first to preserve close differences, then scale squares safely.
     with np.errstate(over="ignore", invalid="ignore"):
         error = pred - ref
