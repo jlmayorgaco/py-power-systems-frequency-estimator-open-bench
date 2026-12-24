@@ -49,7 +49,13 @@ def test_gram_rank_fallback_counts_the_svd_call():
 
 
 def test_counterexamples_archive_missing_outputs_and_energy_control():
-    evidence = counterexamples()
+    def oracle(frame, buffer, dt, rows, order):
+        assert frame.shape == (333,) and buffer.shape == (166, 168)
+        assert (dt, rows, order) == (1e-4, 166, 4)
+        return 60.0, 1.0
+
+    evidence = counterexamples(oracle)
+    assert all(row["backends"]["p03"]["radius"] == 1.0 for row in evidence["cases"])
     json.dumps(evidence, allow_nan=False)
     names = {row["case"] for row in evidence["cases"]}
     assert "mixture_60_83_hz" in names

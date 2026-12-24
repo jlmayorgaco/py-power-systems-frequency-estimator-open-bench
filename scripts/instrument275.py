@@ -186,7 +186,7 @@ def fill_calibration(workspace: PronyWorkspace, frame: np.ndarray, repetitions: 
 
 
 @threadpool_limits.wrap(limits=1)
-def counterexamples():
+def counterexamples(p03_core=None):
     """Record observed pole changes, invalidity, and a separate energy selector."""
     t = np.arange(333, dtype=np.float64) / FS
 
@@ -202,56 +202,54 @@ def counterexamples():
         "gram_underflow_1e-190": 1e-190 * tone_sum(60),
         "near_rank_threshold": tone_sum(60) + 1.2150555958818771e-6 * tone_sum(93),
     }
+    from scripts.prony_selection import select
+
+    from openfreqbench.application.control_audit import fixture
+
+    _, sag = fixture("sag")
+    cases["sag_radius_vs_paired_energy_negative_control"] = sag[1737:2070]
     rows = []
     for name, frame in cases.items():
-        backends = {}
-        for backend in FACTORIZATIONS:
-            frequency, amplitude = PronyWorkspace(333, 166, 4, backend).solve(
-                frame,
+        results = {
+            backend: PronyWorkspace(333, 166, 4, backend).solve(frame, 1 / FS)
+            for backend in FACTORIZATIONS
+        }
+        if p03_core is not None:
+            results["p03"] = p03_core(
+                frame.copy(),
+                np.empty((166, 168)),
                 1 / FS,
+                166,
+                4,
             )
-            backends[backend] = {
-                "frequency_hz": float(frequency) if np.isfinite(frequency) else None,
-                "amplitude": float(amplitude) if np.isfinite(amplitude) else None,
-            }
-        rows.append({"case": name, "backends": backends})
-    try:
-        from scripts.prony_selection import select
-
-        from openfreqbench.application.control_audit import fixture
-
-        with threadpool_limits(limits=1):
-            _, sag = fixture("sag")
-            frame = sag[1737:2070]
+        row = {
+            "case": name,
+            "backends": {
+                backend: {
+                    "frequency_hz": float(hz) if np.isfinite(hz) else None,
+                    "radius": float(radius) if np.isfinite(radius) else None,
+                }
+                for backend, (hz, radius) in results.items()
+            },
+        }
+        if name.startswith("sag_radius"):
             selection = select(frame, order=4)
-            candidate_hz = {
-                backend: PronyWorkspace(333, 166, 4, backend).solve(frame, 1 / FS)[0]
-                for backend in FACTORIZATIONS
-            }
-        rows.append(
-            {
-                "case": "sag_radius_vs_paired_energy_negative_control",
-                "blas_threads": 1,
-                "radius_hz": selection["radius_hz"],
-                "energy_hz": selection["energy_hz"],
-                "selection_change_hz": abs(
-                    selection["radius_hz"] - selection["energy_hz"],
-                ),
-                "frame_slice": "fixture('sag')[1737:2070]",
-                "workspace_frequencies_hz": {
-                    backend: float(value) if np.isfinite(value) else None
-                    for backend, value in candidate_hz.items()
-                },
-                "note": "251 paired-power selector is separate from P03 historical output",
-            },
-        )
-    except (ImportError, ValueError, np.linalg.LinAlgError) as exc:
-        rows.append(
-            {
-                "case": "sag_radius_vs_paired_energy_negative_control",
-                "unavailable": type(exc).__name__,
-            },
-        )
+            radius_hz, energy_hz = selection["radius_hz"], selection["energy_hz"]
+            if not np.isfinite([radius_hz, energy_hz]).all() or np.isclose(
+                radius_hz,
+                energy_hz,
+                atol=1e-8,
+                rtol=1e-10,
+            ):
+                raise ValueError("Expected a finite change of pole in the sag control")
+            row.update(
+                radius_hz=radius_hz,
+                energy_hz=energy_hz,
+                selection_change_hz=abs(radius_hz - energy_hz),
+                frame_slice="fixture('sag')[1737:2070]",
+                selector="251-v1, separate paired-power control",
+            )
+        rows.append(row)
     return {
         "purpose": "diagnostic counterexamples; not accuracy/performance claims",
         "cases": rows,
@@ -352,10 +350,6 @@ def run(args):
     }
     (out / "instrumentation.json").write_text(
         json.dumps(summary, indent=2, allow_nan=False) + "\n",
-        encoding="utf8",
-    )
-    (out / "counterexamples.json").write_text(
-        json.dumps(counterexamples(), indent=2, allow_nan=False) + "\n",
         encoding="utf8",
     )
     print(

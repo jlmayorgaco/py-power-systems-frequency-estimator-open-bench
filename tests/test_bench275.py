@@ -45,3 +45,14 @@ def test_instrumented_worker_records_real_calls_and_restores_libraries():
     assert row["diagnostics"]["hankel_logical_write_bytes"] == 2 * 166 * 168 * 8
     assert serialization([row])["bytes"] > voltage.nbytes
     assert np.isfinite(row["frequency"]).sum() == 11
+
+
+def test_timed_slice_straddles_event_and_preserves_full_window_history():
+    from scripts.bench275 import FIRST_END, event_window
+
+    v = np.arange(8001)
+    cut, ref, first = event_window(v, -v, 64)
+    assert first == 2689 and cut[-1] == 3328
+    assert [cut[i] for i in ends(len(cut))] == list(range(2689, 3320, 10))
+    assert cut[FIRST_END - 332] == first - 332
+    assert np.array_equal(ref, -cut[FIRST_END:])

@@ -22,7 +22,7 @@ from scripts.prony275 import FACTORIZATIONS, PronyWorkspace
 from threadpoolctl import threadpool_info, threadpool_limits
 
 from openfreqbench.application.panel_protocol import MODULES, checkpoint_id, fingerprint
-from openfreqbench.application.panel_signals import array_hash
+from openfreqbench.application.panel_signals import EVENT, array_hash
 from openfreqbench.io.panel import (
     read_plan,
     read_record,
@@ -47,7 +47,6 @@ def stream(
     factorization: str,
     copy_frames: bool = False,
     reuse_workspace: bool = True,
-    update_limit: int | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return held frequency/amplitude output exactly on the P03 update cadence."""
     if voltage.ndim != 1:
@@ -60,14 +59,7 @@ def stream(
     hz = np.full(voltage.shape, np.nan)
     amplitude = np.zeros(voltage.shape)
     current_hz, current_amp = np.nan, 0.0
-    updates = ends(len(voltage))
-    if update_limit is not None:
-        updates = range(
-            FIRST_END,
-            min(len(voltage), FIRST_END + update_limit * STRIDE),
-            STRIDE,
-        )
-    for end in updates:
+    for end in ends(len(voltage)):
         frame = voltage[end - WINDOW + 1 : end + 1]
         if copy_frames:
             frame = frame.copy(order="C")
@@ -278,6 +270,81 @@ def worker_round(voltage, reference, factorization, workers, threads):
     }
 
 
+def event_window(voltage, reference, updates):
+    """Keep the causal lead-in and 32 frames per side of the F34 event."""
+    if updates <= 0 or updates % 2 or len(voltage) != len(reference):
+        raise ValueError("Expected matched inputs and a positive even update count")
+    offset = (len(ends(EVENT)) - updates // 2) * STRIDE
+    start = offset + FIRST_END
+    stop = start + updates * STRIDE
+    if offset < 0 or stop > len(voltage):
+        raise ValueError("Not enough complete updates around event")
+    return voltage[offset:stop], reference[start:stop], start
+
+
+def measure_layouts(result, voltage, reference, repetitions, update_limit):
+    voltage, expected, start_index = event_window(voltage, reference, update_limit)
+    result["first_timed_end"] = start_index
+    result["last_timed_end"] = start_index + (update_limit - 1) * STRIDE
+    variants = tuple(
+        (name, workspace)
+        for name in FACTORIZATIONS
+        for workspace in ("reuse", "per_frame")
+    )
+    controls = {}
+    for rep, budget in interleaved(repetitions, ("1", "2")):
+        threads = int(budget)
+        with threadpool_limits(limits=threads):
+            effective = sorted(
+                {
+                    int(item["num_threads"])
+                    for item in threadpool_info()
+                    if item.get("user_api") == "blas"
+                },
+            )
+            if effective != [threads]:
+                raise RuntimeError(
+                    f"BLAS thread budget mismatch: expected {threads}, observed {effective}",
+                )
+            if threads not in controls:
+                controls[threads] = {
+                    name: stream(voltage, name) for name in FACTORIZATIONS
+                }
+            ordered = variants[rep % len(variants) :] + variants[: rep % len(variants)]
+            if rep % 2:
+                ordered = tuple(reversed(ordered))
+            for name, workspace_mode in ordered:
+                for layout in ("view", "copy") if rep % 2 == 0 else ("copy", "view"):
+                    start = time.perf_counter()
+                    output = stream(
+                        voltage,
+                        name,
+                        copy_frames=(layout == "copy"),
+                        reuse_workspace=(workspace_mode == "reuse"),
+                    )
+                    elapsed = time.perf_counter() - start
+                    result["timings"].append(
+                        {
+                            "repetition": rep,
+                            "factorization": name,
+                            "layout": layout,
+                            "blas_threads": threads,
+                            "workspace": workspace_mode,
+                            "updates": update_limit,
+                            "effective_blas_threads": effective,
+                            "seconds": elapsed,
+                            "matches_same_variant": equivalent(
+                                controls[threads][name],
+                                output,
+                            )["matches"],
+                            "verified_209_equivalence": frequency_equivalent(
+                                expected,
+                                output[0][FIRST_END:],
+                            ),
+                        },
+                    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -383,83 +450,7 @@ def main() -> None:
         if key not in TIMED_CASES:
             results["cases"][case_name] = result
             continue
-        update_limit = TIMED_CASES[key]
-        stop = min(len(voltage), FIRST_END + update_limit * STRIDE)
-        old_prony_timed = old_prony[:stop]
-        for threads in (1, 2):
-            with threadpool_limits(limits=threads):
-                effective = sorted(
-                    {
-                        int(item["num_threads"])
-                        for item in threadpool_info()
-                        if item.get("user_api") == "blas"
-                    },
-                )
-                if effective != [threads]:
-                    raise RuntimeError(
-                        f"BLAS thread budget mismatch: requested {threads}, observed {effective}",
-                    )
-                outputs = {
-                    name: stream(voltage, name, update_limit=update_limit)
-                    for name in FACTORIZATIONS
-                }
-                result.setdefault("timed_equivalence_to_verified_209", {})[
-                    str(threads)
-                ] = {
-                    name: frequency_equivalent(old_prony_timed, outputs[name][0][:stop])
-                    for name in FACTORIZATIONS
-                }
-                variants = tuple(
-                    (name, workspace_mode)
-                    for name in FACTORIZATIONS
-                    for workspace_mode in ("reuse", "per_frame")
-                )
-                for rep, first_layout in interleaved(
-                    args.repetitions,
-                    ("view", "copy"),
-                )[::2]:
-                    ordered = (
-                        variants[rep % len(variants) :]
-                        + variants[: rep % len(variants)]
-                    )
-                    if rep % 2:
-                        ordered = tuple(reversed(ordered))
-                    for name, workspace_mode in ordered:
-                        layouts = (
-                            ("view", "copy")
-                            if first_layout == "view"
-                            else ("copy", "view")
-                        )
-                        for layout in layouts:
-                            start = time.perf_counter()
-                            timed_output = stream(
-                                voltage,
-                                name,
-                                copy_frames=(layout == "copy"),
-                                reuse_workspace=(workspace_mode == "reuse"),
-                                update_limit=update_limit,
-                            )
-                            elapsed = time.perf_counter() - start
-                            result["timings"].append(
-                                {
-                                    "repetition": rep,
-                                    "factorization": name,
-                                    "layout": layout,
-                                    "blas_threads": threads,
-                                    "workspace": workspace_mode,
-                                    "updates": update_limit,
-                                    "effective_blas_threads": effective,
-                                    "seconds": elapsed,
-                                    "matches_same_variant": equivalent(
-                                        outputs[name],
-                                        timed_output,
-                                    )["matches"],
-                                    "verified_209_equivalence": frequency_equivalent(
-                                        old_prony_timed,
-                                        timed_output[0][:stop],
-                                    ),
-                                },
-                            )
+        measure_layouts(result, voltage, old_prony, args.repetitions, TIMED_CASES[key])
         result["summary_s"] = {
             f"{solver}/{layout}/{workspace}/{threads}": summary(
                 [
