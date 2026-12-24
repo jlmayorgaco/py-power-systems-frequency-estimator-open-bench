@@ -1,0 +1,21 @@
+{
+  "checked": 2700,
+  "identical_npz": 2700,
+  "identical_prony": 2700,
+  "maximum_hz": 0.0,
+  "failures": [
+    [
+      "N03",
+      14,
+      "esprit",
+      "ValueError"
+    ],
+    [
+      "N03",
+      47,
+      "esprit",
+      "ValueError"
+    ]
+  ],
+  "valid_samples": 20447400
+}

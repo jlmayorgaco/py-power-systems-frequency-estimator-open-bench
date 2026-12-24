@@ -19,10 +19,10 @@ def observation(name, block):
 def test_interrupted_cache_short_records_and_block_boundary():
     cases = ["a", "short", "a2", "b", "a3"]
     rows = {f"{c}-{b:02}.npz": (1, 1.0) for b in range(2) for c in cases}
-    original, grouped = [
+    original, grouped = (
         reduce.counts(rows, grouped=mode, cases=cases, blocks=2, generator=observation)
         for mode in (False, True)
-    ]
+    )
     # A B A | A B A reuses the last prefix across this synthetic boundary.
     # Short cases leave the cache untouched. Grouped jobs start from empty state.
     assert original["prefix_jobs"] == 5

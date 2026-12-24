@@ -1,0 +1,368 @@
+{
+  "scope": "one verified F34-00 full trace; Python workspaces; one BLAS thread",
+  "baseline_sha256": "9b89856538a282ca190115a915c001d53599fd276ee9befe3f0a1bf2dff3bb92",
+  "trace_sha256": "cd44d4fff38b445643fc09f8d86f9b45882567e99c738cf049e54020bb844aeb",
+  "historical_failure_count": 2,
+  "runtime": {
+    "python": "3.13.9",
+    "machine": "AMD64",
+    "system": "Windows",
+    "versions": {
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "numba": "0.68.1",
+      "llvmlite": "0.50.0",
+      "threadpoolctl": "3.8.0"
+    },
+    "libraries": [
+      [
+        "openblas",
+        "0.3.34.237.2",
+        "Haswell"
+      ],
+      [
+        "openblas",
+        "0.3.31.dev",
+        "Haswell"
+      ]
+    ],
+    "adapter_sha256": "86ba39be3927faca73c226659cd66a8ce42105f773b58c0a30cef6399b197aee"
+  },
+  "python": "3.13.9",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "threadpool_info_at_one_thread": [
+    {
+      "internal_api": "openblas",
+      "user_api": "blas",
+      "num_threads": 1,
+      "prefix": "libscipy_openblas",
+      "version": "0.3.34.237.2",
+      "threading_layer": "pthreads",
+      "architecture": "Haswell"
+    },
+    {
+      "internal_api": "openblas",
+      "user_api": "blas",
+      "num_threads": 1,
+      "prefix": "libscipy_openblas",
+      "version": "0.3.31.dev",
+      "threading_layer": "pthreads",
+      "architecture": "Haswell"
+    }
+  ],
+  "backends": [
+    {
+      "factorization": "svd",
+      "linalg": {
+        "svd": {
+          "calls": 767,
+          "seconds": 3.5542740005184896,
+          "input_shapes": {
+            "166x168": 767
+          },
+          "output_shapes": {
+            "166x166": 767,
+            "166": 767,
+            "166x168": 767
+          },
+          "output_logical_bytes": 341222960
+        },
+        "lstsq": {
+          "calls": 767,
+          "seconds": 0.05589450057595968,
+          "input_shapes": {
+            "165x4": 767
+          },
+          "output_shapes": {
+            "4x4": 767,
+            "4": 1534
+          },
+          "output_logical_bytes": 147264
+        },
+        "eigvals": {
+          "calls": 767,
+          "seconds": 0.03763620037352666,
+          "input_shapes": {
+            "4x4": 767
+          },
+          "output_shapes": {
+            "4": 767
+          },
+          "output_logical_bytes": 49088
+        }
+      },
+      "allocations_by_shape": {
+        "8001": {
+          "calls": 1,
+          "logical_bytes": 64008
+        },
+        "166x166": {
+          "calls": 767,
+          "logical_bytes": 169083616
+        },
+        "166": {
+          "calls": 767,
+          "logical_bytes": 1018576
+        },
+        "166x168": {
+          "calls": 767,
+          "logical_bytes": 171120768
+        },
+        "4x4": {
+          "calls": 767,
+          "logical_bytes": 98176
+        },
+        "4": {
+          "calls": 2301,
+          "logical_bytes": 98176
+        }
+      },
+      "copies_by_shape": {
+        "165x4": {
+          "calls": 1534,
+          "logical_bytes": 8099520
+        }
+      },
+      "hankel": {
+        "allocation_count": 1,
+        "shape": [
+          166,
+          168
+        ],
+        "logical_bytes": 223104
+      },
+      "estimated_total_hankel_fill_seconds": 0.05590929999016225,
+      "hankel_fill_calibration": {
+        "loops": 767,
+        "seconds": 0.05590929999016225,
+        "mean_seconds": 7.289348108234975e-05,
+        "logical_write_bytes_per_loop": 223104,
+        "scope": "separate fill calibration, excluded from solve wall time"
+      },
+      "wall_seconds": 3.850567099987529,
+      "update_count": 767,
+      "output_shape": [
+        8001
+      ],
+      "output_valid": 7662,
+      "hankel_write_calls": 767,
+      "hankel_logical_write_bytes": 171120768,
+      "non_linalg_seconds": 0.20276239851955324,
+      "matching_mask": true,
+      "common_finite": 7662,
+      "max_drift_hz": 2.4442670110147446e-12,
+      "matches": true
+    },
+    {
+      "factorization": "scipy-svd",
+      "linalg": {
+        "svd": {
+          "calls": 767,
+          "seconds": 3.560683599615004,
+          "input_shapes": {
+            "166x168": 767
+          },
+          "output_shapes": {
+            "166x166": 767,
+            "166": 767,
+            "166x168": 767
+          },
+          "output_logical_bytes": 341222960
+        },
+        "lstsq": {
+          "calls": 767,
+          "seconds": 0.14887380064465106,
+          "input_shapes": {
+            "165x4": 767
+          },
+          "output_shapes": {
+            "4x4": 767,
+            "4": 1534
+          },
+          "output_logical_bytes": 147264
+        },
+        "eigvals": {
+          "calls": 767,
+          "seconds": 0.0348531985655427,
+          "input_shapes": {
+            "4x4": 767
+          },
+          "output_shapes": {
+            "4": 767
+          },
+          "output_logical_bytes": 49088
+        }
+      },
+      "allocations_by_shape": {
+        "8001": {
+          "calls": 1,
+          "logical_bytes": 64008
+        },
+        "166x166": {
+          "calls": 767,
+          "logical_bytes": 169083616
+        },
+        "166": {
+          "calls": 767,
+          "logical_bytes": 1018576
+        },
+        "166x168": {
+          "calls": 767,
+          "logical_bytes": 171120768
+        },
+        "": {
+          "calls": 1534,
+          "logical_bytes": 0
+        },
+        "4x4": {
+          "calls": 767,
+          "logical_bytes": 98176
+        },
+        "4": {
+          "calls": 2301,
+          "logical_bytes": 98176
+        }
+      },
+      "copies_by_shape": {
+        "165x4": {
+          "calls": 1534,
+          "logical_bytes": 8099520
+        }
+      },
+      "hankel": {
+        "allocation_count": 1,
+        "shape": [
+          166,
+          168
+        ],
+        "logical_bytes": 223104
+      },
+      "estimated_total_hankel_fill_seconds": 0.057341900013852865,
+      "hankel_fill_calibration": {
+        "loops": 767,
+        "seconds": 0.057341900013852865,
+        "mean_seconds": 7.476127772340661e-05,
+        "logical_write_bytes_per_loop": 223104,
+        "scope": "separate fill calibration, excluded from solve wall time"
+      },
+      "wall_seconds": 3.9279014999629,
+      "update_count": 767,
+      "output_shape": [
+        8001
+      ],
+      "output_valid": 7662,
+      "hankel_write_calls": 767,
+      "hankel_logical_write_bytes": 171120768,
+      "non_linalg_seconds": 0.18349090113770217,
+      "matching_mask": true,
+      "common_finite": 7662,
+      "max_drift_hz": 0.0,
+      "matches": true
+    },
+    {
+      "factorization": "gram-eigh",
+      "linalg": {
+        "eigh": {
+          "calls": 767,
+          "seconds": 1.7542468006140552,
+          "input_shapes": {
+            "166x166": 767
+          },
+          "output_shapes": {
+            "166": 767,
+            "166x166": 767
+          },
+          "output_logical_bytes": 170102192
+        },
+        "lstsq": {
+          "calls": 767,
+          "seconds": 0.04271000006701797,
+          "input_shapes": {
+            "165x4": 767
+          },
+          "output_shapes": {
+            "4x4": 767,
+            "4": 1534
+          },
+          "output_logical_bytes": 147264
+        },
+        "eigvals": {
+          "calls": 767,
+          "seconds": 0.02826089959125966,
+          "input_shapes": {
+            "4x4": 767
+          },
+          "output_shapes": {
+            "4": 767
+          },
+          "output_logical_bytes": 49088
+        }
+      },
+      "allocations_by_shape": {
+        "8001": {
+          "calls": 1,
+          "logical_bytes": 64008
+        },
+        "166": {
+          "calls": 767,
+          "logical_bytes": 1018576
+        },
+        "166x166": {
+          "calls": 767,
+          "logical_bytes": 169083616
+        },
+        "4x4": {
+          "calls": 767,
+          "logical_bytes": 98176
+        },
+        "4": {
+          "calls": 2301,
+          "logical_bytes": 98176
+        }
+      },
+      "copies_by_shape": {
+        "165x4": {
+          "calls": 1534,
+          "logical_bytes": 8099520
+        }
+      },
+      "hankel": {
+        "allocation_count": 1,
+        "shape": [
+          166,
+          168
+        ],
+        "logical_bytes": 223104
+      },
+      "estimated_total_hankel_fill_seconds": 0.045574799994938076,
+      "hankel_fill_calibration": {
+        "loops": 767,
+        "seconds": 0.045574799994938076,
+        "mean_seconds": 5.941955670787233e-05,
+        "logical_write_bytes_per_loop": 223104,
+        "scope": "separate fill calibration, excluded from solve wall time"
+      },
+      "wall_seconds": 2.11961799999699,
+      "update_count": 767,
+      "output_shape": [
+        8001
+      ],
+      "output_valid": 7662,
+      "hankel_write_calls": 767,
+      "hankel_logical_write_bytes": 171120768,
+      "non_linalg_seconds": 0.2944002997246571,
+      "matching_mask": true,
+      "common_finite": 7662,
+      "max_drift_hz": 7.069900220812997e-12,
+      "matches": true
+    }
+  ],
+  "limitations": [
+    "These are Python workspace diagnostics, not P03 Numba timings.",
+    "Allocation counts observe wrapped NumPy calls and returned LAPACK arrays; hidden native scratch is not visible.",
+    "Hankel logical bytes count payload assignments, not memory-bus traffic.",
+    "Fill calibration is separate and is not subtracted from solver wall time.",
+    "Only F34-00 and this machine/runtime are measured."
+  ]
+}

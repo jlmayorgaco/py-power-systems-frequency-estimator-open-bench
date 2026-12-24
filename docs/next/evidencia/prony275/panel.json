@@ -1,0 +1,75 @@
+{
+  "historical_revision": "6ebed2b55e56a1de43f1c0cf82fc9955dc001c80",
+  "historical_pool_wall_s": 1601.3134904999997,
+  "historical_prony_worker_s": 10259.923944199993,
+  "grouped": {
+    "mode": "full",
+    "baseline_sha256": "9b89856538a282ca190115a915c001d53599fd276ee9befe3f0a1bf2dff3bb92",
+    "source_hash": "e32e0778f27a74f53929cc825ac820bcc346e1930414bf952d18390d089e1944",
+    "historical_failures": 2,
+    "script_sha256": "f286d020c39c03f110c28aa55592b58d444ee05fdd2da3514c01ccb85e40f8e4",
+    "protocol": "be814405961fb38116474f87a82a48fbf7d7a1b6496b9bbebbd7e80a2036464f",
+    "runtime": {
+      "python": "3.13.9",
+      "machine": "AMD64",
+      "system": "Windows",
+      "versions": {
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "numba": "0.68.1",
+        "llvmlite": "0.50.0",
+        "threadpoolctl": "3.8.0"
+      },
+      "libraries": [
+        [
+          "openblas",
+          "0.3.34.237.2",
+          "Haswell"
+        ],
+        [
+          "openblas",
+          "0.3.31.dev",
+          "Haswell"
+        ]
+      ],
+      "adapter_sha256": "86ba39be3927faca73c226659cd66a8ce42105f773b58c0a30cef6399b197aee"
+    },
+    "workers": 12,
+    "cpu": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+    "logical_cpus": 22,
+    "setup_and_inventory_s": 44.19865380000556,
+    "pool_wall_s": 1374.4680560000124,
+    "records": 2700,
+    "worker_planning_s": 1.8651770998258144,
+    "prony_worker_s": 8873.369535502163,
+    "worker_s": 16356.069262298755,
+    "result_sha256": "9b89856538a282ca190115a915c001d53599fd276ee9befe3f0a1bf2dff3bb92",
+    "validation_s": 66.42573059996357,
+    "prony_identical": 2700,
+    "max_error_hz": 0.0,
+    "valid_prony_samples": 20447400,
+    "total_s": 1485.1892439000076
+  },
+  "inferred_historical": {
+    "prefix_jobs": 1303,
+    "updates": 1705941,
+    "updates_without_cache": 2046900,
+    "logical_hankel_write_bytes": 380602260864
+  },
+  "inferred_grouped": {
+    "prefix_jobs": 480,
+    "updates": 1486200,
+    "updates_without_cache": 2046900,
+    "logical_hankel_write_bytes": 331577164800
+  },
+  "avoided_updates": 219741,
+  "avoided_fraction": 0.12880926128160353,
+  "observed_pool_time_fraction_saved": 0.14166210167201942,
+  "input_file_sha256": {
+    "perfil232-produccion-resumen.json": "94031e332112c558f424e523a284a4610a7a9dcfeb335602926c79aa523d28f8",
+    "perfil232-produccion-tiempos.csv": "ec42f1fcda2bf0661f89d7090ac824246b131fc63fde5dfdd97d309af7b2ce19",
+    "timings.csv": "d4ea5997acc6bf9717157293bba286a60d04d43ede743d0bd76bbcce4b9c136b",
+    "audit.json": "4e87813208af749802ad96289d21617f3861760983fd52d5f57f1bbb3fc19bd1",
+    "summary.json": "3189981a95166fbf684831302f26b47c3f78daaa918c3ced844098485a42d1ad"
+  }
+}

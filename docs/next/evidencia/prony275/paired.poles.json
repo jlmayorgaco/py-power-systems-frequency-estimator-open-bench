@@ -1,0 +1,188 @@
+{
+  "revision": "1f0a249989574fd7be402192597ed5a9b46ab220",
+  "blas_threads": [
+    1,
+    1
+  ],
+  "purpose": "diagnostic counterexamples; not accuracy/performance claims",
+  "cases": [
+    {
+      "case": "tone_10_hz_boundary",
+      "backends": {
+        "svd": {
+          "frequency_hz": null,
+          "radius": -1.0
+        },
+        "scipy-svd": {
+          "frequency_hz": null,
+          "radius": -1.0
+        },
+        "gram-eigh": {
+          "frequency_hz": null,
+          "radius": -1.0
+        },
+        "p03": {
+          "frequency_hz": null,
+          "radius": -1.0
+        }
+      }
+    },
+    {
+      "case": "tone_120_hz_boundary",
+      "backends": {
+        "svd": {
+          "frequency_hz": null,
+          "radius": -1.0
+        },
+        "scipy-svd": {
+          "frequency_hz": 119.99999999999999,
+          "radius": 0.9999999999999998
+        },
+        "gram-eigh": {
+          "frequency_hz": null,
+          "radius": -1.0
+        },
+        "p03": {
+          "frequency_hz": 119.99999999999999,
+          "radius": 0.9999999999999998
+        }
+      }
+    },
+    {
+      "case": "mixture_60_83_hz",
+      "backends": {
+        "svd": {
+          "frequency_hz": 83.00000000000003,
+          "radius": 1.0000000000000007
+        },
+        "scipy-svd": {
+          "frequency_hz": 60.00000000000173,
+          "radius": 1.0000000000000002
+        },
+        "gram-eigh": {
+          "frequency_hz": 82.99999999999946,
+          "radius": 1.000000000000001
+        },
+        "p03": {
+          "frequency_hz": 60.00000000000173,
+          "radius": 1.0000000000000002
+        }
+      }
+    },
+    {
+      "case": "mixture_60_92_hz",
+      "backends": {
+        "svd": {
+          "frequency_hz": 92.00000000000121,
+          "radius": 0.9999999999999998
+        },
+        "scipy-svd": {
+          "frequency_hz": 59.99999999999903,
+          "radius": 0.9999999999999993
+        },
+        "gram-eigh": {
+          "frequency_hz": 92.00000000000058,
+          "radius": 1.0000000000000007
+        },
+        "p03": {
+          "frequency_hz": 59.99999999999903,
+          "radius": 0.9999999999999993
+        }
+      }
+    },
+    {
+      "case": "mixture_60_105_hz",
+      "backends": {
+        "svd": {
+          "frequency_hz": 60.00000000000019,
+          "radius": 0.9999999999999997
+        },
+        "scipy-svd": {
+          "frequency_hz": 105.00000000000003,
+          "radius": 0.9999999999999999
+        },
+        "gram-eigh": {
+          "frequency_hz": 60.00000000000089,
+          "radius": 1.0000000000000013
+        },
+        "p03": {
+          "frequency_hz": 105.00000000000003,
+          "radius": 0.9999999999999999
+        }
+      }
+    },
+    {
+      "case": "gram_underflow_1e-190",
+      "backends": {
+        "svd": {
+          "frequency_hz": 60.00000000000014,
+          "radius": 1.0
+        },
+        "scipy-svd": {
+          "frequency_hz": 60.00000000000012,
+          "radius": 1.0000000000000002
+        },
+        "gram-eigh": {
+          "frequency_hz": null,
+          "radius": 0.0
+        },
+        "p03": {
+          "frequency_hz": 60.00000000000012,
+          "radius": 1.0000000000000002
+        }
+      }
+    },
+    {
+      "case": "near_rank_threshold",
+      "backends": {
+        "svd": {
+          "frequency_hz": 59.99997644075842,
+          "radius": 1.0000000043010464
+        },
+        "scipy-svd": {
+          "frequency_hz": 59.999976440758466,
+          "radius": 1.0000000043010455
+        },
+        "gram-eigh": {
+          "frequency_hz": 59.99999020472821,
+          "radius": 1.0000000028854608
+        },
+        "p03": {
+          "frequency_hz": 59.999976440758466,
+          "radius": 1.0000000043010455
+        }
+      }
+    },
+    {
+      "case": "sag_radius_vs_paired_energy_negative_control",
+      "backends": {
+        "svd": {
+          "frequency_hz": 110.72387265073894,
+          "radius": 1.0111705385877627
+        },
+        "scipy-svd": {
+          "frequency_hz": 110.72387265073829,
+          "radius": 1.0111705385877634
+        },
+        "gram-eigh": {
+          "frequency_hz": 110.7238726507366,
+          "radius": 1.0111705385877618
+        },
+        "p03": {
+          "frequency_hz": 110.72387265073829,
+          "radius": 1.0111705385877634
+        }
+      },
+      "radius_hz": 110.72387265073893,
+      "energy_hz": 59.95344551559506,
+      "selection_change_hz": 50.77042713514387,
+      "frame_slice": "fixture('sag')[1737:2070]",
+      "selector": "251-v1, separate paired-power control"
+    }
+  ],
+  "limits": [
+    "Synthetic cases do not cover all ranks, conditioning, noise, or BLAS builds.",
+    "SciPy-SVD agreement here does not prove universal P03 equivalence.",
+    "Energy selector is a separate method, not the historical radius rule."
+  ]
+}

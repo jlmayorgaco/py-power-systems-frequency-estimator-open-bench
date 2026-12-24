@@ -1,0 +1,234 @@
+{
+  "baseline_sha256": "9b89856538a282ca190115a915c001d53599fd276ee9befe3f0a1bf2dff3bb92",
+  "p03_revision": "1f0a249989574fd7be402192597ed5a9b46ab220",
+  "environment": {
+    "python": "3.13.9",
+    "machine": "AMD64",
+    "system": "Windows",
+    "versions": {
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "numba": "0.68.1",
+      "llvmlite": "0.50.0",
+      "threadpoolctl": "3.8.0"
+    },
+    "libraries": [
+      [
+        "openblas",
+        "0.3.34.237.2",
+        "Haswell"
+      ],
+      [
+        "openblas",
+        "0.3.31.dev",
+        "Haswell"
+      ]
+    ],
+    "adapter_sha256": "86ba39be3927faca73c226659cd66a8ce42105f773b58c0a30cef6399b197aee"
+  },
+  "blas_threads": [
+    1,
+    1
+  ],
+  "warmup_block_59": {
+    "grouped": false,
+    "order": [
+      "F25",
+      "F26",
+      "F27"
+    ],
+    "plan_s": 6.00004568696022e-07,
+    "elapsed_s": 17.212081899982877
+  },
+  "pairs": [
+    {
+      "block": 0,
+      "trials": [
+        {
+          "grouped": false,
+          "order": [
+            "F25",
+            "F26",
+            "F27"
+          ],
+          "plan_s": 5.00003807246685e-07,
+          "elapsed_s": 7.8131908000214025
+        },
+        {
+          "grouped": true,
+          "order": [
+            "F25",
+            "F27",
+            "F26"
+          ],
+          "plan_s": 0.002430399996228516,
+          "elapsed_s": 6.827991900034249
+        }
+      ],
+      "ratio": 1.144288235020052,
+      "input_sha256": {
+        "F25": "8759bd8bad358fa8cb4e8a3e4c5ac2717855a673f0291e44dc0e9d15fd91045b",
+        "F26": "9c711bc5e8019518afbf5eff2a0067457cf92ac86da440d8dc7b75cbc73f171b",
+        "F27": "a816712e4a5f6503b57d05f0d153a5648cfddfcf1616924ac6b6e3efa5173bb9"
+      }
+    },
+    {
+      "block": 1,
+      "trials": [
+        {
+          "grouped": true,
+          "order": [
+            "F25",
+            "F27",
+            "F26"
+          ],
+          "plan_s": 0.0022424000198952854,
+          "elapsed_s": 7.3329858999932185
+        },
+        {
+          "grouped": false,
+          "order": [
+            "F25",
+            "F26",
+            "F27"
+          ],
+          "plan_s": 2.00001522898674e-07,
+          "elapsed_s": 7.889373800018802
+        }
+      ],
+      "ratio": 1.075874672011315,
+      "input_sha256": {
+        "F25": "95732de1aed1bc5fbdc49424232c1b2078011d784a6c027b479daea5f7cdc527",
+        "F26": "f0956006b4f4fdb64ed9d1f79294e1921805ef4ba825b2086c80380220537eca",
+        "F27": "9ec009c899cd9381769a2320f4e56f25e5398bd201a9b48610e5fe1272c8f9a7"
+      }
+    },
+    {
+      "block": 2,
+      "trials": [
+        {
+          "grouped": false,
+          "order": [
+            "F25",
+            "F26",
+            "F27"
+          ],
+          "plan_s": 2.00001522898674e-07,
+          "elapsed_s": 8.410421100037638
+        },
+        {
+          "grouped": true,
+          "order": [
+            "F25",
+            "F27",
+            "F26"
+          ],
+          "plan_s": 0.0013351000379770994,
+          "elapsed_s": 7.294432000024244
+        }
+      ],
+      "ratio": 1.152991912188596,
+      "input_sha256": {
+        "F25": "3e0f5e810c7b678a4f3f19867fc1c5dd6313cac08c4c29deef5e1ce86860dba3",
+        "F26": "32b85f6573bec16f4a302e0e4fc70edd68f8e86b21e371a0df55158f017800dc",
+        "F27": "32903a36899ecf3bd719fab10909d00d92a35fde58238365b2c9bc87269a7120"
+      }
+    },
+    {
+      "block": 3,
+      "trials": [
+        {
+          "grouped": true,
+          "order": [
+            "F25",
+            "F27",
+            "F26"
+          ],
+          "plan_s": 0.001297999988310039,
+          "elapsed_s": 7.097716799995396
+        },
+        {
+          "grouped": false,
+          "order": [
+            "F25",
+            "F26",
+            "F27"
+          ],
+          "plan_s": 1.00000761449337e-07,
+          "elapsed_s": 8.14963619998889
+        }
+      ],
+      "ratio": 1.148205321462555,
+      "input_sha256": {
+        "F25": "2ededf755502656edecf6d262f7867dc322231b7d8868474e3fcd7e62e56a9d1",
+        "F26": "8c285dc1524bd945ba96381687d011c3ed7b616436bcd3063c6177a226ea1f1d",
+        "F27": "8de18af2958d061fdca7b4ce243319472c5033d33868bd81d73ca4c867dd572f"
+      }
+    },
+    {
+      "block": 4,
+      "trials": [
+        {
+          "grouped": false,
+          "order": [
+            "F25",
+            "F26",
+            "F27"
+          ],
+          "plan_s": 6.00004568696022e-07,
+          "elapsed_s": 7.893988299998455
+        },
+        {
+          "grouped": true,
+          "order": [
+            "F25",
+            "F27",
+            "F26"
+          ],
+          "plan_s": 0.0024991999962367117,
+          "elapsed_s": 6.979320199985523
+        }
+      ],
+      "ratio": 1.1310540387607992,
+      "input_sha256": {
+        "F25": "2f2ced5299e53a73a849c8ac6f59855fa5cbf7e5643603c60eb51d69b9c045f9",
+        "F26": "aa771d06d8a5beadf2f2fc5508bee702c0d1ee59175625b836936f8c98ab9c66",
+        "F27": "c2ca3e211e4d93a712f8a2bfb3b831946a6f1298f6dc60bafbf89e7ae41e8b00"
+      }
+    },
+    {
+      "block": 5,
+      "trials": [
+        {
+          "grouped": true,
+          "order": [
+            "F25",
+            "F27",
+            "F26"
+          ],
+          "plan_s": 0.001242400030605495,
+          "elapsed_s": 7.610184399993159
+        },
+        {
+          "grouped": false,
+          "order": [
+            "F25",
+            "F26",
+            "F27"
+          ],
+          "plan_s": 1.00000761449337e-07,
+          "elapsed_s": 8.807115899981
+        }
+      ],
+      "ratio": 1.1572802230638348,
+      "input_sha256": {
+        "F25": "a1b5deb812380732261f89d1d704d4a9cb0d695f8ad41d3d182bd21953e82e3e",
+        "F26": "05ea730fdf2830aec4d4dc831a660c8738a385fef808defbc9fdd79beae00f33",
+        "F27": "9f4c6da43d57faf29772873a56701c5a6ca766f2a0767c15a17c54a098405860"
+      }
+    }
+  ],
+  "median_ratio": 1.1462467782413035,
+  "grouped_faster": 6,
+  "verified_predictions": 36
+}
