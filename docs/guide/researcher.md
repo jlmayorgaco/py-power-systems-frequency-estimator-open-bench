@@ -24,6 +24,34 @@ ofb verify-benchmark results
 
 The default is 60 trials per condition and one worker. Four local worker processes can reduce elapsed time. The benchmark writes 300 records with three prediction vectors each. It never uploads results. Use only trusted files. Python code runs with your account privileges, including during loading. There is no sandbox.
 
+## Export a candidate report
+
+The development checkout can regenerate a separate offline report from saved arrays. Keep the original result and its SHA-256 digest separately. Copy the **Manifest SHA-256** printed at the end of `ofb benchmark` in place of `DIGEST`.
+
+```sh
+ofb candidate-report results --expected-sha256 DIGEST -o publication
+ofb candidate-report results --expected-sha256 DIGEST -o publication --check
+```
+
+For the 16-control panel, use the candidate manifest digest and the independently retained **campaign** digest. Keep both. The method source hash identifies a different file. The candidate manifest digest is also printed by `ofb panel verify-candidate`. A digest computed only from the supplied files establishes internal consistency at most.
+
+```sh
+ofb candidate-report candidate-results --expected-sha256 CANDIDATE_MANIFEST --campaign campaign --campaign-sha256 CAMPAIGN_DIGEST -o panel-publication
+ofb candidate-report candidate-results --expected-sha256 CANDIDATE_MANIFEST --campaign campaign --campaign-sha256 CAMPAIGN_DIGEST -o panel-publication --check
+```
+
+Both workflows verify the original evidence before exporting anything. They never import the submitted estimator. The output directory must be new and outside the evidence. The check regenerates everything in temporary storage and compares every byte, including the SVGs. Use the same software versions for this check. A valid export can contain omitted comparisons.
+
+- Open `index.html` offline. Use **Tab**, **Space** and **Enter** to explore conditions, traces and focusable tables. Scroll inside wide tables and figures on narrow screens.
+- Read `selection.csv` for the first planned block and the typical and worst eligible traces. Typical minimizes distance to the median trial RMSE. Ties use the earliest block. The first slot survives a failed estimate. Other slots remain empty if all trials are excluded.
+- Inspect `windows.csv` for every sample count, omission reason and input identity. Window start indices are inclusive and stop indices exclusive. The research event uses its original one-cycle, 100 ms and 150–500 ms windows, with selection by 100 ms RMSE. Other research cases use steady-state RMSE. The panel selects by post-event RMSE. Early, recovery and late subdivisions are additional diagnostics alongside the original onset and post windows. The panel seed and block identify a joint random draw.
+- Read `summary.csv` for availability, acquisition, recovery, eligible counts and paired differences. Means of eligible trials are descriptive. Differences require every planned pair and intervals require at least 60 independent blocks. The paired bootstrap retains each profile's own seed. A missing interval is not a tie.
+- Use `table.tex` with the LaTeX `longtable` package in a one-column appendix. Keep `report.json` with the exported files for provenance and checksums. Control settings and revisions are retained there.
+
+The figures show candidate and reference traces on the source grid. Availability uses finite samples, including held values. Recovery requires 95% common post-event coverage and a continuous 20 ms within 0.1 Hz. These arrays do not contain report timestamps or freshness flags, so a finite estimate cannot establish its age or delivery latency.
+
+For a local layout check with Playwright and Chromium installed, run `node scripts/check_candidate_report.cjs publication`. The script exercises keyboard navigation without a network connection at 360 and 1280 pixels.
+
 ## Choose one interface
 
 | Interface | What your method sees | What to return |
