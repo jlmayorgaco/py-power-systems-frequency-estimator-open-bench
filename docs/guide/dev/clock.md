@@ -34,17 +34,43 @@ workers, network transport, or a hardware acquisition clock.
 
 ## Compute model overhead
 
-The regression budget is a 5% median runtime increase with the modeled path
-enabled. `scripts/benchmark_compute_model.py` measures the complete dual-clock
-loop with and without the model, alternating baseline and modeled runs at least
-six times and comparing medians. Its workload computes mean spectral power for
-eight channels of 4096 samples on every frame, which represents a modest PMU
-feature extraction workload and amortizes per-frame orchestration overhead.
-The model uses fixed virtual deadtime and fast mode, so the measurement includes
-model bookkeeping without intentionally waiting in real time. The test enforces
-the same threshold; if it fails on a runner, the measured regression should be
-reported and investigated rather than hidden by changing the samples or test
-criterion.
+### Paired reference protocol (issue 287)
+
+The budget remains a **5% increase in elapsed time**. The baseline (A) and
+the enabled model (B) consume the same 320 frames drawn with seed 812.
+Each frame uses the mean spectral power of eight channels of 4,096 samples.
+Warm up both orders, AB then BA, and exclude those four runs. Record 60
+pairs alternating AB and BA. Count all processed frames and retain every
+timing. Measure elapsed and process CPU time separately. Only elapsed time
+decides the outcome. The prior ratio of marginal medians is retained for
+comparison on these same observations.
+
+Within each consecutive AB/BA block take the geometric mean of the two
+model-to-baseline ratios. Estimate overhead as the median block ratio
+minus one. The central distribution-free interval for the median uses
+binomial order statistics with at least 95% nominal coverage under
+independent, identically distributed blocks. For 30 blocks these are
+positions 10 and 21, counted from one. Thermal drift and shared-host
+contention can violate independence. This is a diagnostic interval for
+one run on one machine.
+
+- A lower bound above 5% fails the budget, including when order matters.
+- An upper bound at or below 5% passes only when the two order-specific
+  median overheads differ by at most ten percentage points.
+- An overlapping interval, too few blocks or excess order sensitivity
+  otherwise gives an inconclusive result. Investigate the raw timings
+  before collecting another run. Retain the first result.
+
+Use a single BLAS thread. Compare an unpinned Windows workstation with a
+single-CPU Linux reference process on a hosted runner. CPU affinity controls
+migration but does not guarantee an idle host. Keep performance decisions
+out of the generic test suite. Run the real gate once in the Linux reference
+job and archive its JSON even if it fails. The command below exits with 0
+for pass, 1 for a measured regression and 2 for inconclusive evidence.
+
+```sh
+python -m scripts.benchmark_compute_model --frames 320 --repetitions 60 --seed 812 --output clock.json --check
+```
 
 For consecutive equal processing times, the simulation reuses the computed
 duration when jitter is disabled and real sleeping is off. It still invokes
@@ -52,7 +78,7 @@ the estimator and the measurement callback for each processed frame.
 Changes in measured time invalidate the previous duration. Seeded jitter
 consumes one draw per processed frame and real delays run on every call.
 
-Reference measurement from the local Windows 11, Python 3.13.9 environment,
+Historical measurement from the local Windows 11, Python 3.13.9 environment,
 320 frames per run and eight alternating repetitions per mode:
 
 | Mode | Median runtime |
@@ -61,6 +87,12 @@ Reference measurement from the local Windows 11, Python 3.13.9 environment,
 | Compute model enabled | 50.500 ms |
 | Measured overhead | 2.26% |
 
-These values are an observed reference run, not a portable performance
-guarantee. The benchmark script prints all paired samples and the calculated
-overhead so each runner can retain its own result.
+The historical eight pairs cannot support the new interval. On a shared
+Windows 11 workstation (Core Ultra 9 185H), 60 pairs took 9.51 seconds
+including warmup. The previous statistic on those pairs was -2.58%.
+The block estimate was -6.38% with bounds of -11.66% and +2.13%.
+The order gap was 13.00 percentage points, so this run was inconclusive.
+Negative measured overhead does not demonstrate a speedup.
+The raw Windows timings are in `docs/next/evidencia/clock287/windows.json`. The reference job runs for changes to the
+clock, its benchmark, budget tests or declared dependencies. Its JSON
+artifact includes every pair, CPU affinity and process CPU times.

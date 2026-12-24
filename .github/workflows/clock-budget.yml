@@ -1,0 +1,57 @@
+name: Dual-clock performance budget
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/clock-budget.yml"
+      - "scripts/benchmark_compute_model.py"
+      - "src/openfreqbench/application/clock_simulation.py"
+      - "src/openfreqbench/application/compute_model.py"
+      - "tests/unit/application/test_compute_model_overhead.py"
+      - "pyproject.toml"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/clock-budget.yml"
+      - "scripts/benchmark_compute_model.py"
+      - "src/openfreqbench/application/clock_simulation.py"
+      - "src/openfreqbench/application/compute_model.py"
+      - "tests/unit/application/test_compute_model_overhead.py"
+      - "pyproject.toml"
+
+permissions:
+  contents: read
+
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      NUMEXPR_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - name: Check the 5% budget on one allowed logical CPU
+        shell: bash
+        run: |
+          cpu=$(python -c 'import os; print(min(os.sched_getaffinity(0)))')
+          status=0
+          taskset -c "$cpu" python -m scripts.benchmark_compute_model \
+            --frames 320 --seed 812 --repetitions 60 --check --output clock.json || status=$?
+          if [[ "$status" == 2 && -f clock.json ]]; then
+            echo "::error::Inconclusive clock budget. Inspect the raw paired measurements."
+          fi
+          exit "$status"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: clock-budget
+          path: clock.json
+          if-no-files-found: error
