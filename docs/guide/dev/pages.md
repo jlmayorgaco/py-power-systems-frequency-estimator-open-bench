@@ -6,7 +6,7 @@ The GitHub Pages workflow is opt-in and disabled by default. A repository admini
 
 The workflow grants `contents: read` globally. Only the deployment job has `actions: read`, `pages: write` and `id-token: write`. Each attempt uploads an artifact with a distinct name. The job checks that the branch and candidate tag still match the build. It waits for two consecutive API responses with the expected artifact ID, name, positive size and unexpired status.
 
-The public root follows the latest deployment. The `v0.2.0/` directory comes from a separate checkout of the signed tag at commit `c2fb7a7`. The job checks the full revision, builds that guide with its own canonical URL and verifies published bytes after deployment. Every deployment checks the annotated v0.3.0 tag target against commit `e5ae332` and rebuilds the versioned guide at `v0.3.0/`. The latest web layout uses local static font weights for consistent rendering in WebKit. Archived pages keep the styles of their tagged source.
+The public root follows the latest deployment. The `v0.2.0/` directory comes from a separate checkout of the signed tag at commit `c2fb7a7`. The job checks the full revision, builds that guide with its own canonical URL and verifies published bytes after deployment. Every deployment checks the annotated v0.3.0 tag target against commit `e5ae332` and rebuilds the versioned guide at `v0.3.0/`. The 0.4.0 archive is rebuilt from signed tag object `600cdf8` at commit `2f97364`. The latest web layout uses local static font weights for consistent rendering in WebKit. Archived pages keep the styles of their tagged source.
 
 ## Archive the next signed guide
 
