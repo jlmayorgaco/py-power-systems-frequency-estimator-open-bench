@@ -11,6 +11,7 @@ import typer
 
 from openfreqbench._version import __version__
 from openfreqbench.cli.commands.analyze import analyze_cmd
+from openfreqbench.cli.commands.candidate_report import candidate_report_cmd
 from openfreqbench.cli.commands.compare import compare_cmd
 from openfreqbench.cli.commands.doctor import doctor_cmd
 from openfreqbench.cli.commands.emt import emt_cmd
@@ -51,6 +52,7 @@ app.command("run")(run_cmd)
 app.command("new-method")(new_method_cmd)
 app.command("check-method")(check_method_cmd)
 app.command("benchmark")(benchmark_cmd)
+app.command("candidate-report")(candidate_report_cmd)
 app.command("verify-benchmark")(verify_benchmark_cmd)
 app.command("fairness")(fairness_cmd)
 app.command("pmu")(pmu_cmd)

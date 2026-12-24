@@ -24,7 +24,7 @@ def new_method_cmd(
         "method.py",
     ),
 ) -> None:
-    """Create a standalone streaming example and edit its update method."""
+    """Create a streaming example in a new file. Existing files are never overwritten."""
     if destination.suffix.lower() != ".py":
         raise typer.BadParameter("Choose a new .py file")
     source = (
