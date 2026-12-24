@@ -78,6 +78,52 @@ jobs:
           sed -i '/^site_url:/s|/$|/v0.4.0/|' mkdocs.yml
           python -m mkdocs build --strict --site-dir "$out"
           python scripts/site_version.py --site-dir "$out" --ref-type tag --ref-name v0.4.0
+      - name: Verify the signed 0.5.0 tag before building its guide
+        id: next_guide
+        run: |
+          set -euo pipefail
+          ref=refs/tags/v0.5.0
+          oid="$(git ls-remote origin "$ref" | cut -f1)"
+          if [[ -z "$oid" ]]; then
+            # A dispatch specifically requests the archive. Only pre-tag pushes may omit it.
+            test "$GITHUB_EVENT_NAME" = push
+            if git show-ref --verify --quiet "$ref"; then
+              echo "The remote tag disappeared after checkout" >&2
+              exit 1
+            fi
+            exit 0
+          fi
+          test "$oid" = "$(git rev-parse --verify "$ref")"
+          sha="$(git rev-parse --verify "$ref^{commit}")"
+          test "$sha" = "$GITHUB_SHA"
+          git cat-file tag "$ref" > "$RUNNER_TEMP/tag050.object"
+          # Use the fetched repository for gitsign and only run verification code from main.
+          python - "$RUNNER_TEMP/tag050.object" "$sha" <<'PY'
+          from pathlib import Path
+          import subprocess
+          import sys
+          from scripts.verify_signed_tag import IDENTITY, ISSUER, _validate_tag, _version
+          sha = sys.argv[2]
+          _validate_tag(Path(sys.argv[1]).read_bytes(), "v0.5.0", sha)
+          source = subprocess.check_output(["git", "cat-file", "blob", sha + ":src/openfreqbench/_version.py"])
+          if _version(source) != "0.5.0":
+              raise ValueError("Tag and package version differ")
+          gitsign = Path(sys.argv[1]).with_name("gitsign")
+          subprocess.run([gitsign, "verify-tag", "v0.5.0", "--certificate-identity", IDENTITY,
+                          "--certificate-oidc-issuer", ISSUER], check=True)
+          PY
+          mkdir build/next-guide
+          git archive "$sha" docs mkdocs.yml src scripts/site_version.py | tar -x -C build/next-guide
+          echo "oid=$oid" >> "$GITHUB_OUTPUT"
+      - name: Build the verified 0.5.0 archive
+        if: steps.next_guide.outputs.oid != ''
+        working-directory: build/next-guide
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/build/site/v0.5.0"
+          sed -i '/^site_url:/s|/$|/v0.5.0/|' mkdocs.yml
+          python -m mkdocs build --strict --site-dir "$out"
+          python scripts/site_version.py --site-dir "$out" --ref-type tag --ref-name v0.5.0
       - name: Discover the protected 0.3.0 tag
         id: current
         run: |
@@ -125,12 +171,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
           VERIFIED_TAG: ${{ steps.candidate.outputs.oid }}
+          NEXT_GUIDE_TAG: ${{ steps.next_guide.outputs.oid }}
         run: |
           set -euo pipefail
           # Recheck both refs before deploying. A stale rerun must not roll back the root or an archive.
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           current_tag="$(git ls-remote origin refs/tags/v0.4.0 | cut -f1)"
           test "$current_tag" = "$VERIFIED_TAG"
+          next_tag="$(git ls-remote origin refs/tags/v0.5.0 | cut -f1)"
+          test "$next_tag" = "$NEXT_GUIDE_TAG"
           visible=0
           for attempt in {1..12}; do
             if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
@@ -154,10 +203,14 @@ jobs:
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
           VERIFIED_TAG: ${{ steps.candidate.outputs.oid }}
+          NEXT_GUIDE_TAG: ${{ steps.next_guide.outputs.oid }}
         run: |
           python -m scripts.check_pages "$PAGE_URL"
           python -m scripts.check_pages "${PAGE_URL%/}/v0.2.0/" build/site/v0.2.0
           python -m scripts.check_pages "${PAGE_URL%/}/v0.3.0/" build/site/v0.3.0
           if [[ -n "$VERIFIED_TAG" ]]; then
             python -m scripts.check_pages "${PAGE_URL%/}/v0.4.0/" build/site/v0.4.0
+          fi
+          if [[ -n "$NEXT_GUIDE_TAG" ]]; then
+            python -m scripts.check_pages "${PAGE_URL%/}/v0.5.0/" build/site/v0.5.0
           fi

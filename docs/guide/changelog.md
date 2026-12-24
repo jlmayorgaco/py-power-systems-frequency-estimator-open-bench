@@ -1,5 +1,11 @@
 # Changes
 
+## OpenFreqBench 0.5.0
+
+- [Check an estimator](researcher.md) on a full-length test signal before running Monte Carlo. Compare its predictions with nominal and held values on the shared samples.
+- Inspect primary effects and secondary comparisons separately when one estimator loses coverage. An intact report can have no eligible comparisons.
+- [Verify a candidate panel](panel.md) from the archived observations and saved predictions without running the submitted method. Keep the original package for exact verification of earlier reports.
+
 ## OpenFreqBench 0.4.0 · 2026-12-19
 
 [Download the signed release](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases/tag/v0.4.0) or read the [archived guide](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/v0.4.0/).

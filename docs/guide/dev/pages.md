@@ -10,11 +10,7 @@ The public root follows the latest deployment. The `v0.2.0/` directory comes fro
 
 ## Archive the next signed guide
 
-The [0.4.0 archive](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/v0.4.0/) is built from commit `2f9736487cec7de15113004efabe31709a927ddf`. The workflow checks the signed tag object and commit on every push to `main` and on manual deployments. A missing or changed tag stops deployment.
-
-The job matches the remote tag object to the fetched object and requires its target to be an ancestor of `main` or the same commit. The verifier from `main` checks the annotated tag, package version, signing workflow identity and OIDC issuer before the build can run code from the tag. A failed check stops deployment. Keep the tag protected. Pin each subsequent archive to its reviewed tag object and commit before promoting the public links.
-
-The archived guide preserves the source as it stood when signed. Its download links can refer to a previous version. Use [the current installation guide](../getting-started.md) for the published packages. Inspect the root and all three archives before publishing a new release. An archived guide identifies a source revision. The [release procedure](release.md) separately requires review of the signed checksums, downloads and approval for distribution.
+The 0.5.0 candidate step requires an annotated tag with the repository signing identity. A push before the tag exists can build the root and the previous archives. A manual dispatch requires the tag. The workflow checks the version and verifies the signature before extracting any tagged guide. It checks the remote tag again before deploying. Dispatch from the release commit after signing. Pin the reviewed tag object and commit when updating the public installation links.
 
 ## Verify a deployment
 
