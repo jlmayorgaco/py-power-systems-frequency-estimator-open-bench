@@ -56,25 +56,46 @@ def test_svd_workspace_matches_historical_core(x):
 
 
 @pytest.mark.parametrize(
-    ("components", "expected"),
-    [
-        ((60,), 60.0),
-        ((10,), np.nan),
-        ((120,), 120.0),
-        ((60, 83), 60.0),
-        ((60, 92), 60.0),
-        ((60, 105), 105.0),
-    ],
+    "components",
+    [(60,), (10,), (120,), (60, 83), (60, 92), (60, 105)],
 )
-def test_scipy_svd_matches_pinned_p03_synthetic_cases(components, expected):
-    pytest.importorskip("scipy")
+def test_scipy_svd_selects_the_eligible_root_of_largest_radius(monkeypatch, components):
+    """Inspect actual roots. Ties and band-edge rounding depend on LAPACK."""
+    from scipy import linalg
+
+    roots = []
+    original = linalg.eigvals
+
+    def capture(matrix):
+        result = original(matrix)
+        roots.extend(result)
+        return result
+
+    monkeypatch.setattr(linalg, "eigvals", capture)
     t = np.arange(333) / 10000
     x = sum(np.cos(2 * np.pi * hz * t) for hz in components)
-    actual, _ = PronyWorkspace(333, 166, 4, "scipy-svd").solve(x, 1 / 10000)
-    if np.isnan(expected):
-        assert np.isnan(actual)
+    hz, radius = PronyWorkspace(333, 166, 4, "scipy-svd").solve(x, 1e-4)
+    # The real, undamped input has one complex conjugate pair per tone.
+    assert len(roots) == 2 * len(components)
+    positive = [
+        (math.atan2(r.imag, r.real) / (2 * math.pi * 1e-4), abs(r))
+        for r in roots
+        if r.imag > 0
+    ]
+    np.testing.assert_allclose(
+        sorted(f for f, _ in positive),
+        components,
+        rtol=0,
+        atol=1e-8,
+    )
+    np.testing.assert_allclose([r for _, r in positive], 1.0, rtol=0, atol=1e-10)
+    eligible = [(f, r) for f, r in positive if 10 <= f <= 120]
+    if eligible:
+        expected = max(eligible, key=lambda pole: pole[1])
+        assert (hz, radius) == expected
     else:
-        assert actual == pytest.approx(expected, abs=1e-8)
+        assert components in ((10,), (120,))
+        assert np.isnan(hz) and radius == -1.0
 
 
 def test_gram_eigh_matches_single_tone_but_exposes_close_radius_tie():

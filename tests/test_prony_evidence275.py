@@ -80,3 +80,11 @@ def test_all_timed_variants_have_a_reference_comparison():
         for diagnostic in row["cold_diagnostics"] + row["warm_diagnostics"]:
             assert diagnostic["solver_calls"][operation] == 767
             assert diagnostic["hankel_logical_write_bytes"] == 767 * 166 * 168 * 8
+
+
+def test_recorded_windows_scipy_results_match_the_compiled_reference():
+    rows = read("paired.poles")["cases"]
+    assert len(rows) == 8
+    for row in rows:
+        backends = row["backends"]
+        assert backends["scipy-svd"] == backends["p03"]

@@ -65,6 +65,8 @@ El diagnóstico registra llamadas, formas, escrituras lógicas, copias observabl
 | Límite de 120 Hz | 120 Hz | Sin salida | 120 Hz | Sin salida |
 | Tono de 60 Hz con amplitud 10⁻¹⁹⁰ | 60 Hz | 60 Hz | 60 Hz | Sin salida |
 
+La tabla recoge esta máquina Windows. En la primera [ejecución en Linux](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/actions/runs/51495772086/job/159142198793), SciPy admitió el tono de 10 Hz, descartó el de 120 Hz y eligió 83 Hz en la primera mezcla. La prueba portable contrasta las frecuencias de las raíces con los tonos conocidos y exige que se seleccione la raíz admisible de mayor radio en esa ejecución. Una prueba separada compara los resultados archivados de Windows contra su núcleo P03 compilado.
+
 Las mezclas usan cosenos de igual amplitud. Una perturbación numérica pequeña puede alterar el orden de polos de radios casi iguales. Formar la matriz de Gram eleva al cuadrado los valores singulares y puede perder información con amplitudes extremas. El tono diminuto es una prueba numérica deliberada. Las frecuencias de la tabla están redondeadas a Hz enteros.
 
 La señal con hueco de tensión utiliza la ventana `[1737:2070]` de la prueba #251. Cambiar el selector por radio por el de potencia ajustada elige otro polo. Aunque el valor esté más cerca de 60 Hz, corresponde a otro estimador. Se comprueban también umbrales de rango, pérdida de muestras, dependencia de datos futuros, mezcla de tonos y ausencia de señal. Estos experimentos usan señales sintéticas. No demuestran exactitud en campo, certificación de PMU ni superioridad universal de un solver.
