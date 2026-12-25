@@ -13,7 +13,7 @@ P03 se consulta por separado. No se deben importar simultáneamente las dos dist
 | Etiqueta P03 | Clave | Significado | Candidato Q1 y límite | Destino |
 |---|---|---|---|---|
 | `ZCD` | `zcd` | Cruces por cero | f3_recursive/zero_crossing.py · Candidato Q1 con paridad de bloques pendiente | NEXT-009 |
-| `IPDFT` | `ipdft` | DFT interpolada | f2_window/ipdft.py; f5_parametric/ipdft.py · Dos rutas locales; validar cadencia y soporte. Resultados locales publicados con `legacy-v1`; `hann-v1` es opcional ([#291](IPDFT291.md)) | NEXT-046 |
+| `IPDFT` | `ipdft` | DFT interpolada | f2_window/ipdft.py; f5_parametric/ipdft.py · Dos rutas locales; validar cadencia y soporte. Resultados locales publicados con `legacy-v1`; `hann-v1` es opcional ([#291](IPDFT291.md)). Máscara publicada `validity_policy=legacy-v1` ([#304](VALIDEZ304.md)) | NEXT-046 |
 | `TFT` | `tft` | Transformada Taylor-Fourier | f2_window/tft.py; f5_parametric/tft.py · Dos rutas; ventana y retardo pendientes | NEXT-047 |
 | `RLS` | `rls` | Mínimos cuadrados recursivos | f3_recursive/rls.py · Seguimiento fuera de nominal pendiente | NEXT-048 |
 | `PLL` | `pll` | Lazo de enganche de fase | f0_pll/srf_pll.py · SRF local requiere comprobar marco y señal de entrada | NEXT-014 |
@@ -45,7 +45,7 @@ P03 los excluye de la ejecución canónica por defecto. Q1 también registra esq
 | `WLS-IpDFT` | `wls_ipdft` | DFT interpolada con mínimos cuadrados ponderados | — · IpDFT local no acredita ponderación equivalente | NEXT-014 |
 | `Quinn-Fernandes` | `quinn_fernandes` | Estimación Quinn-Fernandes | — · Sin clase específica identificada | NEXT-014 |
 | `Jacobsen-Interpolated-DFT` | `jacobsen_interpolated_dft` | DFT interpolada de Jacobsen | — · IpDFT local requiere contraste de fórmula | NEXT-014 |
-| `Sliding-Least-Squares` | `sliding_least_squares` | Mínimos cuadrados deslizantes | f3_recursive/windowed_ls.py · Candidato por ventana; verificar contrato | NEXT-014 |
+| `Sliding-Least-Squares` | `sliding_least_squares` | Mínimos cuadrados deslizantes | f3_recursive/windowed_ls.py · Candidato por ventana; verificar contrato. Máscara local publicada `validity_policy=legacy-v1` ([#304](VALIDEZ304.md)) | NEXT-014 |
 | `MUSIC` | `music` | Estimación espectral MUSIC | f5_parametric/music.py · Inspeccionar estado y coste; no hereda la validación P03 | NEXT-014 |
 | `Matrix-Pencil` | `matrix_pencil` | Estimación por lápiz matricial | — · Sin clase específica identificada | NEXT-014 |
 | `Hilbert-Phase-Derivative` | `hilbert_phase_derivative` | Derivada de fase de Hilbert | f6_time_frequency/hilbert_freq.py · Candidato local; verificar soporte temporal | NEXT-014 |

@@ -168,7 +168,7 @@
       "nominal_hz": 60.0,
       "dependencies": "Python package dependencies",
       "evidence": null,
-      "limitation": "Check coverage before comparing scores across methods."
+      "limitation": "Published results use validity_policy=legacy-v1, whose mask can include samples without an in-band estimate. Compare coverage. The optional in-band-v1 withdraws many of them, not all (#304)."
     },
     {
       "id": "GRU_Regressor",
@@ -233,7 +233,7 @@
       "nominal_hz": 60.0,
       "dependencies": "Python package dependencies",
       "evidence": null,
-      "limitation": "Check coverage before comparing scores across methods."
+      "limitation": "Published results use validity_policy=legacy-v1, whose mask can include samples without an in-band estimate. Compare coverage. The optional in-band-v1 withdraws many of them, not all (#304)."
     },
     {
       "id": "Koopman_RKDPMU",
@@ -350,7 +350,7 @@
       "nominal_hz": 60.0,
       "dependencies": "Python package dependencies",
       "evidence": null,
-      "limitation": "Check coverage before comparing scores across methods."
+      "limitation": "Published results use validity_policy=legacy-v1, whose mask can include samples without an in-band estimate. Compare coverage. The optional in-band-v1 withdraws many of them, not all (#304)."
     },
     {
       "id": "RLS",
@@ -506,7 +506,7 @@
       "nominal_hz": 60.0,
       "dependencies": "Python package dependencies",
       "evidence": null,
-      "limitation": "Check coverage before comparing scores across methods."
+      "limitation": "Published results use validity_policy=legacy-v1, whose mask can include samples without an in-band estimate. Compare coverage. The optional in-band-v1 withdraws many of them, not all (#304)."
     },
     {
       "id": "ZeroCrossing",

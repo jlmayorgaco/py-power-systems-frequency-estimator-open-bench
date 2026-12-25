@@ -76,6 +76,10 @@ jobs:
       - run: python -m pip install -e ".[opendss,tables]"
       - name: Report cross-platform drift and check matching inputs, masks and code
         run: python -m scripts.controls212 --portability
+      - name: Check the default window methods against the previous revision and the validity tables
+        run: |
+          python -m scripts.validity304 --identity bd6b1f3529fa127fed0c364cc13c0747c9ba9741
+          python -m scripts.validity304 --check docs/next/evidencia
       - name: Verify regulator tap snapshots and synthetic replay
         run: python scripts/ieee13_case.py --output artifacts/regulator
       - name: Measure the buffered profiler
