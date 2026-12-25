@@ -13,7 +13,7 @@ P03 se consulta por separado. No se deben importar simultáneamente las dos dist
 | Etiqueta P03 | Clave | Significado | Candidato Q1 y límite | Destino |
 |---|---|---|---|---|
 | `ZCD` | `zcd` | Cruces por cero | f3_recursive/zero_crossing.py · Candidato Q1 con paridad de bloques pendiente | NEXT-009 |
-| `IPDFT` | `ipdft` | DFT interpolada | f2_window/ipdft.py; f5_parametric/ipdft.py · Dos rutas locales; validar cadencia y soporte | NEXT-046 |
+| `IPDFT` | `ipdft` | DFT interpolada | f2_window/ipdft.py; f5_parametric/ipdft.py · Dos rutas locales; validar cadencia y soporte. Resultados locales publicados con `legacy-v1`; `hann-v1` es opcional ([#291](IPDFT291.md)) | NEXT-046 |
 | `TFT` | `tft` | Transformada Taylor-Fourier | f2_window/tft.py; f5_parametric/tft.py · Dos rutas; ventana y retardo pendientes | NEXT-047 |
 | `RLS` | `rls` | Mínimos cuadrados recursivos | f3_recursive/rls.py · Seguimiento fuera de nominal pendiente | NEXT-048 |
 | `PLL` | `pll` | Lazo de enganche de fase | f0_pll/srf_pll.py · SRF local requiere comprobar marco y señal de entrada | NEXT-014 |
