@@ -10,6 +10,7 @@
 - Select `adaptation_policy: normalized-v1` in SOGI_FLL and DSOGI_FLL for a gain-normalised adaptation without the equilibrium bias. The slow legacy default remains. See the [derivation, holdout and failure cases](docs/next/FLL292.md).
 - Try [Type3_SOGI_PLL_v1](docs/next/TIPO3-228.md) through the experimental registry. The published catalog and all existing estimator defaults remain unchanged.
 - Inspect near-limit crossing behavior and missing coverage in a [registered 60-block study](docs/next/RESULTADOS260.md).
+- Select the Hann two-point correction for `IpDFT` with `interpolation_policy: hann-v1`. The default `legacy-v1` keeps the published outputs, which read 62.32 Hz on a clean 60 Hz tone. See the [bias derivation and limits](docs/next/IPDFT291.md).
 - Check rolling state, covariance, signed derivatives, missing data and archived source identity. The [milestone index](docs/next/V0.5.0.md) links the review records and performance measurements.
 
 ## [0.4.0] - 2026-12-19
