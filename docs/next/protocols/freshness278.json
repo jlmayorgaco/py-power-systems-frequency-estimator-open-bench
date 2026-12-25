@@ -1,0 +1,112 @@
+{
+  "id": "freshness278-v1",
+  "issue": 278,
+  "registered": "Written after reading the code of the methods named here and the notes of #221, #253, #282, #304, #312 and #314, before implementing the contract and before running any case. The expectations come from reading code, not from a trial run.",
+  "scope": "An additive contract for the outputs of a method. No estimator, default, historical mask, published score, runner or evidence file changes. Synthetic software evidence without a method ranking.",
+  "contract": {
+    "schema": "output-freshness-v1",
+    "fields": {
+      "frequency_hz": "Delivered value. It may be NaN only in the invalid state.",
+      "state": "updated, retained, substitute, invalid or unknown",
+      "emission_s": "Time at which the output is delivered, on the clock of the input samples. The collector uses the timestamp of the sample passed to update(). No processing or device latency is measured, assumed or added.",
+      "physical_s": "Timestamp of the newest observed input sample on which the value depends, or absent. It is not the centre of the analysis window and does not remove group delay.",
+      "reset": "True on the first output after an explicit reset. The first output of a stream starts a segment without a marker."
+    },
+    "states": {
+      "updated": "Computed now, and it depends on an observed sample newer than any earlier updated value. physical_s is required.",
+      "retained": "The last updated value of the segment delivered again. It has the same bits and the same physical_s.",
+      "substitute": "Finite value that no new observation supports. Either a configured default (physical_s absent) or a value recomputed only from repaired input (physical_s is the newest observed sample).",
+      "invalid": "The method withdraws the value. physical_s is absent.",
+      "unknown": "Finite legacy value without a freshness declaration. physical_s is absent."
+    },
+    "legacy": "A bare scalar or an EstimatorOutput without a declaration becomes unknown. It becomes invalid when it is not finite or valid=False. No other state is accepted for it, and physical_s stays absent.",
+    "rejections": {
+      "future": "physical_s later than emission_s, compared without tolerance",
+      "clock": "emission_s that does not increase strictly. A reset does not restart the clock.",
+      "decreasing_physical": "physical_s earlier than one already declared, also across a reset",
+      "stale_update": "updated without a newer physical_s, including the first update after a reset",
+      "retained_mismatch": "retained without an earlier update in the segment, or with another value or physical_s",
+      "fields": "unknown state name, non-finite clock, missing or forbidden physical_s, non-finite value outside invalid"
+    },
+    "offline": "The result of run() has no emission clock. It is kept in a separate table with states unknown or invalid. Acquisition, hold, recovery and age are unavailable for it. A freshness declaration is refused."
+  },
+  "declarations": {
+    "rule": "Opt-in adapters read what a method already exposes. They never see the reference and never change the delivered value.",
+    "ZeroCrossing": "Its decision property: fresh is new, held and rejected repeat the last value, initialized is the default.",
+    "Goertzel": "valid=True marks a new block. In between the value is held. The code returns exactly 60.0 Hz when a block gives no in-band estimate, so a new value equal to 60.0 counts as substitute. A true estimate of exactly 60.0 would be misreported.",
+    "RDFT": "Only with validity_policy in-band-v1: valid=True marks a new estimate. A withdrawn value equal to the last new one is retained. Any other withdrawn value is invalid.",
+    "source_clock": "With repaired or missing samples the caller passes the timestamp of the newest observed sample at each instant. A new value without a newer observed sample is reported as substitute."
+  },
+  "metrics": {
+    "support": "Every metric states its own number of instants next to the planned number. No metric is restricted to the intersection of methods or states.",
+    "acquisition": "From the first output of a segment to its first updated output. State only.",
+    "hold": "For each run of consecutive retained outputs, emission of the last one minus emission of the update they repeat. A run that reaches the end of the record or a reset is censored.",
+    "recovery": "From the first observed sample after a gap to the first updated output whose physical_s is not earlier than it, searched before the next gap. State only.",
+    "tolerance_recovery": "From the same instant until the error stays within the tolerance up to the next gap or the end. An invalid output counts as outside. It uses the reference for scoring only.",
+    "age": "emission_s minus physical_s at every instant that declares physical_s. Median, 95th percentile and maximum, and the share of all planned instants whose age is within each budget.",
+    "error": "RMSE by state against the reference at emission_s. No shift is estimated or applied.",
+    "repeated_run": "Longest run of bitwise equal consecutive outputs. A heuristic that never changes a state.",
+    "legacy_availability": "Share of planned instants with valid=True and a finite value, the historical definition"
+  },
+  "budgets": {
+    "status": "Provisional. The maintainer decides.",
+    "acquisition_ms": 100,
+    "hold_ms": 40,
+    "recovery_ms": 100,
+    "age_ms": [20, 40, 80],
+    "tolerance_hz": 0.1,
+    "min_support": 0.95,
+    "basis": "20, 40 and 80 ms and 0.95 come from timing221-v1. 100 ms is the warm-up of selection314-v1. 40 ms of hold is the middle age budget. The tolerance is an engineering choice.",
+    "verdicts": "met, exceeded, censored (the event did not happen in the record) or unavailable (the freshness is unknown). An age budget is met when at least min_support of the planned instants are within it."
+  },
+  "signals": {
+    "fs_hz": 10000,
+    "samples": 10000,
+    "nominal_hz": [50, 60],
+    "seeds": [1, 2, 3],
+    "stream": "numpy default_rng([278, seed]): one phase uniform in [0, 2 pi), then the noise. The same draws for both nominals.",
+    "ramp": "nominal - 0.7 Hz until 0.3 s, then -2 Hz/s. Unit amplitude, white Gaussian noise with standard deviation 0.01/sqrt(2) (40 dB).",
+    "nominal_tone": "Exactly the nominal frequency with the same phase and noise",
+    "clean_tone": "Exactly the nominal frequency, phase 0.3 rad, without noise. Deterministic, one record per nominal."
+  },
+  "methods": {
+    "ZeroCrossing": {},
+    "Goertzel": {},
+    "RDFT": {"validity_policy": "in-band-v1", "window_policy": "nominal-cycles-v1", "nominal_hz": "the nominal of the case"},
+    "IpDFT": {},
+    "note": "IpDFT is always consumed without a declaration. The other three run with and without it."
+  },
+  "cases": {
+    "intact": "ramp, the four methods",
+    "held_nominal": "ramp and nominal_tone. A control that ignores the voltage and always delivers the nominal with valid=True. It runs declared as default, without a declaration, and falsely declared as new.",
+    "frozen": "ramp. ZeroCrossing stopped at its first measurement, which it repeats with valid=True.",
+    "known_delay": "ramp. RDFT behind a pure delay of 1, 20, 200 and 800 samples. Before the queue fills it delivers nothing valid.",
+    "rate_change": "ramp. RDFT reported every 50 samples before sample 5000 and every 400 from it, held in between.",
+    "burst_hold": "ramp with samples [4000, 4200), [5000, 5050) and [6000, 7000) lost and replaced by the last observed one",
+    "burst_nan": "The same losses left as NaN. RDFT without a reset, RDFT with a reset at the end of each gap, and ZeroCrossing without a reset.",
+    "dead_hold": "ramp with every sample from 5000 on lost and replaced by the last observed one, as in #282",
+    "heuristic": "clean_tone with ZeroCrossing, and ramp with a nominal control that adds 1e-12 Hz on alternate samples",
+    "offline": "run() of IpDFT and Goertzel on intact and burst_hold"
+  },
+  "probe": "Dependence audit without a reference. Add 0.1 to every sample from m on, m in 4000, 5000 and 6000, and find the first output that changes. The smallest distance to m is the observed delay. No change means no dependence. First seed only.",
+  "expected": {
+    "E1": "held_nominal: 0 updated outputs when declared as default (all substitute) and when undeclared (all unknown), with historical availability 1. On nominal_tone its error is 0.",
+    "E2": "held_nominal falsely declared as new passes the contract with every output updated. The probe finds no dependence. The contract alone cannot detect a false declaration.",
+    "E3": "frozen: exactly one updated output, the rest after it retained, one censored hold, and a maximum age equal to that hold.",
+    "E4": "known_delay: every updated output has age k/fs within 1e-9 s and the probe returns k. A delayed control declared without delay is contradicted by the probe.",
+    "E5": "rate_change: complete holds last 4.9 ms before the change and 39.9 ms after it, except where the base method is not valid at the reporting instant. A hold that spans the change may differ.",
+    "E6": "burst_hold and dead_hold: no output declares a physical_s inside a gap, for any declared method.",
+    "E7": "dead_hold: at most one updated output from sample 5000 on, while the historical availability of ZeroCrossing there is 1.",
+    "E8": "burst_nan: RDFT without a reset has no updated output after the first gap. With resets it has one after every gap long enough for its window before the next.",
+    "E9": "heuristic: on clean_tone ZeroCrossing keeps declaring updates, so a long repeated run there is a false alarm. The alternating control has a repeated run of one sample although it measures nothing.",
+    "E10": "Each rejection of the contract is raised by one minimal stream, and the same stream without the defect is accepted.",
+    "E11": "Collecting a stream does not change any delivered bit or historical mask of the 40 registered methods, and their outputs equal those of origin/main at a1dfdfb.",
+    "E12": "Truncating the record does not change the earlier outputs, states or clocks of any declared method."
+  },
+  "failure": "An expectation that does not hold is reported as failed with its values and kept in the tables. Expectations, budgets, cases and seeds are not edited afterwards. A change to them needs a new id. Exceeding a budget is a result, not a failure of the study.",
+  "limits": [
+    "Budgets are provisional and the magnitudes have no cited requirement.",
+    "The age of the newest sample does not reveal how much of the window was repaired, nor the delay of its centre.",
+    "One sampling rate, one noise level, three seeds and fixed gap positions."
+  ]
+}
