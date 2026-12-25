@@ -1,7 +1,8 @@
 """Diagnosis of the SOGI-FLL adaptation and the SRF-PLL ripple. Issue #292.
 
-``diagnosis`` prints the tables of docs/next/FLL292.md and ``holdout`` the
-comparison on inputs that the diagnosis does not use.
+``diagnosis`` prints the tables of docs/next/FLL292.md, ``holdout`` the
+comparison on inputs that the diagnosis does not use and ``stress`` the worst
+errors flagged as valid during startup, abrupt events and loss of signal.
 """
 
 from __future__ import annotations
@@ -19,6 +20,14 @@ GAMMA = 50.0
 TWO_PI = 2 * math.pi
 QSG = {"SOGI_FLL": "heun", "DSOGI_FLL": "euler"}
 HOLDOUT_SEEDS = tuple(range(29201, 29213))
+NORMALIZED = {"adaptation_policy": "normalized-v1"}
+METHODS = {
+    "SOGI_FLL legacy": ("SOGI_FLL", {}),
+    "SOGI_FLL norm": ("SOGI_FLL", NORMALIZED),
+    "DSOGI_FLL legacy": ("DSOGI_FLL", {}),
+    "DSOGI_FLL norm": ("DSOGI_FLL", NORMALIZED),
+    "SOGI_PLL": ("SOGI_PLL", {}),
+}
 
 
 def sine(hz, fs=FS, phase=0.0):
@@ -273,29 +282,92 @@ def holdout():
         "dc 10%",
         "dropout 0.2 s",
     )
-    normalized = {"adaptation_policy": "normalized-v1"}
-    methods = {
-        "SOGI_FLL legacy": ("SOGI_FLL", {}),
-        "SOGI_FLL norm": ("SOGI_FLL", normalized),
-        "DSOGI_FLL legacy": ("DSOGI_FLL", {}),
-        "DSOGI_FLL norm": ("DSOGI_FLL", normalized),
-        "SOGI_PLL": ("SOGI_PLL", {}),
-    }
     print(f"RMSE in Hz over 1-2 s, mean (max) of {len(HOLDOUT_SEEDS)} seeds")
-    print("case | " + " | ".join(methods))
+    print("case | " + " | ".join(METHODS))
     for case in cases:
         cells = []
-        for name, config in methods.values():
+        inside = []
+        for name, config in METHODS.values():
             scores = []
+            event = []
             for seed in HOLDOUT_SEEDS:
                 voltage, hz = holdout_input(case, seed)
-                error = (run(name, voltage, **config) - hz)[int(FS) :]
-                scores.append(math.sqrt(np.mean(error**2)))
+                error = run(name, voltage, **config) - hz
+                scores.append(math.sqrt(np.mean(error[int(FS) :] ** 2)))
+                event.append(math.sqrt(np.mean(error[int(0.8 * FS) : int(FS)] ** 2)))
             cells.append(f"{np.mean(scores):.4f} ({max(scores):.4f})")
+            inside.append(f"{np.mean(event):.4f} ({max(event):.4f})")
+        if case == "dropout 0.2 s":
+            print("inside the dropout, 0.8-1.0 s | " + " | ".join(inside))
+            case = "recovery after the dropout"
         print(f"{case} | " + " | ".join(cells), flush=True)
+
+
+def stress_input(case, phase):
+    """Return one second of voltage and the first sample to score."""
+    n = int(FS)
+    event = n // 2
+    after = np.arange(n) >= event
+    turn = TWO_PI * 60 * np.arange(n) / FS + phase
+    if case == "noise only":
+        return np.random.default_rng(29292).normal(0, 0.01, n), 0
+    if case == "phase jump 90 deg":
+        return np.sin(turn + np.where(after, math.pi / 2, 0)), event
+    if case == "phase jump 30 deg":
+        return np.sin(turn + np.where(after, math.pi / 6, 0)), event
+    if case == "sag to 0.1 pu":
+        return np.sin(turn) * np.where(after, 0.1, 1.0), event
+    if case == "dropout 0.2 s":
+        lost = after & (np.arange(n) < event + 2000)
+        return np.where(lost, 0.0, np.sin(turn)), event
+    return np.sin(turn), 0
+
+
+def stress():
+    cases = (
+        "cold start",
+        "phase jump 90 deg",
+        "phase jump 30 deg",
+        "sag to 0.1 pu",
+        "dropout 0.2 s",
+        "noise only",
+    )
+    print("Worst |error| from 60 Hz over valid samples, unit sine, 24 phases")
+    print("(noise only: one trace). In brackets, ms from start or event until")
+    print("the error stays within 0.1 Hz, worst phase, over a 1 s record.")
+    print("case | " + " | ".join(METHODS))
+    invalid = 0
+    for case in cases:
+        phases = [0.0] if case == "noise only" else np.arange(24) * TWO_PI / 24
+        cells = []
+        for name, config in METHODS.values():
+            worst, settled = 0.0, 0.0
+            for phase in phases:
+                voltage, first = stress_input(case, phase)
+                est = EstimatorRegistry.get(name)(config={"fs": FS, **config})
+                out = [est.update(float(v), i / FS) for i, v in enumerate(voltage)]
+                valid = np.array([o.valid for o in out])[first:]
+                error = np.abs([o.frequency_hz - 60 for o in out])[first:]
+                worst = max(worst, error[valid].max())
+                late = np.flatnonzero(error > 0.1)
+                last = late[-1] + 1 if late.size else 0
+                settled = max(settled, math.inf if last == len(error) else last)
+                if first:
+                    invalid += int((~valid).sum())
+            cells.append(f"{worst:.3f} [{settled / FS * 1000:.1f}]")
+        print(f"{case} | " + " | ".join(cells), flush=True)
+    print(f"samples flagged invalid after an event, all methods: {invalid}")
+
+    print("== normalized-v1, unit sine plus 0.1 pu DC, RMSE in Hz over 1-2 s")
+    for f in (57.0, 60.0, 62.0):
+        voltage = sine(np.full(int(2 * FS), f)) + 0.1
+        for name in QSG:
+            error = run(name, voltage, **NORMALIZED)[int(FS) :] - f
+            print(f"{name:9s} {f:.0f} {math.sqrt(np.mean(error**2)):.4f}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("part", choices=("diagnosis", "holdout"))
-    {"diagnosis": diagnosis, "holdout": holdout}[parser.parse_args().part]()
+    parser.add_argument("part", choices=("diagnosis", "holdout", "stress"))
+    parts = {"diagnosis": diagnosis, "holdout": holdout, "stress": stress}
+    parts[parser.parse_args().part]()

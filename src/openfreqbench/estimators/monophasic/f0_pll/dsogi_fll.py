@@ -44,8 +44,12 @@ to qv to obtain an additional filtered quadrature signal qv_β:
     v_β[n]  = v_β[n-1] + Ts·ω̂·( k·e₂[n] - qv_β[n-1])
     qv_β[n] = qv_β[n-1] + Ts·ω̂·v_β[n-1]
 
-Amplitude-normalised FLL (Teodorescu 2011, eq. 4.29):
-─────────────────────────────────────────────────────
+Amplitude-normalised FLL
+────────────────────────
+  This is the energy-normalised form of Golestan et al. (2018), eq. 8,
+  DOI 10.1109/TPEL.2018.2808246.  An earlier version cited Teodorescu et al.
+  (2011), eq. 4.29, which has not been checked against the book.
+
   The FLL error exploits the cross-product between the primary signal
   and the time-derivative of its SOGI estimate:
     ε_FLL[n] = e₁[n] · qv_alpha[n]      (equivalent to v * d(v_alpha)/dt proxy)
@@ -158,7 +162,8 @@ class DSOGIFLLEstimator(BaseEstimator):
                     type="float",
                     values=[5.0, 10.0, 20.0, 50.0, 100.0, 200.0],
                     description=(
-                        "Normalised FLL adaptation gain [rad/s].  Because the "
+                        "FLL adaptation gain: rad/s^2 under legacy-v1, 1/s "
+                        "under normalized-v1.  Because the "
                         "FLL error is normalised by signal energy, gamma is "
                         "amplitude-invariant.  Increase for faster lock; "
                         "decrease to reduce noise sensitivity."
@@ -241,7 +246,7 @@ class DSOGIFLLEstimator(BaseEstimator):
         v_beta_n = self._v_beta + Ts * omega * (k * e2 - self._qv_beta)
         qv_beta_n = self._qv_beta + Ts * omega * self._v_beta
 
-        # ── Amplitude-normalised FLL (Teodorescu 2011, eq. 4.29) ─────────────
+        # ── Amplitude-normalised FLL ─────────────────────────────────────────
         # FLL error: cross-product of tracking error and quadrature output
         eps_fll = e1 * qv_alpha_n
         # Signal energy normalisation (removes amplitude dependence of gamma)

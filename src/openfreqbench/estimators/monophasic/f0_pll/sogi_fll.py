@@ -18,12 +18,12 @@ SOGI state equations (continuous-time):
 At resonance (ω̂ → ω_true), v_alpha → v(t) and v_β → -V·cos(ωt),
 providing the orthogonal pair needed for amplitude and phase estimation.
 
-FLL adaptation (Teodorescu 2011, §4.1):
+FLL adaptation:
     The frequency update exploits the sign of the cross-product
-    e[n]·v_β[n], which is positive when ω̂ < ω_true and negative
-    when ω̂ > ω_true:
+    e[n]·v_β[n], whose cycle mean is positive when ω̂ > ω_true and
+    negative when ω̂ < ω_true near lock:
 
-        ω̂[n] = ω̂[n-1] + gamma · (v[n] - v_alpha[n]) · v_β[n] · Ts
+        ω̂[n] = ω̂[n-1] - gamma · (v[n] - v_alpha[n]) · v_β[n] · Ts
 
     The code divides this product by the half-cycle mean of v_α² + v_β², so
     the adaptation is already amplitude-invariant.  It omits the k·ω̂ factor
@@ -155,7 +155,8 @@ class SOGIFLLEstimator(BaseEstimator):
                     type="float",
                     values=[10.0, 50.0, 100.0, 150.0],
                     description=(
-                        "FLL adaptation gain [rad/s].  Governs frequency "
+                        "FLL adaptation gain: rad/s^2 under legacy-v1, 1/s "
+                        "under normalized-v1.  Governs frequency "
                         "convergence speed.  Increase for faster lock; "
                         "decrease to reduce noise sensitivity."
                     ),
