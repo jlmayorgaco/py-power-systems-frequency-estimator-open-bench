@@ -13,6 +13,10 @@
 - Select the Hann two-point correction for `IpDFT` with `interpolation_policy: hann-v1`. The default `legacy-v1` keeps the published outputs, which read 62.32 Hz on a clean 60 Hz tone. See the [bias derivation and limits](docs/next/IPDFT291.md).
 - Check rolling state, covariance, signed derivatives, missing data and archived source identity. The [milestone index](docs/next/V0.5.0.md) links the review records and performance measurements.
 
+### Changed
+
+- `ofb list`, estimator descriptors and the catalog now label `WLS` as family `Spectral` with complexity O(N), in place of `Recursive` and O(N²). Its outputs, `family_path` and the frozen protocol records are unchanged.
+
 ## [0.4.0] - 2026-12-19
 
 ### Added
