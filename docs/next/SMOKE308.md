@@ -79,7 +79,7 @@ Se conservan los resúmenes [anterior](evidencia/smoke308-3x3-antes.json) y [pos
 
 `RMSE_HZ` excluye la ventana del evento, desde 0,25 s antes hasta 2,5 s después. En estos registros de 2 s solo puntúa el tramo previo, a 60 Hz. Por eso `Baseline_Passthrough` marca 0, igual que la ventana de 64 anterior. El RMSE de sintonía sí cubre el evento. Los dos valores no son comparables.
 
-El primer escenario de la receta, `G1_E1_Pure_60Hz`, no está registrado (el identificador es `G1_E1_1_Pure_60Hz`). `ofb smoke` omite sus tres pares y sale con código 0. Este cambio no lo corrige.
+El primer escenario de la receta, `G1_E1_Pure_60Hz`, no está registrado (el identificador es `G1_E1_1_Pure_60Hz`). `ofb smoke` omite sus tres pares y sale con código 0. Este cambio no lo corrige. Corregido después en #315: la receta usa el identificador registrado y un nombre desconocido detiene `ofb smoke` con código 1. Las cifras de esta sección corresponden a la receta anterior, con seis pares.
 
 ## Resultados guardados
 

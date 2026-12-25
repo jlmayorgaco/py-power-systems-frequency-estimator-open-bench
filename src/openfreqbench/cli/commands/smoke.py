@@ -25,7 +25,8 @@ Output directory layout:
 
 Exit codes:
   0  every pair produced a result (some tuning trials may have failed)
-  1  no pair produced a result, or the config could not be read
+  1  no pair produced a result, the config could not be read, or it names an
+     unregistered scenario or estimator (nothing is run or written)
   3  some pairs produced a result and others did not
 """
 
@@ -33,12 +34,14 @@ from __future__ import annotations
 
 import contextlib
 from dataclasses import asdict
+import difflib
 import json
 from pathlib import Path
 import time
 from typing import Annotated, Any
 
 from rich.console import Console
+from rich.markup import escape
 from rich.progress import Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table
 import typer
@@ -65,6 +68,29 @@ _KEY_METRICS = (
 )
 
 
+def _name_key(name: str) -> list[str]:
+    """Ignore case and the order of underscore-separated parts."""
+    return sorted(name.casefold().split("_"))
+
+
+def unknown_names(cfg: BenchmarkConfig) -> list[str]:
+    """One message per unregistered scenario or estimator name in ``cfg``."""
+    problems = []
+    for kind, ids, known in (
+        ("scenario", [s.id for s in cfg.scenarios], ScenarioRegistry.list_names()),
+        ("estimator", [e.id for e in cfg.estimators], EstimatorRegistry.list_names()),
+    ):
+        for name in dict.fromkeys(ids):
+            if name not in known:
+                same = [k for k in known if _name_key(k) == _name_key(name)]
+                close = list(
+                    dict.fromkeys(same + difflib.get_close_matches(name, known)),
+                )
+                hint = f" (close matches: {', '.join(close)})" if close else ""
+                problems.append(f"unknown {kind} {name!r}{hint}")
+    return problems
+
+
 def smoke_cmd(
     config: Annotated[Path, typer.Argument(help="Path to benchmark YAML.")],
     output: Annotated[
@@ -89,6 +115,12 @@ def smoke_cmd(
     except Exception as exc:
         console.print(f"[red]Config parse error:[/red] {exc}")
         raise typer.Exit(code=1) from exc
+    problems = unknown_names(cfg)
+    if problems:
+        console.print(f"[red]Invalid config:[/red] {config}")
+        for problem in problems:
+            console.print(escape(problem), soft_wrap=True, highlight=False)
+        raise typer.Exit(code=1)
 
     ts = time.strftime("%Y%m%d_%H%M%S", time.gmtime())
     root = Path(output or cfg.benchmark.output_dir)

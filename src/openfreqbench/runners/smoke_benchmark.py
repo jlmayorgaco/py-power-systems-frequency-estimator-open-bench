@@ -377,10 +377,17 @@ class SmokeBenchmarkRunner:
         Run the full NxM benchmark.
 
         progress_cb: optional callable(label: str) called before each pair.
+
+        A name that is not registered raises the registry's ``KeyError`` before
+        any pair runs.
         """
         pairs: list[PairResult] = []
         scenario_ids = [s.id for s in scenario_cfgs]
         estimator_ids = [e.id for e in estimator_cfgs]
+        for scenario_id in scenario_ids:
+            scenario_registry.get(scenario_id)
+        for estimator_id in estimator_ids:
+            estimator_registry.get(estimator_id)
 
         for scen_cfg in scenario_cfgs:
             for est_cfg in estimator_cfgs:
@@ -388,19 +395,14 @@ class SmokeBenchmarkRunner:
                 if progress_cb:
                     progress_cb(label)
 
-                try:
-                    scenario = scenario_registry.build(
-                        scen_cfg.id,
-                        scen_cfg.params or None,
-                    )
-                    estimator = estimator_registry.build(
-                        est_cfg.id,
-                        est_cfg.params or None,
-                    )
-                except KeyError as exc:
-                    if self.verbose:
-                        print(f"[WARN] Registry error for {label}: {exc}")
-                    continue
+                scenario = scenario_registry.build(
+                    scen_cfg.id,
+                    scen_cfg.params or None,
+                )
+                estimator = estimator_registry.build(
+                    est_cfg.id,
+                    est_cfg.params or None,
+                )
 
                 perturb_specs: dict[str, MCPerturbSpec] = dict(
                     scen_cfg.mc_perturbations,

@@ -6,7 +6,7 @@
 
 | Group | ID | Description |
 |-------|----|-------------|
-| G1 | G1_E1_Pure_60Hz | Pure 60 Hz sine, no noise |
+| G1 | G1_E1_1_Pure_60Hz | Pure 60 Hz sine, no noise |
 | G2 | (pending) | Frequency step/ramp |
 | G3 | (pending) | Noisy/harmonic distorted |
 | G4 | (pending) | Real PMU waveforms |

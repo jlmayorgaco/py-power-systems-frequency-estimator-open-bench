@@ -13,7 +13,7 @@ artifacts/
 
 ```json
 {
-  "scenario_id": "G1_E1_Pure_60Hz",
+  "scenario_id": "G1_E1_1_Pure_60Hz",
   "method_id": "ZeroCrossing",
   "seed": 0,
   "schema_version": "v1",
@@ -50,3 +50,6 @@ is not `ok` is not run: `n_runs` is 0, `best_params` and `aggregated` are `{}`,
 statistics are null. `scenario_failed` and `no_window` are not estimator failures.
 
 Exit code: 0 when every pair has a result, 1 when none has, 3 when only some have.
+
+A recipe that names an unregistered scenario or estimator also exits 1, lists
+every unknown name with close matches, and runs and writes nothing.
