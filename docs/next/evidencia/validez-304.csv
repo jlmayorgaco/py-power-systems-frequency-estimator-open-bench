@@ -1,0 +1,226 @@
+fixture,nominal_hz,method,options,planned_samples,coverage_legacy,rmse_legacy_hz,coverage_in_band,rmse_in_band_hz,coverage_shared,rmse_shared_hz,comparison
+tone +0,50.000000,IpDFT,default,15000,1.000000,2.476410,1.000000,2.476410,1.000000,2.476410,eligible
+tone +1,50.000000,IpDFT,default,15000,1.000000,1.809062,1.000000,1.809062,1.000000,1.809062,eligible
+tone -2.7,50.000000,IpDFT,default,15000,1.000000,2.238609,1.000000,2.238609,1.000000,2.238609,eligible
+tone +2.7,50.000000,IpDFT,default,15000,1.000000,0.674666,1.000000,0.674666,1.000000,0.674666,eligible
+short window,50.000000,IpDFT,window_size=128,15000,1.000000,9.085182,0.243200,5.311256,0.243200,5.311256,withheld
+short window,50.000000,IpDFT,window_size=256,15000,1.000000,5.756600,1.000000,5.756600,1.000000,5.756600,eligible
+short window,50.000000,IpDFT,window_size=512,15000,1.000000,0.782978,1.000000,0.782978,1.000000,0.782978,eligible
+tone +0,60.000000,IpDFT,default,15000,1.000000,2.320015,1.000000,2.320015,1.000000,2.320015,eligible
+tone +1,60.000000,IpDFT,default,15000,1.000000,1.652685,1.000000,1.652685,1.000000,1.652685,eligible
+tone -2.7,60.000000,IpDFT,default,15000,1.000000,2.395063,1.000000,2.395063,1.000000,2.395063,eligible
+tone +2.7,60.000000,IpDFT,default,15000,1.000000,0.518241,1.000000,0.518241,1.000000,0.518241,eligible
+short window,60.000000,IpDFT,window_size=128,15000,1.000000,7.661024,0.304533,13.882555,0.304533,13.882555,withheld
+short window,60.000000,IpDFT,window_size=256,15000,1.000000,0.975349,1.000000,0.975349,1.000000,0.975349,eligible
+short window,60.000000,IpDFT,window_size=512,15000,1.000000,5.583998,1.000000,5.583998,1.000000,5.583998,eligible
+outside 20 Hz,60.000000,IpDFT,default,15000,1.000000,20.978738,0.000000,,0.000000,,withheld
+outside 30 Hz,60.000000,IpDFT,default,15000,1.000000,30.000000,0.000000,,0.000000,,withheld
+outside 39 Hz,60.000000,IpDFT,default,15000,1.000000,3.300181,0.000000,,0.000000,,withheld
+outside 85 Hz,60.000000,IpDFT,default,15000,1.000000,25.000000,0.000000,,0.000000,,withheld
+outside 100 Hz,60.000000,IpDFT,default,15000,1.000000,40.000000,0.000000,,0.000000,,withheld
+outside 120 Hz,60.000000,IpDFT,default,15000,1.000000,60.000000,0.000000,,0.000000,,withheld
+outside 300 Hz,60.000000,IpDFT,default,15000,1.000000,240.000000,0.000000,,0.000000,,withheld
+silence,60.000000,IpDFT,default,15000,1.000000,,0.000000,,0.000000,,withheld
+constant,60.000000,IpDFT,default,15000,1.000000,,0.000000,,0.000000,,withheld
+noise only,60.000000,IpDFT,default,15000,1.000000,,0.726933,,0.726933,,withheld
+constant with 1 ULP steps,60.000000,IpDFT,default,15000,1.000000,,0.000000,,0.000000,,withheld
+constant with 1e-4 steps,60.000000,IpDFT,default,15000,1.000000,,0.000000,,0.000000,,withheld
+decaying constant,60.000000,IpDFT,default,15000,1.000000,,0.000000,,0.000000,,withheld
+ramp,60.000000,IpDFT,default,15000,1.000000,,0.000000,,0.000000,,withheld
+1e-300 alternation,60.000000,IpDFT,default,15000,1.000000,,0.000000,,0.000000,,withheld
+tone +0,50.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,0.007447,1.000000,0.007447,1.000000,0.007447,eligible
+tone +1,50.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,0.005679,1.000000,0.005679,1.000000,0.005679,eligible
+tone -2.7,50.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,0.006978,1.000000,0.006978,1.000000,0.006978,eligible
+tone +2.7,50.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,0.003561,1.000000,0.003561,1.000000,0.003561,eligible
+short window,50.000000,IpDFT,window_size=128;interpolation_policy=hann-v1,15000,1.000000,11.146971,0.317933,13.277403,0.317933,13.277403,withheld
+short window,50.000000,IpDFT,window_size=256;interpolation_policy=hann-v1,15000,1.000000,0.757944,1.000000,0.757944,1.000000,0.757944,eligible
+short window,50.000000,IpDFT,window_size=512;interpolation_policy=hann-v1,15000,1.000000,0.067018,1.000000,0.067018,1.000000,0.067018,eligible
+tone +0,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,0.006966,1.000000,0.006966,1.000000,0.006966,eligible
+tone +1,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,0.005095,1.000000,0.005095,1.000000,0.005095,eligible
+tone -2.7,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,0.007180,1.000000,0.007180,1.000000,0.007180,eligible
+tone +2.7,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,0.002344,1.000000,0.002344,1.000000,0.002344,eligible
+short window,60.000000,IpDFT,window_size=128;interpolation_policy=hann-v1,15000,1.000000,6.591904,0.445333,9.877982,0.445333,9.877982,withheld
+short window,60.000000,IpDFT,window_size=256;interpolation_policy=hann-v1,15000,1.000000,0.783877,1.000000,0.783877,1.000000,0.783877,eligible
+short window,60.000000,IpDFT,window_size=512;interpolation_policy=hann-v1,15000,1.000000,0.033704,1.000000,0.033704,1.000000,0.033704,eligible
+outside 20 Hz,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,40.000000,0.000000,,0.000000,,withheld
+outside 30 Hz,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,30.000000,0.000000,,0.000000,,withheld
+outside 39 Hz,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,21.000000,0.000000,,0.000000,,withheld
+outside 85 Hz,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,25.000000,0.000000,,0.000000,,withheld
+outside 100 Hz,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,40.000000,0.000000,,0.000000,,withheld
+outside 120 Hz,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,60.000000,0.000000,,0.000000,,withheld
+outside 300 Hz,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,240.000000,0.000000,,0.000000,,withheld
+silence,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,,0.000000,,0.000000,,withheld
+constant,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,,0.000000,,0.000000,,withheld
+noise only,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,,0.761067,,0.761067,,withheld
+constant with 1 ULP steps,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,,0.000000,,0.000000,,withheld
+constant with 1e-4 steps,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,,0.000000,,0.000000,,withheld
+decaying constant,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,,0.000000,,0.000000,,withheld
+ramp,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,,0.000000,,0.000000,,withheld
+1e-300 alternation,60.000000,IpDFT,interpolation_policy=hann-v1,15000,1.000000,,0.000000,,0.000000,,withheld
+tone +0,50.000000,FFTPeak,default,15000,1.000000,0.604355,1.000000,0.604355,1.000000,0.604355,eligible
+tone +1,50.000000,FFTPeak,default,15000,1.000000,0.882977,1.000000,0.882977,1.000000,0.882977,eligible
+tone -2.7,50.000000,FFTPeak,default,15000,1.000000,1.437531,1.000000,1.437531,1.000000,1.437531,eligible
+tone +2.7,50.000000,FFTPeak,default,15000,1.000000,1.026746,1.000000,1.026746,1.000000,1.026746,eligible
+short window,50.000000,FFTPeak,window_size=64,15000,0.000000,,0.000000,,0.000000,,withheld
+short window,50.000000,FFTPeak,window_size=128,15000,1.000000,11.852884,0.281600,15.613731,0.281600,15.613731,withheld
+short window,50.000000,FFTPeak,window_size=256,15000,1.000000,10.000000,0.000000,,0.000000,,withheld
+tone +0,60.000000,FFTPeak,default,15000,1.000000,0.344846,1.000000,0.344846,1.000000,0.344846,eligible
+tone +1,60.000000,FFTPeak,default,15000,1.000000,0.571595,1.000000,0.571595,1.000000,0.571595,eligible
+tone -2.7,60.000000,FFTPeak,default,15000,1.000000,0.318094,1.000000,0.318094,1.000000,0.318094,eligible
+tone +2.7,60.000000,FFTPeak,default,15000,1.000000,0.880749,1.000000,0.880749,1.000000,0.880749,eligible
+short window,60.000000,FFTPeak,window_size=64,15000,0.000000,,0.000000,,0.000000,,withheld
+short window,60.000000,FFTPeak,window_size=128,15000,1.000000,7.196168,0.364267,11.923166,0.364267,11.923166,withheld
+short window,60.000000,FFTPeak,window_size=256,15000,1.000000,1.354693,1.000000,1.354693,1.000000,1.354693,eligible
+outside 20 Hz,60.000000,FFTPeak,default,15000,1.000000,48.496247,0.000000,,0.000000,,withheld
+outside 30 Hz,60.000000,FFTPeak,default,15000,1.000000,44.640200,0.000000,,0.000000,,withheld
+outside 39 Hz,60.000000,FFTPeak,default,15000,1.000000,21.000000,0.000000,,0.000000,,withheld
+outside 85 Hz,60.000000,FFTPeak,default,15000,1.000000,25.000000,0.000000,,0.000000,,withheld
+outside 100 Hz,60.000000,FFTPeak,default,15000,1.000000,40.000000,0.000000,,0.000000,,withheld
+outside 120 Hz,60.000000,FFTPeak,default,15000,1.000000,52.328892,0.000000,,0.000000,,withheld
+outside 300 Hz,60.000000,FFTPeak,default,15000,1.000000,240.000000,0.000000,,0.000000,,withheld
+silence,60.000000,FFTPeak,default,15000,0.000000,,0.000000,,0.000000,,withheld
+constant,60.000000,FFTPeak,default,15000,0.000000,,0.000000,,0.000000,,withheld
+noise only,60.000000,FFTPeak,default,15000,1.000000,,0.394733,,0.394733,,withheld
+constant with 1 ULP steps,60.000000,FFTPeak,default,15000,1.000000,,0.000000,,0.000000,,withheld
+constant with 1e-4 steps,60.000000,FFTPeak,default,15000,1.000000,,0.000000,,0.000000,,withheld
+decaying constant,60.000000,FFTPeak,default,15000,1.000000,,0.000000,,0.000000,,withheld
+ramp,60.000000,FFTPeak,default,15000,1.000000,,0.000000,,0.000000,,withheld
+1e-300 alternation,60.000000,FFTPeak,default,15000,1.000000,,0.000000,,0.000000,,withheld
+tone +0,50.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,0.031279,1.000000,0.031279,1.000000,0.031279,eligible
+tone +1,50.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,0.028227,1.000000,0.028227,1.000000,0.028227,eligible
+tone -2.7,50.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,0.037807,1.000000,0.037807,1.000000,0.037807,eligible
+tone +2.7,50.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,0.022267,1.000000,0.022267,1.000000,0.022267,eligible
+short window,50.000000,FFTPeak,window_size=64;interpolation_policy=hann-three-point-v1,15000,0.000000,,0.000000,,0.000000,,withheld
+short window,50.000000,FFTPeak,window_size=128;interpolation_policy=hann-three-point-v1,15000,1.000000,10.685121,0.324267,11.987668,0.324267,11.987668,withheld
+short window,50.000000,FFTPeak,window_size=256;interpolation_policy=hann-three-point-v1,15000,1.000000,0.415656,1.000000,0.415656,1.000000,0.415656,eligible
+tone +0,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,0.004974,1.000000,0.004974,1.000000,0.004974,eligible
+tone +1,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,0.008346,1.000000,0.008346,1.000000,0.008346,eligible
+tone -2.7,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,0.005173,1.000000,0.005173,1.000000,0.005173,eligible
+tone +2.7,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,0.013667,1.000000,0.013667,1.000000,0.013667,eligible
+short window,60.000000,FFTPeak,window_size=64;interpolation_policy=hann-three-point-v1,15000,0.000000,,0.000000,,0.000000,,withheld
+short window,60.000000,FFTPeak,window_size=128;interpolation_policy=hann-three-point-v1,15000,1.000000,9.149289,0.543467,12.410832,0.543467,12.410832,withheld
+short window,60.000000,FFTPeak,window_size=256;interpolation_policy=hann-three-point-v1,15000,1.000000,0.361543,1.000000,0.361543,1.000000,0.361543,eligible
+outside 20 Hz,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,40.000000,0.000000,,0.000000,,withheld
+outside 30 Hz,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,30.000000,0.000000,,0.000000,,withheld
+outside 39 Hz,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,21.000000,0.000000,,0.000000,,withheld
+outside 85 Hz,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,25.000000,0.000000,,0.000000,,withheld
+outside 100 Hz,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,40.000000,0.000000,,0.000000,,withheld
+outside 120 Hz,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,60.000000,0.000000,,0.000000,,withheld
+outside 300 Hz,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,240.000000,0.000000,,0.000000,,withheld
+silence,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,0.000000,,0.000000,,0.000000,,withheld
+constant,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,0.000000,,0.000000,,0.000000,,withheld
+noise only,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,,0.463000,,0.463000,,withheld
+constant with 1 ULP steps,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,,0.000000,,0.000000,,withheld
+constant with 1e-4 steps,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,,0.000000,,0.000000,,withheld
+decaying constant,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,,0.000000,,0.000000,,withheld
+ramp,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,,0.000000,,0.000000,,withheld
+1e-300 alternation,60.000000,FFTPeak,interpolation_policy=hann-three-point-v1,15000,1.000000,,0.000000,,0.000000,,withheld
+tone +0,50.000000,RDFT,default,15000,1.000000,8.508555,0.840000,8.246954,0.840000,8.246954,withheld
+tone +1,50.000000,RDFT,default,15000,1.000000,9.415350,0.854400,9.143668,0.854400,9.143668,withheld
+tone -2.7,50.000000,RDFT,default,15000,1.000000,6.204417,0.830267,5.980824,0.830267,5.980824,withheld
+tone +2.7,50.000000,RDFT,default,15000,1.000000,10.949510,0.861867,10.668492,0.861867,10.668492,withheld
+short window,50.000000,RDFT,window_size=64,15000,1.000000,15.266921,0.180000,13.092517,0.180000,13.092517,withheld
+short window,50.000000,RDFT,window_size=128,15000,1.000000,13.623645,0.600000,15.905211,0.600000,15.905211,withheld
+tone +0,60.000000,RDFT,default,15000,1.000000,11.056990,1.000000,11.056990,1.000000,11.056990,eligible
+tone +1,60.000000,RDFT,default,15000,1.000000,10.529073,1.000000,10.529073,1.000000,10.529073,eligible
+tone -2.7,60.000000,RDFT,default,15000,1.000000,12.432167,1.000000,12.432167,1.000000,12.432167,eligible
+tone +2.7,60.000000,RDFT,default,15000,1.000000,9.608028,1.000000,9.608028,1.000000,9.608028,eligible
+short window,60.000000,RDFT,window_size=64,15000,1.000000,17.122198,0.240000,12.157710,0.240000,12.157710,withheld
+short window,60.000000,RDFT,window_size=128,15000,1.000000,11.056990,1.000000,11.056990,1.000000,11.056990,eligible
+outside 20 Hz,60.000000,RDFT,default,15000,1.000000,25.913203,0.168000,43.049572,0.168000,43.049572,withheld
+outside 30 Hz,60.000000,RDFT,default,15000,1.000000,19.637413,0.268000,33.466190,0.268000,33.466190,withheld
+outside 39 Hz,60.000000,RDFT,default,15000,1.000000,15.567069,0.382400,25.074119,0.382400,25.074119,withheld
+outside 85 Hz,60.000000,RDFT,default,15000,1.000000,5.455307,0.244000,6.141114,0.244000,6.141114,withheld
+outside 100 Hz,60.000000,RDFT,default,15000,1.000000,20.535004,0.120000,20.891701,0.120000,20.891701,withheld
+outside 120 Hz,60.000000,RDFT,default,15000,1.000000,40.234144,0.072000,40.315527,0.072000,40.315527,withheld
+outside 300 Hz,60.000000,RDFT,default,15000,0.000000,,0.000000,,0.000000,,withheld
+silence,60.000000,RDFT,default,15000,0.000000,,0.000000,,0.000000,,withheld
+constant,60.000000,RDFT,default,15000,0.000000,,0.000000,,0.000000,,withheld
+noise only,60.000000,RDFT,default,15000,1.000000,,0.343867,,0.343867,,withheld
+constant with 1 ULP steps,60.000000,RDFT,default,15000,0.000000,,0.000000,,0.000000,,withheld
+constant with 1e-4 steps,60.000000,RDFT,default,15000,1.000000,,0.834667,,0.834667,,withheld
+decaying constant,60.000000,RDFT,default,15000,0.000000,,0.000000,,0.000000,,withheld
+ramp,60.000000,RDFT,default,15000,0.000000,,0.000000,,0.000000,,withheld
+1e-300 alternation,60.000000,RDFT,default,15000,0.000000,,0.000000,,0.000000,,withheld
+tone +0,50.000000,RDFT,window_policy=nominal-cycles-v1,15000,1.000000,0.000000,1.000000,0.000000,1.000000,0.000000,eligible
+tone +1,50.000000,RDFT,window_policy=nominal-cycles-v1,15000,1.000000,0.706463,1.000000,0.706463,1.000000,0.706463,eligible
+tone -2.7,50.000000,RDFT,window_policy=nominal-cycles-v1,15000,1.000000,1.839654,1.000000,1.839654,1.000000,1.839654,eligible
+tone +2.7,50.000000,RDFT,window_policy=nominal-cycles-v1,15000,1.000000,1.937900,1.000000,1.937900,1.000000,1.937900,eligible
+tone +0,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,1.000000,0.000000,1.000000,0.000000,1.000000,0.000000,eligible
+tone +1,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,1.000000,0.702022,1.000000,0.702022,1.000000,0.702022,eligible
+tone -2.7,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,1.000000,1.840583,1.000000,1.840583,1.000000,1.840583,eligible
+tone +2.7,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,1.000000,1.920202,1.000000,1.920202,1.000000,1.920202,eligible
+outside 20 Hz,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,0.000000,,0.000000,,0.000000,,withheld
+outside 30 Hz,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,1.000000,14.876043,0.268000,22.769196,0.268000,22.769196,withheld
+outside 39 Hz,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,1.000000,9.186287,0.414800,14.159116,0.414800,14.159116,withheld
+outside 85 Hz,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,1.000000,14.151500,0.492000,19.080249,0.492000,19.080249,withheld
+outside 100 Hz,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,0.000000,,0.000000,,0.000000,,withheld
+outside 120 Hz,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,0.000000,,0.000000,,0.000000,,withheld
+outside 300 Hz,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,0.000000,,0.000000,,0.000000,,withheld
+silence,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,0.000000,,0.000000,,0.000000,,withheld
+constant,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,0.000000,,0.000000,,0.000000,,withheld
+noise only,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,1.000000,,0.518867,,0.518867,,withheld
+constant with 1 ULP steps,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,0.000000,,0.000000,,0.000000,,withheld
+constant with 1e-4 steps,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,1.000000,,0.835000,,0.835000,,withheld
+decaying constant,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,0.000000,,0.000000,,0.000000,,withheld
+ramp,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,0.000000,,0.000000,,0.000000,,withheld
+1e-300 alternation,60.000000,RDFT,window_policy=nominal-cycles-v1,15000,0.000000,,0.000000,,0.000000,,withheld
+tone +0,50.000000,WLS,default,15000,1.000000,0.746264,1.000000,0.746264,1.000000,0.746264,eligible
+tone +1,50.000000,WLS,default,15000,1.000000,0.593948,1.000000,0.593948,1.000000,0.593948,eligible
+tone -2.7,50.000000,WLS,default,15000,1.000000,0.794211,1.000000,0.794211,1.000000,0.794211,eligible
+tone +2.7,50.000000,WLS,default,15000,1.000000,0.209554,1.000000,0.209554,1.000000,0.209554,eligible
+short window,50.000000,WLS,window_size=64,15000,1.000000,18.669260,0.068267,18.459591,0.068267,18.459591,withheld
+short window,50.000000,WLS,window_size=128,15000,1.000000,6.127981,0.761067,4.236408,0.761067,4.236408,withheld
+short window,50.000000,WLS,window_size=256,15000,1.000000,1.115082,1.000000,1.115082,1.000000,1.115082,eligible
+tone +0,60.000000,WLS,default,15000,1.000000,0.602996,1.000000,0.602996,1.000000,0.602996,eligible
+tone +1,60.000000,WLS,default,15000,1.000000,0.458771,1.000000,0.458771,1.000000,0.458771,eligible
+tone -2.7,60.000000,WLS,default,15000,1.000000,0.669116,1.000000,0.669116,1.000000,0.669116,eligible
+tone +2.7,60.000000,WLS,default,15000,1.000000,0.134053,1.000000,0.134053,1.000000,0.134053,eligible
+short window,60.000000,WLS,window_size=64,15000,1.000000,19.162822,0.102400,8.934960,0.102400,8.934960,withheld
+short window,60.000000,WLS,window_size=128,15000,1.000000,4.223965,1.000000,4.223965,1.000000,4.223965,eligible
+short window,60.000000,WLS,window_size=256,15000,1.000000,2.615667,1.000000,2.615667,1.000000,2.615667,eligible
+outside 20 Hz,60.000000,WLS,default,15000,1.000000,27.926602,1.000000,27.926602,1.000000,27.926602,eligible
+outside 30 Hz,60.000000,WLS,default,15000,1.000000,10.000034,0.000000,,0.000000,,withheld
+outside 39 Hz,60.000000,WLS,default,15000,1.000000,1.000034,0.000000,,0.000000,,withheld
+outside 85 Hz,60.000000,WLS,default,15000,1.000000,5.000034,0.000000,,0.000000,,withheld
+outside 100 Hz,60.000000,WLS,default,15000,1.000000,27.962753,1.000000,27.962753,1.000000,27.962753,eligible
+outside 120 Hz,60.000000,WLS,default,15000,1.000000,48.089995,1.000000,48.089995,1.000000,48.089995,eligible
+outside 300 Hz,60.000000,WLS,default,15000,1.000000,224.508433,1.000000,224.508433,1.000000,224.508433,eligible
+silence,60.000000,WLS,default,15000,1.000000,,0.000000,,0.000000,,withheld
+constant,60.000000,WLS,default,15000,1.000000,,0.000000,,0.000000,,withheld
+noise only,60.000000,WLS,default,15000,1.000000,,0.744000,,0.744000,,withheld
+constant with 1 ULP steps,60.000000,WLS,default,15000,1.000000,,1.000000,,1.000000,,eligible
+constant with 1e-4 steps,60.000000,WLS,default,15000,1.000000,,1.000000,,1.000000,,eligible
+decaying constant,60.000000,WLS,default,15000,1.000000,,1.000000,,1.000000,,eligible
+ramp,60.000000,WLS,default,15000,1.000000,,1.000000,,1.000000,,eligible
+1e-300 alternation,60.000000,WLS,default,15000,1.000000,,0.000000,,0.000000,,withheld
+tone +0,50.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,0.000015,1.000000,0.000015,1.000000,0.000015,eligible
+tone +1,50.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,0.000009,1.000000,0.000009,1.000000,0.000009,eligible
+tone -2.7,50.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,0.000012,1.000000,0.000012,1.000000,0.000012,eligible
+tone +2.7,50.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,0.000013,1.000000,0.000013,1.000000,0.000013,eligible
+short window,50.000000,WLS,window_size=64;criterion_policy=real-ls-v1,15000,1.000000,0.000015,1.000000,0.000015,1.000000,0.000015,eligible
+short window,50.000000,WLS,window_size=128;criterion_policy=real-ls-v1,15000,1.000000,0.000015,1.000000,0.000015,1.000000,0.000015,eligible
+short window,50.000000,WLS,window_size=256;criterion_policy=real-ls-v1,15000,1.000000,0.000015,1.000000,0.000015,1.000000,0.000015,eligible
+tone +0,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,0.000013,1.000000,0.000013,1.000000,0.000013,eligible
+tone +1,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,0.000008,1.000000,0.000008,1.000000,0.000008,eligible
+tone -2.7,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,0.000012,1.000000,0.000012,1.000000,0.000012,eligible
+tone +2.7,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,0.000012,1.000000,0.000012,1.000000,0.000012,eligible
+short window,60.000000,WLS,window_size=64;criterion_policy=real-ls-v1,15000,1.000000,0.000013,1.000000,0.000013,1.000000,0.000013,eligible
+short window,60.000000,WLS,window_size=128;criterion_policy=real-ls-v1,15000,1.000000,0.000013,1.000000,0.000013,1.000000,0.000013,eligible
+short window,60.000000,WLS,window_size=256;criterion_policy=real-ls-v1,15000,1.000000,0.000013,1.000000,0.000013,1.000000,0.000013,eligible
+outside 20 Hz,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,28.139067,1.000000,28.139067,1.000000,28.139067,eligible
+outside 30 Hz,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,10.000034,0.000000,,0.000000,,withheld
+outside 39 Hz,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,1.000034,0.000000,,0.000000,,withheld
+outside 85 Hz,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,5.000034,0.000000,,0.000000,,withheld
+outside 100 Hz,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,27.993910,1.000000,27.993910,1.000000,27.993910,eligible
+outside 120 Hz,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,48.138374,1.000000,48.138374,1.000000,48.138374,eligible
+outside 300 Hz,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,224.629026,1.000000,224.629026,1.000000,224.629026,eligible
+silence,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,,0.000000,,0.000000,,withheld
+constant,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,,0.000000,,0.000000,,withheld
+noise only,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,,0.744000,,0.744000,,withheld
+constant with 1 ULP steps,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,,1.000000,,1.000000,,eligible
+constant with 1e-4 steps,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,,1.000000,,1.000000,,eligible
+decaying constant,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,,1.000000,,1.000000,,eligible
+ramp,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,,1.000000,,1.000000,,eligible
+1e-300 alternation,60.000000,WLS,criterion_policy=real-ls-v1,15000,1.000000,,0.000000,,0.000000,,withheld
+first 1000 samples,50.000000,WLS,window_size=128;hop_size=256,1000,0.873000,7.489341,0.489000,4.648579,0.489000,4.648579,withheld

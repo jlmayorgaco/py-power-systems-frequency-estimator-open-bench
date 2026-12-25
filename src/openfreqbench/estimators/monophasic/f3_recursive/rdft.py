@@ -40,6 +40,7 @@ from openfreqbench.estimators.common.types import (
     TuningParam,
     TuningSpec,
 )
+from openfreqbench.estimators.common.validity import requires_in_band
 
 
 def integer_cycle_window(fs: float, nominal_hz: float, cycles: SupportsIndex) -> int:
@@ -96,6 +97,11 @@ class RDFTEstimator(BaseEstimator):
     and spans ``nominal_cycles`` (default 3) cycles of ``nominal_hz``, which
     must be a whole number of samples. This cancels the negative-frequency
     image at the nominal frequency only.
+
+    The optional ``validity_policy`` selects the mask only, never the frequency.
+    "legacy-v1" (default) keeps ``valid`` while the previous output is held
+    because the raw estimate left the band. "in-band-v1" withdraws validity on
+    those samples and while the whole window is constant.
     """
 
     SPEC = EstimatorSpec(
@@ -175,6 +181,10 @@ class RDFTEstimator(BaseEstimator):
         self._buf: deque[float] = deque([0.0] * N, maxlen=N)
         self._X: complex = 0j
         self._tracking = False
+        self._requires_in_band = requires_in_band(self._config, "RDFT")
+        self._raw_in_band = False
+        self._last_v: float = math.nan
+        self._equal_samples: int = 0
         self._n: int = 0
         self._f_est: float = self.NOMINAL_FREQ_HZ
         self._phase_diffs: deque[float] = deque(maxlen=avg)
@@ -189,6 +199,13 @@ class RDFTEstimator(BaseEstimator):
             and self._n > self.structural_latency_samples()
             and self.MIN_VALID_FREQ_HZ <= f <= self.MAX_VALID_FREQ_HZ
         )
+        if self._requires_in_band:
+            # A constant window has no tone. Its phasor is rounding residue that
+            # rotates at the bin frequency, which lies in the band.
+            same = voltage == self._last_v
+            self._equal_samples = self._equal_samples + 1 if same else 1
+            self._last_v = float(voltage)
+            valid = valid and self._raw_in_band and self._equal_samples < self._N
         return EstimatorOutput(frequency_hz=f, valid=valid)
 
     # ── Internal algorithm ────────────────────────────────────────────────────
@@ -200,6 +217,7 @@ class RDFTEstimator(BaseEstimator):
         self._n += 1
 
         X_new = (self._X + v - oldest) * self._W
+        self._raw_in_band = False
 
         if self._n > self._N:
             if abs(self._X) > 1e-10 and abs(X_new) > 1e-10:
@@ -217,6 +235,7 @@ class RDFTEstimator(BaseEstimator):
                 if self.MIN_VALID_FREQ_HZ < f_raw < self.MAX_VALID_FREQ_HZ:
                     self._f_est = f_raw
                     self._tracking = True
+                    self._raw_in_band = True
 
         self._X = X_new
         return self._f_est

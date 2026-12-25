@@ -81,6 +81,7 @@ from openfreqbench.estimators.common.types import (
     TuningParam,
     TuningSpec,
 )
+from openfreqbench.estimators.common.validity import oscillates, requires_in_band
 
 _N_COARSE = 64  # coarse-grid evaluation points
 _GSS_TOLS = 1e-4  # golden-section stopping tolerance (Hz)
@@ -101,6 +102,13 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
     "periodogram-v1" (default) keeps the historical Schuster periodogram, which
     approximates least squares for a real sinusoid over many cycles.
     "real-ls-v1" uses the exact energy explained by the cosine and sine pair.
+
+    The optional ``validity_policy`` selects the mask of ``update()`` only, never
+    the frequency. "legacy-v1" (default) marks every sample once the buffer is
+    full, even before the first search. "in-band-v1" requires a completed search
+    on a non-constant window, with a criterion that is not flat over the grid and
+    has its maximum away from the band edges. It does not test whether a tone
+    explains the window, so ramps, decays and tones outside the band can pass.
     """
 
     SPEC = EstimatorSpec(
@@ -161,6 +169,10 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
             self._explained_energy if policy == "real-ls-v1" else self._periodogram
         )
 
+        self._requires_in_band = requires_in_band(self._config, "WLS")
+        self._has_estimate = False
+        self._flat_criterion = True
+
         self._buf: deque[float] = deque(maxlen=self._N)
         self._hop_cnt: int = 0
         self._f_est: float = self.NOMINAL_FREQ_HZ
@@ -188,10 +200,23 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
             self._hop_cnt = 0
             y = np.array(self._buf, dtype=float)
             self._f_est = self._periodogram_search(y)
+            # The search is confined to the band. A maximum within its tolerance
+            # of an edge means that the criterion still grows outwards.
+            inside = (
+                self.MIN_VALID_FREQ_HZ + _GSS_TOLS
+                < self._f_est
+                < self.MAX_VALID_FREQ_HZ - _GSS_TOLS
+            )
+            self._has_estimate = (
+                self._requires_in_band
+                and inside
+                and not self._flat_criterion
+                and oscillates(y)
+            )
 
         return EstimatorOutput(
             frequency_hz=self._f_est,
-            valid=True,
+            valid=self._has_estimate or not self._requires_in_band,
         )
 
     def run(self, v_array: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
@@ -253,6 +278,8 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
         # Coarse search
         f_grid = np.linspace(f_lo, f_hi, _N_COARSE)
         s_grid = np.array([self._criterion(y, f) for f in f_grid])
+        # A flat grid has no maximum, as when the energies underflow to zero.
+        self._flat_criterion = not bool(np.max(s_grid) > np.min(s_grid))
         i_best = int(np.argmax(s_grid))
         f_best = float(f_grid[i_best])
 
