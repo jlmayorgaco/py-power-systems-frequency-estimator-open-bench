@@ -1,0 +1,29 @@
+case,block,quantity,value
+F16,59,"rls float minus 50-digit, largest, Hz",3.10257064e-09
+F16,59,rls smallest gain denominator,0.995
+F16,59,rls largest covariance condition,3197.90264
+F16,59,rls real-pole samples after the event,23
+F16,59,rls samples at the radius floor after the event,137
+F16,59,rls batch a1 before the event,1.97584033
+F16,59,rls batch a2 before the event,-0.977268664
+F16,59,rls batch poles oscillate,1
+F16,59,rls batch a1 without noise,1.99857895
+F16,59,rls batch a2 without noise,-1
+F16,59,"zcd float minus rational, largest relative",5.10702591e-15
+F16,59,"zcd smallest voltage difference at a crossing, pu",0.0296832129
+F16,59,nonfinite input samples,0
+F16,59,"largest deviation from a uniform grid, s",1.00004098e-16
+F35,30,"rls float minus 50-digit, largest, Hz",3.4333425e-10
+F35,30,rls smallest gain denominator,0.995
+F35,30,rls largest covariance condition,1337.51229
+F35,30,rls real-pole samples after the event,0
+F35,30,rls samples at the radius floor after the event,1724
+F35,30,rls batch a1 before the event,1.09200621
+F35,30,rls batch a2 before the event,-0.0939625179
+F35,30,rls batch poles oscillate,0
+F35,30,rls batch a1 without noise,1.99857895
+F35,30,rls batch a2 without noise,-1
+F35,30,"zcd float minus rational, largest relative",5.48672219e-13
+F35,30,"zcd smallest voltage difference at a crossing, pu",0.0100380161
+F35,30,nonfinite input samples,0
+F35,30,"largest deviation from a uniform grid, s",1.00004098e-16

@@ -1,0 +1,17 @@
+case,block,method,start,stop,duration_ms,peak_sample,raw_hz,accepted_hz,reference_hz,category,mechanism,interval_samples,first_offset_samples,second_offset_samples
+F16,59,rls,41,118,7.7,76,130.80224,130.439146,60,initialization,zero lags at the first samples,,,
+F16,59,rls,3002,3608,60.6,3056,3197.97541,3169.70391,60,tracking,amplitude step violates the AR(2) model,,,
+F35,30,rls,868,8001,713.3,7179,2042.01486,2002.38256,59.1642,tracking,"noise in the AR(2) regressors, before the event",,,
+F35,30,zcd,322,406,8.4,322,120.865727,120.865727,60,timing,rising zero then falling zero,82.7364404,-0.00833588513,-0.605259351
+F35,30,zcd,906,1074,16.8,906,7486.72726,7486.72726,60,timing,two detections of one rising zero,1.33569711,-1.38462552,-0.0489284019
+F35,30,zcd,1740,1905,16.5,1740,6404.71413,6404.71413,60,timing,two detections of one rising zero,1.56134994,-1.18987825,0.371471688
+F35,30,zcd,2739,2906,16.7,2739,9152.16298,9152.16298,60,timing,two detections of one rising zero,1.09263788,-1.77800851,-0.685370625
+F35,30,zcd,3218,3383,16.5,3218,6934.0387,6934.0387,59.9564,timing,two detections of one rising zero,1.44216097,0.218435157,1.66059613
+F35,30,zcd,3385,3551,16.6,3385,6328.02824,6328.02824,59.923,timing,two detections of one rising zero,1.58027108,-0.727111317,0.853159759
+F35,30,zcd,3719,3885,16.6,3719,7730.15592,7730.15592,59.8562,timing,two detections of one rising zero,1.29363497,-1.33407122,-0.0404362545
+F35,30,zcd,4223,4388,16.5,4223,4049.78111,4049.78111,59.7554,timing,two detections of one rising zero,2.46926926,-0.714072472,1.75519679
+F35,30,zcd,5814,5898,8.4,5814,120.462682,120.462682,59.4372,timing,rising zero then falling zero,83.0132601,0.230439721,-0.86795571
+F35,30,zcd,6574,6742,16.8,6574,7056.81049,7056.81049,59.2852,timing,two detections of one rising zero,1.41707079,-0.573758153,0.843312636
+F35,30,zcd,6911,7077,16.6,6911,7091.8235,7091.8235,59.2178,timing,two detections of one rising zero,1.41007457,-1.42771632,-0.0176417442
+F35,30,zcd,7079,7248,16.9,7079,6092.76705,6092.76705,59.1842,timing,two detections of one rising zero,1.64129039,-2.00511984,-0.363829448
+F35,30,zcd,7757,7925,16.8,7757,9862.41682,9862.41682,59.0486,timing,two detections of one rising zero,1.01395025,-0.581803622,0.432146629
