@@ -259,7 +259,7 @@
       "nominal_hz": 60.0,
       "dependencies": "Python package dependencies",
       "evidence": null,
-      "limitation": "Check coverage before comparing scores across methods."
+      "limitation": "After a frequency step the output follows the mean frequency since reset, so response time grows with the time since reset (#295)."
     },
     {
       "id": "LSTM_Regressor",
