@@ -55,6 +55,7 @@ from openfreqbench.runners.smoke_benchmark import (
     SmokeBenchmarkRunner,
     SmokeResult,
 )
+from openfreqbench.tuning.selection import LEGACY_POLICY
 
 console = Console()
 
@@ -138,6 +139,8 @@ def smoke_cmd(
     console.print(f"  Estimators : {[e.id for e in cfg.estimators]}")
     console.print(f"  n_runs     : {cfg.benchmark.n_runs}")
     console.print(f"  n_tune_eval: {cfg.benchmark.n_tune_eval}")
+    if cfg.benchmark.selection_policy != LEGACY_POLICY:
+        console.print(f"  selection  : {cfg.benchmark.selection_policy}")
     console.print(f"  output     : {run_dir}\n")
 
     if dry_run:
@@ -158,6 +161,7 @@ def smoke_cmd(
         n_tune_eval=cfg.benchmark.n_tune_eval,
         cfg=metric_cfg,
         verbose=False,
+        selection_policy=cfg.benchmark.selection_policy,
     )
 
     with Progress(
@@ -263,7 +267,9 @@ def _has_tuning_problem(pair: PairResult) -> bool:
 
 
 def _schema_version(pairs: list[PairResult]) -> str:
-    """2.1 marks documents that use the failure fields; others stay 2.0."""
+    """2.2 marks an opt-in selection policy, 2.1 the failure fields, else 2.0."""
+    if any(p.tuning.selection_policy != LEGACY_POLICY for p in pairs):
+        return "2.2"
     return "2.1" if any(map(_has_tuning_problem, pairs)) else "2.0"
 
 
@@ -300,6 +306,9 @@ def _build_pair_report(
         tuning["n_failed_trials"] = pair.tuning.n_failed_trials
         tuning["failures"] = [asdict(f) for f in pair.tuning.failures]
         tuning["error"] = asdict(error) if error else None
+    if pair.tuning.selection_policy != LEGACY_POLICY:
+        tuning["selection_policy"] = pair.tuning.selection_policy
+        tuning["best_coverage"] = pair.tuning.best_coverage
 
     return {
         "schema_version": _schema_version([pair]),
@@ -333,6 +342,8 @@ def _build_summary(
         if _has_tuning_problem(pair):
             entry["tune_status"] = pair.tuning.status
             entry["tune_failed_trials"] = pair.tuning.n_failed_trials
+        if pair.tuning.selection_policy != LEGACY_POLICY:
+            entry["tune_selection_policy"] = pair.tuning.selection_policy
         for metric in ("RMSE_HZ", "MAE_HZ", "FE_MAX_MHZ", "TIME_PER_SAMPLE_US"):
             block = agg.get(metric, {})
             entry[f"{metric}_mean"] = block.get("mean")

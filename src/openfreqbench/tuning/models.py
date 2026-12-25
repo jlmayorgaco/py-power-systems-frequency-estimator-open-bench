@@ -13,7 +13,8 @@ class TuningFailure:
 
     ``method_id``, ``stage``, ``kind``, ``error_type`` and ``diagnostic`` follow
     ``application.paired.TrialFailure``. ``stage`` is the phase that raised:
-    ``configure``, ``run`` or ``metric`` for a candidate; ``build`` (scenario) or
+    ``configure``, ``run`` or ``metric`` for a candidate, plus ``support`` or
+    ``probe`` under ``measured-support-v1``; ``build`` (scenario) or
     ``window`` (record too short to score) for a whole pair. ``diagnostic``
     is the complete exception message. ``seed`` is None when the failure does
     not belong to a seeded waveform.
