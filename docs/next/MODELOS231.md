@@ -65,7 +65,8 @@ finitos, dimensiones y tipos. La cabeza de amplitud se valida y se excluye del
 cálculo de frecuencia. El archivo v2 es incompatible y se rechaza sin cargar
 otros pesos. La semilla, licencia de los pesos, escalado de entrenamiento y
 separación de datos de PI_GRU siguen sin verificarse. El informe conserva
-las huellas del archivo y del estado de inferencia. Los pesos de PI_GRU no se
+las huellas del archivo y del estado de inferencia. Los [guiones candidatos](PROCEDENCIA281.md#origen-de-los-pesos-de-pi_gru)
+constan como no verificados. Los pesos de PI_GRU no se
 copian al informe.
 
 ## Leer y reproducir un ajuste
