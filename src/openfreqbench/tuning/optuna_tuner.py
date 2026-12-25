@@ -40,6 +40,15 @@ class OptunaTuner:
         scenarios: list[ScenarioBase],
         base_config: BenchmarkConfig,
     ) -> dict[str, Any]:
+        """Return the best configuration found by the Optuna study.
+
+        Failed trials differ from the grid searches. ``catch=(Exception,)``
+        lets the study continue after a constructor or run error, and Optuna
+        marks that trial as failed and logs it. This method returns only the
+        configuration: it reports no failure record or failed-trial count. If
+        no trial completes, reading ``study.best_params`` raises. This path is
+        not covered by tests, since Optuna is not a project dependency.
+        """
         if not HAS_OPTUNA:
             return est_class.default_config()
 
