@@ -8,7 +8,11 @@ import math
 import numpy as np
 import pandas as pd
 import pytest
-from scripts import acquisition282 as acq, acquisition282_report as report
+from scripts import (
+    acquisition282 as acq,
+    acquisition282_report as report,
+    acquisition282_supplement as extra,
+)
 from scripts.noise225 import estimate, noise_record, phase_draw, signal_record
 
 from openfreqbench.application.paired import BlockMethod, EventCase, run_paired
@@ -141,6 +145,25 @@ def test_quantizer_against_scalar_codes(bits):
     assert y.max() == 2 - step
 
 
+def test_clipping_is_symmetric_and_hits_both_tails():
+    spec = acq.Acquisition(clip_pu=0.7)
+    r = acq.acquire("tone", 0.3, 50, CLEAN, spec, IDENTITY)
+    raw = [math.sin(0.3 + 2 * math.pi * 50 * t) for t in acq.labels()]
+    expected = [max(-0.7, min(0.7, v)) for v in raw]
+    np.testing.assert_allclose(r.voltage, expected, atol=1e-11)
+    assert r.voltage.max() == 0.7
+    assert r.voltage.min() == -0.7
+
+
+def test_loss_mask_follows_the_registered_probability():
+    uniform = np.random.default_rng([*IDENTITY, 2]).random(acq.N)
+    r = record("loss_1pct_none")
+    np.testing.assert_array_equal(r.observed, uniform >= 0.01)
+    np.testing.assert_array_equal(np.isnan(r.delivered), uniform < 0.01)
+    # Independent of the comparison above: 80 expected, standard deviation 8.9.
+    assert 53 <= (~r.observed).sum() <= 107
+
+
 def scalar_repair(v, method, delay):
     """Streaming version. It only reads samples that have already arrived."""
     out, seen = [], []
@@ -175,7 +198,8 @@ def test_repair_against_a_streaming_loop(method, lead):
     v[:lead] = np.nan
     v[100:110] = np.nan  # Longest gap that a delay of 10 can bridge.
     v[200:211] = np.nan  # One sample too long.
-    v[99] = v[110] = v[199] = v[211] = 1.0
+    # Unequal ends, so holding and interpolating differ at the limit.
+    v[99], v[110], v[199], v[211] = 1.0, 2.0, 1.0, 2.0
     np.testing.assert_allclose(
         acq.repair(v, method, 10),
         scalar_repair(v, method, 10),
@@ -230,6 +254,72 @@ def test_gap_recovery_equals_the_filter_memory(nominal):
     assert 0 < report.recovery(y, y0, 4200, P["recovery_hz"]) <= window / 10
 
 
+def test_score_against_hand_computed_values():
+    valid = np.ones(6, dtype=bool)
+    reference = np.full(6, 50.0)
+    # Errors 3, -1, -1, 1 against 1, 1, 1, 1 inside the window [1, 5).
+    y = np.array([99.0, 53, 49, 49, 51, 99])
+    y0 = np.array([0.0, 51, 51, 51, 51, 0])
+    row = report.score((y, valid), (y0, valid), reference, (1, 5), 0.95)
+    assert (row["expected"], row["available"], row["common"]) == (4, 4, 4)
+    assert row["eligible"]
+    assert row["rmse"] == pytest.approx(math.sqrt(3), rel=1e-12)
+    assert row["rmse_baseline"] == 1
+    assert row["rmse_change"] == pytest.approx(math.sqrt(3) - 1, rel=1e-12)
+    assert row["bias_change"] == -0.5
+    # Changes 2, -2, -2, 0: the RMS is sqrt(3) and the mean magnitude 1.5.
+    assert row["change_rms"] == pytest.approx(math.sqrt(3), rel=1e-12)
+
+
+@pytest.mark.parametrize(("lost", "eligible"), [(5, True), (6, False)])
+def test_registered_support_is_95_percent(lost, eligible):
+    y, valid = np.full(100, 50.0), np.arange(100) >= lost
+    full = np.ones(100, dtype=bool)
+    row = report.score((y, valid), (y, full), y, (0, 100), P["min_support"])
+    assert row["common"] == 100 - lost
+    assert row["eligible"] is eligible
+    assert math.isnan(row["rmse_change"]) is not eligible
+
+
+def test_summary_against_a_hand_computed_bootstrap():
+    # The count of block 3 in a resample of four is Binomial(4, 1/4), with
+    # P(<=1) = 0.738, P(<=2) = 0.949 and P(<=3) = 0.996. The 97.5 percentile is
+    # 3 and the 90 percentile 2, so a narrower interval changes the bounds.
+    frame = pd.DataFrame(
+        dict(
+            nominal_hz=50,
+            severity="tone",
+            noise="clean",
+            condition="x",
+            method="m",
+            window="primary",
+            block=range(4),
+            eligible=True,
+            available=[10, 10, 10, 6],
+            expected=10,
+            rmse=[1.0, 2, 3, 6],
+            rmse_baseline=[1.0, 1, 1, 5],
+            rmse_change=[0.0, 0, 0, 4],
+            bias_change=[-4.0, -4, -4, 0],
+            change_rms=[8.0, 8, 8, 0],
+        ),
+    )
+    row = report.summarize(frame, P, 4).iloc[0]
+    assert (row.planned, row.eligible, row.availability) == (4, 4, 0.9)
+    assert (row.rmse, row.rmse_baseline) == (3, 2)
+    for name, expected in (
+        ("rmse_change", (1, 0, 3)),
+        ("bias_change", (-3, -4, -1)),
+        ("change_rms", (6, 2, 8)),
+    ):
+        assert (row[name], row[f"{name}_lo"], row[f"{name}_hi"]) == expected
+    # One unqualified block withholds the estimate and stays in the count.
+    frame.loc[3, ["eligible", "rmse_change"]] = [False, math.nan]
+    row = report.summarize(frame, P, 4).iloc[0]
+    assert (row.planned, row.eligible) == (4, 3)
+    assert math.isnan(row.rmse_change)
+
+
 def test_missing_support_is_withheld_and_censored():
     base, dead = record("baseline"), record("dead_none")
     y0, y = (acq.estimates(r.voltage, 60) for r in (base, dead))
@@ -263,6 +353,15 @@ def test_registered_ipdft_reports_valid_values_on_nan_frames():
     # The first bin above 40 Hz, whatever the signal frequency.
     assert y[-1] == 5 * acq.FS / 1024
     assert not acq.ipdft(v)[1][-1]
+    # The opt-in policy withdraws the frame and keeps the substitute value.
+    y, valid = EstimatorRegistry.get("IpDFT")(
+        config={
+            "interpolation_policy": "hann-v1",
+            "validity_policy": "in-band-v1",
+        },
+    ).run_with_mask(v)
+    assert not valid[-1]
+    assert y[-1] == 5 * acq.FS / 1024
 
 
 def test_rectangular_225_window_has_ripple_on_a_clean_tone():
@@ -394,6 +493,67 @@ def test_reduced_study_is_labelled_and_reproducible(tmp_path, monkeypatch):
     ).read_bytes()
     with pytest.raises(ValueError, match="registered range"):
         report.run("calibration", tmp_path / "c", blocks=61)
+
+
+@pytest.mark.parametrize(("ppm", "early"), [(-100, True), (100, False)])
+def test_event_shift_moves_only_an_early_event_sample(ppm, early):
+    spec = acq.Acquisition(drift_ppm=ppm)
+    offset = acq.clock_offset(spec, IDENTITY)
+    shift = extra.event_shift(0.5, 60, offset)
+    np.testing.assert_array_equal(np.flatnonzero(shift), [acq.EVENT] if early else [])
+    kept = acq.acquire("composite", 0.5, 60, shift, spec, IDENTITY).voltage[acq.EVENT]
+    # 100 ppm over 0.3 s is 30 microseconds.
+    turn = 2 * math.pi * 60 * ppm * 0.3e-6
+    after = 0.75 * math.sin(0.5 + math.pi / 4 + turn) + 0.15
+    assert kept == pytest.approx(after, abs=2e-4)
+
+
+def test_spread_reports_the_block_behind_the_mean():
+    trials = pd.DataFrame(
+        dict(
+            nominal_hz=60,
+            severity="ramp",
+            noise="clean",
+            condition="x",
+            method="m",
+            window="primary",
+            block=range(4),
+            eligible=True,
+            change_rms=[1.0, 2, 3, 94],
+            rmse_baseline=[7.0, 1, 1, 1],
+        ),
+    )
+    row = extra.spread(trials).iloc[0]
+    assert (row.change_rms_mean, row.change_rms_median) == (25, 2.5)
+    assert (row.change_rms_max, row.max_block) == (94, 3)
+    assert row.change_rms_mean_without_max == 2
+    assert (row.rmse_baseline_max, row.rmse_baseline_max_block) == (7, 0)
+
+
+def test_supplement_rejects_a_run_that_differs_from_the_manifest(tmp_path):
+    (tmp_path / "result.json").write_text("{}", encoding="utf8")
+    with pytest.raises(ValueError, match="committed manifest"):
+        extra.check_run(tmp_path)
+
+
+def test_recorded_supplement_matches_the_frozen_table_and_the_note():
+    folder = report.PROTOCOL.parents[1]
+    primary = pd.read_csv(extra.EVIDENCE / "primary.csv")
+    stored = folder / "evidencia/acquisition282-suplemento"
+    assert (stored / "tables.md").read_text(encoding="utf8") == extra.tables(
+        primary,
+    )
+    note = (folder / "ADQUISICION282.md").read_text(encoding="utf8")
+    for severity in ("ramp", "composite"):
+        assert extra.markdown(primary, severity, extra.GAUSSIAN) in note
+    frozen = primary.set_index(report.CELL).change_rms
+    for name, column in (
+        ("event_sample.csv", "change_rms"),
+        ("spread.csv", "change_rms_mean"),
+    ):
+        table = pd.read_csv(stored / name).set_index(report.CELL)[column]
+        assert table.index.is_unique
+        np.testing.assert_allclose(table, frozen.loc[table.index], rtol=1e-5)
 
 
 def test_recorded_confirmation_matches_the_protocol():
