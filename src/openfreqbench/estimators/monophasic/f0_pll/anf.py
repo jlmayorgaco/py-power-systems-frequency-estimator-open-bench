@@ -34,8 +34,10 @@ Parameters
     fs  — sampling frequency [Hz]
     mu  — pseudogradient step size (0.05 appropriate at fₛ = 10 kHz)
     r   — pole radius controlling the notch bandwidth:
-           3-dB bandwidth ≈ 2(1-r)·fₛ/π  [Hz]
-           r = 0.98 → ~127 Hz;  r = 0.995 → ~32 Hz
+           3-dB bandwidth ≈ (1-r)·fₛ/π  [Hz], for r close to 1
+           r = 0.98 → ~64 Hz;  r = 0.995 → ~16 Hz
+         It also sets the adaptation speed: the gradient uses w[n-1], whose
+         resonant gain grows as r → 1, and μ is not normalised for it.
 
 Complexity  O(1) per sample.
 
@@ -79,10 +81,12 @@ class ANFEstimator(BaseEstimator):
     that the notch output y[n] converges to zero.  The reconstructed
     fundamental x[n] = v[n] - y[n] is used for amplitude estimation.
 
-    Key trade-off: pole radius r controls notch Q-factor.
-      · Higher r  → narrower notch, lower steady-state RMSE, slower lock.
-      · Lower  r  → wider notch, faster lock, higher noise floor.
-    Step size μ affects convergence speed independently of r.
+    Key trade-off at fixed μ: pole radius r sets the notch width and, through
+    the unnormalised gradient, the effective adaptation gain.
+      · Higher r  → narrower notch, faster initial response, more frequency
+                    noise, longer ringing for r ≥ 0.99.
+      · Lower  r  → wider notch, slower response, less frequency noise.
+    Tune r and μ together.
     """
 
     SPEC = EstimatorSpec(
@@ -121,9 +125,10 @@ class ANFEstimator(BaseEstimator):
                     type="float",
                     values=[0.90, 0.95, 0.98, 0.99, 0.995],
                     description=(
-                        "Notch pole radius.  r closer to 1 gives narrower notch "
-                        "(lower steady-state RMSE) at cost of slower transient "
-                        "recovery.  Choose r ≥ 0.98 for metrological use."
+                        "Notch pole radius.  r closer to 1 gives a narrower notch "
+                        "but, at fixed mu, a larger effective adaptation gain: "
+                        "faster initial response, more frequency noise and, for "
+                        "r ≥ 0.99, longer ringing.  Tune together with mu."
                     ),
                 ),
             ],
