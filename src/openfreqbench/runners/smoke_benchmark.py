@@ -31,6 +31,7 @@ import numpy as np
 from openfreqbench.core.config_models import EstimatorCfg, MCPerturbSpec, ScenarioCfg
 from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
 from openfreqbench.estimators._base import BaseEstimator
+from openfreqbench.estimators.common.base import estimator_voltage
 from openfreqbench.metrics.frequency import MetricConfig
 from openfreqbench.runners.trace_runner import TraceResult, TraceRunner
 from openfreqbench.scenarios._base import ScenarioBase
@@ -253,7 +254,7 @@ def _grid_search(
             stage = "run"
             try:
                 _inject_fs_hint(estimator, scenario)
-                f_hat = estimator.run(waveform.v)
+                f_hat = estimator.run(estimator_voltage(estimator, waveform.v))
                 stage = "metric"
                 n_sig = min(len(f_hat), n_true)
                 if n_sig <= wu + 2:

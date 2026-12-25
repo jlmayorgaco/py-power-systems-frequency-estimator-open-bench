@@ -45,6 +45,7 @@ import typer
 
 from openfreqbench.core.config_models import BenchmarkConfig, load_config
 from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
+from openfreqbench.estimators.common.base import estimator_voltage
 from openfreqbench.metrics.frequency import MetricConfig
 from openfreqbench.runners.smoke_benchmark import (
     PairResult,
@@ -460,7 +461,8 @@ def _generate_smoke_plots(
                 est_obj = EstimatorRegistry.build(est_id, pair.best_params or None)
                 with contextlib.suppress(Exception):
                     est_obj._fs_hint = wf.state.fs_hz
-                f_hat_ref, _ = harness.timed_run(est_obj, wf.v)
+                v_in = estimator_voltage(est_obj, wf.v)
+                f_hat_ref, _ = harness.timed_run(est_obj, v_in)
                 f_hat_all = [tr.f_hat for tr in pair.traces]
                 agg = pair.aggregated
 

@@ -15,7 +15,7 @@ import typer
 from openfreqbench.core.checkpoint import CheckpointManager
 from openfreqbench.core.config_models import load_config
 from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
-from openfreqbench.estimators.common.base import BaseEstimator
+from openfreqbench.estimators.common.base import BaseEstimator, estimator_voltage
 from openfreqbench.io.artifact_store import ArtifactIdentity, ArtifactStore
 from openfreqbench.metrics.frequency import MetricConfig
 from openfreqbench.runners.scenario_method_runner import (
@@ -324,7 +324,8 @@ def _generate_plots(
 
     # Reference f_hat
     harness = TimingHarness()
-    f_hat_ref, _ = harness.timed_run(estimator, waveform.v)
+    v_in = estimator_voltage(estimator, waveform.v)
+    f_hat_ref, _ = harness.timed_run(estimator, v_in)
     latency = estimator.latency_samples
 
     # Collect all MC f_hats from traces

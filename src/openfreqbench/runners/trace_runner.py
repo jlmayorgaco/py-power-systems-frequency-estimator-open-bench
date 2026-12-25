@@ -12,6 +12,7 @@ from typing import Any
 import numpy as np
 
 from openfreqbench.estimators._base import BaseEstimator
+from openfreqbench.estimators.common.base import estimator_voltage
 from openfreqbench.metrics.frequency import MetricConfig, compute_metrics
 from openfreqbench.profiling.timing import TimingHarness
 from openfreqbench.scenarios._base import ScenarioBase, ScenarioOutput
@@ -51,7 +52,8 @@ class TraceRunner:
         # All BaseEstimator subclasses must declare "fs" in default_config(),
         # so reconfigure() always reaches the right internal attribute.
         estimator.reconfigure({"fs": float(waveform.state.fs_hz)})
-        f_hat, exec_time_s = self._harness.timed_run(estimator, waveform.v)
+        v = estimator_voltage(estimator, waveform.v)
+        f_hat, exec_time_s = self._harness.timed_run(estimator, v)
         latency = estimator.latency_samples
         metrics = compute_metrics(
             f_hat=f_hat,

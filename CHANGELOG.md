@@ -16,6 +16,7 @@
 
 ### Changed
 
+- `ofb smoke`, the trace runner and the run plots give single-phase estimators the first voltage channel as a 1-D record. `DynamicPhasor`, `Goertzel`, `IpDFT`, `TFT` and `WLS` now run, and `FFTPeak` windows of 128 to 2048 samples are scored on the signal. Earlier `FFTPeak` results from these paths are not comparable. See the [before and after](docs/next/SMOKE308.md).
 - Tuning records a failed grid candidate and continues. `ofb smoke` reports it in [schema 2.1](docs/result_schema.md), and exits 1 when no pair has a result or 3 when only some have.
 - `ofb smoke` no longer selects a candidate that fails on any tuning seed. Before, it ranked the candidate on the seeds that survived.
 - `TuningRunner.run` raises `NoValidTrialError` when every candidate fails, instead of returning the default configuration with a NaN score. It raises `ValueError` for records of 10 samples or fewer.

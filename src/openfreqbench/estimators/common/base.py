@@ -44,6 +44,14 @@ class BaseEstimator(ABC):
     """
     Abstract base for every OpenFreqBench frequency estimator.
 
+    Input contract
+    ──────────────
+      Scenarios store voltage as ``(N, channels)``. A single-phase estimator
+      (``SPEC.is_three_phase`` false) takes one scalar per ``update()`` call and
+      a 1-D ``(N,)`` record in ``run()``. Runners that hold a scenario record
+      select its first channel (phase a) with ``estimator_voltage()``; a
+      three-phase estimator receives the record unchanged.
+
     Subclass contract
     ─────────────────
       1.  Set ``SPEC = EstimatorSpec(...)`` as a class variable.
@@ -200,6 +208,10 @@ class BaseEstimator(ABC):
         Override for block-based estimators (FFT, parametric, etc.) that need
         access to the full signal or use non-causal framing.
 
+        Args:
+            v_array: ``(N,)`` record. See the input contract in the class
+                     docstring; ``(N, channels)`` is for three-phase estimators.
+
         Returns:
             1-D float array of frequency estimates, same length as ``v_array``.
         """
@@ -299,3 +311,17 @@ class BaseEstimator(ABC):
     def __repr__(self) -> str:
         name = getattr(self, "NAME", type(self).__name__)
         return f"{name}({self._config!r})"
+
+
+def estimator_voltage(
+    estimator: BaseEstimator,
+    v: np.ndarray[Any, Any],
+) -> np.ndarray[Any, Any]:
+    """Return the part of a scenario record that ``estimator.run()`` accepts.
+
+    A single-phase estimator gets the first channel of an ``(N, channels)``
+    record as a 1-D view. Three-phase estimators and 1-D records pass through.
+    """
+    if v.ndim == 2 and not estimator.SPEC.is_three_phase:
+        return v[:, 0]
+    return v
