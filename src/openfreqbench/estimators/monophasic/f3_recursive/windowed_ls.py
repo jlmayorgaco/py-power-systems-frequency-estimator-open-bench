@@ -28,8 +28,24 @@ Search strategy
    interval [f_coarse - Δ, f_coarse + Δ] where Δ is the coarse grid step
    (about 0.63 Hz for 40-80 Hz).  Stops at an interval below 1e-4 Hz.
 
-Computational cost per update: O(N · N_coarse + N · log(1/tol)).
-For N = 512, N_coarse = 64: ≈33 k multiply-add operations per hop.
+Computational cost
+~~~~~~~~~~~~~~~~~~
+One search evaluates the criterion 64 times on the grid, 2 times to open the
+golden section and once per golden-section iteration, at most 86 times in all
+with the default band and tolerance.  That number does not depend on the window
+length N.  Each evaluation computes N phases, N cosines, N sines and two dot
+products of length N (five with ``real-ls-v1``), so a search is O(N).
+
+``update()`` searches once every ``hop_size`` samples (H) and otherwise only
+appends to the buffer, which is O(N / H) amortised per sample.  ``run()`` uses
+H = N // 2, so its cost per input sample does not grow with N for large N.
+
+Classification
+~~~~~~~~~~~~~~
+The family is "Spectral" because the method locates a periodogram peak; it has
+no recursion.  ``family_path`` stays ``monophasic/f3_recursive``: it records
+where the file lives, not the algorithm.  Protocols frozen under ``docs/next``
+keep the labels they were registered with ("Recursive", O(N²)).
 
 Block mode (latency_type = "block")
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -78,7 +94,7 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
     Uses a coarse grid search followed by golden-section refinement to
     maximise the Schuster periodogram over [f_min, f_max].
 
-    Complexity: O(N · N_coarse) per hop (N_coarse = 64 by default).
+    Complexity: O(N) per search, at most 86 criterion evaluations of length N.
     Latency:    ``window_size`` samples.
 
     The optional ``criterion_policy`` selects the objective that is maximised.
@@ -89,9 +105,9 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
 
     SPEC = EstimatorSpec(
         name="WLS",
-        family="Recursive",
+        family="Spectral",
         family_path="monophasic/f3_recursive",
-        complexity="O(N²)",
+        complexity="O(N)",
         latency_type="block",
         nominal_freq_hz=60.0,
         min_valid_freq_hz=40.0,

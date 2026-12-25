@@ -20,6 +20,7 @@
 - `TuningRunner.run` raises `NoValidTrialError` when every candidate fails, instead of returning the default configuration with a NaN score. It raises `ValueError` for records of 10 samples or fewer.
 - A smoke pair with no selectable candidate (`no_result`) or a scenario that fails to build (`scenario_failed`) is not run.
 - A smoke record with no samples left after warm-up is reported as `no_window` and the pair is not run. Before, the search returned the default parameters.
+- `ofb list`, estimator descriptors and the catalog now label `WLS` as family `Spectral` with complexity O(N), in place of `Recursive` and O(N²). Its outputs, `family_path` and the frozen protocol records are unchanged.
 
 ## [0.4.0] - 2026-12-19
 

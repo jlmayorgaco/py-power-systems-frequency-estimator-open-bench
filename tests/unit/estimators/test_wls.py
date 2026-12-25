@@ -48,8 +48,41 @@ def test_spec_name():
     assert WindowedLeastSquaresEstimator.NAME == "WLS"
 
 
+def test_spec_family_and_cost_metadata():
+    cls = WindowedLeastSquaresEstimator
+    assert cls.SPEC.family == "Spectral"
+    assert cls.SPEC.complexity == "O(N)"
+
+
 def test_spec_family_path():
-    assert "f3_recursive" in WindowedLeastSquaresEstimator.FAMILY_PATH
+    # The path mirrors the file location and is independent of the family label.
+    module = WindowedLeastSquaresEstimator.__module__
+    assert WindowedLeastSquaresEstimator.FAMILY_PATH == "monophasic/f3_recursive"
+    assert ".monophasic.f3_recursive." in module
+
+
+@pytest.mark.parametrize("policy", ["periodogram-v1", "real-ls-v1"])
+@pytest.mark.parametrize("window_size", [128, 512, 4096])
+def test_search_evaluations_do_not_grow_with_window(policy, window_size):
+    """The O(N) label holds because one search has a fixed evaluation count.
+
+    With the current settings the count is 86: 64 grid points, 2 golden-section
+    openers and 20 iterations. The bounds leave room to retune the tolerance.
+    """
+    est = WindowedLeastSquaresEstimator(
+        {"window_size": window_size, "criterion_policy": policy},
+    )
+    criterion = est._criterion
+    lengths = []
+
+    def counted(y, f):
+        lengths.append(len(y))
+        return criterion(y, f)
+
+    est._criterion = counted
+    est._periodogram_search(_sine(f0=60.0, n=window_size))
+    assert 80 <= len(lengths) <= 86
+    assert set(lengths) == {window_size}
 
 
 # ─────────────────────────────────────────────────────────────────────────────
