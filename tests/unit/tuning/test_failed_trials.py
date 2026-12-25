@@ -342,6 +342,11 @@ def test_smoke_command_exit_code_and_report_schema(
         "build",
         classmethod(lambda _cls, method_id, params=None: classes[method_id](params)),
     )
+    monkeypatch.setattr(
+        EstimatorRegistry,
+        "list_names",
+        classmethod(lambda _cls: sorted(classes)),
+    )
     config = tmp_path / "smoke.yaml"
     estimators = ", ".join(f"{{id: {m}}}" for m in methods)
     config.write_text(

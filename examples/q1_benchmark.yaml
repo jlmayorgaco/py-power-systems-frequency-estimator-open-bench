@@ -2,7 +2,8 @@ benchmark:
   name: "IEEE Q1 Journal Methodological Suite"
   n_runs: 3
   seed_start: 42
-  output_dir: "results/q1_suite"
+  # Not results/q1_suite: those stored reports are a historical record (#315).
+  output_dir: "artifacts/q1_suite"
   plots: true
 
 metrics:
@@ -15,7 +16,7 @@ metrics:
   ieee_rfe_limit_hzs: 0.1
 
 scenarios:
-  - id: "G1_E1_Pure_60Hz"
+  - id: "G1_E1_1_Pure_60Hz"
   - id: "G1_E2_Gaussian_Noise"
     params:
       snr_db: 40
@@ -27,9 +28,9 @@ scenarios:
 estimators:
   - id: "SRF_PLL"
   - id: "SOGI_FLL"
-  - id: "RA_EKF"
+  - id: "RAEKF"
   - id: "IpDFT"
   - id: "TKEO_DESA2"
   - id: "TFT"
   - id: "RLS"
-  - id: "VFF_RLS"
+  - id: "RLS_VFF"
