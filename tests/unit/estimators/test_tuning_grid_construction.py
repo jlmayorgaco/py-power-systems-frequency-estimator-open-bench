@@ -57,4 +57,6 @@ def test_tuning_value_constructs_and_runs(
     estimator = EstimatorRegistry.get(name)(config={"fs": FS, **override})
     estimator.reset()
     for n in range(SAMPLES):
-        estimator.update(math.sin(2.0 * math.pi * 60.0 * n / FS), n / FS)
+        out = estimator.update(math.sin(2.0 * math.pi * 60.0 * n / FS), n / FS)
+        # Some estimators catch errors inside update() and return NaN instead.
+        assert math.isfinite(out.frequency_hz), f"non-finite output at sample {n}"
