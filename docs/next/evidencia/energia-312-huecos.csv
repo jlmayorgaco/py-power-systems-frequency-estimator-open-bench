@@ -1,0 +1,17 @@
+method,options,fill,support,valid_before_refill,min_return,max_return,gaps_without_return,max_difference_hz,passed
+IpDFT,default,zero,1024,0,1059,1526,0,0,True
+IpDFT,default,nan,1024,0,1059,1526,0,0,True
+IpDFT,interpolation_policy=hann-v1,zero,1024,0,1059,1526,0,0,True
+IpDFT,interpolation_policy=hann-v1,nan,1024,0,1059,1526,0,0,True
+FFTPeak,default,zero,512,0,547,758,0,0,True
+FFTPeak,default,nan,512,0,511,511,0,0.00238,True
+FFTPeak,interpolation_policy=hann-three-point-v1,zero,512,0,547,758,0,0,True
+FFTPeak,interpolation_policy=hann-three-point-v1,nan,512,0,511,511,0,0.00391,True
+RDFT,default,zero,264,0,263,263,0,2.98e-13,True
+RDFT,default,nan,264,0,,,16,,True
+RDFT,window_policy=nominal-cycles-v1,zero,508,0,507,507,0,2.06e-13,True
+RDFT,window_policy=nominal-cycles-v1,nan,508,0,,,16,,True
+WLS,default,zero,512,0,547,758,0,0,True
+WLS,default,nan,512,0,547,758,0,0,True
+WLS,criterion_policy=real-ls-v1,zero,512,0,547,758,0,0,True
+WLS,criterion_policy=real-ls-v1,nan,512,0,547,758,0,0,True

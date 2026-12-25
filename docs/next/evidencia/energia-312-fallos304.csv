@@ -1,0 +1,261 @@
+method,options,fixture,coverage_in_band,coverage_new,rmse_in_band_hz,rmse_new_hz,max_error_in_band_hz,max_error_new_hz,withdrawn_accurate
+IpDFT,default,silence,0.000000,0.000000,,,,,
+IpDFT,default,constant,0.000000,0.000000,,,,,
+IpDFT,default,noise only,0.726933,0.000000,,,,,
+IpDFT,default,constant with 1 ULP steps,0.000000,0.000000,,,,,
+IpDFT,default,constant with 1e-4 steps,0.000000,0.000000,,,,,
+IpDFT,default,decaying constant,0.000000,0.000000,,,,,
+IpDFT,default,ramp,0.000000,0.000000,,,,,
+IpDFT,default,1e-300 alternation,0.000000,0.000000,,,,,
+IpDFT,default,outside 20 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,default,outside 30 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,default,outside 39 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,default,outside 85 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,default,outside 100 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,default,outside 120 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,default,outside 300 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,interpolation_policy=hann-v1,silence,0.000000,0.000000,,,,,
+IpDFT,interpolation_policy=hann-v1,constant,0.000000,0.000000,,,,,
+IpDFT,interpolation_policy=hann-v1,noise only,0.761067,0.000000,,,,,
+IpDFT,interpolation_policy=hann-v1,constant with 1 ULP steps,0.000000,0.000000,,,,,
+IpDFT,interpolation_policy=hann-v1,constant with 1e-4 steps,0.000000,0.000000,,,,,
+IpDFT,interpolation_policy=hann-v1,decaying constant,0.000000,0.000000,,,,,
+IpDFT,interpolation_policy=hann-v1,ramp,0.000000,0.000000,,,,,
+IpDFT,interpolation_policy=hann-v1,1e-300 alternation,0.000000,0.000000,,,,,
+IpDFT,interpolation_policy=hann-v1,outside 20 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,interpolation_policy=hann-v1,outside 30 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,interpolation_policy=hann-v1,outside 39 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,interpolation_policy=hann-v1,outside 85 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,interpolation_policy=hann-v1,outside 100 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,interpolation_policy=hann-v1,outside 120 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,interpolation_policy=hann-v1,outside 300 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,default,silence,0.000000,0.000000,,,,,
+FFTPeak,default,constant,0.000000,0.000000,,,,,
+FFTPeak,default,noise only,0.394733,0.000000,,,,,
+FFTPeak,default,constant with 1 ULP steps,0.000000,0.000000,,,,,
+FFTPeak,default,constant with 1e-4 steps,0.000000,0.000000,,,,,
+FFTPeak,default,decaying constant,0.000000,0.000000,,,,,
+FFTPeak,default,ramp,0.000000,0.000000,,,,,
+FFTPeak,default,1e-300 alternation,0.000000,0.000000,,,,,
+FFTPeak,default,outside 20 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,default,outside 30 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,default,outside 39 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,default,outside 85 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,default,outside 100 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,default,outside 120 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,default,outside 300 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,interpolation_policy=hann-three-point-v1,silence,0.000000,0.000000,,,,,
+FFTPeak,interpolation_policy=hann-three-point-v1,constant,0.000000,0.000000,,,,,
+FFTPeak,interpolation_policy=hann-three-point-v1,noise only,0.463000,0.000000,,,,,
+FFTPeak,interpolation_policy=hann-three-point-v1,constant with 1 ULP steps,0.000000,0.000000,,,,,
+FFTPeak,interpolation_policy=hann-three-point-v1,constant with 1e-4 steps,0.000000,0.000000,,,,,
+FFTPeak,interpolation_policy=hann-three-point-v1,decaying constant,0.000000,0.000000,,,,,
+FFTPeak,interpolation_policy=hann-three-point-v1,ramp,0.000000,0.000000,,,,,
+FFTPeak,interpolation_policy=hann-three-point-v1,1e-300 alternation,0.000000,0.000000,,,,,
+FFTPeak,interpolation_policy=hann-three-point-v1,outside 20 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,interpolation_policy=hann-three-point-v1,outside 30 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,interpolation_policy=hann-three-point-v1,outside 39 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,interpolation_policy=hann-three-point-v1,outside 85 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,interpolation_policy=hann-three-point-v1,outside 100 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,interpolation_policy=hann-three-point-v1,outside 120 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,interpolation_policy=hann-three-point-v1,outside 300 Hz,0.000000,0.000000,,,,,0.000000
+RDFT,default,silence,0.000000,0.000000,,,,,
+RDFT,default,constant,0.000000,0.000000,,,,,
+RDFT,default,noise only,0.343867,0.000000,,,,,
+RDFT,default,constant with 1 ULP steps,0.000000,0.000000,,,,,
+RDFT,default,constant with 1e-4 steps,0.834667,0.000000,,,,,
+RDFT,default,decaying constant,0.000000,0.000000,,,,,
+RDFT,default,ramp,0.000000,0.000000,,,,,
+RDFT,default,1e-300 alternation,0.000000,0.000000,,,,,
+RDFT,default,outside 20 Hz,0.168000,0.000000,43.049572,,57.180254,,0.000000
+RDFT,default,outside 30 Hz,0.268000,0.118000,33.466190,20.038569,47.295216,29.411584,0.000000
+RDFT,default,outside 39 Hz,0.382400,0.233200,25.074119,15.924138,38.396778,28.171919,0.000000
+RDFT,default,outside 85 Hz,0.244000,0.244000,6.141114,6.141114,6.694215,6.694215,0.000000
+RDFT,default,outside 100 Hz,0.120000,0.120000,20.891701,20.891701,21.212350,21.212350,0.000000
+RDFT,default,outside 120 Hz,0.072000,0.000000,40.315527,,40.513381,,0.000000
+RDFT,default,outside 300 Hz,0.000000,0.000000,,,,,0.000000
+RDFT,window_policy=nominal-cycles-v1,silence,0.000000,0.000000,,,,,
+RDFT,window_policy=nominal-cycles-v1,constant,0.000000,0.000000,,,,,
+RDFT,window_policy=nominal-cycles-v1,noise only,0.518867,0.000000,,,,,
+RDFT,window_policy=nominal-cycles-v1,constant with 1 ULP steps,0.000000,0.000000,,,,,
+RDFT,window_policy=nominal-cycles-v1,constant with 1e-4 steps,0.835000,0.000000,,,,,
+RDFT,window_policy=nominal-cycles-v1,decaying constant,0.000000,0.000000,,,,,
+RDFT,window_policy=nominal-cycles-v1,ramp,0.000000,0.000000,,,,,
+RDFT,window_policy=nominal-cycles-v1,1e-300 alternation,0.000000,0.000000,,,,,
+RDFT,window_policy=nominal-cycles-v1,outside 20 Hz,0.000000,0.000000,,,,,0.000000
+RDFT,window_policy=nominal-cycles-v1,outside 30 Hz,0.268000,0.022000,22.769196,11.101771,29.666243,12.124215,0.000000
+RDFT,window_policy=nominal-cycles-v1,outside 39 Hz,0.414800,0.212000,14.159116,8.234887,20.743921,13.935786,0.000000
+RDFT,window_policy=nominal-cycles-v1,outside 85 Hz,0.492000,0.106000,19.080249,9.336146,24.546981,12.821728,0.000000
+RDFT,window_policy=nominal-cycles-v1,outside 100 Hz,0.000000,0.000000,,,,,0.000000
+RDFT,window_policy=nominal-cycles-v1,outside 120 Hz,0.000000,0.000000,,,,,0.000000
+RDFT,window_policy=nominal-cycles-v1,outside 300 Hz,0.000000,0.000000,,,,,0.000000
+WLS,default,silence,0.000000,0.000000,,,,,
+WLS,default,constant,0.000000,0.000000,,,,,
+WLS,default,noise only,0.744000,0.000000,,,,,
+WLS,default,constant with 1 ULP steps,1.000000,0.000000,,,,,
+WLS,default,constant with 1e-4 steps,1.000000,0.000000,,,,,
+WLS,default,decaying constant,1.000000,0.000000,,,,,
+WLS,default,ramp,1.000000,0.000000,,,,,
+WLS,default,1e-300 alternation,0.000000,0.000000,,,,,
+WLS,default,outside 20 Hz,1.000000,0.000000,27.926602,,28.039521,,0.000000
+WLS,default,outside 30 Hz,0.000000,0.000000,,,,,0.000000
+WLS,default,outside 39 Hz,0.000000,0.000000,,,,,0.000000
+WLS,default,outside 85 Hz,0.000000,0.000000,,,,,0.000000
+WLS,default,outside 100 Hz,1.000000,0.000000,27.962753,,28.759476,,0.000000
+WLS,default,outside 120 Hz,1.000000,0.000000,48.089995,,49.250951,,0.000000
+WLS,default,outside 300 Hz,1.000000,0.000000,224.508433,,228.542246,,0.000000
+WLS,criterion_policy=real-ls-v1,silence,0.000000,0.000000,,,,,
+WLS,criterion_policy=real-ls-v1,constant,0.000000,0.000000,,,,,
+WLS,criterion_policy=real-ls-v1,noise only,0.744000,0.000000,,,,,
+WLS,criterion_policy=real-ls-v1,constant with 1 ULP steps,1.000000,0.000000,,,,,
+WLS,criterion_policy=real-ls-v1,constant with 1e-4 steps,1.000000,0.000000,,,,,
+WLS,criterion_policy=real-ls-v1,decaying constant,1.000000,0.000000,,,,,
+WLS,criterion_policy=real-ls-v1,ramp,1.000000,0.000000,,,,,
+WLS,criterion_policy=real-ls-v1,1e-300 alternation,0.000000,0.000000,,,,,
+WLS,criterion_policy=real-ls-v1,outside 20 Hz,1.000000,0.000000,28.139067,,28.290680,,0.000000
+WLS,criterion_policy=real-ls-v1,outside 30 Hz,0.000000,0.000000,,,,,0.000000
+WLS,criterion_policy=real-ls-v1,outside 39 Hz,0.000000,0.000000,,,,,0.000000
+WLS,criterion_policy=real-ls-v1,outside 85 Hz,0.000000,0.000000,,,,,0.000000
+WLS,criterion_policy=real-ls-v1,outside 100 Hz,1.000000,0.000000,27.993910,,28.930611,,0.000000
+WLS,criterion_policy=real-ls-v1,outside 120 Hz,1.000000,0.000000,48.138374,,49.454482,,0.000000
+WLS,criterion_policy=real-ls-v1,outside 300 Hz,1.000000,0.000000,224.629026,,228.695938,,0.000000
+IpDFT,window_size=128,near 20 Hz,0.113783,0.113783,30.204415,30.204415,42.143473,42.143473,0.000000
+IpDFT,window_size=128,near 30 Hz,0.157373,0.157373,19.554739,19.554739,30.896389,30.896389,0.000000
+IpDFT,window_size=128,near 38 Hz,0.193428,0.193428,11.703537,11.703537,22.006659,22.006659,0.000000
+IpDFT,window_size=128,near 39 Hz,0.138302,0.138302,15.699066,15.699066,21.365717,21.365717,0.000000
+IpDFT,window_size=128,near 39.5 Hz,0.196152,0.196152,10.434639,10.434639,20.478877,20.478877,0.000000
+IpDFT,window_size=128,near 80.5 Hz,0.513622,0.513622,36.585797,36.585797,40.491623,40.491623,0.000000
+IpDFT,window_size=128,near 81 Hz,0.540865,0.540865,37.317122,37.317122,40.985707,40.985707,0.000000
+IpDFT,window_size=128,near 82 Hz,0.600800,0.600800,38.730701,38.730701,41.820999,41.820999,0.000000
+IpDFT,window_size=128,near 85 Hz,0.551762,0.551762,41.156380,41.156380,43.782485,43.782485,0.000000
+IpDFT,window_size=128,near 100 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=256,near 20 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=256,near 30 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=256,near 38 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=256,near 39 Hz,0.750000,0.750000,13.120985,13.120985,13.137035,13.137035,0.000000
+IpDFT,window_size=256,near 39.5 Hz,1.000000,1.000000,12.778883,12.778883,12.783327,12.783327,0.000000
+IpDFT,window_size=256,near 80.5 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=256,near 81 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=256,near 82 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=256,near 85 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=256,near 100 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512,near 20 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512,near 30 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512,near 38 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512,near 39 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512,near 39.5 Hz,1.000000,1.000000,6.230923,6.230923,6.232855,6.232855,0.000000
+IpDFT,window_size=512,near 80.5 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512,near 81 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512,near 82 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512,near 85 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512,near 100 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024,near 20 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024,near 30 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024,near 38 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024,near 39 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024,near 39.5 Hz,1.000000,1.000000,2.966452,2.966452,2.966815,2.966815,0.000000
+IpDFT,window_size=1024,near 80.5 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024,near 81 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024,near 82 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024,near 85 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024,near 100 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=128;interpolation_policy=hann-v1,near 20 Hz,0.113783,0.113783,35.814970,35.814970,57.942863,57.942863,0.000000
+IpDFT,window_size=128;interpolation_policy=hann-v1,near 30 Hz,0.176443,0.176443,27.238613,27.238613,49.968781,49.968781,0.000000
+IpDFT,window_size=128;interpolation_policy=hann-v1,near 38 Hz,0.230930,0.230930,20.554763,20.554763,41.907738,41.907738,0.000000
+IpDFT,window_size=128;interpolation_policy=hann-v1,near 39 Hz,0.162821,0.162821,23.329020,23.329020,40.687586,40.687586,0.000000
+IpDFT,window_size=128;interpolation_policy=hann-v1,near 39.5 Hz,0.239103,0.239103,18.532311,18.532311,39.263039,39.263039,0.000000
+IpDFT,window_size=128;interpolation_policy=hann-v1,near 80.5 Hz,0.632854,0.632854,30.555808,30.555808,39.615227,39.615227,0.000000
+IpDFT,window_size=128;interpolation_policy=hann-v1,near 81 Hz,0.622595,0.622595,30.785956,30.785956,39.612630,39.612630,0.000000
+IpDFT,window_size=128;interpolation_policy=hann-v1,near 82 Hz,0.600800,0.600800,31.262156,31.262156,39.587998,39.587998,0.000000
+IpDFT,window_size=128;interpolation_policy=hann-v1,near 85 Hz,0.551762,0.551762,32.239905,32.239905,39.472456,39.472456,0.000000
+IpDFT,window_size=128;interpolation_policy=hann-v1,near 100 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=256;interpolation_policy=hann-v1,near 20 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=256;interpolation_policy=hann-v1,near 30 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=256;interpolation_policy=hann-v1,near 38 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=256;interpolation_policy=hann-v1,near 39 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=256;interpolation_policy=hann-v1,near 39.5 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=256;interpolation_policy=hann-v1,near 80.5 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=256;interpolation_policy=hann-v1,near 81 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=256;interpolation_policy=hann-v1,near 82 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=256;interpolation_policy=hann-v1,near 85 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=256;interpolation_policy=hann-v1,near 100 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512;interpolation_policy=hann-v1,near 20 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512;interpolation_policy=hann-v1,near 30 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512;interpolation_policy=hann-v1,near 38 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512;interpolation_policy=hann-v1,near 39 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512;interpolation_policy=hann-v1,near 39.5 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512;interpolation_policy=hann-v1,near 80.5 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512;interpolation_policy=hann-v1,near 81 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512;interpolation_policy=hann-v1,near 82 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512;interpolation_policy=hann-v1,near 85 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=512;interpolation_policy=hann-v1,near 100 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024;interpolation_policy=hann-v1,near 20 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024;interpolation_policy=hann-v1,near 30 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024;interpolation_policy=hann-v1,near 38 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024;interpolation_policy=hann-v1,near 39 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024;interpolation_policy=hann-v1,near 39.5 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024;interpolation_policy=hann-v1,near 80.5 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024;interpolation_policy=hann-v1,near 81 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024;interpolation_policy=hann-v1,near 82 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024;interpolation_policy=hann-v1,near 85 Hz,0.000000,0.000000,,,,,0.000000
+IpDFT,window_size=1024;interpolation_policy=hann-v1,near 100 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=128,near 20 Hz,0.127405,0.127405,45.376042,45.376042,59.530449,59.530449,0.000000
+FFTPeak,window_size=128,near 30 Hz,0.181892,0.181892,35.032297,35.032297,49.903080,49.903080,0.000000
+FFTPeak,window_size=128,near 38 Hz,0.228844,0.228844,27.559738,27.559738,41.705056,41.705056,0.000000
+FFTPeak,window_size=128,near 39 Hz,0.168270,0.168270,35.434333,35.434333,40.944395,40.944395,0.000000
+FFTPeak,window_size=128,near 39.5 Hz,0.228844,0.228844,26.481530,26.481530,40.384725,40.384725,0.000000
+FFTPeak,window_size=128,near 80.5 Hz,0.673719,0.673719,23.669241,23.669241,36.654836,36.654836,0.000000
+FFTPeak,window_size=128,near 81 Hz,0.658011,0.658011,23.489490,23.489490,35.892202,35.892202,0.000000
+FFTPeak,window_size=128,near 82 Hz,0.643751,0.643751,22.856141,22.856141,34.389052,34.389052,0.000000
+FFTPeak,window_size=128,near 85 Hz,0.592627,0.592627,21.216291,21.216291,30.275453,30.275453,0.000000
+FFTPeak,window_size=128,near 100 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256,near 20 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256,near 30 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256,near 38 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256,near 39 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256,near 39.5 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256,near 80.5 Hz,1.000000,1.000000,0.583073,0.583073,0.607541,0.607541,0.000000
+FFTPeak,window_size=256,near 81 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256,near 82 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256,near 85 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256,near 100 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512,near 20 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512,near 30 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512,near 38 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512,near 39 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512,near 39.5 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512,near 80.5 Hz,1.000000,1.000000,0.564863,0.564863,0.564952,0.564952,0.000000
+FFTPeak,window_size=512,near 81 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512,near 82 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512,near 85 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512,near 100 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=128;interpolation_policy=hann-three-point-v1,near 20 Hz,0.121956,0.121956,39.862043,39.862043,59.620024,59.620024,0.000000
+FFTPeak,window_size=128;interpolation_policy=hann-three-point-v1,near 30 Hz,0.179167,0.179167,29.585795,29.585795,48.515918,48.515918,0.000000
+FFTPeak,window_size=128;interpolation_policy=hann-three-point-v1,near 38 Hz,0.239741,0.239741,22.135377,22.135377,41.186478,41.186478,0.000000
+FFTPeak,window_size=128;interpolation_policy=hann-three-point-v1,near 39 Hz,0.149200,0.149200,31.625652,31.625652,40.625018,40.625018,0.000000
+FFTPeak,window_size=128;interpolation_policy=hann-three-point-v1,near 39.5 Hz,0.245190,0.245190,21.022070,21.022070,40.008762,40.008762,0.000000
+FFTPeak,window_size=128;interpolation_policy=hann-three-point-v1,near 80.5 Hz,0.662821,0.662821,16.218946,16.218946,21.974361,21.974361,0.000000
+FFTPeak,window_size=128;interpolation_policy=hann-three-point-v1,near 81 Hz,0.655287,0.655287,16.230752,16.230752,21.862462,21.862462,0.000000
+FFTPeak,window_size=128;interpolation_policy=hann-three-point-v1,near 82 Hz,0.632854,0.632854,16.332162,16.332162,21.627843,21.627843,0.000000
+FFTPeak,window_size=128;interpolation_policy=hann-three-point-v1,near 85 Hz,0.584454,0.584454,16.388294,16.388294,20.911054,20.911054,0.000000
+FFTPeak,window_size=128;interpolation_policy=hann-three-point-v1,near 100 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256;interpolation_policy=hann-three-point-v1,near 20 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256;interpolation_policy=hann-three-point-v1,near 30 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256;interpolation_policy=hann-three-point-v1,near 38 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256;interpolation_policy=hann-three-point-v1,near 39 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256;interpolation_policy=hann-three-point-v1,near 39.5 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256;interpolation_policy=hann-three-point-v1,near 80.5 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256;interpolation_policy=hann-three-point-v1,near 81 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256;interpolation_policy=hann-three-point-v1,near 82 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256;interpolation_policy=hann-three-point-v1,near 85 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=256;interpolation_policy=hann-three-point-v1,near 100 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512;interpolation_policy=hann-three-point-v1,near 20 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512;interpolation_policy=hann-three-point-v1,near 30 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512;interpolation_policy=hann-three-point-v1,near 38 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512;interpolation_policy=hann-three-point-v1,near 39 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512;interpolation_policy=hann-three-point-v1,near 39.5 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512;interpolation_policy=hann-three-point-v1,near 80.5 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512;interpolation_policy=hann-three-point-v1,near 81 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512;interpolation_policy=hann-three-point-v1,near 82 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512;interpolation_policy=hann-three-point-v1,near 85 Hz,0.000000,0.000000,,,,,0.000000
+FFTPeak,window_size=512;interpolation_policy=hann-three-point-v1,near 100 Hz,0.000000,0.000000,,,,,0.000000
