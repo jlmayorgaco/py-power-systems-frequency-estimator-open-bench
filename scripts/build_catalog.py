@@ -20,6 +20,12 @@ JSON_PATH = "docs/guide/assets/catalog.json"
 PAGE_PATH = "docs/guide/catalog.md"
 START = "<!-- catalog:start -->"
 END = "<!-- catalog:end -->"
+LIMITATIONS = {
+    "LKF": (
+        "After a frequency step the output follows the mean frequency since "
+        "reset, so response time grows with the time since reset (#295)."
+    ),
+}
 REPO = "https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/"
 
 
@@ -70,7 +76,10 @@ def build_catalog() -> dict:
                     else (
                         "No runnable implementation."
                         if scaffold
-                        else "Check coverage before comparing scores across methods."
+                        else LIMITATIONS.get(
+                            name,
+                            "Check coverage before comparing scores across methods.",
+                        )
                     )
                 ),
             },
