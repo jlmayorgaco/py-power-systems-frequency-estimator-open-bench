@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 from itertools import product
 from pathlib import Path
+import shutil
 import subprocess
 from typing import Any
 
@@ -123,7 +124,7 @@ def test_clean_nominal_tone_keeps_its_coverage(
 
 @pytest.mark.parametrize(("method", "option"), COMBINATIONS)
 @pytest.mark.parametrize("scale", [1e-6, 1.0, 1e5])
-def test_constant_windows_are_rejected_at_any_voltage_scale(
+def test_constant_windows_are_rejected_from_1e_minus_6_to_1e5(
     method: str,
     option: dict[str, Any],
     scale: float,
@@ -148,10 +149,11 @@ def test_rdft_residue_after_a_large_signal_stays_valid_in_legacy() -> None:
 
 @pytest.mark.parametrize("method", ["IpDFT", "FFTPeak"])
 @pytest.mark.parametrize("corrected", [False, True])
-def test_spectral_methods_reject_every_tone_outside_the_band(
+def test_default_window_rejects_the_tabulated_tones_outside_the_band(
     method: str,
     corrected: bool,
 ) -> None:
+    """The nearest tones are 1 Hz below and 5 Hz above the band."""
     option = study.CORRECTIONS[method] if corrected else {}
     for hz in study.OUTSIDE_HZ:
         assert not run(method, study.tone(hz)[:6_000], **option, **STRICT)[1].any()
@@ -177,6 +179,59 @@ def test_failure_case_wls_accepts_a_side_lobe_of_an_outside_tone() -> None:
         hz, strict = run("WLS", study.tone(100.0), **option, **STRICT)
         assert strict[study.SETTLE :].all()
         assert np.all((hz[study.SETTLE :] > 70) & (hz[study.SETTLE :] < 74))
+
+
+@pytest.mark.parametrize(
+    ("method", "window", "hz", "coverage", "error"),
+    [
+        ("IpDFT", 1024, 39.5, 1.0, 2.9),
+        ("IpDFT", 256, 39.0, 0.5, 13.0),
+        ("IpDFT", 128, 81.0, 0.5, 40.0),
+        ("FFTPeak", 512, 80.5, 1.0, 0.5),
+        ("FFTPeak", 128, 20.0, 0.05, 55.0),
+        ("FFTPeak", 128, 85.0, 0.5, 30.0),
+    ],
+)
+def test_failure_case_spectral_methods_accept_near_or_short_window_tones(
+    method: str,
+    window: int,
+    hz: float,
+    coverage: float,
+    error: float,
+) -> None:
+    """Known limit: one bin is 78 Hz wide with 128 samples at 10 kHz."""
+    row = study.outside_row(method, {"window_size": window}, hz)
+    assert row["coverage_in_band"] >= coverage
+    assert row["max_abs_error_in_band_hz"] > error
+
+
+@pytest.mark.parametrize("option", [{}, study.CORRECTIONS["WLS"]])
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "constant with 1 ULP steps",
+        "constant with 1e-4 steps",
+        "decaying constant",
+        "ramp",
+    ],
+)
+def test_failure_case_wls_accepts_offsets_without_a_tone(
+    kind: str,
+    option: dict[str, Any],
+) -> None:
+    """Known limit: no test of how much of the window the sinusoid explains."""
+    hz, strict = run("WLS", study.absent(kind), **option, **STRICT)
+    assert strict[study.SETTLE :].all()
+    assert np.all((hz[study.SETTLE :] > 47) & (hz[study.SETTLE :] < 49))
+
+
+@pytest.mark.parametrize("option", [{}, study.CORRECTIONS["WLS"]])
+def test_wls_rejects_a_flat_criterion(option: dict[str, Any]) -> None:
+    single = np.zeros(4_000)
+    single[1_000] = 1e-300
+    for voltage in (single, study.absent("1e-300 alternation")[:4_000]):
+        assert run("WLS", voltage, **option)[1][511:].all()
+        assert not run("WLS", voltage, **option, **STRICT)[1].any()
 
 
 def test_failure_case_noise_without_a_tone_is_often_valid() -> None:
@@ -239,7 +294,9 @@ def test_omitting_the_policy_equals_legacy(
 
 
 def test_defaults_are_bitwise_identical_to_the_previous_revision() -> None:
-    """Needs the Git history. Shallow or exported checkouts skip it."""
+    """Sample of the full check that the measurements job runs in CI."""
+    if not shutil.which("git") or not (study.ROOT / ".git").exists():
+        pytest.skip("The full-history measurements job runs the identity check")
     known = subprocess.run(
         ["git", "cat-file", "-e", f"{study.BASELINE}^{{commit}}"],
         cwd=study.ROOT,
@@ -248,7 +305,7 @@ def test_defaults_are_bitwise_identical_to_the_previous_revision() -> None:
     )
     if known.returncode:
         pytest.skip("The baseline revision is not in this checkout")
-    assert study.identity(study.BASELINE) == 180
+    assert study.identity(study.BASELINE, every=7) == 26
 
 
 # Evidence tables.
@@ -260,22 +317,18 @@ def rows(name: str) -> list[dict[str, str]]:
 
 
 @pytest.mark.parametrize(
-    "name",
-    [name for name in study.TABLES if name != "validez-304-ipdft291.csv"],
+    ("name", "every"),
+    [
+        ("validez-304.csv", 17),
+        ("validez-304-bordes.csv", 13),
+        ("validez-304-exterior.csv", 13),
+        ("validez-304-cortes.csv", 7),
+        ("validez-304-pares.csv", 3),
+    ],
 )
-def test_committed_tables_match_the_code(name: str) -> None:
-    expected_rows = rows(name)
-    actual_rows = [study.formatted(row) for row in study.TABLES[name]()]
-    assert len(actual_rows) == len(expected_rows)
-    for actual, expected in zip(actual_rows, expected_rows, strict=True):
-        assert actual.keys() == expected.keys()
-        for key, text in expected.items():
-            if "coverage" in key or "fraction" in key or key.endswith("_hz"):
-                assert bool(actual[key]) == bool(text)
-                if text:
-                    assert float(actual[key]) == pytest.approx(float(text), abs=1e-3)
-            else:
-                assert actual[key] == text
+def test_committed_tables_match_the_code(name: str, every: int) -> None:
+    """Sample of the rows. ``--check`` covers all of them in CI."""
+    assert study.differences(name, EVIDENCE, every) == []
 
 
 def test_ipdft_records_keep_the_published_scores_under_both_policies() -> None:
@@ -299,7 +352,7 @@ def test_substituted_frames_reverse_a_comparison() -> None:
     """The parabola wins at 60 Hz only because its fallback equals the truth."""
     legacy, strict = (
         row
-        for row in study.pairs()
+        for row in (job() for job in study.pairs())
         if row["nominal_hz"] == 60.0 and row["first"].startswith("FFTPeak")
     )
     assert legacy["rmse_first_hz"] < legacy["rmse_second_hz"]

@@ -90,7 +90,9 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
     The optional ``validity_policy`` selects the mask of ``update()`` only, never
     the frequency. "legacy-v1" (default) marks every sample once the buffer is
     full, even before the first search. "in-band-v1" requires a completed search
-    on a non-constant window whose maximum is not at a band edge.
+    on a non-constant window, with a criterion that is not flat over the grid and
+    has its maximum away from the band edges. It does not test whether a tone
+    explains the window, so ramps, decays and tones outside the band can pass.
     """
 
     SPEC = EstimatorSpec(
@@ -153,6 +155,7 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
 
         self._requires_in_band = requires_in_band(self._config, "WLS")
         self._has_estimate = False
+        self._flat_criterion = True
 
         self._buf: deque[float] = deque(maxlen=self._N)
         self._hop_cnt: int = 0
@@ -188,7 +191,12 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
                 < self._f_est
                 < self.MAX_VALID_FREQ_HZ - _GSS_TOLS
             )
-            self._has_estimate = self._requires_in_band and inside and oscillates(y)
+            self._has_estimate = (
+                self._requires_in_band
+                and inside
+                and not self._flat_criterion
+                and oscillates(y)
+            )
 
         return EstimatorOutput(
             frequency_hz=self._f_est,
@@ -254,6 +262,8 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
         # Coarse search
         f_grid = np.linspace(f_lo, f_hi, _N_COARSE)
         s_grid = np.array([self._criterion(y, f) for f in f_grid])
+        # A flat grid has no maximum, as when the energies underflow to zero.
+        self._flat_criterion = not bool(np.max(s_grid) > np.min(s_grid))
         i_best = int(np.argmax(s_grid))
         f_best = float(f_grid[i_best])
 

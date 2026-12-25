@@ -22,8 +22,8 @@ START = "<!-- catalog:start -->"
 END = "<!-- catalog:end -->"
 VALIDITY_NOTE = (
     "Published results use validity_policy=legacy-v1, whose mask can include "
-    "samples without an in-band estimate. Compare coverage and use in-band-v1 "
-    "to withdraw them (#304)."
+    "samples without an in-band estimate. Compare coverage. The optional "
+    "in-band-v1 withdraws many of them, not all (#304)."
 )
 LIMITATIONS = {
     **dict.fromkeys(("FFTPeak", "IpDFT", "RDFT", "WLS"), VALIDITY_NOTE),
