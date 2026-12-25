@@ -80,6 +80,11 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
 
     Complexity: O(N · N_coarse) per hop (N_coarse = 64 by default).
     Latency:    ``window_size`` samples.
+
+    The optional ``criterion_policy`` selects the objective that is maximised.
+    "periodogram-v1" (default) keeps the historical Schuster periodogram, which
+    approximates least squares for a real sinusoid over many cycles.
+    "real-ls-v1" uses the exact energy explained by the cosine and sine pair.
     """
 
     SPEC = EstimatorSpec(
@@ -133,6 +138,12 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
         self._fs: float = float(self._config.get("fs", 10_000.0))
         self._N: int = max(4, int(self._config.get("window_size", 512)))
         self._hop: int = max(1, int(self._config.get("hop_size", 256)))
+        policy = self._config.get("criterion_policy", "periodogram-v1")
+        if policy not in ("periodogram-v1", "real-ls-v1"):
+            raise ValueError(f"Unknown WLS criterion_policy: {policy!r}")
+        self._criterion = (
+            self._explained_energy if policy == "real-ls-v1" else self._periodogram
+        )
 
         self._buf: deque[float] = deque(maxlen=self._N)
         self._hop_cnt: int = 0
@@ -206,14 +217,26 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
         s = float(np.dot(y, np.sin(phase)))
         return (c * c + s * s) / len(y)
 
+    def _explained_energy(self, y: np.ndarray[Any, Any], f: float) -> float:
+        """Energy of y explained by A cos + B sin, with the exact 2x2 Gram matrix.
+
+        The periodogram replaces that matrix by (N/2)·I, which drops the
+        interference between the tone and its negative-frequency image.
+        """
+        phase = 2.0 * np.pi * f * self._n_vec[: len(y)]
+        cos, sin = np.cos(phase), np.sin(phase)
+        cc, ss, cs = float(cos @ cos), float(sin @ sin), float(cos @ sin)
+        c, s = float(y @ cos), float(y @ sin)
+        return (ss * c * c - 2.0 * cs * c * s + cc * s * s) / (cc * ss - cs * cs)
+
     def _periodogram_search(self, y: np.ndarray[Any, Any]) -> float:
-        """Coarse grid + golden-section maximisation of S(f)."""
+        """Coarse grid + golden-section maximisation of the selected criterion."""
         f_lo = self.MIN_VALID_FREQ_HZ
         f_hi = self.MAX_VALID_FREQ_HZ
 
         # Coarse search
         f_grid = np.linspace(f_lo, f_hi, _N_COARSE)
-        s_grid = np.array([self._periodogram(y, f) for f in f_grid])
+        s_grid = np.array([self._criterion(y, f) for f in f_grid])
         i_best = int(np.argmax(s_grid))
         f_best = float(f_grid[i_best])
 
@@ -226,8 +249,8 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
         gr = (np.sqrt(5.0) - 1.0) / 2.0  # ≈ 0.618
         c_gs = b - gr * (b - a)
         d_gs = a + gr * (b - a)
-        Sc = self._periodogram(y, c_gs)
-        Sd = self._periodogram(y, d_gs)
+        Sc = self._criterion(y, c_gs)
+        Sd = self._criterion(y, d_gs)
 
         for _ in range(_GSS_MAX):
             if abs(b - a) < _GSS_TOLS:
@@ -237,13 +260,13 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
                 d_gs = c_gs
                 Sd = Sc
                 c_gs = b - gr * (b - a)
-                Sc = self._periodogram(y, c_gs)
+                Sc = self._criterion(y, c_gs)
             else:
                 a = c_gs
                 c_gs = d_gs
                 Sc = Sd
                 d_gs = a + gr * (b - a)
-                Sd = self._periodogram(y, d_gs)
+                Sd = self._criterion(y, d_gs)
 
         f_opt = (a + b) / 2.0
         if not (self.MIN_VALID_FREQ_HZ < f_opt < self.MAX_VALID_FREQ_HZ):
