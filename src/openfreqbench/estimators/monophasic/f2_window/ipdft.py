@@ -78,7 +78,7 @@ class IpDFTEstimator(BaseEstimator):
     "legacy-v1" (default) marks every sample after the first frame. "in-band-v1"
     withdraws validity while the last frame is constant or non-finite, has no
     spectral peak next to the band bins, or its estimate leaves the band.
-    "explained-refill-v1" also requires that one tone explains enough of the
+    "explained-refill-v2" also requires that one tone explains enough of the
     Hann-weighted frame, and a refilled frame after a dropout (#312).
     """
 

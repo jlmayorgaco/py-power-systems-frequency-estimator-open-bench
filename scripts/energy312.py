@@ -1,10 +1,12 @@
-"""Evidence for docs/next/ENERGIA312.md: the "explained-refill-v1" mask of #312.
+"""Evidence for docs/next/ENERGIA312.md: the "explained-refill-v2" mask of #312.
 
 The records, the threshold grid, the selection rule and the criteria come from
-docs/next/protocols/energy312.json, which was pushed before this file existed.
+docs/next/protocols/energy312-v2.json. The first protocol, energy312.json, found
+no threshold. Both were pushed before their records were generated.
 
 ``calibrate DIR`` tabulates the reject and keep records over the threshold grid
-and prints the selected threshold. ``confirm DIR`` applies the committed policy to
+and prints the selected threshold. ``first DIR`` repeats the failed calibration
+of the first protocol and prints the errors behind it. ``confirm DIR`` applies the committed policy to
 the confirmation records and prints each criterion.
 """
 
@@ -28,8 +30,9 @@ from openfreqbench.estimators.common import validity
 from openfreqbench.estimators.registry import EstimatorRegistry
 
 ROOT = Path(__file__).resolve().parents[1]
-PROTOCOL = json.loads(
-    (ROOT / "docs/next/protocols/energy312.json").read_text(encoding="utf-8"),
+FIRST, PROTOCOL = (
+    json.loads((ROOT / "docs/next/protocols" / name).read_text(encoding="utf-8"))
+    for name in ("energy312.json", "energy312-v2.json")
 )
 FS = 10_000.0
 NOMINAL_HZ = 60.0
@@ -130,9 +133,8 @@ def with_tone(kind: str, hz: float, snr_db: float, n: int, rng: Any) -> Array:
     return voltage + noise(rng, n, snr_db)
 
 
-def records(stage: str) -> list[tuple[str, str, dict[str, float], Array]]:
+def records(spec: Row) -> list[tuple[str, str, dict[str, float], Array]]:
     """Return (role, class, attributes, voltage) for every record of a stage."""
-    spec = PROTOCOL[stage]
     n = spec["samples"]
     found = []
     roles = [("reject", c) for c in spec["reject"]] + [
@@ -180,15 +182,16 @@ def gated(method: str, config: Row, voltage: Array) -> tuple[Array, Array]:
 Record = tuple[str, str, dict[str, float], Array]
 
 
-def _measure(task: tuple[str, Row, Record], stage: str) -> Row | None:
+def _measure(task: tuple[str, Row, Record], first: int, sweep: bool) -> Row | None:
     method, config, (role, kind, about, voltage) = task
-    if kind == "outside_tone" and not resolvable(
-        about["hz"],
-        window_length(method, config),
-    ):
+    window = window_length(method, config)
+    if kind == "outside_tone" and not resolvable(about["hz"], window):
         return None
-    first = PROTOCOL[stage]["scored_from"]
-    _, old = stream(build(method, config, OLD), voltage)
+    hz, old = stream(build(method, config, OLD), voltage)
+    # Reject records have no reference, so none of their samples is accurate.
+    reference = about["hz"] if role == "keep" else np.nan
+    error = np.abs(hz - reference)
+    accurate = old & (error <= FS / (2 * window))
     row: Row = {
         "method": method,
         "options": describe(config),
@@ -197,27 +200,31 @@ def _measure(task: tuple[str, Row, Record], stage: str) -> Row | None:
         "snr_db": about.get("snr_db"),
         "scored": len(voltage) - first,
         "old": int(np.sum(old[first:])),
+        "accurate_old": int(np.sum(accurate[first:])),
     }
-    if stage == "calibration":
+    if sweep:
         mask, ratio = gated(method, config, voltage)
         kept = ratio[first:][mask[first:]]
-        row["ratios"] = kept
+        good = ratio[first:][(mask & accurate)[first:]]
+        row["ratios"], row["errors"] = kept, error[first:][mask[first:]]
         row["new"] = [int(np.sum(kept >= t)) for t in GRID]
+        row["accurate_new"] = [int(np.sum(good >= t)) for t in GRID]
     else:
         _, new = stream(build(method, config, NEW), voltage)
         if np.any(new & ~old):
             raise RuntimeError(f"{method}: {NEW} adds samples to {OLD}")
         row["new"] = int(np.sum(new[first:]))
+        row["accurate_new"] = int(np.sum((new & accurate)[first:]))
     return row
 
 
-def measure(stage: str, jobs: int) -> list[Row]:
+def measure(spec: Row, jobs: int, sweep: bool) -> list[Row]:
     tasks = [
         (method, config, record)
         for method, config in CONFIGURATIONS
-        for record in records(stage)
+        for record in records(spec)
     ]
-    work = partial(_measure, stage=stage)
+    work = partial(_measure, first=spec["scored_from"], sweep=sweep)
     with ProcessPoolExecutor(jobs) as pool:
         return [r for r in pool.map(work, tasks, chunksize=8) if r is not None]
 
@@ -229,18 +236,20 @@ def grouped(rows: list[Row], *keys: str) -> list[tuple[tuple[Any, ...], list[Row
     return list(groups.items())
 
 
-def calibration_table(jobs: int) -> list[Row]:
+def calibration_table(rows_in: list[Row]) -> list[Row]:
     """One row per configuration, class and SNR, over the threshold grid.
 
     ``at_T`` is the valid fraction for reject records and the retained coverage
-    for keep records.
+    for keep records. ``accurate_at_T`` is the retained accurate coverage.
     """
     table = []
     keys = ("method", "options", "role", "class", "snr_db")
-    for key, rows in grouped(measure("calibration", jobs), *keys):
+    for key, rows in grouped(rows_in, *keys):
         ratios = np.concatenate([r["ratios"] for r in rows])
         scored, old = (sum(r[k] for r in rows) for k in ("scored", "old"))
         kept = np.sum([r["new"] for r in rows], axis=0)
+        accurate = sum(r["accurate_old"] for r in rows)
+        good = np.sum([r["accurate_new"] for r in rows], axis=0)
         base = scored if key[2] == "reject" else old
         table.append(
             {
@@ -252,13 +261,21 @@ def calibration_table(jobs: int) -> list[Row]:
                 "min_ratio": float(ratios.min()) if ratios.size else None,
                 "max_ratio": float(ratios.max()) if ratios.size else None,
                 **{f"at_{t}": float(k / base) for t, k in zip(GRID, kept, strict=True)},
+                "accurate_in_band": accurate,
+                **{
+                    f"accurate_at_{t}": float(k / accurate) if accurate else None
+                    for t, k in zip(GRID, good, strict=True)
+                },
             },
         )
     return table
 
 
-def select(table: list[Row]) -> tuple[float | None, list[str]]:
-    """Apply the registered selection to the calibration table."""
+def select(table: list[Row], first: bool = False) -> tuple[float | None, list[str]]:
+    """Apply the registered selection of the second (or first) protocol."""
+    base, column = (
+        ("valid_in_band", "at") if first else ("accurate_in_band", "accurate_at")
+    )
     text = []
     clean = [
         t
@@ -272,8 +289,8 @@ def select(table: list[Row]) -> tuple[float | None, list[str]]:
     keep = [r for r in table if r["role"] == "keep"]
     worst = 1.0
     for key, rows in grouped(keep, "method", "options"):
-        old = sum(int(r["valid_in_band"]) for r in rows)
-        kept = sum(float(r[f"at_{chosen}"]) * int(r["valid_in_band"]) for r in rows)
+        old = sum(int(r[base]) for r in rows)
+        kept = sum(float(r[f"{column}_{chosen}"]) * int(r[base]) for r in rows)
         text.append(f"{' '.join(key)}: retained {kept / old:.4f} at {chosen}")
         worst = min(worst, kept / old)
     return (chosen if worst >= MIN_KEEP else None), text
@@ -282,16 +299,18 @@ def select(table: list[Row]) -> tuple[float | None, list[str]]:
 def confirmation_table(jobs: int) -> list[Row]:
     table = []
     keys = ("method", "options", "role", "class")
-    for key, rows in grouped(measure("confirmation", jobs), *keys):
+    for key, rows in grouped(measure(PROTOCOL["confirmation"], jobs, False), *keys):
         scored, old, new = (sum(r[k] for r in rows) for k in ("scored", "old", "new"))
+        good, kept = (sum(r[k] for r in rows) for k in ("accurate_old", "accurate_new"))
         reject = key[2] == "reject"
-        value = new / scored if reject else new / old
+        value = new / scored if reject else kept / good
         table.append(
             {
                 **dict(zip(keys, key, strict=True)),
                 "records": len(rows),
                 "coverage_in_band": old / scored,
                 "coverage_new": new / scored,
+                "retained": new / old if old else None,
                 "statistic": value,
                 "limit": MAX_REJECT if reject else MIN_KEEP,
                 "passed": value <= MAX_REJECT if reject else value >= MIN_KEEP,
@@ -349,11 +368,31 @@ def write(path: Path, rows: list[Row]) -> None:
 
 
 def calibrate(folder: Path, jobs: int) -> None:
-    table = calibration_table(jobs)
+    table = calibration_table(measure(PROTOCOL["calibration"], jobs, True))
     write(folder / "energia-312-calibracion.csv", table)
     chosen, text = select(table)
     print("\n".join(text))
     print(f"selected threshold: {chosen}")
+
+
+def first_attempt(folder: Path, jobs: int) -> None:
+    rows = measure(FIRST["calibration"], jobs, True)
+    table = calibration_table(rows)
+    write(folder / "energia-312-calibracion-v1.csv", table)
+    chosen, text = select(table, first=True)
+    print("\n".join(text))
+    print(f"selected threshold: {chosen}")
+    keep = [r for r in rows if r["role"] == "keep"]
+    for key, group in grouped(keep, "method", "options"):
+        ratio, error = (
+            np.concatenate([r[k] for r in group]) for k in ("ratios", "errors")
+        )
+        low = error[ratio < 0.2]
+        if low.size:
+            print(
+                f"{' '.join(key)}: {low.size} samples below 0.2, "
+                f"error {low.min():.2f} to {low.max():.2f} Hz",
+            )
 
 
 def confirm(folder: Path, jobs: int) -> None:
@@ -375,6 +414,7 @@ def confirm(folder: Path, jobs: int) -> None:
 def main() -> None:
     commands: dict[str, Callable[[Path, int], None]] = {
         "calibrate": calibrate,
+        "first": first_attempt,
         "confirm": confirm,
     }
     parser = argparse.ArgumentParser(description=__doc__)

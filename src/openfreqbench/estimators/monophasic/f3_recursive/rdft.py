@@ -101,7 +101,7 @@ class RDFTEstimator(BaseEstimator):
     The optional ``validity_policy`` selects the mask only, never the frequency.
     "legacy-v1" (default) keeps ``valid`` while the previous output is held
     because the raw estimate left the band. "in-band-v1" withdraws validity on
-    those samples and while the whole window is constant. "explained-refill-v1"
+    those samples and while the whole window is constant. "explained-refill-v2"
     also requires that one tone explains enough of the window, evaluated on each
     sample at O(N) cost, and a refilled support after a dropout (#312).
     """

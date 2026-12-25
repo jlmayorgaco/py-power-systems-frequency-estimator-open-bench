@@ -58,7 +58,7 @@ class FFTPeakEstimator(BaseEstimator):
     The optional ``validity_policy`` selects the mask of ``update()`` only, never
     the frequency. "legacy-v1" (default) keeps ``valid`` when the interpolated
     peak leaves the band and 60 Hz is delivered instead. "in-band-v1" withdraws
-    validity until a later frame has its own in-band peak. "explained-refill-v1"
+    validity until a later frame has its own in-band peak. "explained-refill-v2"
     also requires that one tone explains enough of the Hann-weighted frame, and a
     refilled frame after a dropout (#312).
     """

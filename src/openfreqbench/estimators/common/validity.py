@@ -8,11 +8,11 @@ from typing import Any
 
 import numpy as np
 
-POLICIES = ("legacy-v1", "in-band-v1", "explained-refill-v1")
+POLICIES = ("legacy-v1", "in-band-v1", "explained-refill-v2")
 
-# Not selected. The first registered calibration (energy312-v1) found no threshold,
-# so the policy is unusable in this revision: 1.0 withdraws every real frame.
-MIN_EXPLAINED_RATIO = 1.0
+# Selected on the calibration records of docs/next/protocols/energy312-v2.json: one
+# grid step above the smallest value that rejects every record without a tone.
+MIN_EXPLAINED_RATIO = 0.2
 
 
 def requires_in_band(config: dict[str, Any], method: str) -> bool:
@@ -20,7 +20,7 @@ def requires_in_band(config: dict[str, Any], method: str) -> bool:
 
     "legacy-v1" (default) keeps the published mask. "in-band-v1" reports
     ``valid=False`` while the method has no in-band estimate of its own.
-    "explained-refill-v1" adds the conditions of ``FrameSupport``. The delivered
+    "explained-refill-v2" adds the conditions of ``FrameSupport``. The delivered
     frequency is the same finite value under every policy.
     """
     policy = config.get("validity_policy", "legacy-v1")
@@ -68,7 +68,7 @@ def explained_ratio(
 
 
 class FrameSupport:
-    """State of "explained-refill-v1": refilled support and explained energy.
+    """State of "explained-refill-v2": refilled support and explained energy.
 
     ``support`` is the number of samples that one estimate depends on. A
     non-finite sample, or a run of ``window`` identical samples, empties it.
@@ -108,7 +108,7 @@ def frame_support(
     window: int,
     support: int | None = None,
 ) -> FrameSupport | None:
-    """Return the state of "explained-refill-v1", or None for other policies."""
-    if config.get("validity_policy") != "explained-refill-v1":
+    """Return the state of "explained-refill-v2", or None for other policies."""
+    if config.get("validity_policy") != "explained-refill-v2":
         return None
     return FrameSupport(window, window if support is None else support)

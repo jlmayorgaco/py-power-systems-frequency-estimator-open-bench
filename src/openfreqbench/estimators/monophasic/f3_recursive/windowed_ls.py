@@ -113,7 +113,7 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
     on a non-constant window, with a criterion that is not flat over the grid and
     has its maximum away from the band edges. It does not test whether a tone
     explains the window, so ramps, decays and tones outside the band can pass.
-    "explained-refill-v1" adds that test and requires a refilled window after a
+    "explained-refill-v2" adds that test and requires a refilled window after a
     dropout (#312).
     """
 
