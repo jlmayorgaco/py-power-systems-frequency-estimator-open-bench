@@ -192,6 +192,10 @@ class MyEstimator(BaseEstimator):
         return EstimatorOutput(frequency_hz=f_est, valid=True)
 ```
 
+### Voltage input shape
+
+Scenarios store voltage as `(N, channels)`. A single-phase estimator (`SPEC.is_three_phase` false) receives one scalar per `update()` call and a 1-D `(N,)` record in `run()`. Runners that hold a scenario record pass it through `estimator_voltage()`, which selects the first channel. A three-phase estimator receives the record unchanged.
+
 ### Auto-derived class attributes (from `__init_subclass__`)
 
 When a subclass sets `SPEC`, the following class attributes are auto-derived:
