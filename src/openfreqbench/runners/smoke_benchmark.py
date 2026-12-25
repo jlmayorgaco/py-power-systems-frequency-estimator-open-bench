@@ -37,6 +37,13 @@ from openfreqbench.runners.trace_runner import TraceResult, TraceRunner
 from openfreqbench.scenarios._base import ScenarioBase
 from openfreqbench.stats.aggregate import aggregate_monte_carlo
 from openfreqbench.tuning.models import TuningFailure
+from openfreqbench.tuning.selection import (
+    LEGACY_POLICY,
+    require_coverage,
+    require_response,
+    trace_support,
+    uses_measured_support,
+)
 
 log = logging.getLogger("ofb.runners.smoke_benchmark")
 
@@ -58,6 +65,9 @@ class TuningResult:
     # scored), "scenario_failed" or "no_window" (not the estimator's failure).
     status: str = "ok"
     error: TuningFailure | None = None  # pair-level reason, if any
+    selection_policy: str = LEGACY_POLICY
+    # Lowest coverage of the winner over the tuning seeds; None under legacy-v1.
+    best_coverage: float | None = None
 
     @property
     def n_failed_trials(self) -> int:
@@ -125,6 +135,7 @@ def _grid_search(
     seed_start: int,
     cfg: MetricConfig,
     perturb_specs: dict[str, MCPerturbSpec],
+    selection_policy: str = LEGACY_POLICY,
 ) -> TuningResult:
     """
     Cartesian grid search over estimator.tuning_ranges().
@@ -140,7 +151,13 @@ def _grid_search(
     ``scenario.build()`` raises, and ``no_window`` if the record has no samples
     to score after warm-up. In those cases ``best_params`` is empty, the score
     is NaN and the estimator keeps its original parameters.
+
+    ``selection_policy`` "measured-support-v1" scores the supported samples of
+    ``update()``. It also fails a candidate that covers too little of the record
+    (stage ``support``) or ignores the input (stage ``probe``). See
+    ``tuning.selection``.
     """
+    measured = uses_measured_support(selection_policy)
     definitions = estimator.tuning_ranges()
     n_candidates = 0
 
@@ -150,6 +167,7 @@ def _grid_search(
             best_score=float("nan"),
             n_candidates=0,
             n_eval_seeds=n_eval_seeds,
+            selection_policy=selection_policy,
         )
 
     param_names = [p.name for p in definitions]
@@ -167,6 +185,7 @@ def _grid_search(
     best_score = float("inf")
     original_cfg = estimator._params.copy()
     best_cfg = original_cfg
+    best_coverage: float | None = None
     failures: list[TuningFailure] = []
     method_id = getattr(estimator, "NAME", type(estimator).__name__)
 
@@ -182,6 +201,7 @@ def _grid_search(
             failures=tuple(failures),
             status=status,
             error=error,
+            selection_policy=selection_policy,
         )
 
     def _pair_error(stage: str, exc: Exception, seed: int) -> TuningFailure:
@@ -230,6 +250,7 @@ def _grid_search(
             continue
         _inject_fs_hint(estimator, scenario)
         seed_scores = []
+        coverages: list[float] = []
         for i in range(n_eval_seeds):
             seed = seed_start + i
             for attr, val in nominal_vals.items():
@@ -254,12 +275,24 @@ def _grid_search(
             stage = "run"
             try:
                 _inject_fs_hint(estimator, scenario)
-                f_hat = estimator.run(estimator_voltage(estimator, waveform.v))
+                voltage = estimator_voltage(estimator, waveform.v)
+                if measured:
+                    trace = trace_support(estimator, voltage)
+                    f_hat = trace.f_hat
+                    stage = "support"
+                    coverages.append(require_coverage(trace, wu))
+                    if i == 0:
+                        stage = "probe"
+                        require_response(estimator, voltage, trace, wu)
+                else:
+                    f_hat = estimator.run(voltage)
                 stage = "metric"
                 n_sig = min(len(f_hat), n_true)
                 if n_sig <= wu + 2:
                     raise ValueError("Too few samples after warm-up to score")
                 err = f_hat[wu:n_sig] - waveform.f_true[wu:n_sig]
+                if measured:
+                    err = err[trace.support[wu:n_sig]]
                 score = float(np.sqrt(np.mean(np.asarray(err, dtype=float) ** 2)))
                 if not np.isfinite(score):
                     raise ValueError("Objective returned a nonfinite score")
@@ -272,6 +305,7 @@ def _grid_search(
             if mean_score < best_score:
                 best_score = mean_score
                 best_cfg = cfg_candidate.copy()
+                best_coverage = min(coverages) if coverages else None
 
     if len(failures) == n_candidates:
         return _abandon("no_result", None)
@@ -287,6 +321,8 @@ def _grid_search(
         n_candidates=n_candidates,
         n_eval_seeds=n_eval_seeds,
         failures=tuple(failures),
+        selection_policy=selection_policy,
+        best_coverage=best_coverage,
     )
 
 
@@ -356,12 +392,15 @@ class SmokeBenchmarkRunner:
         n_tune_eval: int = 5,
         cfg: MetricConfig | None = None,
         verbose: bool = False,
+        selection_policy: str = LEGACY_POLICY,
     ) -> None:
+        uses_measured_support(selection_policy)  # reject an unknown name early
         self.n_runs = n_runs
         self.seed_start = seed_start
         self.n_tune_eval = n_tune_eval
         self.cfg = cfg or MetricConfig(fs_hz=10_000.0)
         self.verbose = verbose
+        self.selection_policy = selection_policy
         self._trace_runner = TraceRunner(cfg=self.cfg)
 
     def run(
@@ -417,6 +456,7 @@ class SmokeBenchmarkRunner:
                     seed_start=self.seed_start,
                     cfg=self.cfg,
                     perturb_specs=perturb_specs,
+                    selection_policy=self.selection_policy,
                 )
 
                 if tuning.status != "ok":

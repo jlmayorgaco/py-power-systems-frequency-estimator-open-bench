@@ -1,0 +1,19 @@
+policy,scenario,method,status,params,tune_score_hz,coverage,failed_support,failed_probe,candidates,rmse_hz,dyn_rmse_hz
+legacy-v1,G1_E1_1_Pure_60Hz,ZeroCrossing,ok,"{""filter_win"": 20}",1.96981e-05,,0,0,19,1.98886e-05,1.89124e-05
+legacy-v1,G1_E1_1_Pure_60Hz,FFTPeak,ok,"{""window_size"": 64}",0,,0,0,6,0,0
+legacy-v1,G1_E1_1_Pure_60Hz,Baseline_Passthrough,ok,{},nan,,0,0,0,0,0
+legacy-v1,G2_E1_FreqStep,ZeroCrossing,ok,"{""filter_win"": 1}",0.297092,,0,0,19,2.0024e-05,0.230573
+legacy-v1,G2_E1_FreqStep,FFTPeak,ok,"{""window_size"": 512}",1.06124,,0,0,6,0.344855,0.946594
+legacy-v1,G2_E1_FreqStep,Baseline_Passthrough,ok,{},nan,,0,0,0,0,4.30664
+legacy-v1,G2_E2_FreqRamp,ZeroCrossing,ok,"{""filter_win"": 1}",0.0138068,,0,0,19,2.04771e-05,0.00816044
+legacy-v1,G2_E2_FreqRamp,FFTPeak,ok,"{""window_size"": 2048}",0.315133,,0,0,6,0.25588,0.252664
+legacy-v1,G2_E2_FreqRamp,Baseline_Passthrough,ok,{},nan,,0,0,0,0,1.52081
+measured-support-v1,G1_E1_1_Pure_60Hz,ZeroCrossing,ok,"{""filter_win"": 20}",1.96981e-05,1,0,0,19,1.98886e-05,1.89124e-05
+measured-support-v1,G1_E1_1_Pure_60Hz,FFTPeak,ok,"{""window_size"": 1024}",0.328598,0.997444,2,0,6,0.328592,0.328622
+measured-support-v1,G1_E1_1_Pure_60Hz,Baseline_Passthrough,ok,{},nan,,0,0,0,0,0
+measured-support-v1,G2_E1_FreqStep,ZeroCrossing,ok,"{""filter_win"": 1}",0.297092,1,0,0,19,2.0024e-05,0.230573
+measured-support-v1,G2_E1_FreqStep,FFTPeak,ok,"{""window_size"": 512}",1.06124,1,2,0,6,0.344855,0.946594
+measured-support-v1,G2_E1_FreqStep,Baseline_Passthrough,ok,{},nan,,0,0,0,0,4.30664
+measured-support-v1,G2_E2_FreqRamp,ZeroCrossing,ok,"{""filter_win"": 1}",0.0138068,1,0,0,19,2.04771e-05,0.00816044
+measured-support-v1,G2_E2_FreqRamp,FFTPeak,ok,"{""window_size"": 1024}",0.541505,0.998789,2,0,6,0.328535,0.387982
+measured-support-v1,G2_E2_FreqRamp,Baseline_Passthrough,ok,{},nan,,0,0,0,0,1.52081

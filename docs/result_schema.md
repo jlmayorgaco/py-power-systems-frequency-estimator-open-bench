@@ -44,6 +44,19 @@ Version 2.1 adds these fields, only for the affected pairs:
 | `failures` | | parameters, `stage` (`configure`, `run`, `metric`), exception type, message, seed |
 | `error` | | why the whole pair was abandoned (`build`, `window` or an empty grid), else null |
 
+Version 2.2 marks a document tuned with `benchmark.selection_policy:
+measured-support-v1`. It keeps the 2.1 fields for pairs with a failure and adds:
+
+| `report.json` (`tuning`) | `summary.json` (pair) | Meaning |
+| --- | --- | --- |
+| `selection_policy` | `tune_selection_policy` | the policy name; absent under `legacy-v1` |
+| `best_coverage` | | lowest supported fraction of the selected candidate over the tuning seeds, null without a selected candidate |
+
+Under that policy `stage` can also be `support` (`InsufficientSupportError`) or
+`probe` (`UnresponsiveCandidateError`). `best_score_hz` then covers the supported
+samples only, so do not compare it with a `legacy-v1` score. See
+[the rule and its limits](next/SELECCION314.md).
+
 A candidate that fails on any tuning seed is not selectable. A pair whose status
 is not `ok` is not run: `n_runs` is 0, `best_params` and `aggregated` are `{}`,
 `per_seed` is `[]`, `best_score_hz` / `tune_score_hz` are null and the summary
