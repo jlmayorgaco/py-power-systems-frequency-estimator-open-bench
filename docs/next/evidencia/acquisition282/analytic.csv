@@ -1,0 +1,39 @@
+check,nominal_hz,measured,expected,passed
+jitter_1us input rms pu,50,0.000222488,0.000222144,True
+jitter_10us input rms pu,50,0.00222487,0.00222144,True
+drift_10ppm crossing bias Hz,50,0.000500003,0.0005,True
+drift_10ppm hann3c bias Hz,50,0.0005,0.0005,True
+drift_10ppm ipdft bias Hz,50,0.000499147,0.0005,True
+drift_100ppm crossing bias Hz,50,0.00499999,0.005,True
+drift_100ppm hann3c bias Hz,50,0.005,0.005,True
+drift_100ppm ipdft bias Hz,50,0.00499145,0.005,True
+drift_-100ppm crossing bias Hz,50,-0.00499998,-0.005,True
+drift_-100ppm hann3c bias Hz,50,-0.005,-0.005,True
+drift_-100ppm ipdft bias Hz,50,-0.00499149,-0.005,True
+clip_0.9pu fraction,50,0.287666,0.287133,True
+clip_0.7pu fraction,50,0.506668,0.506367,True
+adc_12bit input rms pu,50,0.000281843,0.000281909,True
+adc_8bit input rms pu,50,0.00440054,0.00451055,True
+repair_linear_only hann3c ramp bias Hz,50,0.00200378,0.002,True
+loss_1pct_none fraction,50,0.00991334,0.01,True
+loss_1pct_hold fraction,50,0.00991334,0.01,True
+loss_1pct_linear fraction,50,0.00991334,0.01,True
+jitter_1us input rms pu,60,0.000266816,0.000266573,True
+jitter_10us input rms pu,60,0.00266817,0.00266573,True
+drift_10ppm crossing bias Hz,60,0.000600003,0.0006,True
+drift_10ppm hann3c bias Hz,60,0.0006,0.0006,True
+drift_10ppm ipdft bias Hz,60,0.000598762,0.0006,True
+drift_100ppm crossing bias Hz,60,0.00599999,0.006,True
+drift_100ppm hann3c bias Hz,60,0.006,0.006,True
+drift_100ppm ipdft bias Hz,60,0.00598761,0.006,True
+drift_-100ppm crossing bias Hz,60,-0.00599997,-0.006,True
+drift_-100ppm hann3c bias Hz,60,-0.006,-0.006,True
+drift_-100ppm ipdft bias Hz,60,-0.00598763,-0.006,True
+clip_0.9pu fraction,60,0.287533,0.287133,True
+clip_0.7pu fraction,60,0.506335,0.506367,True
+adc_12bit input rms pu,60,0.000282278,0.000281909,True
+adc_8bit input rms pu,60,0.00444692,0.00451055,True
+repair_linear_only hann3c ramp bias Hz,60,0.00200328,0.002,True
+loss_1pct_none fraction,60,0.00991334,0.01,True
+loss_1pct_hold fraction,60,0.00991334,0.01,True
+loss_1pct_linear fraction,60,0.00991334,0.01,True

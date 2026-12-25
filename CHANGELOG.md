@@ -10,6 +10,7 @@
 - Select `adaptation_policy: normalized-v1` in SOGI_FLL and DSOGI_FLL for a gain-normalised adaptation without the equilibrium bias. The slow legacy default remains. See the [derivation, holdout and failure cases](docs/next/FLL292.md).
 - Try [Type3_SOGI_PLL_v1](docs/next/TIPO3-228.md) through the experimental registry. The published catalog and all existing estimator defaults remain unchanged.
 - Inspect near-limit crossing behavior and missing coverage in a [registered 60-block study](docs/next/RESULTADOS260.md).
+- Measure clock drift, sampling jitter, clipping, ADC resolution and lost samples on [matched dynamic signals](docs/next/ADQUISICION282.md) at 50 and 60 Hz. The magnitudes are provisional and the study is synthetic.
 - Select the Hann two-point correction for `IpDFT` with `interpolation_policy: hann-v1`. The default `legacy-v1` keeps the published outputs, which read 62.32 Hz on a clean 60 Hz tone. See the [bias derivation and limits](docs/next/IPDFT291.md).
 - Withdraw samples without an in-band estimate in IpDFT, FFTPeak, RDFT and WLS with `validity_policy: in-band-v1`. Frequencies do not change and the default `legacy-v1` keeps the published masks. See [coverage, error and limits](docs/next/VALIDEZ304.md).
 - Check rolling state, covariance, signed derivatives, missing data and archived source identity. The [milestone index](docs/next/V0.5.0.md) links the review records and performance measurements.
