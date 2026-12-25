@@ -48,6 +48,11 @@ class FFTPeakEstimator(BaseEstimator):
 
     Block-based: overrides ``run()`` for frame-level batch processing.
     ``update()`` returns the last frame's estimate (causal stub).
+
+    The optional ``interpolation_policy`` selects the peak refinement.
+    "parabolic-magnitude-v1" (default) keeps the historical parabola through
+    three linear magnitudes. "hann-three-point-v1" inverts the main lobe of the
+    Hann window. See ``_interpolate``.
     """
 
     SPEC = EstimatorSpec(
@@ -89,6 +94,10 @@ class FFTPeakEstimator(BaseEstimator):
         self._window_size: int = int(self._config.get("window_size", 512))
         if self._window_size < 4:
             raise ValueError("FFTPeak requires at least four samples")
+        policy = self._config.get("interpolation_policy", "parabolic-magnitude-v1")
+        if policy not in ("parabolic-magnitude-v1", "hann-three-point-v1"):
+            raise ValueError(f"Unknown FFTPeak interpolation_policy: {policy!r}")
+        self._hann_inverse = policy == "hann-three-point-v1"
         self._f_est: float = self.NOMINAL_FREQ_HZ
         self._samples: deque[float] = deque(maxlen=self._window_size)
         self._hann = np.hanning(self._window_size)
@@ -131,6 +140,8 @@ class FFTPeakEstimator(BaseEstimator):
         fs = float(self._config.get("fs", 10_000.0))
 
         out = np.full(n, self.NOMINAL_FREQ_HZ, dtype=float)
+        if n < ws and self._hann_inverse:
+            return out  # no complete Hann frame, as in update()
         if n < ws:
             out[:] = self._fft_peak(v, fs)
             return out
@@ -162,8 +173,23 @@ class FFTPeakEstimator(BaseEstimator):
 
     # ── Internal algorithm ────────────────────────────────────────────────────
 
+    def _interpolate(self, alpha: float, beta: float, gamma: float) -> float:
+        """Offset in bins from the magnitudes at bins k-1, k and k+1.
+
+        For an isolated tone d bins above k, the large-N Hann main lobe gives
+        magnitudes proportional to (1-d)(2-d), 4-d² and (1+d)(2+d). The
+        historical parabola then returns 3d / (4(1-d²)), which equals d only
+        at 0 and ±1/2. The three-point inverse returns d for |d| < 1.
+        Neither expression accounts for the negative-frequency image.
+        """
+        if self._hann_inverse:
+            total = alpha + 2.0 * beta + gamma
+            return 2.0 * (gamma - alpha) / total if total > 1e-12 else 0.0
+        denom = alpha - 2.0 * beta + gamma
+        return 0.5 * (alpha - gamma) / denom if abs(denom) > 1e-12 else 0.0
+
     def _fft_peak(self, frame: np.ndarray[Any, Any], fs: float) -> float:
-        """Parabolic-interpolated FFT peak within the valid frequency band."""
+        """Interpolated FFT peak within the valid frequency band."""
         spectrum = np.abs(np.fft.rfft(frame))
         n = len(frame)
         freq_bins = np.fft.rfftfreq(n, d=1.0 / fs)
@@ -180,8 +206,7 @@ class FFTPeakEstimator(BaseEstimator):
             alpha = float(spectrum[peak_bin - 1])
             beta = float(spectrum[peak_bin])
             gamma = float(spectrum[peak_bin + 1])
-            denom = alpha - 2.0 * beta + gamma
-            delta = 0.5 * (alpha - gamma) / denom if abs(denom) > 1e-12 else 0.0
+            delta = self._interpolate(alpha, beta, gamma)
         else:
             delta = 0.0
 

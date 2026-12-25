@@ -40,12 +40,55 @@ from openfreqbench.estimators.common.types import (
 )
 
 
+def integer_cycle_window(fs: float, nominal_hz: float, cycles: int) -> int:
+    """Return the window length holding exactly ``cycles`` nominal cycles.
+
+    Parameters
+    ----------
+    fs, nominal_hz : float
+        Sampling rate and nominal frequency in hertz.
+    cycles : int
+        Positive number of nominal cycles.
+
+    Returns
+    -------
+    int
+        Window length in samples.
+
+    Raises
+    ------
+    ValueError
+        If an argument is out of range or the span is not a whole number of
+        samples. Rounding would leave a residual image, so it is not applied.
+    """
+    if not (math.isfinite(fs) and math.isfinite(nominal_hz)):
+        raise ValueError("Expected finite frequencies")
+    if not 0 < nominal_hz < fs / 2:
+        raise ValueError("Nominal frequency must be inside the Nyquist interval")
+    if type(cycles) is not int or cycles < 1:
+        raise ValueError("Expected a positive integer number of nominal cycles")
+    span = cycles * fs / nominal_hz
+    window = round(span)
+    if not math.isclose(span, window, rel_tol=1e-12):
+        raise ValueError(
+            f"{cycles} cycles of {nominal_hz} Hz span {span:.6g} samples at {fs} Hz, "
+            "not a whole number",
+        )
+    return window
+
+
 class RDFTEstimator(BaseEstimator):
     """
     Recursive (Sliding) DFT frequency estimator.
 
     Tracks the fundamental phasor without a full FFT on every sample.
     Well-suited for near-nominal frequency tracking in real-time applications.
+
+    The optional ``window_policy`` selects the window length. "legacy-v1"
+    (default) uses ``window_size``. "nominal-cycles-v1" ignores ``window_size``
+    and spans ``nominal_cycles`` (default 3) cycles of ``nominal_hz``, which
+    must be a whole number of samples. This cancels the negative-frequency
+    image at the nominal frequency only.
     """
 
     SPEC = EstimatorSpec(
@@ -91,9 +134,21 @@ class RDFTEstimator(BaseEstimator):
             objective="RMSE_HZ",
         )
 
+    def _window_length(self) -> int:
+        policy = self._config.get("window_policy", "legacy-v1")
+        if policy == "legacy-v1":
+            return int(self._config.get("window_size", 256))
+        if policy != "nominal-cycles-v1":
+            raise ValueError(f"Unknown RDFT window_policy: {policy!r}")
+        return integer_cycle_window(
+            float(self._config.get("fs", 10_000.0)),
+            float(self._config.get("nominal_hz", self.NOMINAL_FREQ_HZ)),
+            self._config.get("nominal_cycles", 3),
+        )
+
     def reset(self) -> None:
         fs = float(self._config.get("fs", 10_000.0))
-        N = int(self._config.get("window_size", 256))
+        N = self._window_length()
         avg = int(self._config.get("phase_avg", 8))
 
         self._fs = fs
@@ -118,7 +173,7 @@ class RDFTEstimator(BaseEstimator):
         self._phase_diffs: deque[float] = deque(maxlen=avg)
 
     def structural_latency_samples(self) -> int:
-        return int(self._config.get("window_size", 256))
+        return self._window_length()
 
     def update(self, voltage: float, timestamp: float = 0.0) -> EstimatorOutput:
         f = self._step(float(voltage))
