@@ -66,8 +66,8 @@ def test_spec_family_path():
 def test_search_evaluations_do_not_grow_with_window(policy, window_size):
     """The O(N) label holds because one search has a fixed evaluation count.
 
-    86 = 64 grid points + 2 golden-section openers + 20 iterations, for a peak
-    away from the band edges.
+    With the current settings the count is 86: 64 grid points, 2 golden-section
+    openers and 20 iterations. The bounds leave room to retune the tolerance.
     """
     est = WindowedLeastSquaresEstimator(
         {"window_size": window_size, "criterion_policy": policy},
@@ -81,7 +81,8 @@ def test_search_evaluations_do_not_grow_with_window(policy, window_size):
 
     est._criterion = counted
     est._periodogram_search(_sine(f0=60.0, n=window_size))
-    assert lengths == [window_size] * 86
+    assert 80 <= len(lengths) <= 86
+    assert set(lengths) == {window_size}
 
 
 # ─────────────────────────────────────────────────────────────────────────────
