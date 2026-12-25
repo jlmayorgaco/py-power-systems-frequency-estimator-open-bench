@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import math
 
 import numpy as np
+import pandas as pd
 import pytest
 from scripts import acquisition282 as acq, acquisition282_report as report
 from scripts.noise225 import estimate, noise_record, phase_draw, signal_record
@@ -392,3 +394,23 @@ def test_reduced_study_is_labelled_and_reproducible(tmp_path, monkeypatch):
     ).read_bytes()
     with pytest.raises(ValueError, match="registered range"):
         report.run("calibration", tmp_path / "c", blocks=61)
+
+
+def test_recorded_confirmation_matches_the_protocol():
+    folder = report.PROTOCOL.parents[1] / "evidencia/acquisition282"
+    result = json.loads((folder / "result.json").read_text(encoding="utf8"))
+    assert result["protocol_sha256"] == report.PROTOCOL_SHA256
+    assert (result["split"], result["blocks"]) == ("confirmation", P["blocks"])
+    assert not result["reduced"]
+    checks = pd.read_csv(folder / "analytic.csv")
+    assert len(checks) == 38
+    assert checks.passed.all()
+    cells = pd.read_csv(folder / "primary.csv")
+    assert len(cells) == 2 * 3 * 4 * len(NAMES) * 3
+    assert not cells.duplicated(report.CELL).any()
+    withheld = cells[cells.eligible < P["blocks"]]
+    assert set(withheld.condition) == {"loss_1pct_none", "gap_late_none", "dead_none"}
+    assert withheld.rmse_change.isna().all()
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf8"))
+    for name in ("primary.csv", "recovery.csv", "analytic.csv", "anchor.csv"):
+        assert report.file_hash(folder / name) == manifest[name]
