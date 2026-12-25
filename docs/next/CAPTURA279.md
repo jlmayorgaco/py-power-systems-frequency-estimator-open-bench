@@ -1,6 +1,8 @@
 # Captura de los filtros de Kalman según el arranque (#279)
 
-**Las pérdidas del UKF ajustado se repiten con fases nuevas y son pérdidas de arranque.** A 60 Hz, con el estado inicial correcto, el UKF con ajuste y RMS no capturó 35 de 720 registros (4,9 %). Sin el ajuste no perdió ninguno. Si el estado empieza en 50 Hz, pierde 96 de 720 (13,3 %). Las señales de 50 Hz con el estado publicado de 60 Hz se capturaron todas.
+**Las pérdidas del UKF ajustado se repiten con fases nuevas. Empiezan en el arranque y se vuelven permanentes por el límite inferior de 20 Hz del filtro.** A 60 Hz, con el estado inicial correcto, el UKF con ajuste y RMS no capturó 35 de 720 registros (4,9 %). Sin el ajuste no perdió ninguno. Si el estado empieza en 50 Hz, pierde 96 de 720 (13,3 %). Las señales de 50 Hz se capturaron todas, también con el estado publicado de 60 Hz.
+
+**Eso no demuestra que el arranque sea robusto a 50 Hz.** Depende de dónde queda el límite fijo respecto a la señal. Con el límite en la misma proporción que a 60 Hz se pierden 79 de 720 ([análisis posterior](#análisis-posterior-a-los-resultados)).
 
 Estudio sintético. Ningún estimador, valor predeterminado ni control publicado cambia, y ningún brazo se propone para uso.
 
@@ -11,7 +13,7 @@ Horas UTC del 25 de diciembre de 2026, según la actividad de la rama en GitHub 
 | Paso | Commit | Hora |
 | --- | --- | --- |
 | [Protocolo](protocols/capture279.json), solo | `a52c9f85835b4110e0a28efe8a3f78bb8d061500` | 19:18:55 |
-| Inicio de la confirmación, reloj local | | 19:24:06 |
+| Inicio de la confirmación, solo según el reloj local | | 19:24:06 |
 | Código y pruebas de las definiciones | `ff815f078a1701454a8a5feab5e3a86a46700a78` | 19:24:20 |
 
 **El código llegó a GitHub 14 s después de empezar la ejecución**, porque un formateador detuvo el primer intento de commit. La ejecución tardó 2 548 s y no escribe nada hasta terminar. El guion usado es idéntico al de ese commit. La confirmación se ejecutó una sola vez. Antes se probó el programa con 2 bloques por estrato de las semillas de desarrollo registradas, sin cambiar después el protocolo.
@@ -22,7 +24,7 @@ Son las filas `UKF`, `tuned_rms` con estado `invalid` de [results.csv.gz](eviden
 
 **Son dos sorteos, no doce casos independientes.** La pendiente empieza a los 200 ms y la frecuencia interna ya había salido de la banda a los 7,2 ms.
 
-Un [segundo filtro](../../scripts/ukf_decimal279.py), escrito aparte con 50 dígitos y sin importar nada del paquete, da el mismo recorrido con una diferencia máxima de 1,6 × 10⁻⁶ Hz.
+Un [segundo filtro](../../scripts/ukf_decimal279.py), escrito aparte con 50 dígitos y sin importar nada del paquete, da el mismo recorrido con una diferencia máxima de 1,6 × 10⁻⁶ Hz. Descarta el redondeo como causa. No descarta causas de diseño, porque comparte el límite de 20 Hz y la regla de amplitud.
 
 | Comprobación en las doce entradas | Resultado |
 | --- | --- |
@@ -42,6 +44,8 @@ Un [segundo filtro](../../scripts/ukf_decimal279.py), escrito aparte con 50 díg
 | CKF o EKF con el mismo par q = 0,25, r = 0,01 | 0 |
 
 Con la regla registrada **las doce son de inicialización**. Ninguna es numérica ni de seguimiento. La covarianza es válida, pero el filtro confía en un estado equivocado, como muestra la innovación. CKF y EKF pierden las mismas entradas con ese par, de modo que el fallo no es propio del UKF. Los cambios usan la verdad y sirven solo para diagnosticar.
+
+**La fase verdadera recupera estas doce, pero no es una solución.** En los 720 registros de 60 Hz recupera los 35 perdidos y pierde otros 10. Con un límite inferior de 24 Hz también se capturan las doce, sin cambiar el arranque. Ambos datos son del análisis posterior.
 
 ## Diseño
 
@@ -74,12 +78,14 @@ Todas las pérdidas acaban por debajo de 40 Hz. En las del UKF con ambos cambios
 | Hipótesis registrada, 40 dB | Diferencia e intervalo del 95 % | Resultado |
 | --- | --- | --- |
 | H1. El ajuste pierde captura. UKF, 60 Hz, estado correcto | −4,9 puntos, de −6,5 a −3,2 | Se cumple |
-| H2. La frecuencia inicial correcta mejora la captura, 60 Hz | +8,5 puntos, de +6,4 a +10,5 | Se cumple |
-| H2, 50 Hz | 0 puntos, de −0,4 a +0,4 | No demostrada |
+| H2. La frecuencia inicial correcta mejora la captura, 60 Hz | +8,5 puntos, de +6,4 a +10,5 | Se cumple, solo frente a un estado inicial más bajo |
+| H2, 50 Hz | 0 puntos, de −0,4 a +0,4 | No demostrada. Con 720 de 720 en ambos estados, la celda no puede mostrar una mejora |
 | H3. RMS reduce el RMSE pareado, 12 celdas | Medias de −1,343 a −1,058 Hz, todos los intervalos por debajo de 0 | Se cumple en las 12 |
 | H4. La frecuencia inicial correcta adelanta el primer resultado útil, 60 Hz | −1,54 ms, de −2,13 a −0,99 | Se cumple. La mediana es 0 |
 | H4, 50 Hz | +0,46 ms, de −0,12 a +1,21 | No demostrada |
 | H5. Invariantes en los 69 120 ensayos | 0 incumplimientos | Se cumple |
+
+**H2 mezcla dos cosas.** El estado desplazado queda 9,5 Hz por debajo de la señal a 60 Hz y 10,5 Hz por encima a 50 Hz. El análisis posterior muestra que a 60 Hz un inicio 10 Hz demasiado alto pierde menos que el correcto. El veredicto registrado no permite recomendar la frecuencia inicial correcta.
 
 Intervalos puntuales, sin corrección por multiplicidad. [Tabla](evidencia/capture279/hypotheses.csv) · [Todos los contrastes](evidencia/capture279/contrasts.csv).
 
@@ -112,33 +118,93 @@ Que un filtro acabe capturando no garantiza salidas buenas desde el principio. T
 
 - **Amplitud.** Domina la exactitud. La amplitud publicada nunca alcanza 0,1 Hz de error sostenido, ni con ajuste ni con la frecuencia inicial correcta. Tampoco causa pérdidas con los parámetros originales.
 - **Ajuste.** Reduce el RMSE y hace frágil el arranque. Con q = 1 no se perdió ningún registro del UKF.
-- **Inicialización.** A 60 Hz multiplica o reduce las pérdidas del filtro ajustado. Con los parámetros originales no cambia la captura.
+- **Inicialización.** A 60 Hz un inicio más bajo aumenta las pérdidas del filtro ajustado. Con los parámetros originales no cambia la captura.
+- **Límite inferior de frecuencia.** Los tres filtros recortan su frecuencia interna a 20 Hz, la mitad del mínimo válido. Las 35 y las 96 pérdidas de 60 Hz a 40 dB tocan ese límite, y ningún registro que lo toca se captura. A 50 Hz lo tocan 156 (inicio en 50 Hz) y 125 (inicio en 60 Hz), y todos vuelven.
 - **Combinación.** Con el estado correcto, el ajuste solo pierde 0 registros y RMS solo pierde 0. Juntos pierden 35. RMS mantiene 1 pu durante todo el primer ciclo, mientras que la amplitud publicada empieza a corregirse con la primera muestra.
 
-El [diagnóstico](evidencia/capture279/diagnosis.csv) de las 263 pérdidas del UKF con ambos cambios (los dos ruidos y los dos estados) asigna 259 a inicialización y 4 a seguimiento. **La etiqueta de esas 4 es discutible.** Son un único sorteo, con pico de 0,671 pu. Se pierde aunque la fase y la frecuencia iniciales sean verdaderas, pero se captura si el pico del primer ciclo es verdadero. La regla registrada no preveía un arranque erróneo de la amplitud. El pico verdadero del primer ciclo recupera las 263. La comprobación con 50 dígitos se hizo solo en 4 de ellas, como estaba registrado.
+El [diagnóstico](evidencia/capture279/diagnosis.csv) de las 263 pérdidas del UKF con ambos cambios (los dos ruidos y los dos estados) asigna 259 a inicialización y 4 a seguimiento. **La etiqueta de esas 4 es discutible.** Son un único sorteo, con pico de 0,671 pu. Se pierde si la fase y la frecuencia iniciales son verdaderas a la vez. Desde el estado correcto, la fase verdadera sola sí lo captura. Desde el desplazado, no. El pico verdadero del primer ciclo lo captura en los cuatro casos. La regla registrada no preveía un arranque erróneo de la amplitud. El pico verdadero del primer ciclo recupera las 263. La comprobación con 50 dígitos se hizo solo en 4 de ellas, como estaba registrado.
+
+## Análisis posterior a los resultados
+
+**Nada de esta sección estaba registrado.** Lo pidió la revisión, con los resultados ya conocidos. Usa los mismos 720 sorteos a 40 dB, UKF con ajuste y RMS, y una [copia del filtro](../../scripts/capture279_posthoc.py) con el límite configurable. Con 20 Hz, la copia coincide con el filtro del paquete en la captura de los 2 880 registros comparados. El paquete no se ha modificado.
+
+### Límite inferior
+
+| Posterior. Señal e inicio | Límite (Hz) | Perdidos de 720 | Tocan el límite |
+| --- | ---: | ---: | ---: |
+| 60 Hz, inicio en 60 | 10 | 35 | 35 |
+| | 20, el publicado | 35 | 35 |
+| | 21 | 30 | 35 |
+| | 22 | 19 | 35 |
+| | 23 | 0 | 44 |
+| | 24 | 0 | 47 |
+| | 30 | 0 | 134 |
+| 60 Hz, inicio en 50 | 20 | 96 | 96 |
+| | 23 | 0 | 139 |
+| 50 Hz, inicio en 50 | 10 | 121 | 121 |
+| | 16,67 | 79 | 148 |
+| | 18 | 0 | 150 |
+| | 20, el publicado | 0 | 156 |
+| 50 Hz, inicio en 60 | 16 | 68 | 68 |
+| | 16,67 | 59 | 68 |
+| | 18 | 0 | 69 |
+| | 20 | 0 | 125 |
+
+El límite no provoca la caída inicial. Decide si el filtro vuelve. Si la frecuencia interna puede bajar lo suficiente respecto a la de la señal, se queda junto al límite. Con 20 Hz eso ocurre a 60 Hz y no a 50 Hz. Con 16,67 Hz, la misma proporción de la nominal, ocurre también a 50 Hz. [Tabla](evidencia/capture279/posthoc-floor.csv).
+
+El número de muestras por ciclo no lo explica. A 12 kHz, la señal de 60 Hz tiene las mismas que la de 50 Hz y pierde 68. A 8,33 kHz, la de 50 Hz pierde 0. Si además se escalan q, la covarianza inicial y los dos límites, los recuentos se intercambian: 0 a 60 Hz y 35 a 50 Hz. [Tabla](evidencia/capture279/posthoc-sampling.csv).
+
+**Un límite de 23 o 24 Hz no es una corrección validada.** Se ha elegido mirando estos registros. Exige otro protocolo y otras semillas, con señales de baja frecuencia y eventos.
+
+### Frecuencia inicial
+
+Señal de 59,5 Hz, límite de 20 Hz.
+
+| Posterior. Inicio (Hz) | 39,5 | 44,5 | 49,5 | 54,5 | 59,5 | 60 | 64,5 | 69,5 | 74,5 | 79,5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Perdidos de 720 | 147 | 129 | 102 | 60 | 39 | 35 | 9 | 0 | 0 | 0 |
+
+La frecuencia exacta pierde 39. Lo que importa es el signo del error y no solo su tamaño. La señal de 49,5 Hz no pierde ninguno con inicios entre 29,5 y 69,5 Hz. [Tabla](evidencia/capture279/posthoc-start.csv).
+
+### Intervenciones sobre todos los registros
+
+El diagnóstico registrado solo repitió los registros perdidos y no podía ver pérdidas nuevas. Señal de 60 Hz, 720 registros.
+
+| Posterior. Cambio | Inicio en 60: perdidos (nuevos) | Inicio en 50: perdidos (nuevos) |
+| --- | ---: | ---: |
+| Ninguno | 35 | 96 |
+| Fase verdadera | 10 (10) | 15 (11) |
+| Frecuencia verdadera | 39 (4) | 39 (0) |
+| Fase y frecuencia verdaderas | 12 (11) | 12 (11) |
+| Pico verdadero durante el primer ciclo | 1 (1) | 20 (20) |
+
+**Con el estado correcto, la amplitud del primer ciclo es la causa de arranque mejor respaldada.** Con el inicio en 50 Hz recupera las 96 pérdidas y crea 20. En el estrato 9, los registros perdidos tienen fase de 1,60 a 2,79 rad y pico de 0,65 a 0,80 pu. El pico supuesto de 1 pu es entre un 25 y un 53 % demasiado alto. [Tabla](evidencia/capture279/posthoc-interventions.csv) · [Estrato 9](evidencia/capture279/posthoc-stratum9.csv).
 
 ## Límites
 
 - Tonos sintéticos, un desvío de −0,5 Hz, una frecuencia de muestreo, 0,5 s y dos niveles de ruido. No hay eventos, armónicos, continua, cambios de amplitud ni registros reales.
 - El brazo RMS recibe la nominal de la señal para elegir la ventana, también cuando el estado inicial es el desplazado. Un equipo que no la conozca no tendría esa ventaja.
-- No sabemos por qué las mismas fases y picos no producen pérdidas a 50 Hz.
+- La captura a 50 Hz depende de la posición del límite fijo de 20 Hz. No acredita un arranque robusto a esa nominal.
+- El análisis posterior es exploratorio y no tiene intervalos.
 - Los umbrales de 5 Hz, 0,1 Hz y 200 muestras son provisionales. El de 5 Hz se fijó sabiendo que el mayor error archivado de un ensayo capturado era 3,573 Hz.
 - Las celdas de los dos ruidos comparten sorteos y no se suman como independientes. Sin ruido cambian dos recuentos en un registro: 623 en el UKF y 717 en el EKF, ambos con ajuste y RMS y estado desplazado.
 - 0 pérdidas en 720 es compatible con una tasa de hasta el 0,5 %.
-- La huella de una entrada depende del último bit del seno de cada plataforma. En el contenedor Linux de la integración continua las entradas de #212 no la reproducen. `known` la exige. `--check` y las pruebas comparan los resultados con una tolerancia.
-- Las semillas son públicas y no hubo revisión independiente. Falta esa revisión antes de cerrar #279.
+- La huella de una entrada depende del último bit del seno de cada plataforma. En el contenedor Linux de la integración continua las entradas de #212 no la reproducen. `known` la exige. `--check` avisa si no coincide, sin fallar, y compara los resultados con una tolerancia, igual que las pruebas.
+- Las semillas son públicas. Una revisión independiente aceptó los datos, el registro y la estadística, y pidió corregir la lectura causal. Estos cambios no se han vuelto a revisar.
 
 ## Decisiones para el mantenedor
 
-1. **¿Deben los filtros aceptar una frecuencia nominal o inicial?** A 60 Hz cambia la captura del filtro ajustado. Con los valores predeterminados no hay pérdidas que corregir.
+1. **¿Debe el límite inferior depender de la nominal, o debe el filtro detectar que está atascado y reiniciarse?** Las dos opciones exigen otro protocolo y otras semillas. Con los valores predeterminados no hay pérdidas que corregir.
 2. **¿Merece RMS una identidad registrada?** Mejora mucho el error sin perder registros con los parámetros originales. Habría que probar antes armónicos, huecos y cambios de amplitud.
-3. **¿Se descarta el par ajustado del UKF?** Con este arranque no es seguro. Corregir la fase inicial o la amplitud del primer ciclo exige otro protocolo y otras semillas. No se ha probado ninguna corrección aplicable.
-4. **¿Se aceptan los umbrales?** Siguen siendo provisionales.
+3. **El par ajustado del UKF sigue sin adoptarse.** Sus pérdidas dependen del límite inferior y de la amplitud supuesta en el primer ciclo. Ninguna corrección está validada.
+4. **¿Deben los filtros aceptar una frecuencia nominal o inicial?** Este estudio no respalda fijar la frecuencia inicial correcta como remedio. Un inicio más alto perdió menos.
+5. **¿Se aceptan los umbrales?** Siguen siendo provisionales.
 
 ## Reproducción
 
 ```sh
 python -m scripts.capture279 --check
+python -m scripts.capture279_posthoc --check
 python -m scripts.capture279 known --output CARPETA
 python -m scripts.capture279 confirm --output CARPETA_NUEVA --workers 14
 python -m scripts.capture279 tables --output CARPETA_NUEVA
@@ -146,4 +212,4 @@ python -m scripts.capture279 diagnose --output CARPETA_NUEVA
 python -m pytest tests/test_capture279.py
 ```
 
-La primera orden rehace las tablas desde los ensayos guardados y repite dos entradas completas y dos pérdidas de #212. Tarda unos 20 s. La confirmación completa tardó 42 minutos en un equipo compartido y la integración continua no la ejecuta. Repetirla no aporta evidencia nueva.
+La primera orden rehace las tablas desde los ensayos guardados y repite dos entradas completas y dos pérdidas de #212. Tarda unos 20 s. La segunda repite el análisis posterior en cerca de un minuto. La confirmación completa tardó 42 minutos en un equipo compartido y la integración continua no la ejecuta. Repetirla no aporta evidencia nueva.

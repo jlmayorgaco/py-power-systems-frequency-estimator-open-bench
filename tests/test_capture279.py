@@ -14,7 +14,11 @@ from typing import Any
 import numpy as np
 import pytest
 from scipy.stats import binomtest
-from scripts import capture279 as study, ukf_decimal279 as decimal_ukf
+from scripts import (
+    capture279 as study,
+    capture279_posthoc as posthoc,
+    ukf_decimal279 as decimal_ukf,
+)
 from scripts.kalman212 import inputs as inputs212
 
 from openfreqbench.estimators.registry import EstimatorRegistry
@@ -553,3 +557,58 @@ def test_difference_report_sees_a_changed_number() -> None:
     assert study.differences([row], [{"a": 1.01, "b": None}], 1e-6)
     assert study.differences([row], [{"a": 1, "b": 2}], 1e-6)
     assert study.differences([row], [], 1e-6)
+
+
+def test_changed_input_bytes_are_reported_as_a_warning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    original = study.signal
+    monkeypatch.setattr(study, "signal", lambda *a: np.nextafter(original(*a), 9))
+    names = [x for x in study.input_warnings() if x.startswith("input of")]
+    assert names == [
+        "input of stratum 0, block 0, 60 Hz",
+        "input of stratum 7, block 0, 50 Hz",
+    ]
+
+
+# Post-hoc sweeps, requested by the review. Not registered.
+
+
+@pytest.mark.parametrize("floor", [20.0, 24.0])
+def test_batched_copy_follows_the_shipped_filter(
+    floor: float,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Also with another lower limit, set here on the class for this test only."""
+    shipped = type(EstimatorRegistry.build("UKF", {}))
+    monkeypatch.setattr(shipped, "MIN_VALID_FREQ_HZ", 2 * floor)
+    draws = [study.draw(study.CONFIRMATION, 9, b) for b in (1, 2)]
+    v = np.array([study.signal(d, 60, "snr40") for d in draws]).T
+    peak = posthoc.rms_peak(v, 167)
+    batch = posthoc.batch_ukf(v, peak, 60.0, floor_hz=floor)
+    for i in range(2):
+        single = study.track("UKF", (0.25, 0.01), v[:, i], peak[:, i], 60.0)
+        assert np.abs(batch[:, i] - single.hz).max() < 1e-3
+    assert posthoc.captured(batch, TRUTH).tolist() == [floor == 24.0, True]
+
+
+def test_lower_limit_decides_the_losses_at_both_nominals() -> None:
+    """Repeats four rows of the post-hoc table. It is not evidence for a new limit."""
+    r = posthoc.records()
+    table = {
+        (x["post_hoc_nominal"], x["post_hoc_start_hz"], x["post_hoc_floor_hz"]): x
+        for x in study.read_csv(study.EVIDENCE / "posthoc-floor.csv")
+    }
+    lost = []
+    for nominal, floor in ((60, 20.0), (60, 24.0), (50, 20.0), (50, 50 / 3)):
+        row = posthoc.describe(r, nominal, float(nominal), floor_hz=floor)
+        stored = table[str(nominal), str(nominal), str(study.fmt(floor))]
+        assert row["post_hoc_lost"] == int(stored["post_hoc_lost"])
+        lost.append(row["post_hoc_lost"])
+    assert lost == [35, 0, 0, 79]
+
+
+def test_every_post_hoc_column_is_labelled() -> None:
+    for name in posthoc.SWEEPS:
+        for column in study.read_csv(study.EVIDENCE / name)[0]:
+            assert column.startswith("post_hoc_")

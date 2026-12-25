@@ -44,6 +44,7 @@ USABLE_HZ = 0.1
 USABLE_WIDE_HZ = 1.0
 USABLE_RUN = 200
 SHARED_MIN = 2_850
+CHECKED = ((0, 60), (7, 50))  # Inputs repeated by --check, block 0.
 BLOCKS = 60
 STRATA = 12
 CONFIRMATION, DEVELOPMENT = 279_200, 279_100
@@ -846,6 +847,31 @@ def differences(
     return out
 
 
+def input_warnings(folder: Path = EVIDENCE) -> list[str]:
+    """Inputs whose exact bytes differ here. The last bit of a sine varies by platform."""
+    out = []
+    for row in known_rows()[:2]:
+        v = inputs212(
+            int(row["nominal"]),
+            int(row["slope"]),
+            row["noise"],
+            int(row["seed"]),
+        )[0]
+        if hashlib.sha256(v.astype("<f8").tobytes()).hexdigest() != row["sha256"]:
+            out.append(f"archived input {row['seed']}")
+    stored = {
+        (r["stratum"], r["block"], r["nominal"], r["noise"]): r["sha256"]
+        for r in read_csv(folder / "inputs.csv.gz")
+    }
+    split = json.loads((folder / "manifest.json").read_text(encoding="utf8"))["split"]
+    for stratum, nominal in CHECKED:
+        v = signal(draw(split, stratum, 0), nominal, "snr40")
+        digest = hashlib.sha256(v.astype("<f8").tobytes()).hexdigest()
+        if digest != stored[str(stratum), "0", str(nominal), "snr40"]:
+            out.append(f"input of stratum {stratum}, block 0, {nominal} Hz")
+    return out
+
+
 def check(folder: Path = EVIDENCE) -> list[str]:
     """Rebuild every table from the stored trials and repeat a few of the trials."""
     check_protocol()
@@ -855,7 +881,7 @@ def check(folder: Path = EVIDENCE) -> list[str]:
         problems += [f"{name}: {x}" for x in found]
     split = json.loads((folder / "manifest.json").read_text(encoding="utf8"))["split"]
     stored = read_csv(folder / "trials.csv.gz")
-    for stratum, nominal in ((0, 60), (7, 50)):
+    for stratum, nominal in CHECKED:
         rows = one_input((split, stratum, 0, nominal, "snr40"))[0]
         key = (str(nominal), "snr40", str(stratum), "0")
         old = [
@@ -895,6 +921,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.check:
         problems = check(args.output or EVIDENCE)
+        for name in input_warnings(args.output or EVIDENCE):
+            print(f"Warning: the bytes of the {name} differ from the stored hash")
         print("\n".join(problems) or "The tables match the stored trials.")
         return int(bool(problems))
     if args.step is None or args.output is None:
