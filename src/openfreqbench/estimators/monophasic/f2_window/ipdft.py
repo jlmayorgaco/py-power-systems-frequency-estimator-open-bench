@@ -53,7 +53,11 @@ from openfreqbench.estimators.common.types import (
     TuningParam,
     TuningSpec,
 )
-from openfreqbench.estimators.common.validity import oscillates, requires_in_band
+from openfreqbench.estimators.common.validity import (
+    frame_support,
+    oscillates,
+    requires_in_band,
+)
 
 
 class IpDFTEstimator(BaseEstimator):
@@ -74,6 +78,8 @@ class IpDFTEstimator(BaseEstimator):
     "legacy-v1" (default) marks every sample after the first frame. "in-band-v1"
     withdraws validity while the last frame is constant or non-finite, has no
     spectral peak next to the band bins, or its estimate leaves the band.
+    "explained-refill-v1" also requires that one tone explains enough of the
+    Hann-weighted frame, and a refilled frame after a dropout (#312).
     """
 
     SPEC = EstimatorSpec(
@@ -122,6 +128,7 @@ class IpDFTEstimator(BaseEstimator):
             raise ValueError(f"Unknown IpDFT interpolation_policy: {policy!r}")
         self._hann_interpolation: bool = policy == "hann-v1"
         self._requires_in_band = requires_in_band(self._config, "IpDFT")
+        self._refill = frame_support(self._config, self._window_size)
         self._frame_in_band = False
         self._hop: int = max(1, self._window_size // 2)
         self._samples: deque[float] = deque(maxlen=self._window_size)
@@ -139,6 +146,7 @@ class IpDFTEstimator(BaseEstimator):
         self._samples.append(float(voltage))
         index = self._sample_count
         self._sample_count += 1
+        refilled = self._refill is None or self._refill.push(float(voltage))
         if index == self._next_frame_end:
             frame = np.asarray(self._samples, dtype=float)
             self._f_est = self._ipdft_frame(
@@ -148,7 +156,16 @@ class IpDFTEstimator(BaseEstimator):
             self._has_estimate = not self._requires_in_band or (
                 self._frame_in_band and oscillates(self._samples)
             )
+            if self._refill is not None and self._has_estimate:
+                self._has_estimate = self._refill.explains(
+                    frame,
+                    self._f_est,
+                    self._fs_hz,
+                    np.hanning(self._window_size),
+                )
             self._next_frame_end += self._hop
+        if not refilled:
+            self._has_estimate = False
         return EstimatorOutput(frequency_hz=self._f_est, valid=self._has_estimate)
 
     def run(self, v_array: np.ndarray[Any, Any]) -> NDArray[np.float64]:

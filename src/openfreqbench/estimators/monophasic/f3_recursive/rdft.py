@@ -40,7 +40,7 @@ from openfreqbench.estimators.common.types import (
     TuningParam,
     TuningSpec,
 )
-from openfreqbench.estimators.common.validity import requires_in_band
+from openfreqbench.estimators.common.validity import frame_support, requires_in_band
 
 
 def integer_cycle_window(fs: float, nominal_hz: float, cycles: SupportsIndex) -> int:
@@ -101,7 +101,9 @@ class RDFTEstimator(BaseEstimator):
     The optional ``validity_policy`` selects the mask only, never the frequency.
     "legacy-v1" (default) keeps ``valid`` while the previous output is held
     because the raw estimate left the band. "in-band-v1" withdraws validity on
-    those samples and while the whole window is constant.
+    those samples and while the whole window is constant. "explained-refill-v1"
+    also requires that one tone explains enough of the window, evaluated on each
+    sample at O(N) cost, and a refilled support after a dropout (#312).
     """
 
     SPEC = EstimatorSpec(
@@ -182,6 +184,8 @@ class RDFTEstimator(BaseEstimator):
         self._X: complex = 0j
         self._tracking = False
         self._requires_in_band = requires_in_band(self._config, "RDFT")
+        # The average also covers the phase differences of the last samples.
+        self._refill = frame_support(self._config, N, N + avg)
         self._raw_in_band = False
         self._last_v: float = math.nan
         self._equal_samples: int = 0
@@ -206,6 +210,9 @@ class RDFTEstimator(BaseEstimator):
             self._equal_samples = self._equal_samples + 1 if same else 1
             self._last_v = float(voltage)
             valid = valid and self._raw_in_band and self._equal_samples < self._N
+        if self._refill is not None:
+            refilled = self._refill.push(float(voltage))
+            valid = valid and refilled and self._refill.explains(self._buf, f, self._fs)
         return EstimatorOutput(frequency_hz=f, valid=valid)
 
     # ── Internal algorithm ────────────────────────────────────────────────────
