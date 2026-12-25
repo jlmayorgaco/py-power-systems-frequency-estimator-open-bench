@@ -13,7 +13,8 @@ class TuningFailure:
 
     ``method_id``, ``stage``, ``kind``, ``error_type`` and ``diagnostic`` follow
     ``application.paired.TrialFailure``. ``stage`` is the phase that raised:
-    ``configure``, ``build`` (scenario), ``run`` or ``metric``. ``diagnostic``
+    ``configure``, ``run`` or ``metric`` for a candidate; ``build`` (scenario) or
+    ``window`` (record too short to score) for a whole pair. ``diagnostic``
     is the complete exception message. ``seed`` is None when the failure does
     not belong to a seeded waveform.
     """
@@ -49,14 +50,17 @@ class NoValidTrialError(ValueError):
     """Every grid candidate failed, so there is no best configuration."""
 
     def __init__(self, method_id: str, failures: tuple[TuningFailure, ...]):
+        self.method_id = method_id
         self.failures = failures
-        message = f"{method_id}: no valid tuning trial, {len(failures)} failed"
+        message = f"{method_id}: tuning grid is empty"
         if failures:
             first = failures[0]
-            message += (
-                f"; first at {first.stage}: {first.error_type}: {first.diagnostic}"
-            )
+            message = f"{method_id}: all {len(failures)} tuning trials failed; first at {first.stage}: {first.error_type}: {first.diagnostic}"
         super().__init__(message)
+
+    def __reduce__(self) -> tuple[Any, ...]:
+        # The default passes the message to __init__, which needs both fields.
+        return (type(self), (self.method_id, self.failures))
 
 
 class GridSearchOutcome(tuple[dict[str, Any], float]):

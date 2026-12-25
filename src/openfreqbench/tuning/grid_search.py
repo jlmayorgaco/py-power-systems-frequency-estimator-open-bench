@@ -63,6 +63,10 @@ class TuningRunner:
         param_grids = [p.generate_grid() for p in definitions]
         combos = list(itertools.product(*param_grids))
 
+        # The first max(10, n // 10) samples are warm-up, so none are left to score.
+        if min(len(v), len(f_true)) <= 10:
+            raise ValueError("Record too short to score: need more than 10 samples")
+
         best_score = float("inf")
         original_cfg = estimator._params.copy()
         best_cfg = original_cfg

@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
+import copy
+import json
 import math
+from pathlib import Path
 import pickle
 from typing import Any, ClassVar
 
 import numpy as np
 import pytest
+import typer
+from typer.testing import CliRunner
 
-from openfreqbench.cli.commands.smoke import _build_pair_report
+from openfreqbench.cli.commands.smoke import _build_pair_report, smoke_cmd
 from openfreqbench.core.config_models import EstimatorCfg, ScenarioCfg
-from openfreqbench.core.registry import ScenarioRegistry
+from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
 from openfreqbench.estimators.common.base import BaseEstimator
 from openfreqbench.estimators.common.types import (
     EstimatorOutput,
@@ -19,6 +24,7 @@ from openfreqbench.estimators.common.types import (
     TuningParam,
     TuningSpec,
 )
+from openfreqbench.metrics.frequency import MetricConfig
 from openfreqbench.runners.smoke_benchmark import SmokeBenchmarkRunner, _grid_search
 from openfreqbench.tuning.grid_search import TuningRunner
 from openfreqbench.tuning.models import NoValidTrialError
@@ -86,8 +92,6 @@ def _signal() -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any]]:
 
 
 def _search(estimator: BaseEstimator, scenario_id: str = SCENARIO, seeds: int = 2):
-    from openfreqbench.metrics.frequency import MetricConfig
-
     return _grid_search(
         scenario=ScenarioRegistry.build(scenario_id, None),
         estimator=estimator,
@@ -189,3 +193,185 @@ def test_failure_free_report_has_no_new_keys() -> None:
     result = _search(_Dummy())
     assert (result.status, result.failures) == ("ok", ())
     assert result.best_params == {"offset": 0.0}
+
+
+def _scenario(**overrides: Any) -> Any:
+    scenario = ScenarioRegistry.build(SCENARIO, None)
+    for name, value in overrides.items():
+        setattr(scenario, name, value)
+    return scenario
+
+
+def test_candidate_failing_on_one_seed_is_disqualified() -> None:
+    """Offset 0.0 wins on seed 0 and raises on seed 1, so it cannot be chosen."""
+
+    class _SecondRunFails(_Dummy):
+        runs: ClassVar[int] = 0
+
+        def run(self, v_array: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
+            if self._config["offset"] == 0.0:
+                type(self).runs += 1
+                if type(self).runs == 2:
+                    raise RuntimeError("seed 1 broke")
+            return super().run(v_array)
+
+    result = _search(_SecondRunFails())
+
+    assert result.best_params == {"offset": 1.0}
+    assert result.n_failed_trials == 1
+    assert (result.failures[0].parameters, result.failures[0].seed) == (
+        {"offset": 0.0},
+        1,
+    )
+
+
+def _run_search(scenario: Any, estimator: BaseEstimator, warm_up_s: float = 0.1):
+    return _grid_search(
+        scenario=scenario,
+        estimator=estimator,
+        n_eval_seeds=2,
+        seed_start=0,
+        cfg=MetricConfig(fs_hz=10_000.0, warm_up_s=warm_up_s),
+        perturb_specs={},
+    )
+
+
+def test_scenario_failure_on_seed_one_is_not_an_estimator_failure() -> None:
+    scenario = _scenario()
+    build = scenario.build
+    calls = []
+
+    def _fails_on_seed_one() -> Any:
+        calls.append(None)
+        if len(calls) == 2:
+            raise OSError("record unavailable")
+        return build()
+
+    scenario.build = _fails_on_seed_one
+    estimator = _Dummy()
+    result = _run_search(scenario, estimator)
+
+    assert (result.status, result.best_params, result.failures) == (
+        "scenario_failed",
+        {},
+        (),
+    )
+    assert result.error is not None
+    assert (result.error.stage, result.error.seed) == ("build", 1)
+    assert result.error.diagnostic == "record unavailable"
+    assert estimator._params["offset"] == 5.0
+
+
+def test_no_samples_after_warm_up_is_reported_as_no_window() -> None:
+    estimator = _Dummy()
+    result = _run_search(_scenario(), estimator, warm_up_s=100.0)
+
+    assert (result.status, result.best_params, result.failures) == (
+        "no_window",
+        {},
+        (),
+    )
+    assert result.error is not None
+    assert result.error.stage == "window"
+    assert estimator._params["offset"] == 5.0
+
+
+def test_tuning_runner_rejects_a_record_too_short_to_score() -> None:
+    with pytest.raises(ValueError, match="too short"):
+        TuningRunner().run(_Dummy(), np.zeros(10), np.full(10, 60.0))
+
+
+def test_empty_grid_is_explicit() -> None:
+    class _Empty(_Dummy):
+        @classmethod
+        def tuning_spec(cls) -> TuningSpec:
+            return TuningSpec(
+                params=[
+                    TuningParam(name="offset", default=5.0, type="float", values=[]),
+                ],
+            )
+
+    with pytest.raises(NoValidTrialError, match="grid is empty"):
+        TuningRunner().run(_Empty(), *_signal())
+    result = _search(_Empty())
+    assert result.status == "no_result"
+    assert result.error is not None
+    assert result.error.diagnostic == "Tuning grid is empty"
+
+
+def test_no_valid_trial_error_survives_pickle_and_copy() -> None:
+    with pytest.raises(NoValidTrialError) as caught:
+        TuningRunner().run(_variant(bad_update=(0.0, 1.0, 2.0))(), *_signal())
+    error = caught.value
+    for clone in (pickle.loads(pickle.dumps(error)), copy.deepcopy(error)):
+        assert str(clone) == str(error)
+        assert clone.failures == error.failures
+
+
+def _strict_json(path: Path) -> dict[str, Any]:
+    def _reject(token: str) -> None:
+        raise AssertionError(f"{path.name} holds non-JSON constant {token}")
+
+    return json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject)
+
+
+@pytest.mark.parametrize(
+    ("methods", "exit_code", "headline", "version"),
+    [
+        (("Good",), 0, "Smoke complete", "2.0"),
+        (("Partial",), 0, "Smoke complete", "2.1"),
+        (("Good", "Broken"), 3, "Smoke incomplete", "2.1"),
+        (("Broken",), 1, "Smoke failed", "2.1"),
+    ],
+)
+def test_smoke_command_exit_code_and_report_schema(
+    methods: tuple[str, ...],
+    exit_code: int,
+    headline: str,
+    version: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    classes = {
+        "Good": _Dummy,
+        "Partial": _variant(bad_update=(0.0,)),
+        "Broken": _variant(bad_update=(0.0, 1.0, 2.0)),
+    }
+    monkeypatch.setattr(
+        EstimatorRegistry,
+        "build",
+        classmethod(lambda _cls, method_id, params=None: classes[method_id](params)),
+    )
+    config = tmp_path / "smoke.yaml"
+    estimators = ", ".join(f"{{id: {m}}}" for m in methods)
+    config.write_text(
+        "benchmark: {name: t, n_runs: 1, n_tune_eval: 1}\n"
+        f"scenarios: [{{id: {SCENARIO}}}]\n"
+        f"estimators: [{estimators}]\n",
+        encoding="utf-8",
+    )
+    app = typer.Typer()
+    app.command()(smoke_cmd)
+    run = CliRunner().invoke(
+        app,
+        [str(config), "--output", str(tmp_path), "--no-plots"],
+    )
+
+    assert run.exit_code == exit_code, run.output
+    assert headline in run.output
+    summary_path = next(tmp_path.rglob("summary.json"))
+    assert json.loads(summary_path.read_text(encoding="utf-8"))["schema_version"] == (
+        version
+    )
+    if "Broken" in methods:
+        report = _strict_json(next(tmp_path.rglob("Broken/report.json")))
+        assert report["schema_version"] == "2.1"
+        assert report["tuning"]["status"] == "no_result"
+        assert report["tuning"]["best_score_hz"] is None
+        assert (report["n_runs"], report["aggregated"]) == (0, {})
+        entry = next(
+            pair
+            for pair in json.loads(summary_path.read_text(encoding="utf-8"))["pairs"]
+            if pair["method_id"] == "Broken"
+        )
+        assert entry["tune_score_hz"] is None

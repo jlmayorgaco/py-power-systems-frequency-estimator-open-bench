@@ -22,6 +22,11 @@ Output directory layout:
       benchmark_grid.png
       mc_distributions.png
       metric_heatmap_rmse.png
+
+Exit codes:
+  0  every pair produced a result (some tuning trials may have failed)
+  1  no pair produced a result, or the config could not be read
+  3  some pairs produced a result and others did not
 """
 
 from __future__ import annotations
@@ -197,14 +202,36 @@ def smoke_cmd(
     if do_plots:
         _generate_smoke_plots(cfg, result, metric_cfg, fig_dir, ts)
 
-    console.print(
-        f"\n[bold green]Smoke complete.[/bold green]  Output: {run_dir.resolve()}",
-    )
+    exit_code = _exit_code(result)
+    headline = {
+        0: "[bold green]Smoke complete.[/bold green]",
+        1: "[bold red]Smoke failed: no pair produced a result.[/bold red]",
+        3: "[bold yellow]Smoke incomplete: some pairs have no result.[/bold yellow]",
+    }[exit_code]
+    console.print(f"\n{headline}  Output: {run_dir.resolve()}")
     console.print(
         f"  raw/     : {(raw_dir.stat().st_size if False else 'per-seed JSONs')}",
     )
     console.print(f"  reports/ : {len(result.pairs)} pair reports + summary.json")
     console.print(f"  figures/ : {'saved' if do_plots else 'skipped'}")
+    if exit_code:
+        raise typer.Exit(code=exit_code)
+
+
+def _exit_code(result: SmokeResult) -> int:
+    n_missing = sum(pair.tuning.status != "ok" for pair in result.pairs)
+    if not n_missing:
+        return 0
+    return 1 if n_missing == len(result.pairs) else 3
+
+
+def _has_tuning_problem(pair: PairResult) -> bool:
+    return pair.tuning.status != "ok" or bool(pair.tuning.failures)
+
+
+def _schema_version(pairs: list[PairResult]) -> str:
+    """2.1 marks documents that use the failure fields; others stay 2.0."""
+    return "2.1" if any(map(_has_tuning_problem, pairs)) else "2.0"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -226,24 +253,27 @@ def _build_pair_report(
             row[key] = v.get("value") if isinstance(v, dict) else None
         per_seed.append(row)
 
+    ok = pair.tuning.status == "ok"
     tuning: dict[str, Any] = {
         "best_params": pair.tuning.best_params,
-        "best_score_hz": pair.tuning.best_score,
+        "best_score_hz": pair.tuning.best_score if ok else None,
         "n_candidates": pair.tuning.n_candidates,
         "n_eval_seeds": pair.tuning.n_eval_seeds,
     }
     # Added only on failure, so failure-free reports keep their previous shape.
-    if pair.tuning.failures:
+    if _has_tuning_problem(pair):
+        error = pair.tuning.error
         tuning["status"] = pair.tuning.status
         tuning["n_failed_trials"] = pair.tuning.n_failed_trials
         tuning["failures"] = [asdict(f) for f in pair.tuning.failures]
+        tuning["error"] = asdict(error) if error else None
 
     return {
-        "schema_version": "2.0",
+        "schema_version": _schema_version([pair]),
         "timestamp": ts,
         "scenario_id": pair.scenario_id,
         "method_id": pair.method_id,
-        "n_runs": 0 if pair.tuning.status == "no_result" else n_runs,
+        "n_runs": n_runs if ok else 0,
         "seed_start": seed_start,
         "estimator": pair.estimator_desc,
         "tuning": tuning,
@@ -264,10 +294,10 @@ def _build_summary(
             "scenario_id": pair.scenario_id,
             "method_id": pair.method_id,
             "best_params": pair.best_params,
-            "tune_score_hz": pair.tune_score,
+            "tune_score_hz": pair.tune_score if pair.tuning.status == "ok" else None,
             "n_runs": pair.n_runs,
         }
-        if pair.tuning.failures:
+        if _has_tuning_problem(pair):
             entry["tune_status"] = pair.tuning.status
             entry["tune_failed_trials"] = pair.tuning.n_failed_trials
         for metric in ("RMSE_HZ", "MAE_HZ", "FE_MAX_MHZ", "TIME_PER_SAMPLE_US"):
@@ -281,7 +311,7 @@ def _build_summary(
         pairs_summary.append(entry)
 
     return {
-        "schema_version": "2.0",
+        "schema_version": _schema_version(result.pairs),
         "name": result.name,
         "timestamp": ts,
         "scenarios": result.scenarios,
@@ -333,8 +363,12 @@ def _print_table(result: SmokeResult) -> None:
         )
     console.print(tbl)
     for pair in result.pairs:
-        if pair.tuning.failures:
-            note = " - no result, pair not run" if pair.n_runs == 0 else ""
+        if _has_tuning_problem(pair):
+            note = ""
+            if pair.tuning.status != "ok":
+                note = f" - {pair.tuning.status}, pair not run"
+            if pair.tuning.error:
+                note += f": {pair.tuning.error.diagnostic}"
             console.print(
                 f"[yellow]{pair.scenario_id} x {pair.method_id}: "
                 f"{pair.tuning.n_failed_trials}/{pair.tuning.n_candidates} "
@@ -419,7 +453,7 @@ def _generate_smoke_plots(
             pair = result.get_pair(scen_id, est_id)
             if pair is None or scen_id not in scenario_waveforms:
                 continue
-            if pair.tuning.status == "no_result":
+            if pair.tuning.status != "ok":
                 continue
             wf = scenario_waveforms[scen_id]
             try:
