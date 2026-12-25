@@ -1,0 +1,9 @@
+role,stratum,control,versioned,phase_from_deg,phase_to_deg,blocks,versioned_higher,median_hz,min_hz,max_hz
+post hoc,F34,zcd,ZeroCrossing.measured-v1,-180,-135,9,0,-5.62547539,-5.72631706,-5.51970601
+post hoc,F34,zcd,ZeroCrossing.measured-v1,-135,-90,11,0,-5.50150671,-5.61243336,-5.35006093
+post hoc,F34,zcd,ZeroCrossing.measured-v1,-90,-45,13,2,-5.25280833,-5.7757927,10.2464395
+post hoc,F34,zcd,ZeroCrossing.measured-v1,-45,0,6,6,6.91577193,2.07019748,9.58154081
+post hoc,F34,zcd,ZeroCrossing.measured-v1,0,45,5,5,4.4610428,4.3012555,4.5223006
+post hoc,F34,zcd,ZeroCrossing.measured-v1,45,90,6,6,3.7842038,3.7150425,3.929294
+post hoc,F34,zcd,ZeroCrossing.measured-v1,90,135,6,6,3.61370385,3.2809464,3.6627206
+post hoc,F34,zcd,ZeroCrossing.measured-v1,135,180,4,4,3.6742579,0.4898156,4.9139893
