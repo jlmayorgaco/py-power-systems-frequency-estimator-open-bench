@@ -7,6 +7,8 @@ them, without the processor times. ``legacy OUT.json`` uses only what
 files. ``recipe OUT.csv`` runs quick_smoke_3x3 under both policies. ``window``
 prints which samples the reported RMSE_HZ covers on the event records. ``explain
 DIR`` groups the rejected candidates of the saved tables and adds up the times.
+``held`` compares validity and support with in-band-v1, where the hold rule can
+count samples that the estimator withdrew.
 """
 
 from __future__ import annotations
@@ -77,11 +79,11 @@ def _build(case: str, method: str) -> tuple[Any, BaseEstimator]:
 def _search(case: str, method: str, params: Row, **policy: str) -> TuningResult:
     """Run the runner's own search on a grid that holds only ``params``."""
     scenario, estimator = _build(case, method)
-    ranges = {p.name: p for p in estimator.tuning_ranges()}
-    single = [
-        TuningParam(name=n, default=v, type=ranges[n].type, values=[v])
-        for n, v in params.items()
-    ]
+    single = []
+    for declared in estimator.tuning_ranges():
+        value = params[declared.name]
+        kind = declared.type
+        single.append(TuningParam(declared.name, value, type=kind, values=[value]))
     estimator.tuning_ranges = lambda: single  # type: ignore[method-assign]
     return _grid_search(
         scenario=scenario,
@@ -220,9 +222,9 @@ def tables(rows: list[Row]) -> dict[str, list[dict[str, str]]]:
             line[f"{label}_nominal_share"] = (
                 _nominal_share(case, method, winner["params"]) if winner else None
             )
-            reported = (
-                _reported(case, method, winner["params"]) if winner else (None, None)
-            )
+            reported: tuple[Any, Any] = (None, None)
+            if winner:
+                reported = _reported(case, method, winner["params"])
             line[f"{label}_rmse_hz"], line[f"{label}_dyn_rmse_hz"] = reported
         legacy, measured = winners["legacy"], winners["measured"]
         if measured is None:
@@ -354,6 +356,42 @@ def window() -> None:
         )
 
 
+def held() -> None:
+    """Valid fraction and support after warm-up, where they differ."""
+    from openfreqbench.tuning.selection import trace_support
+
+    records = (
+        "G1_E1_1_Pure_60Hz",
+        "G1_E1_Pure_50Hz",
+        "G2_E7_Freq_Step_60_to_55",
+        "IBR_Nightmare",
+    )
+    checked = 0
+    for method in ("FFTPeak", "IpDFT", "RDFT", "WLS"):
+        grids = {p.name: p for p in EstimatorRegistry.get(method).tuning_ranges()}
+        windows = sorted({*grids["window_size"].generate_grid(), 64, 128})
+        for name, window_size in itertools.product(records, windows):
+            estimator = EstimatorRegistry.build(
+                method,
+                {"window_size": window_size, "validity_policy": "in-band-v1"},
+            )
+            record = ScenarioRegistry.build(name).build().v[:, 0]
+            trace = trace_support(estimator, record)
+            estimator.reset()
+            valid = [
+                estimator.update(float(v), i / CASES["fs_hz"]).is_valid
+                for i, v in enumerate(record)
+            ]
+            share = float(np.mean(valid[WARM_UP:]))
+            checked += 1
+            if trace.coverage(WARM_UP) != share:
+                print(
+                    f"{method} {name} window {window_size}: valid {share:.3f}, "
+                    f"support {trace.coverage(WARM_UP):.3f}",
+                )
+    print(f"{checked} combinations checked")
+
+
 def explain(folder: Path) -> None:
     """Rejected candidates per method, and those that beat the new winner."""
     tables_in = []
@@ -401,11 +439,15 @@ def main() -> None:
         item.add_argument("--jobs", type=int, default=1)
     sub.add_parser("recipe").add_argument("out", type=Path)
     sub.add_parser("window")
+    sub.add_parser("held")
     sub.add_parser("explain").add_argument("folder", type=Path)
     args = parser.parse_args()
     _quiet()
     if args.mode == "explain":
         explain(args.folder)
+        return
+    if args.mode == "held":
+        held()
         return
     if args.mode == "window":
         window()

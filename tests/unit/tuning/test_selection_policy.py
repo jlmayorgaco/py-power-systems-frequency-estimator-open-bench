@@ -26,6 +26,7 @@ from openfreqbench.estimators.common.types import (
     TuningSpec,
 )
 from openfreqbench.metrics.frequency import MetricConfig
+from openfreqbench.runners import smoke_benchmark
 from openfreqbench.runners.smoke_benchmark import SmokeBenchmarkRunner, _grid_search
 from openfreqbench.tuning import selection
 
@@ -70,6 +71,7 @@ class _Dummy(BaseEstimator):
         self._crossing: float | None = None
         self._hz = 60.0
         self._measured = False
+        self._frozen: float | None = None
 
     def update(self, voltage: float, timestamp: float = 0.0) -> EstimatorOutput:
         self._index += 1
@@ -89,6 +91,17 @@ class _Dummy(BaseEstimator):
             return EstimatorOutput(frequency_hz=60.0, valid=False)
         if mode == "weak":
             return EstimatorOutput(frequency_hz=60.0 + 1e-6 * voltage, valid=True)
+        if mode == "frozen":  # one valid sample, then its value for ever, invalid
+            if self._measured and self._frozen is None:
+                self._frozen = round(self._hz, 3)
+                return EstimatorOutput(frequency_hz=self._frozen, valid=True)
+            return EstimatorOutput(self._frozen or 60.0, valid=False)
+        if mode == "nan-away":
+            near = abs(self._hz - 60.0) < 0.5
+            return EstimatorOutput(60.0 if near else float("nan"), valid=True)
+        if mode == "deadband":
+            away = abs(self._hz - 60.0) > 2.0
+            return EstimatorOutput(self._hz if away else 60.0, valid=True)
         if mode == "fresh-only":  # like Goertzel: valid once per estimate, then held
             return EstimatorOutput(frequency_hz=self._hz, valid=fresh)
         if mode == "exact":  # rounds the measurement, so it is right on the tone
@@ -177,6 +190,62 @@ def test_all_candidates_disqualified_gives_no_result() -> None:
     assert [f.stage for f in result.failures] == ["probe", "support"]
     assert (result.selection_policy, result.best_coverage) == (MEASURED, None)
     assert estimator._config["mode"] == "crossing"
+
+
+@pytest.mark.parametrize("mode", ["frozen", "nan-away", "deadband"])
+def test_known_limit_substitute_that_wins_on_the_tone(mode: str) -> None:
+    """Characterization of gaps in the registered rule. None of these is right.
+
+    ``frozen`` holds one estimate for the whole record, ``nan-away`` answers the
+    probe with NaN and ``deadband`` is nominal unless the tone is 2 Hz away.
+    """
+    result = _search(_dummy(mode, "crossing"))
+    assert (result.best_params, result.best_score) == ({"mode": mode}, 0.0)
+    assert (result.best_coverage, result.failures) == (1.0, ())
+
+
+def test_frozen_estimate_loses_when_the_frequency_changes() -> None:
+    result = _search(_dummy("frozen", "crossing"), scenario_id="G2_E1_FreqStep")
+    assert result.best_params == {"mode": "crossing"}
+
+
+def test_known_limit_held_samples_undo_in_band_validity_of_rdft() -> None:
+    """Characterization: RDFT holds its value while in-band-v1 withdraws it."""
+    config = {"window_size": 64, "validity_policy": "in-band-v1"}
+    voltage = _sine(60.0, 5000)
+    estimator = EstimatorRegistry.build("RDFT", config)
+    valid = [estimator.update(float(v)).is_valid for v in voltage]
+    trace = selection.trace_support(estimator, voltage)
+    assert np.mean(valid[1000:]) < 0.3
+    assert trace.coverage(1000) == 1.0
+
+
+def test_probe_runs_only_on_the_first_seed(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = []
+    monkeypatch.setattr(
+        smoke_benchmark,
+        "require_response",
+        lambda *args: calls.append(args),
+    )
+    assert _search(_dummy("crossing")).n_eval_seeds == 2
+    assert len(calls) == 1
+
+
+def test_probe_ignores_unsupported_samples() -> None:
+    """Only withdrawn samples follow the input, so nothing measured responds."""
+
+    class _Withdrawn(_Dummy):
+        def update(self, voltage: float, timestamp: float = 0.0) -> EstimatorOutput:
+            self._index += 1
+            if self._index % 100 == 0:
+                return EstimatorOutput(frequency_hz=60.0 + voltage, valid=False)
+            return EstimatorOutput(frequency_hz=60.0, valid=True)
+
+    estimator, voltage = _Withdrawn(), _sine(60.0)
+    trace = selection.trace_support(estimator, voltage)
+    assert trace.coverage(1000) == pytest.approx(0.99)
+    with pytest.raises(selection.UnresponsiveCandidateError):
+        selection.require_response(estimator, voltage, trace, 1000)
 
 
 def test_known_limit_weak_response_still_wins() -> None:

@@ -1,6 +1,6 @@
 # Selección de candidatos en `ofb smoke` · #314
 
-La sintonía ordena los candidatos por RMSE sobre todo el registro, midan o no. En un tono nominal, un candidato que devuelve la frecuencia nominal obtiene 0,0 y gana ([#308](SMOKE308.md)). La política opcional `measured-support-v1` lo impide en los casos ensayados. El valor predeterminado `legacy-v1` conserva la selección anterior.
+La sintonía ordena los candidatos por RMSE sobre todo el registro, midan o no. En un tono nominal, un candidato que devuelve la frecuencia nominal obtiene 0,0 y gana ([#308](SMOKE308.md)). La política opcional `measured-support-v1` descarta a los dos candidatos que ganaban así, `FFTPeak` de 64 muestras y `DynamicPhasor` de orden 0. No impide todas las sustituciones ([huecos](#lo-que-no-detecta)). El valor predeterminado `legacy-v1` conserva la selección anterior.
 
 ```yaml
 benchmark:
@@ -13,6 +13,8 @@ benchmark:
 
 El [protocolo](protocols/selection314.json) fijó la regla, las tres constantes, los casos y los efectos esperados en un commit propio, antes de ejecutar ningún candidato con ella. Las constantes no han cambiado.
 
+**Ese orden no se puede comprobar desde GitHub.** Los dos commits llegaron en el mismo envío, y al rebasar la rama el del protocolo recibió una fecha de confirmación 15 s anterior a la del código. Solo lo respalda el registro local de Git: el commit original `e46082d`, del 25 de diciembre de 2026 a las 08:47:59 (UTC−5), contiene el mismo archivo.
+
 1. **Soporte.** Cada candidato se ejecuta muestra a muestra con `update()`, con la `validity_policy` configurada. Una muestra tiene soporte si es válida y finita, o si repite bit a bit el valor de una muestra anterior con soporte.
 2. **Cobertura.** Tras el calentamiento debe tener soporte al menos el 95 % de las muestras, en cada semilla de sintonía. El límite es el de [#209](PANEL209.md). Si no, es un ensayo fallido con etapa `support`.
 3. **Prueba de respuesta.** En la primera semilla se repite el registro leído en el instante 0,95 t, lo que baja un 5 % todas sus frecuencias (60 Hz pasa a 57 Hz). Si ninguna muestra con soporte cambia más de 10⁻⁹ Hz, el candidato falla con etapa `probe`.
@@ -22,7 +24,7 @@ Los fallos usan los registros de #303. Si no queda ningún candidato, el par ter
 
 **Hacen falta los dos criterios.** `FFTPeak` con ventana de 64 ya se declara no válido, y lo detecta la cobertura. `DynamicPhasor` de orden 0 se declara válido con cobertura completa, y solo lo detecta la prueba de respuesta.
 
-**Los valores retenidos cuentan.** `Goertzel` marca como válida solo la última muestra de cada bloque. Exigir `valid=True` en todas lo descartaría con cualquier ventana. Un valor retenido se puntúa con su error, así que retener no da ventaja.
+**Los valores retenidos cuentan.** `Goertzel` marca como válida solo la última muestra de cada bloque. Exigir `valid=True` en todas lo descartaría con cualquier ventana. Un valor retenido se puntúa con su error, lo que penaliza la retención cuando la frecuencia cambia. **En un tono constante no la penaliza**, y la regla no limita cuánto puede durar. El protocolo afirma que retener no da ventaja. Esa afirmación es falsa en ese caso.
 
 ## Resultados
 
@@ -110,14 +112,37 @@ Comparado con `origin/main`. El protocolo cita `c94145e`. Esa rama se reescribi�
 
 ## Lo que no detecta
 
-- **Respuesta débil.** Basta un cambio mayor que 10⁻⁹ Hz en una muestra. Una prueba conserva el caso: un estimador que devuelve 60 Hz más una millonésima parte de la tensión pasa y gana. Un umbral mayor exigiría decidir cuánta sensibilidad es suficiente.
-- **Sustitución parcial.** `Goertzel` devuelve la nominal con `valid=True` cuando un bloque no da estimación en banda. La política confía en ese indicador. `validity_policy: in-band-v1` lo corrige solo en los cuatro métodos de #304.
+Los casos de respuesta débil, estimación congelada, NaN y banda muerta usan estimadores de prueba y están fijados en `test_selection_policy.py`. No hemos encontrado un método registrado que gane por ellos.
+
+- **Respuesta débil.** Basta un cambio mayor que 10⁻⁹ Hz en una muestra. Un estimador que devuelve 60 Hz más una millonésima parte de la tensión pasa y gana. Un umbral mayor exigiría decidir cuánta sensibilidad es suficiente.
+- **Sustitución parcial.** `Goertzel` devuelve la nominal con `valid=True` cuando un bloque no da estimación en banda. La política confía en ese indicador. `validity_policy: in-band-v1` retira esas muestras en `IpDFT`, `FFTPeak` y `WLS`, pero la retención las recupera en `RDFT` (punto siguiente).
+- **Validez retirada en `RDFT`.** Con `in-band-v1`, `RDFT` sigue entregando su último valor mientras lo declara no válido. La regla lo cuenta como retenido y anula la retirada ([tabla](#rdft-con-in-band-v1)).
+- **Estimación congelada.** Un estimador que mide una vez, redondea el resultado y lo repite con `valid=False` obtiene cobertura 1 y RMSE 0 en el tono nominal, y gana a uno que mide siempre. En el escalón pierde.
+- **NaN durante la prueba de respuesta.** Cuenta como un cambio. Un estimador que devuelve 60 Hz cerca de la nominal y NaN lejos de ella pasa y gana en el tono.
+- **Banda muerta.** Un estimador que devuelve la nominal salvo que mida una desviación mayor de 2 Hz también pasa y gana, porque la prueba desplaza el tono 3 Hz.
 - **Métodos que siempre se declaran válidos.** La cobertura no aporta nada y solo queda la prueba de respuesta.
 - **Entradas sin tono.** El ruido también cambia al modificar la escala de tiempo, y un candidato que solo sigue ruido pasa. Con una tensión constante ocurre lo contrario: la señal no cambia y se descartan todos. Hay una prueba de cada caso.
 - **Tono cerca de 40 Hz.** Por debajo de 42,1 Hz la prueba lo saca de la banda. No se ha ensayado.
 - **Exactitud.** La política comprueba que hay medida, no que sea buena.
 - **Los ensayos posteriores a la sintonía.** Siguen usando `run()`, que incluye la nominal durante el arranque.
 - **Otras rutas.** `TuningRunner` y `OptunaTuner` no usan esta política.
+
+### `RDFT` con `in-band-v1`
+
+`python -m scripts.selection314 held` compara la fracción de muestras válidas con la de muestras con soporte tras el calentamiento. Revisa los cuatro métodos de #304, las ventanas de sus rejillas más 64 y 128, y cuatro registros predeterminados: 92 combinaciones. Solo difieren estas ocho, todas de `RDFT`:
+
+| Registro | Ventana | Válidas | Con soporte |
+| --- | ---: | ---: | ---: |
+| Tono de 60 Hz | 64 | 0,240 | 1,000 |
+| Tono de 50 Hz | 64 | 0,180 | 1,000 |
+| Tono de 50 Hz | 128 | 0,600 | 1,000 |
+| Tono de 50 Hz | 256 | 0,600 | 1,000 |
+| Escalón de 60 a 55 Hz | 64 | 0,213 | 1,000 |
+| Escalón de 60 a 55 Hz | 128 | 0,879 | 1,000 |
+| Escalón de 60 a 55 Hz | 256 | 0,880 | 1,000 |
+| `IBR_Nightmare` | 64 | 0,210 | 1,000 |
+
+En los casos del estudio, con la validez predeterminada, `RDFT` elige la ventana de 1024, que no aparece en la tabla.
 
 ### `RMSE_HZ` solo cubre el tramo previo al evento
 
@@ -133,9 +158,11 @@ Por eso `Baseline_Passthrough` obtiene `RMSE_HZ` 0 en el escalón y la rampa de 
 
 ## Decisiones abiertas para el mantenedor
 
-1. **¿Debe ser la política predeterminada en una versión futura?** No lo recomendamos todavía con el calentamiento de 0,1 s: evita los falsos ganadores, pero empeora `IpDFT` y `FFTPeak` en registros cortos. Cambiaría resultados publicados y duplicaría el tiempo de sintonía.
-2. **¿Debe el calentamiento cubrir la ventana más larga de la rejilla?** Resolvería el punto anterior, con registros más largos.
-3. **¿Debe `ofb smoke` mostrar `DYN_RMSE_HZ`** junto a `RMSE_HZ` en los registros con evento?
+1. **¿Se acepta la regla de retención con los huecos descritos?** La alternativa es limitar la duración de la retención. Según el protocolo, eso exige un nombre de política nuevo. No lo hemos cambiado aquí.
+2. **¿Debe ser la política predeterminada en una versión futura?** No lo recomendamos todavía con el calentamiento de 0,1 s: evita los falsos ganadores, pero empeora `IpDFT` y `FFTPeak` en registros cortos. Cambiaría resultados publicados y duplicaría el tiempo de sintonía.
+3. **¿Debe el calentamiento cubrir la ventana más larga de la rejilla?** Resolvería el empeoramiento del punto 2, con registros más largos.
+4. **¿Debe `ofb smoke` mostrar `DYN_RMSE_HZ`** junto a `RMSE_HZ` en los registros con evento?
+5. **¿Deben publicarse los protocolos antes de medir?** Subir el commit antes de ejecutar nada permitiría comprobar el orden desde fuera.
 
 ## Reproducción
 
@@ -147,4 +174,4 @@ python -m pytest tests/unit/tuning/test_selection_policy.py
 
 [Resumen](evidencia/seleccion-314.csv) · [Descartes](evidencia/seleccion-314-descartes.csv) · [Tiempos](evidencia/seleccion-314-tiempos.csv) · [Receta 3x3](evidencia/seleccion-314-3x3.csv). La carpeta debe existir. La integración continua repite los tres métodos de la segunda orden. En el resumen, `nominal_share` es la fracción del tramo puntuado en la que `run()` entrega exactamente 60 Hz. En el tono de 60 Hz también incluye las estimaciones exactas.
 
-Hay una sola frecuencia de muestreo, una sola fase inicial y ningún registro real. Falta la revisión independiente que exige #314.
+Hay una sola frecuencia de muestreo, una sola fase inicial y ningún registro real. Una revisión independiente pidió las correcciones sobre la retención, el orden del registro y los huecos. Falta su confirmación.
