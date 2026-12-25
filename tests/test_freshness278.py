@@ -24,7 +24,12 @@ from openfreqbench.metrics import freshness as fm
 
 F = fm.FreshOutput
 PROTOCOL_SHA256 = "76e04f1bf4eea72bd2793be0fdaf446da55ee01d25fb89ae15b09b500324dcd3"
-EVIDENCE = study.ROOT / "docs/next/evidencia"
+EVIDENCE = study.ROOT / "docs/next/evidencia/freshness278"
+REGISTERED_SHA256 = {
+    "freshness-278-checks.csv": "c68f9c50c971a8a33029feb6480c8435d34ac5198dca75a8fee3f0f3ead356bb",
+    "freshness-278-offline.csv": "d32d9288041e3444f9c5ceb6f1d9b6cefb037892abc75cd81c7dc76c9ec41394",
+    "freshness-278-streaming.csv": "0a91124b86369917b348e91c63d9470f213ddb8aeaf60f180a175b8f8a239910",
+}
 
 
 class Script:
@@ -56,6 +61,18 @@ def test_registered_protocol_is_unchanged():
     path = study.ROOT / "docs/next/protocols/freshness278.json"
     text = path.read_text(encoding="utf-8").encode()
     assert hashlib.sha256(text).hexdigest() == PROTOCOL_SHA256
+
+
+def test_the_registered_tables_are_kept_and_only_five_rows_changed():
+    for name, digest in REGISTERED_SHA256.items():
+        text = (EVIDENCE / "registrado" / name).read_text(encoding="utf-8")
+        assert hashlib.sha256(text.encode()).hexdigest() == digest
+    found = study.changes(EVIDENCE / "registrado", EVIDENCE / "revisado")
+    assert {row["table"] for row in found} == {"freshness-278-streaming.csv"}
+    assert [row["row"] for row in found] == [
+        f"burst_nan ramp {nominal} {seed} ZeroCrossing declared"
+        for nominal, seed in ((50, 1), (50, 2), (50, 3), (60, 1), (60, 3))
+    ]
 
 
 PREFIX = [F(60.0, "updated", 0.0, 0.0), F(60.1, "updated", 0.2, 0.1)]
@@ -386,7 +403,7 @@ def test_registered_expectations_and_stored_rows():
         *(f"E{i}" for i in range(1, 10)),
         "E12",
     }
-    path = EVIDENCE / "freshness-278-streaming.csv"
+    path = EVIDENCE / "revisado/freshness-278-streaming.csv"
     with path.open(encoding="utf-8", newline="") as stream:
         stored = [
             row
@@ -405,8 +422,155 @@ def test_registered_expectations_and_stored_rows():
 
 
 def test_stored_checks_list_every_expectation():
-    path = EVIDENCE / "freshness-278-checks.csv"
+    path = EVIDENCE / "revisado/freshness-278-checks.csv"
     with path.open(encoding="utf-8", newline="") as stream:
         rows = list(csv.DictReader(stream))
     assert len(rows) == 193
     assert [row for row in rows if row["expectation"] == "E10"] == study.rejections()
+
+
+@pytest.mark.parametrize("start", [8995, 0])
+def test_a_censored_hold_at_the_budget_is_never_met(start):
+    """Subtracting timestamps can put a 40 ms hold just above 40 ms."""
+    times = (start + np.arange(401)) / 10_000
+    outputs = [F(59.0, "updated", times[0], times[0])]
+    outputs += [F(59.0, "retained", t, times[0]) for t in times[1:]]
+    trace = fm.FreshnessTrace.from_outputs(outputs)
+    if start:
+        assert fm.holds(trace)[0].duration_s > 0.04
+    assert fm.hold_verdict(trace, 0.04) == "censored"
+    assert fm.hold_verdict(trace, 0.0399) == "exceeded"
+
+
+def zero_crossing_states(voltage, times, source=None):
+    method = EstimatorRegistry.build("ZeroCrossing", config={"fs": 10_000.0})
+    return collect_stream(
+        method,
+        voltage,
+        times,
+        lambda: zero_crossing_declaration(method),
+        source_s=source,
+    ).trace
+
+
+@pytest.mark.parametrize(
+    ("nominal", "seed", "sample", "false_hz"),
+    [(50, 3, 6000, 70.12), (50, 3, 5000, 52.28), (60, 3, 5000, 63.41)],
+)
+def test_a_loss_that_fakes_a_crossing_is_not_an_update(nominal, seed, sample, false_hz):
+    voltage, source = study.lose(
+        study.signal("ramp", nominal, seed)[0],
+        study.BURSTS,
+        "nan",
+    )
+    end = sample + 1
+    trace = zero_crossing_states(voltage[:end], study.TIMES[:end], source[:end])
+    assert trace.frequency_hz[sample] == pytest.approx(false_hz, abs=0.005)
+    assert trace.state[sample] == "substitute"
+    assert trace.physical_s[sample] == study.TIMES[sample - 1]
+
+
+@pytest.mark.parametrize("known", [True, False])
+def test_no_loss_phase_or_end_yields_a_false_update(known):
+    """The false interval can close at the start of a loss or after its end."""
+    n = np.arange(700)
+    times = n / 10_000
+    clean = np.sin(2 * np.pi * 60 * times + 0.3)
+    delivered_false = 0
+    for start in range(250, 417, 2):
+        observed = (n < start) | (n >= start + 50)
+        source = newest_observed(times, observed) if known else None
+        trace = zero_crossing_states(np.where(observed, clean, np.nan), times, source)
+        wrong = np.abs(trace.frequency_hz - 60) > 0.1
+        delivered_false += bool(wrong[start:].any())
+        updated = trace.state == "updated"
+        assert not (updated & wrong).any(), start
+        assert not updated[~observed].any(), start
+        assert updated[start + 50 :].any(), start
+    assert delivered_false > 20
+
+
+def test_a_non_finite_sample_is_never_the_newest_data():
+    voltage = [1.0, np.nan, np.inf, 1.0]
+    trace = collect_stream(
+        Script([(59.0 - i, True) for i in range(4)]),
+        voltage,
+        np.arange(4) / 10,
+        lambda: valid_marks_new(60.0),
+    ).trace
+    expected = ["updated", "substitute", "substitute", "updated"]
+    assert trace.state.tolist() == expected
+    np.testing.assert_allclose(trace.physical_s, [0, 0, 0, 0.3])
+
+
+def test_the_trace_constructor_validates_and_freezes_its_columns():
+    good = hand_trace()
+    columns = [good.frequency_hz, good.state, good.emission_s, good.physical_s]
+    copy = fm.FreshnessTrace(*columns, good.reset)
+    assert fm.holds(copy) == fm.holds(good)
+    with pytest.raises(ValueError, match="read-only"):
+        copy.physical_s[0] = 0.0
+    with pytest.raises(fm.FreshnessError, match="future"):
+        fm.FreshnessTrace([59.0], ["updated"], [0.0], [1.0], [False])
+    with pytest.raises(ValueError, match="equal length"):
+        fm.FreshnessTrace([59.0], ["updated"], [0.0, 1.0], [0.0], [False])
+    with pytest.raises(ValueError, match="at least one"):
+        fm.FreshnessTrace([], [], [], [], [])
+
+
+def test_a_retained_value_has_the_same_bits():
+    outputs = [F(0.0, "updated", 0.0, 0.0), F(-0.0, "retained", 0.1, 0.0)]
+    assert fm.rejection_code(outputs) == "retained_mismatch"
+    trace = collect([(0.0, True), (-0.0, False)], lambda: valid_marks_new(60.0)).trace
+    assert trace.state.tolist() == ["updated", "invalid"]
+
+
+def test_data_from_before_a_reset_cannot_support_an_update_after_it():
+    trace = collect(
+        [(59.0, True), (58.0, True), (57.0, True)],
+        lambda: valid_marks_new(60.0),
+        source_s=[0.0, 0.0, 0.2],
+        resets=(1,),
+    ).trace
+    assert trace.state.tolist() == ["updated", "substitute", "updated"]
+
+
+@pytest.mark.parametrize("declared", [Declared("new", -1), Declared("new", 0, 0)])
+def test_a_declaration_cannot_use_future_or_no_samples(declared):
+    with pytest.raises(ValueError, match="lag"):
+        collect([(59.0, True)] * 2, lambda: lambda output: declared)
+
+
+def test_age_of_a_declared_stream_without_data_is_unavailable():
+    """The protocol reserves this verdict for unknown freshness. See the note."""
+    trace = collect([(60.0, True)], goertzel_declaration).trace
+    assert trace.state.tolist() == ["substitute"]
+    assert fm.age_verdict(trace, 1.0, 0.95) == ("unavailable", 0.0)
+
+
+def test_most_check_rows_cannot_detect_a_wrong_declaration(monkeypatch):
+    """Declare every output of the registered methods as new."""
+    original = study.setup
+
+    def always_new(name, nominal):
+        method, _ = original(name, nominal)
+        return method, lambda: lambda output: Declared("new")
+
+    monkeypatch.setattr(study, "setup", always_new)
+    monkeypatch.setattr(study, "NOMINALS", (50,))
+    run = study.Study(seeds=(1,))
+    run.execute()
+    failed = [row["detail"] for row in run.checks if row["result"] == "failed"]
+    assert len(run.checks) == 37
+    assert failed == ["RDFT 50 Hz seed 1: updates after the first loss"]
+
+
+def test_the_probe_sees_bits_and_not_a_measurement():
+    class Leaky:
+        def reset(self): ...
+
+        def update(self, voltage, timestamp=0.0):
+            return EstimatorOutput(60 + 1e-12 * voltage, True)
+
+    voltage = study.signal("ramp", 60, 1)[0][:100]
+    assert first_response(Leaky, voltage, study.TIMES[:100], 50) == 0

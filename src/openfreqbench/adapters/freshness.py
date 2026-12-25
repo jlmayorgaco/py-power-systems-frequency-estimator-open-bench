@@ -3,6 +3,10 @@
 An estimator without a declaration is consumed with unknown freshness. The
 declarations below are opt-in. They read what a method already exposes, never
 see a reference, and never change the delivered value.
+
+A non-finite input sample never supports an ``updated`` value. The collector
+reports a new value whose declared support contains one as ``substitute``, and
+never uses the timestamp of such a sample as a data time.
 """
 
 from __future__ import annotations
@@ -20,7 +24,12 @@ from openfreqbench.estimators.monophasic.f3_recursive.rdft import RDFTEstimator
 from openfreqbench.estimators.monophasic.f3_recursive.zero_crossing import (
     ZeroCrossingEstimator,
 )
-from openfreqbench.metrics.freshness import FreshnessTrace, FreshOutput, legacy_output
+from openfreqbench.metrics.freshness import (
+    FreshnessTrace,
+    FreshOutput,
+    legacy_output,
+    same_bits,
+)
 
 Event = Literal["new", "same", "default", "withdrawn"]
 
@@ -35,20 +44,28 @@ class StreamingMethod(Protocol):
 
 @dataclass(frozen=True)
 class Declared:
-    """What an output is, and how many samples behind the input it was formed.
+    """What an output is, and which samples formed it.
 
     ``same`` repeats the last new value. ``default`` depends on no sample.
+    A new value was formed ``lag_samples`` ago from the last
+    ``support_samples`` samples at that time.
     """
 
     event: Event
     lag_samples: int = 0
+    support_samples: int = 1
 
 
 Declaration = Callable[[EstimatorOutput], Declared]
 
 
 def zero_crossing_declaration(estimator: ZeroCrossingEstimator) -> Declaration:
-    """Read the ``decision`` that ZeroCrossing already exposes (#253)."""
+    """Read the ``decision`` that ZeroCrossing already exposes (#253).
+
+    The support covers the whole interval and its filter windows. The filter
+    turns a NaN into a sign change, so a loss can create a crossing at either
+    end, and the estimator accepts the false interval as fresh.
+    """
     if not isinstance(estimator, ZeroCrossingEstimator):
         raise TypeError("Expected a ZeroCrossingEstimator")
     events: dict[str, Event] = {
@@ -57,7 +74,16 @@ def zero_crossing_declaration(estimator: ZeroCrossingEstimator) -> Declaration:
         "held": "same",
         "rejected": "same",
     }
-    return lambda output: Declared(events[estimator.decision])
+    window = int(estimator._config["filter_win"])
+
+    def classify(output: EstimatorOutput) -> Declared:
+        event = events[estimator.decision]
+        interval = estimator.interval_samples
+        if event != "new" or interval is None:
+            return Declared(event)
+        return Declared(event, support_samples=math.ceil(interval) + window + 1)
+
+    return classify
 
 
 def valid_marks_new(
@@ -145,6 +171,7 @@ def collect_stream(
     source_s
         Timestamp of the newest observed sample at each instant, NaN if none.
         Needed when samples are missing or repaired. Default: ``times_s``.
+        A non-finite sample is never the newest observed one.
     resets
         Sample indices before which ``method.reset()`` is called.
     """
@@ -153,6 +180,9 @@ def collect_stream(
     source = times if source_s is None else np.asarray(source_s, dtype=np.float64)
     if v.ndim != 1 or not v.size or times.shape != v.shape or source.shape != v.shape:
         raise ValueError("Expected equal nonempty one-dimensional vectors")
+    usable = np.isfinite(v)
+    lost = ~usable & ~(source > times)  # leave a future clock to the validator
+    source = np.where(lost, np.minimum(source, newest_observed(times, usable)), source)
     if any(not 0 <= index < v.size for index in resets):
         raise ValueError("Reset outside the record")
     classify = declare() if declare else None
@@ -178,11 +208,13 @@ def collect_stream(
         fresh = FreshOutput(math.nan if math.isnan(hz) else hz, "invalid", time)
         if math.isfinite(hz):
             if declared.event == "new":
-                if declared.lag_samples < 0:
-                    raise ValueError("lag_samples cannot be negative")
+                if declared.lag_samples < 0 or declared.support_samples < 1:
+                    raise ValueError("Expected lag >= 0 and support >= 1 samples")
                 index = i - declared.lag_samples
                 data = float(source[index]) if index >= 0 else math.nan
-                if data > newest:
+                first = max(index + 1 - declared.support_samples, 0)
+                clean = index >= 0 and bool(usable[first : index + 1].all())
+                if clean and data > newest:
                     fresh = FreshOutput(hz, "updated", time, data)
                     newest = data
                 else:
@@ -194,7 +226,7 @@ def collect_stream(
             elif (
                 declared.event == "same"
                 and last is not None
-                and hz == last.frequency_hz
+                and same_bits(hz, last.frequency_hz)
             ):
                 state = "retained" if last.state == "updated" else last.state
                 fresh = FreshOutput(hz, state, time, last.physical_s)

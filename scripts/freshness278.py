@@ -3,6 +3,10 @@
 Protocol: docs/next/protocols/freshness278.json. The reference is used only to
 score. It never reaches a method, a declaration or the collector.
 
+The folder ``registrado`` keeps the tables of the registered run, produced by
+commit 5f2981f. ``revisado`` has the tables after the review of #319, which
+this script reproduces.
+
 ``--output`` writes the tables, ``--check`` recalculates and compares them, and
 ``--identity REV`` compares the 40 registered methods with a Git revision.
 """
@@ -13,6 +17,7 @@ import argparse
 from collections import deque
 from collections.abc import Callable
 import csv
+from dataclasses import replace
 from functools import partial
 import hashlib
 from io import BytesIO
@@ -61,6 +66,11 @@ DELAYS = (1, 20, 200, 800)
 PROBES = (4000, 5000, 6000)
 CHANGE = 5000
 TOLERANCE = 1e-3
+TABLES = (
+    "freshness-278-streaming.csv",
+    "freshness-278-offline.csv",
+    "freshness-278-checks.csv",
+)
 
 Floats = NDArray[np.float64]
 Row = dict[str, Any]
@@ -168,7 +178,7 @@ class Delayed(Wrapped):
             self.event = Declared("withdrawn")
             return EstimatorOutput(math.nan, False)
         hz, event = self.queue.popleft()
-        self.event = Declared(event.event, event.lag_samples + self.samples)
+        self.event = replace(event, lag_samples=event.lag_samples + self.samples)
         return EstimatorOutput(hz, event.event == "new")
 
 
@@ -761,11 +771,13 @@ def rejections() -> list[Row]:
 def tables(seeds: tuple[int, ...] = SEEDS) -> dict[str, list[Row]]:
     study = Study(seeds)
     study.execute()
-    return {
-        "freshness-278-streaming.csv": study.streaming,
-        "freshness-278-offline.csv": study.offline,
-        "freshness-278-checks.csv": study.checks + rejections(),
-    }
+    return dict(
+        zip(
+            TABLES,
+            (study.streaming, study.offline, study.checks + rejections()),
+            strict=True,
+        ),
+    )
 
 
 def formatted(row: Row) -> dict[str, str]:
@@ -794,6 +806,29 @@ def differences(folder: Path) -> list[str]:
                     same &= old_row[key] == new_row[key]
             if not same:
                 found.append(f"{name}: stored {old_row}, calculated {new_row}")
+    return found
+
+
+def changes(before: Path, after: Path) -> list[Row]:
+    """List every row whose text differs between two folders of tables."""
+    found = []
+    for name in TABLES:
+        rows = []
+        for folder in (before, after):
+            with (folder / name).open(encoding="utf-8", newline="") as stream:
+                rows.append(list(csv.DictReader(stream)))
+        for line, (old, new) in enumerate(zip(*rows, strict=True), start=2):
+            if old != new:
+                found.append(
+                    {
+                        "table": name,
+                        "line": line,
+                        "row": " ".join(list(old.values())[:6]),
+                        "columns": {
+                            k: (old[k], new[k]) for k in old if old[k] != new[k]
+                        },
+                    },
+                )
     return found
 
 
@@ -881,12 +916,19 @@ def main() -> None:
     action.add_argument("--output", type=Path, help="existing folder without tables")
     action.add_argument("--check", type=Path, help="folder with the stored tables")
     action.add_argument("--identity", metavar="REV")
+    action.add_argument("--changes", type=Path, nargs=2, metavar=("OLD", "NEW"))
     action.add_argument("--fingerprints", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.fingerprints:
         import openfreqbench
 
         print(json.dumps({"package": openfreqbench.__file__, **fingerprints()}))
+        return
+    if args.changes:
+        for row in changes(*args.changes):
+            print(f"{row['table']} line {row['line']}: {row['row']}")
+            for column, (old, new) in row["columns"].items():
+                print(f"  {column}: {old} -> {new}")
         return
     if args.identity:
         print(f"{collector_fingerprints()} methods unchanged by the collector")
@@ -906,7 +948,7 @@ def main() -> None:
             writer.writerows(formatted(row) for row in rows)
     checks = built["freshness-278-checks.csv"]
     failed = [row for row in checks if row["result"] == "failed"]
-    print(f"{len(checks) - len(failed)} of {len(checks)} expectations hold")
+    print(f"{len(checks) - len(failed)} of {len(checks)} check rows hold")
     for row in failed:
         print(f"{row['expectation']} failed. {row['detail']}: {row['observed']}")
 

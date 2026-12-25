@@ -2,7 +2,9 @@
 
 Una frecuencia finita puede ser una medida nueva, una antigua o un valor por defecto. El contrato opcional `output-freshness-v1` lo declara junto a dos relojes, el del dato y el de la entrega. No cambia ningún estimador, máscara histórica, puntuación, corredor ni evidencia anterior.
 
-Las 193 comprobaciones registradas se cumplieron ([tabla](evidencia/freshness-278-checks.csv)). Casi todas verifican el propio contrato sobre señales sintéticas. No validan un método ni ordenan los métodos entre sí.
+El protocolo registra 12 expectativas, E1 a E12, y todas se cumplieron. La [tabla de comprobaciones](evidencia/freshness278/revisado/freshness-278-checks.csv) tiene 193 filas, porque cada expectativa se repite por método, nominal y semilla. E11, la identidad de los 40 métodos, no está en ella y solo la comprueba `--identity`. Casi todas las filas verifican el propio contrato sobre señales sintéticas y [muchas no pueden detectar una declaración errónea](#qué-no-demuestran-las-filas). No validan un método ni ordenan los métodos entre sí.
+
+**La revisión encontró dos defectos que las expectativas no detectaron.** Están corregidos y cambian cinco filas. La ejecución registrada se conserva ([cambios](#cambios-tras-la-revisión)).
 
 ```python
 from openfreqbench.adapters.freshness import collect_stream, zero_crossing_declaration
@@ -22,7 +24,7 @@ Sin el cuarto argumento, cualquier estimador se recoge con frescura desconocida.
 
 El [protocolo](protocols/freshness278.json) se subió solo, en el commit `89df6465a592f42a7ea30cf8721e0777db18b492`, recibido por GitHub el 25 de diciembre de 2026 a las 17:40:39 UTC. El código y los resultados son posteriores. GitHub acredita el orden de los envíos, no la ausencia de ensayos previos. Declaramos que no los hubo.
 
-El estudio se ejecutó una vez y después solo se cambió el formato de la columna `observed` en las filas E4, que mostraba el tipo de NumPy. La segunda ejecución reprodujo sin diferencias las otras dos tablas. No se modificó ninguna expectativa, presupuesto, caso ni semilla.
+Antes del primer envío de resultados, el estudio se repitió para cambiar el formato de la columna `observed` en las filas E4, que mostraba el tipo de NumPy. Declaramos que las otras dos tablas no cambiaron. No se puede comprobar, porque las tablas de la primera ejecución nunca se subieron. No se modificó ninguna expectativa, presupuesto, caso ni semilla.
 
 ## Contrato
 
@@ -36,15 +38,17 @@ El estudio se ejecutó una vez y después solo se cambió el formato de la colum
 
 `physical_s` es el instante de la muestra observada más reciente de la que depende el valor. `emission_s` es el instante de la muestra que se entregó a `update()`. No se mide, supone ni añade latencia de proceso o de equipo. `reset` marca la primera salida tras un reinicio explícito, que no reinicia los relojes.
 
-El validador rechaza un dato posterior a su entrega, un reloj de entrega que no crece, un tiempo físico que retrocede, una actualización sin dato más reciente, una retención que no repite la última actualización y campos incoherentes. Cada rechazo tiene un código y una prueba con el mismo flujo sin el defecto.
+El validador rechaza un dato posterior a su entrega, un reloj de entrega que no crece, un tiempo físico que retrocede, una actualización sin dato más reciente, una retención que no repite la última actualización y campos incoherentes. Cada rechazo tiene un código y una prueba con el mismo flujo sin el defecto. El constructor de la traza aplica las mismas reglas.
 
-Un escalar o un `EstimatorOutput` sin declaración solo puede ser `unknown`, o `invalid` si no es finito o lleva `valid=False`. El resultado de `run()` no tiene reloj de entrega. Se guarda en [otra tabla](evidencia/freshness-278-offline.csv), y pedirle una edad o una retención produce un error.
+**Una muestra de entrada no finita nunca respalda una salida `updated`.** El recolector declara `substitute` un valor nuevo si alguna de las muestras de su soporte no es finita, y nunca usa el instante de esa muestra como tiempo físico. Es una regla añadida tras la revisión. El protocolo no la contiene. Por defecto el soporte es solo la muestra más reciente. `ZeroCrossing` declara el intervalo completo entre cruces.
+
+Un escalar o un `EstimatorOutput` sin declaración solo puede ser `unknown`, o `invalid` si no es finito o lleva `valid=False`. El resultado de `run()` no tiene reloj de entrega. Se guarda en [otra tabla](evidencia/freshness278/revisado/freshness-278-offline.csv), y pedirle una edad o una retención produce un error.
 
 ### Declaraciones disponibles
 
 | Método | Qué se lee | Riesgo |
 | --- | --- | --- |
-| `ZeroCrossing` | Su propiedad `decision` de [#253](CRUCES253.md) | Ninguno conocido más allá de los límites generales |
+| `ZeroCrossing` | Su propiedad `decision` de [#253](CRUCES253.md) | El estimador acepta cruces falsos creados por una pérdida con NaN, al empezar y al terminar. El recolector los declara sustitutos. Con una reparación finita no puede reconocerlos: el intervalo puede abarcar muestras repetidas y constar como `updated` |
 | `Goertzel` | `valid=True` señala un bloque nuevo y el valor se mantiene entre bloques | El código devuelve 60,0 Hz exactos cuando un bloque no da estimación. Una medida de 60,0 Hz exactos se declararía sustituta |
 | `RDFT` | La máscara de `validity_policy: in-band-v1` | Con `legacy-v1` se rechaza, porque esa máscara no distingue la retención |
 
@@ -56,7 +60,7 @@ Si hay muestras perdidas o reparadas, quien llama debe pasar `source_s`, el inst
 
 ## Resultados
 
-Rampa de −2 Hz/s a 40 dB, tres semillas, un segundo a 10 kHz. Cada celda da el menor y el mayor valor de las tres semillas, o uno solo si coinciden. La [tabla completa](evidencia/freshness-278-streaming.csv) tiene 226 filas e indica el soporte de cada métrica.
+Rampa de −2 Hz/s a 40 dB, tres semillas, un segundo a 10 kHz. Cada celda da el menor y el mayor valor de las tres semillas, o uno solo si coinciden. Los datos son los posteriores a la revisión. La [tabla completa](evidencia/freshness278/revisado/freshness-278-streaming.csv) tiene 226 filas e indica el soporte de cada métrica.
 
 ### Canal muerto desde 0,5 s, reparado manteniendo la última muestra
 
@@ -96,6 +100,36 @@ La tolerancia es de 0,1 Hz hasta el siguiente hueco. El tiempo de estado es el m
 
 El error se calcula en el instante de entrega. Ninguna función desplaza la salida ni estima un retardo con la referencia. Una prueba comprueba que una lectura perfecta entregada con retardo conserva el error completo de la rampa.
 
+## Cambios tras la revisión
+
+Las tablas de la ejecución registrada están en [`registrado`](evidencia/freshness278/registrado/), sin cambios desde el commit `5f2981f`. Las que reproduce el código actual están en [`revisado`](evidencia/freshness278/revisado/). `--changes` enumera las diferencias.
+
+- **Cruces falsos por NaN.** El filtro de `ZeroCrossing` da signo negativo a un NaN. Si la pérdida empieza en un semiciclo positivo aparece un cruce falso, el estimador lo acepta y la declaración lo daba por medida. Por ejemplo, 70,12 Hz a 50 Hz nominales con la semilla 3 y la muestra 6000, donde la referencia es 48,7 Hz. También ocurre al volver la señal. La prueba recorre las fases de un ciclo con y sin reloj de origen, y ya no admite ninguna actualización falsa.
+- **Retención censurada en el límite.** Por redondeo, una retención interrumpida de 40 ms podía cumplir un presupuesto de 40 ms en lugar de constar como censurada. No cambia ninguna fila.
+- **Otras correcciones.** El constructor de la traza valida y `retained` compara bits, de modo que −0,0 no equivale a 0,0. No cambian ninguna fila.
+
+Cambian cinco filas de la tabla principal, todas de `burst_nan` con `ZeroCrossing`. Ninguna comprobación cambia.
+
+| Nominal, semilla | Actualizaciones | RMSE de `updated`, Hz | RMSE de `retained`, Hz |
+| --- | ---: | ---: | ---: |
+| 50 Hz, 1 | 82 → 80 | 0,439 → 0,070 | 0,402 → 0,073 |
+| 50 Hz, 2 | 82 → 81 | 0,470 → 0,073 | 0,437 → 0,087 |
+| 50 Hz, 3 | 84 → 81 | 2,390 → 0,064 | 7,439 → 0,064 |
+| 60 Hz, 1 | 100 → 97 | 1,650 → 0,074 | 1,503 → 0,092 |
+| 60 Hz, 3 | 101 → 99 | 0,593 → 0,085 | 0,565 → 0,090 |
+
+También cambian los recuentos de retenidos y sustitutos, el de retenciones completas y el error de los sustitutos. A 50 Hz, la recuperación máxima con la semilla 2 pasa de 17,0 a 20,0 ms y la retención máxima con la semilla 3, de 116,3 a 40,7 ms. Esta última baja porque el valor falso que seguía a la pérdida consta ahora como sustituto. No es una mejora del método, cuya salida es la misma.
+
+## Qué no demuestran las filas
+
+Al sustituir las declaraciones de los métodos registrados por «toda salida es nueva», 36 de las 37 filas de 50 Hz y semilla 1 se siguen cumpliendo. Solo falla la E8 de `RDFT` sin reinicio. La prueba lo comprueba.
+
+- **E6, el recuento de actualizaciones de E7 y las edades de E4** se siguen de `source_s`, del retardo declarado y de la regla del recolector. Se cumplirían con casi cualquier declaración.
+- **Las filas de los controles** (E1 a E3 y E5) comprueban estados que el propio control declara.
+- **La sonda** detecta dependencia bit a bit. Un método que entregue 60 + 10⁻¹²·v obtiene retardo 0, igual que `RDFT`. No acredita una medida.
+
+Las declaraciones se apoyan en la lectura del código y en las pruebas con señales concretas. Los cruces falsos pasaron las 193 filas.
+
 ## Límites
 
 - **Lo heredado no se puede reconstruir.** Un escalar no dice si es nuevo, de qué muestra depende ni si es un valor por defecto. Su adquisición, retención, recuperación y edad constan como `unavailable`.
@@ -105,6 +139,7 @@ El error se calcula en el instante de entrega. Ninguna función desplaza la sali
 - **Retención censurada.** El veredicto `censored` aparece en registros intactos cuando el final interrumpe una retención corta, como en `ZeroCrossing`.
 - **Soporte.** Las proporciones de edad dividen por todas las muestras previstas, arranque incluido. `RDFT` a 50 Hz incumple los tres presupuestos con la señal intacta solo por sus 600 muestras de arranque.
 - **Plataforma.** Cuando una ventana solo contiene muestras repetidas, `RDFT` y `Goertzel` calculan sobre residuos de redondeo. Sus errores en `dead_hold` y `burst_hold`, y las repeticiones del tono limpio, pueden cambiar en otra plataforma. `--check` se ha ejecutado solo en Windows. Las pruebas comparan los demás casos con la tabla.
+- **Reparación finita.** Tras `hold`, un valor puede ser `updated` aunque casi toda su ventana sea reparada. La regla de las muestras no finitas no lo cubre.
 - **Alcance.** Una frecuencia de muestreo, un nivel de ruido, tres semillas y huecos en posiciones fijas. No hay registros reales. Falta la revisión independiente que exige #278.
 
 ## Quién usa el contrato
@@ -116,16 +151,18 @@ Solo `collect_stream`, `offline_result` y `scripts/freshness278.py`. Las rutas `
 1. **Presupuestos.** Los registrados son provisionales: 100 ms de adquisición, 40 ms de retención, 100 ms de recuperación, 20, 40 y 80 ms de edad, 0,1 Hz de tolerancia y 95 % de soporte.
 2. **Declaración nativa.** Qué métodos deben declarar su frescura en la propia clase. `IpDFT`, `FFTPeak` y `WLS` calculan por saltos y no indican qué muestras traen una estimación nueva.
 3. **Adopción.** Si la matriz y los corredores de publicación añaden estas columnas junto a la disponibilidad histórica. Haría falta que transmitieran la máscara de observación.
-4. **Versión del esquema.** Si `output-freshness-v1` queda fijo o puede incorporar la fracción de ventana reparada y el centro de la ventana, que hoy faltan.
+4. **Versión del esquema.** Recomendamos no congelar `output-freshness-v1` hasta aceptar las correcciones de la revisión. Falta decidir también si debe incorporar antes la fracción de ventana reparada y el centro de la ventana, que hoy faltan.
 5. **Sustitutos largos.** Si deben contar en el presupuesto de retención.
+6. **Veredicto sin edad.** El protocolo reserva `unavailable` para la frescura desconocida. El código lo devuelve también para la edad de un flujo declarado sin tiempo físico, como el nominal, y para uno con todas las salidas `invalid`. Podría ser `exceeded` o `censored`. No se ha cambiado.
 
 ## Reproducción
 
 ```sh
 python -m scripts.freshness278 --output CARPETA
-python -m scripts.freshness278 --check docs/next/evidencia
+python -m scripts.freshness278 --check docs/next/evidencia/freshness278/revisado
+python -m scripts.freshness278 --changes docs/next/evidencia/freshness278/registrado docs/next/evidencia/freshness278/revisado
 python -m scripts.freshness278 --identity a1dfdfb2925d3db2dfb47a4a6d4329f2c9078bca
 python -m pytest tests/test_freshness278.py
 ```
 
-La carpeta debe existir y no contener las tablas. La tercera orden necesita el historial de Git. Comprueba que el recolector no altera las salidas ni las máscaras de los 40 métodos registrados. Después compara sus huellas con las del código de esa revisión, en `update()`, `valid` y `run()`, con su configuración predeterminada y dos tramos de 3000 muestras. Uno de ellos incluye dos huecos.
+La carpeta debe existir y no contener las tablas. La orden `--identity` necesita el historial de Git. Comprueba que el recolector no altera las salidas ni las máscaras de los 40 métodos registrados. Después compara sus huellas con las del código de esa revisión, en `update()`, `valid` y `run()`, con su configuración predeterminada y dos tramos de 3000 muestras. Uno de ellos incluye dos huecos.
