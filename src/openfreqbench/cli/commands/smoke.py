@@ -68,6 +68,11 @@ _KEY_METRICS = (
 )
 
 
+def _name_key(name: str) -> list[str]:
+    """Ignore case and the order of underscore-separated parts."""
+    return sorted(name.casefold().split("_"))
+
+
 def unknown_names(cfg: BenchmarkConfig) -> list[str]:
     """One message per unregistered scenario or estimator name in ``cfg``."""
     problems = []
@@ -77,7 +82,10 @@ def unknown_names(cfg: BenchmarkConfig) -> list[str]:
     ):
         for name in dict.fromkeys(ids):
             if name not in known:
-                close = difflib.get_close_matches(name, known)
+                same = [k for k in known if _name_key(k) == _name_key(name)]
+                close = list(
+                    dict.fromkeys(same + difflib.get_close_matches(name, known)),
+                )
                 hint = f" (close matches: {', '.join(close)})" if close else ""
                 problems.append(f"unknown {kind} {name!r}{hint}")
     return problems

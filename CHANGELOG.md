@@ -16,7 +16,7 @@
 
 ### Changed
 
-- `ofb smoke` exits 1 before running or writing anything when a recipe names an unregistered scenario or estimator, and lists close matches. Before, it dropped those pairs and could exit 0. `SmokeBenchmarkRunner.run` now raises the registry's `KeyError` instead of skipping the pair.
+- `ofb smoke` exits 1 before running or writing anything when a recipe names an unregistered scenario or estimator, and lists close matches. Before, it dropped those pairs and could exit 0. `SmokeBenchmarkRunner.run` now raises the registry's `KeyError` before any pair runs, instead of skipping the pair.
 - Renamed stale identifiers in six example recipes. `quick_smoke_3x3` now runs nine pairs. `q1_benchmark` now writes to `artifacts/q1_suite` instead of the stored `results/q1_suite`; it still does not run, because `G1_E2_Gaussian_Noise` rejects `snr_db`.
 - `ofb smoke`, the trace runner and the run plots give single-phase estimators the first voltage channel as a 1-D record. `DynamicPhasor`, `Goertzel`, `IpDFT`, `TFT` and `WLS` now run, and `FFTPeak` windows of 128 to 2048 samples are scored on the signal. Earlier `FFTPeak` results from these paths are not comparable. See the [before and after](docs/next/SMOKE308.md).
 - Three-channel records now reach single-phase estimators as phase a. On `UnbalancedSag`, 27 of 40 methods change through the trace runner (`ofb run`, suite, Optuna). Before, 18 of them returned only NaN or a constant 60 Hz without an error. Saved results for that scenario are not comparable, and its phase a has no sag. A plugin estimator that reads several channels must declare `SPEC.is_three_phase`, or it now receives phase a only. See [three-channel records](docs/next/SMOKE308.md#registro-de-tres-canales).

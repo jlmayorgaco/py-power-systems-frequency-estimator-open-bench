@@ -8,7 +8,12 @@ import yaml
 
 from openfreqbench.cli.app import app
 from openfreqbench.cli.commands.smoke import unknown_names
-from openfreqbench.core.config_models import EstimatorCfg, ScenarioCfg, load_config
+from openfreqbench.core.config_models import (
+    BenchmarkConfig,
+    EstimatorCfg,
+    ScenarioCfg,
+    load_config,
+)
 from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
 from openfreqbench.runners.smoke_benchmark import SmokeBenchmarkRunner
 
@@ -83,14 +88,30 @@ def test_unknown_names_fail_before_anything_is_written(
     assert not out.exists()
 
 
-def test_runner_raises_instead_of_dropping_pairs():
+@pytest.mark.parametrize(
+    ("typo", "expected"),
+    [("VFF_RLS", "RLS_VFF"), ("ZEROCROSSING", "ZeroCrossing")],
+)
+def test_hints_ignore_case_and_part_order(typo, expected):
+    cfg = BenchmarkConfig(
+        scenarios=[ScenarioCfg(id=SCENARIO)],
+        estimators=[EstimatorCfg(id=typo)],
+    )
+    (message,) = unknown_names(cfg)
+    assert f"close matches: {expected}" in message
+
+
+def test_runner_rejects_unknown_names_before_any_pair_runs():
+    started: list[str] = []
     with pytest.raises(KeyError, match="nope"):
         SmokeBenchmarkRunner(n_runs=1, n_tune_eval=1).run(
             [ScenarioCfg(id=SCENARIO)],
             [EstimatorCfg(id=ESTIMATOR), EstimatorCfg(id="nope")],
             ScenarioRegistry,
             EstimatorRegistry,
+            progress_cb=started.append,
         )
+    assert started == []
 
 
 def test_valid_recipe_runs_every_pair(tmp_path):

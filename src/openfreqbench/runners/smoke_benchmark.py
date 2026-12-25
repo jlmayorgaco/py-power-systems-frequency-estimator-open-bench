@@ -378,11 +378,16 @@ class SmokeBenchmarkRunner:
 
         progress_cb: optional callable(label: str) called before each pair.
 
-        A name that is not registered raises the registry's ``KeyError``.
+        A name that is not registered raises the registry's ``KeyError`` before
+        any pair runs.
         """
         pairs: list[PairResult] = []
         scenario_ids = [s.id for s in scenario_cfgs]
         estimator_ids = [e.id for e in estimator_cfgs]
+        for scenario_id in scenario_ids:
+            scenario_registry.get(scenario_id)
+        for estimator_id in estimator_ids:
+            estimator_registry.get(estimator_id)
 
         for scen_cfg in scenario_cfgs:
             for est_cfg in estimator_cfgs:

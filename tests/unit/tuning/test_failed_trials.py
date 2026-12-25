@@ -171,6 +171,10 @@ def test_smoke_runner_report_counts_failed_trials(bad: tuple[float, ...]) -> Non
 
     class _Registry:
         @staticmethod
+        def get(method_id: str) -> type[BaseEstimator]:
+            return cls
+
+        @staticmethod
         def build(method_id: str, params: dict[str, Any] | None) -> BaseEstimator:
             return cls(params)
 
@@ -341,6 +345,11 @@ def test_smoke_command_exit_code_and_report_schema(
         EstimatorRegistry,
         "build",
         classmethod(lambda _cls, method_id, params=None: classes[method_id](params)),
+    )
+    monkeypatch.setattr(
+        EstimatorRegistry,
+        "get",
+        classmethod(lambda _cls, method_id: classes[method_id]),
     )
     monkeypatch.setattr(
         EstimatorRegistry,

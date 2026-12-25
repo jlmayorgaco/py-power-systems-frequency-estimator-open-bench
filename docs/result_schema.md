@@ -13,7 +13,7 @@ artifacts/
 
 ```json
 {
-  "scenario_id": "G1_E1_Pure_60Hz",
+  "scenario_id": "G1_E1_1_Pure_60Hz",
   "method_id": "ZeroCrossing",
   "seed": 0,
   "schema_version": "v1",

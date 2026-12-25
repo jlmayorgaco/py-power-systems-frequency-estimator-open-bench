@@ -313,7 +313,7 @@ Every result file has a globally unique, deterministic address:
 
 ```python
 ArtifactIdentity(
-    scenario_id   = "G1_E1_Pure_60Hz",
+    scenario_id   = "G1_E1_1_Pure_60Hz",
     method_id     = "ZeroCrossing",
     seed          = 42,
     scenario_params_hash = sha256(scenario_params)[:8],   # e.g. "a3f1c8d2"
@@ -321,8 +321,8 @@ ArtifactIdentity(
     schema_version       = "v1",
 )
 
-cache_key = "v1__G1_E1_Pure_60Hz__a3f1c8d2__ZeroCrossing__b9e4d071__42"
-file_path = "artifacts/G1_E1_Pure_60Hz/ZeroCrossing/ZeroCrossing_20260319_120000_report.json"
+cache_key = "v1__G1_E1_1_Pure_60Hz__a3f1c8d2__ZeroCrossing__b9e4d071__42"
+file_path = "artifacts/G1_E1_1_Pure_60Hz/ZeroCrossing/ZeroCrossing_20260319_120000_report.json"
 ```
 
 This enables:
@@ -375,7 +375,7 @@ benchmark:
   plots: false            # generate time-series diagnostic plots
 
 scenarios:
-  - id: G1_E1_Pure_60Hz
+  - id: G1_E1_1_Pure_60Hz
     params:
       fs_hz: 10000
       T_s: 5.0
