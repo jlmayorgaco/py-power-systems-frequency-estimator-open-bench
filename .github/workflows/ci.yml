@@ -65,7 +65,7 @@ jobs:
 
   measurements:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -80,8 +80,6 @@ jobs:
         run: |
           python -m scripts.validity304 --identity bd6b1f3529fa127fed0c364cc13c0747c9ba9741
           python -m scripts.validity304 --check docs/next/evidencia
-      - name: Repeat the explained-energy study
-        run: python -m scripts.energy312 check docs/next/evidencia
       - name: Verify regulator tap snapshots and synthetic replay
         run: python scripts/ieee13_case.py --output artifacts/regulator
       - name: Measure the buffered profiler

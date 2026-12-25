@@ -174,4 +174,4 @@ python -m pytest tests/unit/tuning/test_selection_policy.py
 
 [Resumen](evidencia/seleccion-314.csv) · [Descartes](evidencia/seleccion-314-descartes.csv) · [Tiempos](evidencia/seleccion-314-tiempos.csv) · [Receta 3x3](evidencia/seleccion-314-3x3.csv). La carpeta debe existir. La integración continua repite los tres métodos de la segunda orden. En el resumen, `nominal_share` es la fracción del tramo puntuado en la que `run()` entrega exactamente 60 Hz. En el tono de 60 Hz también incluye las estimaciones exactas.
 
-Hay una sola frecuencia de muestreo, una sola fase inicial y ningún registro real. Una revisión independiente pidió las correcciones sobre la retención, el orden del registro y los huecos. Falta su confirmación.
+Hay una sola frecuencia de muestreo, una sola fase inicial y ningún registro real. Una revisión independiente pidió las correcciones sobre la retención, el orden del registro y los huecos, y se aplicaron antes de integrar el cambio (#317). Los cambios posteriores a esa revisión no se volvieron a revisar.

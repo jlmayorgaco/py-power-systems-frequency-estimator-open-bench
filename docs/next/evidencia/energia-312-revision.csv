@@ -1,0 +1,49 @@
+method,options,class,mean_removed,records,coverage_new,standard_error
+IpDFT,default,ar1_noise,False,60,0.272106,0.016843
+IpDFT,default,ar1_noise,True,60,0.291475,0.016125
+IpDFT,default,random_walk,False,60,0.008631,0.003212
+IpDFT,default,random_walk,True,60,0.085592,0.007934
+IpDFT,default,offset 2,False,4,0.000000,0.000000
+IpDFT,default,offset 2,True,4,1.000000,0.000000
+IpDFT,interpolation_policy=hann-v1,ar1_noise,False,60,0.279573,0.017513
+IpDFT,interpolation_policy=hann-v1,ar1_noise,True,60,0.301173,0.017260
+IpDFT,interpolation_policy=hann-v1,random_walk,False,60,0.007565,0.003075
+IpDFT,interpolation_policy=hann-v1,random_walk,True,60,0.090925,0.008443
+IpDFT,interpolation_policy=hann-v1,offset 2,False,4,0.000000,0.000000
+IpDFT,interpolation_policy=hann-v1,offset 2,True,4,1.000000,0.000000
+FFTPeak,default,ar1_noise,False,60,0.305102,0.009398
+FFTPeak,default,ar1_noise,True,60,0.323812,0.009558
+FFTPeak,default,random_walk,False,60,0.015902,0.003329
+FFTPeak,default,random_walk,True,60,0.166035,0.007211
+FFTPeak,default,offset 2,False,4,0.000000,0.000000
+FFTPeak,default,offset 2,True,4,1.000000,0.000000
+FFTPeak,interpolation_policy=hann-three-point-v1,ar1_noise,False,60,0.382596,0.010002
+FFTPeak,interpolation_policy=hann-three-point-v1,ar1_noise,True,60,0.401804,0.010292
+FFTPeak,interpolation_policy=hann-three-point-v1,random_walk,False,60,0.027200,0.005070
+FFTPeak,interpolation_policy=hann-three-point-v1,random_walk,True,60,0.242933,0.007889
+FFTPeak,interpolation_policy=hann-three-point-v1,offset 2,False,4,0.000000,0.000000
+FFTPeak,interpolation_policy=hann-three-point-v1,offset 2,True,4,1.000000,0.000000
+RDFT,default,ar1_noise,False,60,0.225181,0.004585
+RDFT,default,ar1_noise,True,60,0.254954,0.004617
+RDFT,default,random_walk,False,60,0.021133,0.002641
+RDFT,default,random_walk,True,60,0.231842,0.003884
+RDFT,default,offset 2,False,4,0.197000,0.000577
+RDFT,default,offset 2,True,4,1.000000,0.000000
+RDFT,window_policy=nominal-cycles-v1,ar1_noise,False,60,0.138377,0.006458
+RDFT,window_policy=nominal-cycles-v1,ar1_noise,True,60,0.158690,0.006744
+RDFT,window_policy=nominal-cycles-v1,random_walk,False,60,0.003913,0.000739
+RDFT,window_policy=nominal-cycles-v1,random_walk,True,60,0.071042,0.003253
+RDFT,window_policy=nominal-cycles-v1,offset 2,False,4,0.000000,0.000000
+RDFT,window_policy=nominal-cycles-v1,offset 2,True,4,1.000000,0.000000
+WLS,default,ar1_noise,False,60,0.367840,0.013384
+WLS,default,ar1_noise,True,60,0.396906,0.013373
+WLS,default,random_walk,False,60,0.017867,0.003310
+WLS,default,random_walk,True,60,0.165502,0.008174
+WLS,default,offset 2,False,4,0.000000,0.000000
+WLS,default,offset 2,True,4,1.000000,0.000000
+WLS,criterion_policy=real-ls-v1,ar1_noise,False,60,0.373404,0.013089
+WLS,criterion_policy=real-ls-v1,ar1_noise,True,60,0.403404,0.013203
+WLS,criterion_policy=real-ls-v1,random_walk,False,60,0.018498,0.003312
+WLS,criterion_policy=real-ls-v1,random_walk,True,60,0.167733,0.008896
+WLS,criterion_policy=real-ls-v1,offset 2,False,4,0.000000,0.000000
+WLS,criterion_policy=real-ls-v1,offset 2,True,4,1.000000,0.000000

@@ -12,7 +12,8 @@ no threshold. Both were pushed before their records were generated.
 and prints the selected threshold. ``first DIR`` repeats the failed calibration
 of the first protocol and prints the errors behind it. ``confirm DIR`` applies the committed policy to
 the confirmation records and prints each criterion. ``secondary DIR`` writes
-the descriptive tables, among them a sweep of the threshold over the confirmation
+the descriptive tables, among them ``revision``, a post-hoc trial with fresh seeds
+and with the mean removed, and a sweep of the threshold over the confirmation
 records that was made after the confirmation and selects nothing. ``check DIR``
 recalculates every table.
 """
@@ -131,7 +132,9 @@ class Explained:
         method: str,
         config: Row,
         threshold: float | None = None,
+        remove_mean: bool = False,
     ) -> None:
+        self._remove_mean = remove_mean  # only for the post-hoc trial
         self._method = method
         self._inner = build(method, config, OLD)
         self._config = self._inner._config  # read by trace_support of #314
@@ -172,6 +175,8 @@ class Explained:
             self._held = output.valid
             if output.valid:
                 window = self._hann if self._method in ("IpDFT", "FFTPeak") else None
+                if self._remove_mean:
+                    samples = np.asarray(samples) - np.mean(samples)
                 self.ratio = explained_ratio(samples, output.frequency_hz, FS, window)
                 self._held = self.ratio >= self._threshold
         if not refilled:
@@ -197,6 +202,11 @@ def support_length(method: str, config: Row) -> int:
     """Return L, the number of samples that one estimate depends on."""
     n = window_length(method, config)
     return n + int(config.get("phase_avg", 8)) if method == "RDFT" else n
+
+
+def half_bin_hz(method: str, config: Row) -> float:
+    """Return fs/(2N), the largest error of a sample worth keeping."""
+    return FS / (2 * window_length(method, config))
 
 
 def resolvable(hz: float, window: int) -> bool:
@@ -305,8 +315,9 @@ def masks(
     config: Row,
     voltage: Array,
     threshold: float | None = None,
+    remove_mean: bool = False,
 ) -> Masks:
-    estimator = Explained(method, config, threshold)
+    estimator = Explained(method, config, threshold, remove_mean)
     n = len(voltage)
     out = Masks(np.empty(n), np.empty(n, bool), np.empty(n, bool), np.empty(n))
     for i, value in enumerate(voltage):
@@ -329,7 +340,7 @@ def _measure(task: tuple[str, Row, Record], first: int, sweep: bool) -> Row | No
     # Reject records have no reference, so none of their samples is accurate.
     reference = about["hz"] if role == "keep" else np.nan
     error = np.abs(hz - reference)
-    accurate = old & (error <= FS / (2 * window))
+    accurate = old & (error <= half_bin_hz(method, config))
     row: Row = {
         "method": method,
         "options": describe(config),
@@ -522,7 +533,7 @@ def compare(case: Case) -> Row:
             return None, None
         return float(np.sqrt(np.mean(error[mask] ** 2))), float(error[mask].max())
 
-    half_bin = FS / (2 * window_length(method, config))
+    half_bin = half_bin_hz(method, config)
     (rmse_old, max_old), (rmse_new, max_new) = summary(old), summary(new)
     return {
         "method": method,
@@ -736,8 +747,45 @@ HELD = [
 ]
 
 
+REVISION_SEED = 312_900
+REVISION = {"ar1_noise": 60, "random_walk": 60, "offset 2": 4}
+
+
+def revision(task: tuple[str, Row, str, bool]) -> Row:
+    """Post-hoc trial suggested in review: fresh seeds, with and without the mean.
+
+    It is not registered, selects nothing and confirms nothing.
+    """
+    method, config, kind, remove_mean = task
+    shares = []
+    for k in range(REVISION[kind]):
+        if kind == "offset 2":
+            voltage = tone(NOMINAL_HZ, 10_000, validity304.PHASES_RAD[k]) + 2.0
+        else:
+            index = list(REVISION).index(kind)
+            rng = np.random.default_rng([REVISION_SEED, index, k])
+            voltage = no_tone(kind, 10_000, rng)
+        new = masks(method, config, voltage, remove_mean=remove_mean).new
+        shares.append(float(np.mean(new[2_000:])))
+    return {
+        "method": method,
+        "options": describe(config),
+        "class": kind,
+        "mean_removed": remove_mean,
+        "records": len(shares),
+        "coverage_new": float(np.mean(shares)),
+        "standard_error": float(np.std(shares, ddof=1) / np.sqrt(len(shares))),
+    }
+
+
 def secondary_tables(jobs: int) -> dict[str, list[Row]]:
     gaps = [(m, c, kind) for m, c in CONFIGURATIONS for kind in GAP_KINDS]
+    trials = [
+        (method, config, kind, remove_mean)
+        for method, config in CONFIGURATIONS
+        for kind in REVISION
+        for remove_mean in (False, True)
+    ]
     with ProcessPoolExecutor(jobs) as pool:
         tables = {
             "fallos304": list(pool.map(compare, known_misses())),
@@ -745,6 +793,7 @@ def secondary_tables(jobs: int) -> dict[str, list[Row]]:
             "dinamica": list(pool.map(compare, dynamics())),
             "cortes": list(pool.map(dropout, gaps)),
             "soporte314": list(pool.map(held_support, HELD)),
+            "revision": list(pool.map(revision, trials)),
         }
     # After the fact: it describes the failure and does not choose a threshold.
     sweep = measure(PROTOCOL["confirmation"], jobs, True)

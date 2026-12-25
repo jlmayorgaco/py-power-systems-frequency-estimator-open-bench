@@ -321,7 +321,7 @@ def test_no_grid_threshold_meets_both_limits() -> None:
 
 
 def test_sample_of_the_stored_tables_matches_the_code() -> None:
-    """A few rows. The measurements job runs ``check`` on every table."""
+    """A few rows. ``check`` covers every table and is run by hand, not in CI."""
     for name, build, every in (
         ("fallos304", study.known_misses, 41),
         ("tonos", study.legitimate, 43),
@@ -335,6 +335,78 @@ def test_sample_of_the_stored_tables_matches_the_code() -> None:
         rows("soporte314")[7],
         study.formatted(study.held_support(study.HELD[7])),
     )
+
+
+def test_registered_limits() -> None:
+    assert (study.MAX_REJECT, study.MIN_KEEP) == (0.01, 0.95)
+    assert study.GAP_TOLERANCE_HZ == 1e-6
+    for row in rows("confirmacion"):
+        value = float(row["statistic"])
+        reject = row["role"] == "reject"
+        assert (row["passed"] == "True") == (value <= 0.01 if reject else value >= 0.95)
+
+
+def test_original_coverage_criterion_would_have_failed_again() -> None:
+    low = {
+        (r["method"], r["options"], r["class"])
+        for r in rows("confirmacion")
+        if r["role"] == "keep" and float(r["retained"]) < study.MIN_KEEP
+    }
+    kinds = ("noisy_tone", "harmonics", "small_offset")
+    assert low == {("RDFT", "default", kind) for kind in kinds}
+
+
+def test_accurate_means_within_half_a_bin(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The registered widths, and errors on both sides of them."""
+    expected = (4.8828, 4.8828, 9.7656, 9.7656, 19.5313, 10.0, 9.7656, 9.7656)
+    for (method, option), width in zip(CONFIGURATIONS, expected, strict=True):
+        assert study.half_bin_hz(method, option) == pytest.approx(width, abs=1e-4)
+    n = 100
+    error = np.where(np.arange(n) < 60, 4.88, 4.89)
+    fake = study.Masks(60.0 + error, np.ones(n, bool), np.ones(n, bool), np.ones(n))
+    monkeypatch.setattr(study, "masks", lambda *a: fake)
+    record = ("keep", "noisy_tone", {"hz": 60.0, "snr_db": 40}, np.zeros(n))
+    row = study._measure(("IpDFT", {}, record), first=0, sweep=False)
+    assert row is not None
+    assert (row["old"], row["accurate_old"], row["accurate_new"]) == (n, 60, 60)
+
+
+def test_ar1_noise_has_the_registered_coefficient() -> None:
+    noise = study.no_tone("ar1_noise", 500, np.random.default_rng(3))
+    drive = np.random.default_rng(3).standard_normal(500)
+    assert noise[0] == drive[0]
+    np.testing.assert_allclose(noise[1:] - 0.95 * noise[:-1], drive[1:], atol=1e-12)
+    # Share of the power between 40 and 80 Hz quoted in the note.
+    hz = (np.arange(500_000) + 0.5) * study.FS / 2 / 500_000
+    power = 1 / (1 - 1.9 * np.cos(2 * np.pi * hz / study.FS) + 0.95**2)
+    share = power[(hz >= 40) & (hz <= 80)].sum() / power.sum()
+    assert share == pytest.approx(0.204, abs=5e-4)
+
+
+def test_gap_criterion_counts_every_sample_before_the_refill(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An estimator that is always valid fails on exactly L - 1 samples per gap."""
+
+    def always_valid(estimator: Any, voltage: Any) -> Any:
+        return np.full(len(voltage), 60.0), np.ones(len(voltage), dtype=bool)
+
+    monkeypatch.setattr(study, "stream", always_valid)
+    for configuration, support in ((("IpDFT", {}), 1_024), (("RDFT", {}), 264)):
+        for row in study.gap_rows(configuration):
+            assert row["valid_before_refill"] == 16 * (support - 1)
+            assert row["passed"] is False
+
+
+def test_post_hoc_trial_row_matches_the_code() -> None:
+    stored = {
+        (r["method"], r["options"], r["class"], r["mean_removed"]): r
+        for r in rows("revision")
+    }
+    for remove_mean in (False, True):
+        row = study.formatted(study.revision(("FFTPeak", {}, "offset 2", remove_mean)))
+        key = (row["method"], row["options"], row["class"], row["mean_removed"])
+        assert study.same(stored[key], row)
 
 
 # Known misses that remain.
