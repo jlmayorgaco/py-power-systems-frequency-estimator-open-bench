@@ -56,20 +56,32 @@ def test_legacy_defaults_keep_their_known_bias(
 
 
 def test_committed_table_matches_the_code() -> None:
-    """Recompute the length sweep of the note, without the stress signals."""
+    """Recompute every row of the note, including the stress signals."""
     with EVIDENCE.open(encoding="utf-8", newline="") as stream:
-        rows = [r for r in csv.DictReader(stream) if r["signal"] == "tone"]
-    assert len(rows) == 124
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == 180
     for expected in rows:
         config: dict[str, object] = {}
         if expected["options"] != "default":
             for item in expected["options"].split(";"):
                 key, value = item.split("=")
                 config[key] = int(value) if value.isdigit() else value
-        actual = measure(expected["method"], float(expected["nominal_hz"]), config)
+        actual = measure(
+            expected["method"],
+            float(expected["nominal_hz"]),
+            config,
+            expected["signal"],
+        )
         latency = int(expected["structural_latency_samples"])
         assert actual["structural_latency_samples"] == latency
-        for key in ("bias_hz", "rmse_hz", "peak_to_peak_hz"):
+        for key in (
+            "valid_fraction",
+            "bias_hz",
+            "rmse_hz",
+            "peak_to_peak_hz",
+            "out_of_band_fraction",
+            "raw_rmse_hz",
+        ):
             if expected[key] == "":
                 assert actual[key] is None
             else:
@@ -103,6 +115,26 @@ def test_hann_policy_fails_when_the_image_shares_the_main_lobe() -> None:
     row = measure("FFTPeak", 50.0, {"window_size": 200, **HANN})
     assert row["valid_fraction"] == 1.0
     assert row["rmse_hz"] > 10
+
+
+def test_valid_hides_out_of_band_estimates() -> None:
+    """Characterization of legacy behaviour: replaced outputs stay valid."""
+    # At 60 Hz the FFTPeak fallback equals the truth and scores zero error.
+    legacy = measure("FFTPeak", 60.0, {"window_size": 128})
+    hann = measure("FFTPeak", 60.0, {"window_size": 128, **HANN})
+    assert legacy["valid_fraction"] == hann["valid_fraction"] == 1.0
+    assert legacy["out_of_band_fraction"] > 0.6
+    assert hann["out_of_band_fraction"] > 0.4
+    assert legacy["rmse_hz"] < hann["rmse_hz"]
+    assert legacy["raw_rmse_hz"] > hann["raw_rmse_hz"]
+    # No frame delivers an estimate, so the RMSE is only 60 - 50.
+    row = measure("FFTPeak", 50.0, {"window_size": 256})
+    assert row["out_of_band_fraction"] == 1.0
+    assert row["rmse_hz"] == 10.0
+    # RDFT holds its previous output instead.
+    row = measure("RDFT", 50.0, {})
+    assert row["valid_fraction"] == 1.0
+    assert row["out_of_band_fraction"] == pytest.approx(0.16, abs=1e-3)
 
 
 def test_hann_batch_waits_for_a_complete_frame() -> None:
@@ -152,6 +184,10 @@ def test_nominal_cycles_are_exact_only_at_nominal(nominal: float) -> None:
 def test_integer_cycle_window() -> None:
     assert integer_cycle_window(FS, 50.0, 1) == 200
     assert integer_cycle_window(FS, 60.0, 3) == 500
+    assert integer_cycle_window(FS, 60.0, np.int64(3)) == 500
+    for cycles in (True, 3.0):
+        with pytest.raises(TypeError):
+            integer_cycle_window(FS, 60.0, cycles)  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="not a whole number"):
         integer_cycle_window(FS, 60.0, 1)
     for args in ((FS, 0.0, 3), (FS, 5000.0, 3), (np.inf, 60.0, 3), (FS, 60.0, 0)):

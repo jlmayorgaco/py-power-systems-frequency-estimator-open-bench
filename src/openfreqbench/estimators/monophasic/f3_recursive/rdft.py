@@ -17,7 +17,8 @@ Algorithm
   3. Output is held at the nominal frequency until the sliding buffer is full.
 
 Complexity:  O(1) per sample (O(N) amortised across the buffer lifetime).
-Latency:     window_size samples (one full buffer fill).
+Latency:     one full buffer fill. That is window_size samples by default and
+             nominal_cycles · fs / nominal_hz under "nominal-cycles-v1".
 
 References
 ──────────
@@ -29,7 +30,8 @@ from __future__ import annotations
 
 from collections import deque
 import math
-from typing import Any
+import operator
+from typing import Any, SupportsIndex
 
 from openfreqbench.estimators.common.base import BaseEstimator
 from openfreqbench.estimators.common.types import (
@@ -40,14 +42,14 @@ from openfreqbench.estimators.common.types import (
 )
 
 
-def integer_cycle_window(fs: float, nominal_hz: float, cycles: int) -> int:
+def integer_cycle_window(fs: float, nominal_hz: float, cycles: SupportsIndex) -> int:
     """Return the window length holding exactly ``cycles`` nominal cycles.
 
     Parameters
     ----------
     fs, nominal_hz : float
         Sampling rate and nominal frequency in hertz.
-    cycles : int
+    cycles : int or NumPy integer
         Positive number of nominal cycles.
 
     Returns
@@ -57,6 +59,8 @@ def integer_cycle_window(fs: float, nominal_hz: float, cycles: int) -> int:
 
     Raises
     ------
+    TypeError
+        If ``cycles`` is a boolean or not an integer.
     ValueError
         If an argument is out of range or the span is not a whole number of
         samples. Rounding would leave a residual image, so it is not applied.
@@ -65,13 +69,16 @@ def integer_cycle_window(fs: float, nominal_hz: float, cycles: int) -> int:
         raise ValueError("Expected finite frequencies")
     if not 0 < nominal_hz < fs / 2:
         raise ValueError("Nominal frequency must be inside the Nyquist interval")
-    if type(cycles) is not int or cycles < 1:
-        raise ValueError("Expected a positive integer number of nominal cycles")
-    span = cycles * fs / nominal_hz
+    if isinstance(cycles, bool):
+        raise TypeError("Expected an integer number of nominal cycles")
+    count = operator.index(cycles)
+    if count < 1:
+        raise ValueError("Expected a positive number of nominal cycles")
+    span = count * fs / nominal_hz
     window = round(span)
     if not math.isclose(span, window, rel_tol=1e-12):
         raise ValueError(
-            f"{cycles} cycles of {nominal_hz} Hz span {span:.6g} samples at {fs} Hz, "
+            f"{count} cycles of {nominal_hz} Hz span {span:.6g} samples at {fs} Hz, "
             "not a whole number",
         )
     return window

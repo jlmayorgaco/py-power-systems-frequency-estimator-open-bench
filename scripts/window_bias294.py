@@ -1,7 +1,9 @@
 """Measure the bias of RDFT, FFTPeak and WLS against window length (#294).
 
 Each row is one deterministic trace fed sample by sample. Statistics cover the
-valid outputs delivered from 0.5 s to 2 s.
+valid outputs delivered from 0.5 s to 2 s. FFTPeak replaces a raw estimate
+outside (40, 80) Hz by 60 Hz and RDFT holds its previous output, both still
+marked valid. The out-of-band fraction and the raw RMSE expose those samples.
 """
 
 from __future__ import annotations
@@ -13,6 +15,9 @@ from typing import Any
 
 import numpy as np
 
+from openfreqbench.estimators.common.base import BaseEstimator
+from openfreqbench.estimators.monophasic.f2_window.fft_peak import FFTPeakEstimator
+from openfreqbench.estimators.monophasic.f3_recursive.rdft import RDFTEstimator
 from openfreqbench.estimators.registry import EstimatorRegistry
 
 FS = 10_000.0
@@ -24,7 +29,8 @@ OPTIONS: dict[str, tuple[dict[str, Any], ...]] = {
     "FFTPeak": ({}, {"interpolation_policy": "hann-three-point-v1"}),
     "WLS": ({}, {"criterion_policy": "real-ls-v1"}),
 }
-STRESS = ("tone", "offset_1hz", "dc_0.1", "harmonic5_0.05", "noise_40db")
+STRESS = ("offset_1hz", "dc_0.1", "harmonic5_0.05", "noise_40db")
+NOISE_DB = {"noise_40db": 40.0, "noise_20db": 20.0}
 
 
 def signal(kind: str, frequency_hz: float) -> np.ndarray[Any, Any]:
@@ -35,12 +41,33 @@ def signal(kind: str, frequency_hz: float) -> np.ndarray[Any, Any]:
         v = v + 0.1
     elif kind == "harmonic5_0.05":
         v = v + 0.05 * np.sin(5 * phase)
-    elif kind == "noise_40db":
-        sigma = np.sqrt(0.5 * 1e-4)
+    elif kind in NOISE_DB:
+        sigma = np.sqrt(0.5 * 10 ** (-NOISE_DB[kind] / 10))
         v = v + np.random.default_rng(294).normal(0.0, sigma, SAMPLES)
     elif kind not in ("tone", "offset_1hz"):
         raise ValueError(f"Unknown signal: {kind}")
     return v
+
+
+def raw_estimate(estimator: BaseEstimator) -> float | None:
+    """Return the latest estimate before the band check, or None if bounded.
+
+    FFTPeak must be read on the sample that completes a frame.
+    """
+    fs = float(estimator._config["fs"])
+    if isinstance(estimator, RDFTEstimator):
+        steps = estimator._phase_diffs
+        return sum(steps) / len(steps) * fs / (2 * np.pi) if steps else None
+    if isinstance(estimator, FFTPeakEstimator):
+        n = estimator._window_size
+        spectrum = np.abs(np.fft.rfft(np.asarray(estimator._samples) * estimator._hann))
+        lo, hi = np.searchsorted(np.fft.rfftfreq(n, d=1 / fs), (40.0, 80.0))
+        if hi <= lo:
+            return None
+        k = int(lo + np.argmax(spectrum[lo:hi]))
+        delta = estimator._interpolate(*map(float, spectrum[k - 1 : k + 2]))
+        return (k + delta) * fs / n
+    return None  # the WLS search never leaves the band
 
 
 def measure(
@@ -55,10 +82,22 @@ def measure(
         settings["nominal_hz"] = nominal_hz
     estimator = EstimatorRegistry.build(method, config=settings)
     truth = nominal_hz + (1.0 if kind == "offset_1hz" else 0.0)
-    outputs = [
-        estimator.update(float(v), i / FS) for i, v in enumerate(signal(kind, truth))
-    ]
-    error = np.array([o.frequency_hz - truth for o in outputs[SETTLE:] if o.valid])
+    outputs = []
+    raw: list[float] = []
+    latest: float | None = None
+    for i, v in enumerate(signal(kind, truth)):
+        output = estimator.update(float(v), i / FS)
+        if isinstance(estimator, FFTPeakEstimator):
+            n = estimator._window_size
+            if i + 1 >= n and (i + 1 - n) % (n // 2) == 0:
+                latest = raw_estimate(estimator)
+        else:
+            latest = raw_estimate(estimator)
+        if i >= SETTLE and output.valid:
+            outputs.append(output.frequency_hz)
+            if latest is not None:
+                raw.append(latest)
+    error = np.array(outputs) - truth
     row: dict[str, Any] = {
         "method": method,
         "signal": kind,
@@ -69,11 +108,20 @@ def measure(
         "bias_hz": None,
         "rmse_hz": None,
         "peak_to_peak_hz": None,
+        "out_of_band_fraction": None,
+        "raw_rmse_hz": None,
     }
     if len(error):
         row["bias_hz"] = float(np.mean(error))
         row["rmse_hz"] = float(np.sqrt(np.mean(error**2)))
         row["peak_to_peak_hz"] = float(np.ptp(error))
+    if raw:
+        values = np.array(raw)
+        inside = (values > 40.0) & (values < 80.0)
+        if not np.allclose(values[inside], np.array(outputs)[inside], atol=1e-9):
+            raise RuntimeError("Raw estimate disagrees with the delivered output")
+        row["out_of_band_fraction"] = float(np.mean(~inside))
+        row["raw_rmse_hz"] = float(np.sqrt(np.mean((values - truth) ** 2)))
     return row
 
 
@@ -103,9 +151,14 @@ def study() -> list[dict[str, Any]]:
         }.items():
             rows += [
                 measure(method, nominal, option, kind)
-                for kind in STRESS[1:]
+                for kind in STRESS
                 for option in choices
             ]
+        rows += [
+            measure("WLS", nominal, {"window_size": 64, **option}, kind)
+            for kind in NOISE_DB
+            for option in OPTIONS["WLS"]
+        ]
     return rows
 
 
