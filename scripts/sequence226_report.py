@@ -476,7 +476,9 @@ def publish(source: Path, target: Path = EVIDENCE) -> None:
     )
     save(table, target / "display.csv")
     published = {
-        f.name: file_hash(f) for f in sorted(target.iterdir()) if f.suffix != ".svg"
+        f.name: file_hash(f)
+        for f in sorted(target.iterdir())
+        if f.suffix in (".csv", ".gz", ".json")
     }
     published.pop("manifest.json", None)
     write_json(target / "manifest.json", dict(run=manifest, published=published))
@@ -541,7 +543,13 @@ def check(workers: int, complete: Path | None, folder: Path = EVIDENCE) -> list[
             fresh["tails"] = tails(trials, p["blocks"])
         for name, table in fresh.items():
             stored = next(folder.glob(f"{name}.csv*"))
-            found = differences(round_trip(table, Path(temp)), pd.read_csv(stored))
+            # Trials keep six digits. Errors of 10 Hz cancel in some interval ends.
+            atol = 1e-5 if name in ("effects", "tails") else 1e-6
+            found = differences(
+                round_trip(table, Path(temp)),
+                pd.read_csv(stored),
+                atol=atol,
+            )
             bad += [f"{name}.{text}" for text in found]
     if not (fresh["fixtures"].passed.all() and fresh["analytic"].passed.all()):
         bad.append("a fixture or closed form fails")
