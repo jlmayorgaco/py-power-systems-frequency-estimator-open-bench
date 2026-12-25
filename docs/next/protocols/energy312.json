@@ -1,0 +1,99 @@
+{
+  "id": "energy312-v1",
+  "issue": 312,
+  "registered": "Written after reading the code and the #304 and #314 notes, before implementing the rule or computing any explained-energy ratio. The tables of #304 were known and shaped the rule. The known misses are therefore a characterization and count neither as calibration of the refill rule nor as confirmation.",
+  "policy": "explained-refill-v1",
+  "existing_policies": "legacy-v1 (default) and in-band-v1 stay bit for bit. The delivered frequency is the same under every policy.",
+  "methods": ["IpDFT", "FFTPeak", "RDFT", "WLS"],
+  "options": "Each method with its default configuration and with its #291/#294 correction (hann-v1, hann-three-point-v1, nominal-cycles-v1, real-ls-v1). Eight configurations. fs 10000 Hz, nominal 60 Hz, default windows unless stated.",
+  "rule": {
+    "conjunction": "A sample is valid only if it is valid under in-band-v1 and both conditions below hold.",
+    "explained_energy": "y is the raw window of N samples that produced the estimate, multiplied by the window the method applies (Hann for IpDFT and FFTPeak, rectangular for RDFT and WLS). Fit a*w*cos + b*w*sin at the delivered frequency by least squares with the exact 2x2 Gram matrix. The ratio is the energy of the fit divided by the energy of y. Valid needs ratio >= threshold. One threshold for the four methods.",
+    "mean": "The mean is NOT removed and the fit has no constant term. An offset counts as unexplained energy. Reason: none of the four methods models an offset, and with less than about one cycle in the window a constant term would let the fit absorb almost any smooth input. Expected cost: a tone on a large offset is rejected.",
+    "scale": "y is divided by its largest magnitude first, so the ratio does not depend on the voltage scale. A silent or non-finite window has ratio 0.",
+    "cadence": "IpDFT, FFTPeak and WLS evaluate the ratio once per analysed frame and hold the decision with the estimate. RDFT evaluates it on every sample with an in-band raw estimate, which makes this policy O(N) per sample there.",
+    "refill": "Count consecutive usable samples. A non-finite sample or reset() sets the count to 0. A run of N identical samples (the exact constant window already defined by in-band-v1) also sets it to 0, on every sample while the run lasts. Validity needs a count of at least L now and when the held estimate was computed. L is the number of samples the estimate depends on: N for IpDFT, FFTPeak and WLS, N + phase_avg for RDFT, whose average also covers phase differences.",
+    "constants": "Only the threshold is chosen from data. L and the run length follow from the configuration."
+  },
+  "expected_limits": [
+    "Frames with less than about one cycle (128 samples at 10 kHz) give the ratio little power.",
+    "An outside tone closer to the band than one bin fs/N cannot be separated from an in-band one.",
+    "A gap shorter than N, or one that contains noise, does not trigger the refill rule. Only the ratio acts there.",
+    "RDFT does not recover from a non-finite sample without reset() because its phasor stays non-finite, as in legacy-v1."
+  ],
+  "threshold_grid": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9],
+  "selection": {
+    "step_1": "Find the smallest grid value that leaves no valid scored sample in any calibration reject record, for the eight configurations.",
+    "step_2": "Take the next grid value as the threshold. The step is a margin, because new draws can exceed the calibration maximum.",
+    "step_3": "Require retained coverage >= 0.95 at that threshold for each configuration, pooled over the calibration keep records.",
+    "no_threshold": "If a step cannot be met, no threshold is chosen, the policy is not added and the result is reported."
+  },
+  "definitions": {
+    "retained_coverage": "Samples valid under explained-refill-v1 divided by samples valid under in-band-v1, both scored. Absolute coverage is reported next to it.",
+    "resolvable_outside_tone": "At least one bin fs/N of that configuration away from the nearest limit of 40-80 Hz. Closer tones are only reported.",
+    "snr_db": "Tone power over the power of white Gaussian noise across the whole Nyquist band. Amplitude 1.",
+    "random": "numpy default_rng([seed, class index, repetition]). Phases uniform on [0, 2 pi). Class index is the position in the lists below, reject first and then keep."
+  },
+  "calibration": {
+    "seed": 312001,
+    "samples": 10000,
+    "scored_from": 2000,
+    "reject": [
+      {"class": "ulp_steps", "recipe": "1 plus one ULP every 97 samples", "repetitions": 1},
+      {"class": "small_steps", "recipe": "1 plus 1e-4 every 97 samples", "repetitions": 1},
+      {"class": "decay", "recipe": "exp(-n/300)", "repetitions": 1},
+      {"class": "ramp", "recipe": "n/fs", "repetitions": 1},
+      {"class": "white_noise", "recipe": "unit normal", "repetitions": 20},
+      {"class": "outside_tone", "recipe": "resolvable tones only", "frequencies_hz": [20, 100, 120, 300], "repetitions": 4}
+    ],
+    "keep": [
+      {"class": "noisy_tone", "frequencies_hz": [45, 50, 55, 60, 65, 70, 75], "snr_db": [40, 20, 10], "repetitions": 3}
+    ]
+  },
+  "confirmation": {
+    "seed": 912001,
+    "samples": 10000,
+    "scored_from": 2000,
+    "runs": "Once, after the threshold is committed and pushed together with the script that defines these records.",
+    "reject": [
+      {"class": "white_noise", "recipe": "unit normal", "repetitions": 40},
+      {"class": "outside_tone", "recipe": "resolvable tones only", "frequencies_hz": [15, 110, 135, 240, 500], "repetitions": 4},
+      {"class": "ar1_noise", "recipe": "x[n] = 0.95 x[n-1] + unit normal, x[-1] = 0", "repetitions": 20},
+      {"class": "random_walk", "recipe": "cumulative sum of unit normal", "repetitions": 20},
+      {"class": "random_levels", "recipe": "piecewise constant, unit normal levels, each lasting a uniform integer of 200 to 800 samples", "repetitions": 20},
+      {"class": "impulses", "recipe": "zero with unit normal impulses, probability 0.01 per sample", "repetitions": 20},
+      {"class": "slow_decay", "recipe": "exp(-n/tau), tau log-uniform in 100 to 3000 samples", "repetitions": 10},
+      {"class": "outside_chirp", "recipe": "linear chirp from 130 to 400 Hz", "repetitions": 10}
+    ],
+    "keep": [
+      {"class": "noisy_tone", "frequencies_hz": [43.7, 47.3, 51.9, 57.1, 61.3, 66.7, 72.9], "snr_db": [30, 15, 10], "repetitions": 5},
+      {"class": "harmonics", "recipe": "tone plus harmonics 3, 5 and 7 at 5, 4 and 3 % with uniform phases, SNR 40 dB", "frequencies_hz": [49.2, 50.7, 59.1, 60.8], "repetitions": 5},
+      {"class": "small_offset", "recipe": "tone plus 0.05, SNR 40 dB", "frequencies_hz": [49.2, 50.7, 59.1, 60.8], "repetitions": 5}
+    ],
+    "gaps": {
+      "tone": "unit 59.3 Hz sine, phase 0.7 rad",
+      "samples": 12000,
+      "start": "6011 + 89 k for k = 0..15",
+      "length": 1500,
+      "fills": ["zero", "nan"]
+    }
+  },
+  "criteria": {
+    "C1_reject": "For each configuration and each reject class, at most 1 % of the pooled scored samples are valid.",
+    "C2_keep": "For each configuration and each keep class, retained coverage is at least 0.95.",
+    "C3_refill": "For each configuration and all 32 gaps, none of the first L - 1 samples after the gap is valid. After zero gaps, every valid sample is within 1e-6 Hz of the output for the uninterrupted tone at the same index.",
+    "failure": "Any cell that misses its limit makes that criterion fail, and the confirmation fails if one criterion fails. The threshold, the rule and the classes are not changed afterwards. A change needs a new policy name and fresh records. A failed confirmation is reported as such in the note, the changelog and the pull request."
+  },
+  "secondary": {
+    "note": "Descriptive, without a pass limit. Errors and coverage under in-band-v1 and explained-refill-v1.",
+    "tables": [
+      "Every miss of #304: tone-free inputs, outside tones, 128-sample windows, noise only and its 16 gap positions",
+      "Band edges: 40.5 to 48 Hz and 72 to 79.5 Hz",
+      "SNR 10, 6, 3, 0 and -3 dB",
+      "Windows of 128 and 256 samples",
+      "Dynamics: frequency steps, frequency ramps, phase jumps, amplitude steps, large offsets and strong harmonics, with coverage lost and the error on kept and withdrawn samples",
+      "Gaps shorter than N and gaps filled with noise",
+      "Support counted by measured-support-v1 (#314) for RDFT, without changing that rule"
+    ]
+  }
+}
