@@ -10,7 +10,8 @@ Algorithm
        a. Apply a Hann window.
        b. Compute the one-sided DFT via rfft.
        c. Find the bin with maximum magnitude in [f_min, f_max].
-       d. Refine the peak using parabolic (Quinn's) interpolation:
+       d. Refine the peak with a three-point parabolic fit to the linear
+          magnitudes:
             alpha = |X[k-1]|,  β = |X[k]|,  gamma = |X[k+1]|
             δ = 0.5·(alpha - gamma) / (alpha - 2β + gamma)
             f̂ = (k + δ) · fs / N
@@ -19,11 +20,6 @@ Algorithm
 
 Complexity:  O(N log N) per frame.
 Latency:     window_size - 1 samples (fully causal).
-
-References
-──────────
-  Quinn, B.G. (1994). "Estimating frequency by interpolation using
-  Fourier coefficients." IEEE Trans. Signal Process., 42(5), 1264-1268.
 """
 
 from __future__ import annotations
@@ -44,7 +40,7 @@ from openfreqbench.estimators.common.types import (
 
 class FFTPeakEstimator(BaseEstimator):
     """
-    Hann-windowed FFT with Quinn's parabolic peak interpolation.
+    Hann-windowed FFT with three-point parabolic peak interpolation.
 
     Block-based: overrides ``run()`` for frame-level batch processing.
     ``update()`` returns the last frame's estimate (causal stub).

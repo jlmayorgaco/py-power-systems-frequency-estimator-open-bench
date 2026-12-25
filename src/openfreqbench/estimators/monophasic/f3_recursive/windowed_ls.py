@@ -1,25 +1,23 @@
 """
 estimators/monophasic/f3_recursive/windowed_ls.py
 
-Windowed Least-Squares (WLS) Sinusoidal Frequency Estimator
-============================================================
+Windowed periodogram-peak frequency estimator (registry ID ``WLS``)
+===================================================================
 
 Algorithm
 ---------
-At each update (or every ``hop_size`` samples), estimates the instantaneous
-frequency by maximising the squared projection of the current windowed signal
-onto a complex sinusoidal basis.
-
-The single-frequency signal model is:
-
-    x(t_n) = A cos(ω t_n) + B sin(ω t_n) + ε[n]
-
-The optimal least-squares frequency maximises the periodogram:
+Every ``hop_size`` samples, estimates the frequency by maximising the squared
+projection of the current window onto a complex sinusoid.  The window is
+rectangular: there are no weights.
 
     S(ω) = |Σ_{n=0}^{N-1} y[n] · exp(-j ω n / fs)|² / N
 
-This is the maximum-likelihood frequency estimate for a single sinusoid
-in white Gaussian noise (Schuster periodogram).
+This is the Schuster periodogram.  Its peak is the maximum-likelihood estimate
+for a single complex exponential in white Gaussian noise.  For a real sinusoid
+it only approximates the least-squares fit of
+``A cos(ω t) + B sin(ω t)``, which this code does not solve: the negative
+frequency image biases the peak, depending on the phase, when the window holds
+few cycles (512 samples at 10 kHz hold about three at 60 Hz).
 
 Search strategy
 ~~~~~~~~~~~~~~~
@@ -27,8 +25,8 @@ Search strategy
    frequency grid over [f_min, f_max].  Identify best bin f_coarse.
 
 2. **Golden-section fine search**: 1-D minimisation of -S(ω) over the
-   interval [f_coarse - Δ, f_coarse + Δ] where Δ = fs / N (one bin width).
-   Converges to the true maximum to machine precision in ≈30 evaluations.
+   interval [f_coarse - Δ, f_coarse + Δ] where Δ is the coarse grid step
+   (about 0.63 Hz for 40-80 Hz).  Stops at an interval below 1e-4 Hz.
 
 Computational cost per update: O(N · N_coarse + N · log(1/tol)).
 For N = 512, N_coarse = 64: ≈33 k multiply-add operations per hop.
@@ -49,17 +47,8 @@ References
        estimation from discrete-time observations." *IEEE Trans. Information
        Theory*, 20(5), 591-598. DOI: 10.1109/TIT.1974.1055282
 
-.. [3] Quinn, B. G. (1994). "Estimating frequency by interpolation using
-       Fourier coefficients." *IEEE Trans. Signal Processing*, 42(5),
-       1264-1268. DOI: 10.1109/78.295186
-
-.. [4] Stoica, P., & Moses, R. (2005). *Spectral Analysis of Signals*.
+.. [3] Stoica, P., & Moses, R. (2005). *Spectral Analysis of Signals*.
        Prentice Hall. Chapter 3 (nonparametric frequency estimation).
-
-.. [5] Agrez, D. (2002). "Weighted multipoint interpolated DFT to improve
-       amplitude estimation of multifrequency signals." *IEEE Trans.
-       Instrumentation and Measurement*, 51(2), 287-292.
-       DOI: 10.1109/19.997826
 """
 
 from __future__ import annotations
@@ -84,7 +73,7 @@ _GSS_MAX = 50  # maximum golden-section iterations
 
 class WindowedLeastSquaresEstimator(BaseEstimator):
     """
-    Windowed periodogram frequency estimator (Schuster / WLS).
+    Windowed periodogram-peak frequency estimator (Schuster), ID ``WLS``.
 
     Uses a coarse grid search followed by golden-section refinement to
     maximise the Schuster periodogram over [f_min, f_max].
@@ -129,7 +118,8 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
                     type="int",
                     values=[64, 128, 256, 512],
                     description=(
-                        "Samples between successive WLS solves. "
+                        "Samples between periodogram searches in update(); run() "
+                        "always uses window_size/2. "
                         "Smaller → lower output latency, higher CPU cost."
                     ),
                 ),

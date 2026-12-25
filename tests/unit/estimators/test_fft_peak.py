@@ -122,7 +122,7 @@ def test_steady_state_accuracy(f0):
     Steady-state frequency error < 2.0 Hz for clean sine with ws=512.
 
     With fs=10 kHz and ws=512 the DFT bin spacing is fs/ws ≈ 19.5 Hz.
-    Parabolic (Quinn) interpolation on Hann-windowed magnitude spectra
+    Three-point parabolic interpolation on Hann-windowed magnitude spectra
     achieves roughly 5-10 % of the bin width on a pure sinusoid, i.e.
     ~1-2 Hz.  A tolerance of 2.0 Hz is the correct spec for this setting.
     """

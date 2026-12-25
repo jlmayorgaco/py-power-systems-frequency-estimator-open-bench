@@ -129,7 +129,7 @@ class GoertzelEstimator(BaseEstimator):
                     description=(
                         "DFT block length N (samples). "
                         "Larger → finer bin spacing fs/N, higher latency. "
-                        "At fs=10 kHz: N=512→19.5 mHz/bin, N=1024→9.8 mHz/bin."
+                        "At fs=10 kHz: N=512→19.5 Hz/bin, N=1024→9.8 Hz/bin."
                     ),
                 ),
             ],
