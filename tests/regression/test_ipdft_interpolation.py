@@ -4,6 +4,9 @@ The legacy-v1 checks characterize a known bias that is kept for published
 results. They do not describe correct behaviour.
 """
 
+import csv
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -155,10 +158,17 @@ def test_hann_policy_reduces_error_on_a_noisy_tone(tone_hz):
 def test_known_limit_out_of_band_and_silent_frames_stay_valid(policy):
     # Characterization of an inherited limit: neither policy rejects a frame
     # without an in-band tone, so valid=True does not certify the estimate.
-    for voltage in (np.zeros(2048), _tone(100.0, samples=2048)):
+    # Silence reads the first in-band bin (48.83 Hz). A 100 Hz tone falls back
+    # to the 60 Hz nominal. A 39 Hz tone does so only under hann-v1.
+    cases = (
+        (np.zeros(2048), 5 * BIN_HZ),
+        (_tone(100.0, samples=2048), 60.0),
+        (_tone(39.0, samples=2048), 60.0 if policy == "hann-v1" else 42.3002),
+    )
+    for voltage, documented_hz in cases:
         estimate, valid = _run(voltage, interpolation_policy=policy)
         assert np.all(valid[WINDOW - 1 :])
-        assert np.all((estimate > 40.0) & (estimate < 80.0))
+        assert estimate[-1] == pytest.approx(documented_hz, abs=1e-4)
 
 
 def test_known_limit_hann_policy_needs_enough_cycles():
@@ -175,6 +185,38 @@ def test_known_limit_hann_policy_needs_enough_cycles():
         for phase in np.arange(8) * np.pi / 4
     ]
     assert max(errors) > 0.5
+
+
+def test_window_sweep_covers_a_multi_frame_counterexample():
+    # A single-frame sweep understated this error (review of #298).
+    path = Path(__file__).parents[2] / "docs/next/evidencia/ipdft291-ventanas.csv"
+    with path.open(encoding="utf-8", newline="") as stream:
+        rows = {
+            (int(row["window_samples"]), row["policy"]): row
+            for row in csv.DictReader(stream)
+        }
+    voltage = _tone(53.95, samples=4 * 256, phase=3.534)
+    estimate, valid = _run(voltage, window_size=256, interpolation_policy="hann-v1")
+    error = np.max(np.abs(estimate[valid] - 53.95))
+    assert error == pytest.approx(1.2169, abs=2e-3)
+    assert float(rows[256, "hann-v1"]["max_abs_error_hz"]) >= error - 2e-3
+    # The committed worst case must also be reachable through the public API.
+    for (window, policy), row in rows.items():
+        tone_hz = float(row["worst_tone_hz"])
+        voltage = _tone(
+            tone_hz,
+            samples=int(row["record_samples"]),
+            phase=float(row["worst_phase_rad"]),
+        )
+        estimate, valid = _run(
+            voltage,
+            window_size=window,
+            interpolation_policy=policy,
+        )
+        assert np.max(np.abs(estimate[valid] - tone_hz)) == pytest.approx(
+            float(row["max_abs_error_hz"]),
+            abs=2e-5,
+        )
 
 
 def test_unknown_policy_is_rejected():

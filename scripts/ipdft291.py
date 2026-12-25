@@ -17,16 +17,10 @@ SEED = 291_001
 TRIALS = 8
 POLICIES = ("legacy-v1", "hann-v1")
 OFFSETS_HZ = (-2.7, -0.8, 0.8, 2.7)
-FIELDS = (
-    "case",
-    "nominal_hz",
-    "policy",
-    "trials",
-    "coverage",
-    "mean_error_hz",
-    "rmse_hz",
-    "max_abs_error_hz",
-)
+SWEEP_WINDOWS = (256, 512, 1024, 2048)
+SWEEP_TONES_HZ = np.linspace(45.0, 65.0, 401)
+SWEEP_PHASES_RAD = np.arange(16) * np.pi / 8
+SWEEP_RECORD_WINDOWS = 4
 
 
 def cases() -> list[tuple[str, float, tuple[float, ...], float, float]]:
@@ -90,12 +84,61 @@ def compare() -> list[dict[str, object]]:
     return rows
 
 
+def sweep() -> list[dict[str, object]]:
+    """Return the largest clean-tone error per window length and policy.
+
+    Each record holds SWEEP_RECORD_WINDOWS windows. Its frames are cut on the
+    estimator's hop grid and passed to the estimator's own frame calculation,
+    which gives the same values as streaming the record sample by sample.
+    """
+    rows: list[dict[str, object]] = []
+    for window in SWEEP_WINDOWS:
+        samples = SWEEP_RECORD_WINDOWS * window
+        starts = np.arange(0, samples - window + 1, window // 2)
+        index = starts[:, None] + np.arange(window)
+        for policy in POLICIES:
+            estimator = EstimatorRegistry.get("IpDFT")(
+                config={
+                    "fs": FS_HZ,
+                    "window_size": window,
+                    "interpolation_policy": policy,
+                },
+            )
+            worst = (0.0, 0.0, 0.0)
+            for tone in SWEEP_TONES_HZ:
+                cycles = tone * np.arange(samples) / FS_HZ
+                for phase in SWEEP_PHASES_RAD:
+                    voltage = np.sin(2.0 * np.pi * cycles + phase)
+                    for frame in voltage[index] * np.hanning(window):
+                        error = abs(estimator._ipdft_frame(frame, FS_HZ) - tone)
+                        worst = max(worst, (error, tone, phase))
+            rows.append(
+                {
+                    "window_samples": window,
+                    "policy": policy,
+                    "record_samples": samples,
+                    "frames_per_record": starts.size,
+                    "tones": SWEEP_TONES_HZ.size,
+                    "phases": SWEEP_PHASES_RAD.size,
+                    "max_abs_error_hz": f"{worst[0]:.5f}",
+                    "worst_tone_hz": f"{worst[1]:.2f}",
+                    "worst_phase_rad": f"{worst[2]:.5f}",
+                },
+            )
+    return rows
+
+
 def main() -> None:
-    """Write the comparison as CSV to a file or standard output."""
+    """Write the selected table as CSV to a file or standard output."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", help="CSV path, standard output by default")
+    parser.add_argument(
+        "--sweep",
+        action="store_true",
+        help="write the window sweep instead of the paired comparison",
+    )
     args = parser.parse_args()
-    rows = compare()
+    rows = sweep() if args.sweep else compare()
     if args.output:
         with open(args.output, "w", encoding="utf-8", newline="") as stream:
             _write(stream, rows)
@@ -104,7 +147,7 @@ def main() -> None:
 
 
 def _write(stream, rows: list[dict[str, object]]) -> None:
-    writer = csv.DictWriter(stream, FIELDS, lineterminator="\n")
+    writer = csv.DictWriter(stream, list(rows[0]), lineterminator="\n")
     writer.writeheader()
     writer.writerows(rows)
 

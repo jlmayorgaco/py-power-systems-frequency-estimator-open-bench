@@ -29,14 +29,16 @@ El sesgo de `legacy-v1` se aleja del bin más cercano. Vale un tercio de bin sob
 | 61,0000 | 62,6533 | +1,6533 |
 | 63,4766 (bin 6,5) | 63,4757 | −0,0008 |
 
-`np.hanning` genera la ventana simétrica, con periodo de N − 1 muestras. La igualdad anterior es exacta solo para la periódica. `hann-v1` mantiene la ventana existente para que las dos políticas difieran únicamente en la interpolación. A la diferencia de ventana se suma la imagen de frecuencia negativa de una señal real. La tabla muestra el mayor error absoluto en 41 tonos de 45 a 65 Hz con ocho fases por tono, a 10 kHz.
+`np.hanning` genera la ventana simétrica, con periodo de N − 1 muestras. La igualdad anterior es exacta solo para la periódica. `hann-v1` mantiene la ventana existente para que las dos políticas difieran únicamente en la interpolación. A la diferencia de ventana se suma la imagen de frecuencia negativa de una señal real. La tabla muestra el mayor error absoluto a 10 kHz en 401 tonos de 45 a 65 Hz, cada 0,05 Hz, con 16 fases iniciales por tono. Cada registro dura cuatro ventanas y aporta siete tramos. Son máximos sobre esta rejilla, sin garantía de cota.
 
 | Ventana (muestras) | `legacy-v1` (Hz) | `hann-v1` (Hz) |
 | ---: | ---: | ---: |
-| 256 | 9,2928 | 1,1472 |
-| 512 | 6,4619 | 0,0990 |
-| 1024 (predeterminada) | 3,1959 | 0,0104 |
-| 2048 | 1,6128 | 0,0024 |
+| 256 | 9,3423 | 1,2169 |
+| 512 | 6,5195 | 0,1053 |
+| 1024 (predeterminada) | 3,2543 | 0,0105 |
+| 2048 | 1,6242 | 0,0024 |
+
+[Barrido con el tono y la fase de cada máximo](evidencia/ipdft291-ventanas.csv)
 
 ## Comparación pareada
 
@@ -59,11 +61,12 @@ La cobertura es del 91,47 % en todas las celdas (10 977 de 12 000 muestras). Las
 
 ## Identidad de los resultados publicados
 
-El cociente rectangular aparece en todas las revisiones de `f2_window/ipdft.py`, desde `bdf4bfb` hasta `8979d6f`. Por tanto, todo resultado anterior del `IpDFT` local corresponde a `legacy-v1`.
+El cociente rectangular aparece en todas las revisiones de `f2_window/ipdft.py`, desde `bdf4bfb` hasta `8979d6f`. Por tanto, los resultados anteriores producidos por `f2_window.IpDFTEstimator` corresponden a `legacy-v1`. Otras implementaciones llamadas IpDFT usan fórmulas distintas.
 
 | Resultado | Implementación |
 | --- | --- |
 | [Piloto](pilot.md), [catálogo #238](CATALOGO238.md) y lado local de la [auditoría #224](AUDITORIA224.md) | `IpDFT` local, `legacy-v1` |
+| `legacy_sgsma/results_raw/*/*__IpDFT.json` | `TunableIpDFT` de `legacy_sgsma/estimators.py`. Fórmula compleja de tres bins (Jacobsen) con δ limitado a ±0,5. No es `legacy-v1` ni `hann-v1` |
 | `IPDFT` en los paneles de P03, incluido [#209](PANEL209.md) | Código externo de P03, ajeno a estas políticas |
 
 Ninguna puntuación anterior se recalculó. No hay resultados publicados con `hann-v1` fuera de esta nota. La clase homónima de `f5_parametric/ipdft.py` no está registrada y queda sin cambios.
@@ -80,6 +83,7 @@ Ninguna puntuación anterior se recalculó. No hay resultados publicados con `ha
 ```sh
 python -m pytest tests/regression/test_ipdft_interpolation.py
 python -m scripts.ipdft291 --output artifacts/ipdft291.csv
+python -m scripts.ipdft291 --sweep --output artifacts/ipdft291-ventanas.csv
 ```
 
-La primera orden comprueba la tabla del sesgo, la derivación, la identidad bit a bit del valor predeterminado y los límites. La segunda genera la comparación pareada. La carpeta de salida debe existir.
+La primera orden comprueba la tabla del sesgo, la derivación, la identidad bit a bit del valor predeterminado, los máximos del barrido y los valores citados para silencio, 39 Hz y 100 Hz. La segunda genera la comparación pareada y la tercera el barrido de ventanas. La carpeta de salida debe existir.
