@@ -3,17 +3,29 @@ estimators/monophasic/f0_pll/dsogi_fll.py
 
 DSOGIFLLEstimator — Dual Second-Order Generalized Integrator FLL.
 
+What this implementation estimates (docs/next/FLL292.md)
+────────────────────────────────────────────────────────
+The frequency estimate is that of a single SOGI cell.  SOGI-2 is integrated,
+but neither the FLL error nor the normalisation reads its states, so it adds
+cost and no harmonic rejection.  The published DSOGI uses the second cell for
+the β component of a three-phase input, which a single-phase signal lacks.
+The registry name is kept for the historical records.
+
+The legacy adaptation divides by V² and omits the k·ω̂ factor of the
+gain-normalised FLL.  The frequency error decays at gamma/(k·ω) per second, a
+time constant of about 10.7 s with the defaults at 60 Hz.
+adaptation_policy = "normalized-v1" restores the factor and uses a prewarped
+trapezoidal SOGI, without the unused cell.  The default is "legacy-v1".
+
 Algorithm
 ─────────
 The DSOGI-FLL (Teodorescu, Liserre, Rodriguez 2011; Ciobotaru et al. 2006)
 applies two SOGI cells in cascade to generate a pair of mutually orthogonal
-signal estimates with superior harmonic rejection, and adapts the common
+signal estimates, and adapts the common
 centre frequency via a normalised frequency-locked loop (FLL).
 
-The key academic distinction from the single SOGI-FLL is the amplitude-
-normalised FLL error signal: the FLL gain gamma is rendered independent of
-signal amplitude, removing the amplitude-bandwidth coupling that affects
-the plain SOGI-FLL.
+The FLL error is divided by the instantaneous signal energy, so its rate does
+not depend on amplitude.  SOGI_FLL uses the half-cycle mean of the same energy.
 
 Single-phase implementation (αβ pseudo-frame)
 ─────────────────────────────────────────────
@@ -43,20 +55,22 @@ Amplitude-normalised FLL (Teodorescu 2011, eq. 4.29):
     ω̂[n]   = ω̂[n-1] - gamma · Ts · ε_FLL[n] / max(V²[n], δ)
     ω̂[n]   = clip(ω̂[n], ω_min, ω_max)
 
-  Dividing by V² makes the convergence rate independent of input amplitude,
-  rendering gamma a pure bandwidth parameter (rad·s⁻¹).
+  Dividing by V² makes the convergence rate independent of input amplitude.
+  The rate near lock is gamma/(k·ω), so here gamma is in rad·s⁻².
 
 Comparison with SOGI-FLL
 ────────────────────────
-  · SOGI-FLL (this repo): unnormalised gain → amplitude * bandwidth coupled.
-  · DSOGI-FLL: normalised gain → amplitude-invariant, better under sags.
+  · SOGI-FLL (this repo): Heun SOGI, half-cycle energy, smoothed output.
+  · DSOGI-FLL: forward-Euler SOGI, instantaneous energy, unsmoothed output.
   · Both: O(1) per sample, same structural latency (~1 cycle).
 
 Parameters
 ──────────
     fs    — sampling frequency [Hz]
     k     — SOGI damping factor (√2 = 1.414 → critically damped)
-    gamma — normalised FLL adaptation gain [rad/s]; analogous to ωn of FLL
+    gamma — FLL adaptation gain: rad/s² under legacy-v1, 1/s under
+            normalized-v1
+    adaptation_policy — "legacy-v1" (default) or "normalized-v1"
 
 References
 ──────────
@@ -86,6 +100,11 @@ from openfreqbench.estimators.common.types import (
     TuningParam,
     TuningSpec,
 )
+from openfreqbench.estimators.monophasic.f0_pll._normalized_fll import (
+    NORMALIZED,
+    adaptation_policy,
+    normalized_step,
+)
 
 _TWO_PI = 2.0 * math.pi
 _V2_MIN = 1e-6  # minimum energy denominator to prevent division by zero
@@ -93,16 +112,14 @@ _V2_MIN = 1e-6  # minimum energy denominator to prevent division by zero
 
 class DSOGIFLLEstimator(BaseEstimator):
     """
-    Dual SOGI-FLL with amplitude-normalised frequency adaptation.
+    Single-cell SOGI-FLL with amplitude-normalised frequency adaptation.
 
-    Uses a cascade of two SOGI cells for enhanced harmonic rejection and
-    a normalised FLL error signal that decouples convergence speed from
-    signal amplitude (Teodorescu 2011, §4.1.4).
+    The second cell is integrated under legacy-v1 but never read by the
+    estimate.  See the module docstring.
 
     Compared with the single SOGIFLLEstimator in this benchmark:
-      · gamma is amplitude-invariant → more predictable tuning under voltage sags.
-      · Better harmonic rejection due to the cascaded SOGI structure.
-      · Marginally higher per-sample cost (two SOGI cells instead of one).
+      · Energy is instantaneous instead of averaged over half a cycle.
+      · The output frequency is not smoothed.
     """
 
     SPEC = EstimatorSpec(
@@ -153,7 +170,14 @@ class DSOGIFLLEstimator(BaseEstimator):
 
     # ── lifecycle ──────────────────────────────────────────────────────────────
 
+    def reconfigure(self, config: dict[str, Any]) -> None:
+        # Reject an unknown policy before BaseEstimator updates the live config.
+        adaptation_policy({**self._config, **config})
+        super().reconfigure(config)
+
     def reset(self) -> None:
+        self._policy = adaptation_policy(self._config)
+        self._previous: float = 0.0  # last input, read only by normalized-v1
         fs = float(self._config.get("fs", 10_000.0))
         self._fs = fs
         self._Ts = 1.0 / fs
@@ -183,8 +207,8 @@ class DSOGIFLLEstimator(BaseEstimator):
         """
         Process one voltage sample and return the normalised-FLL frequency estimate.
 
-        Both SOGI cells are updated each sample; the FLL adaptation uses the
-        amplitude-normalised cross-product error.
+        The FLL adaptation uses the amplitude-normalised cross-product error of
+        SOGI-1.  Under legacy-v1 SOGI-2 is also updated, without being read.
         """
         self._n_samples += 1
         v = float(np.atleast_1d(voltage)[0])
@@ -192,6 +216,20 @@ class DSOGIFLLEstimator(BaseEstimator):
         Ts = self._Ts
         omega = self._omega
         k = self._k
+
+        if self._policy == NORMALIZED:
+            self._v_alpha, self._qv_alpha, self._previous, self._omega = (
+                normalized_step(
+                    (self._v_alpha, self._qv_alpha, self._previous, omega),
+                    v,
+                    ts=Ts,
+                    k=k,
+                    gamma=self._gamma,
+                    omega_min=_TWO_PI * self.MIN_VALID_FREQ_HZ,
+                    omega_max=_TWO_PI * self.MAX_VALID_FREQ_HZ,
+                )
+            )
+            return self._output(self._v_alpha**2 + self._qv_alpha**2, timestamp)
 
         # ── SOGI-1: tracks v[n] ───────────────────────────────────────────────
         e1 = v - self._v_alpha
@@ -222,10 +260,13 @@ class DSOGIFLLEstimator(BaseEstimator):
         self._v_beta = v_beta_n
         self._qv_beta = qv_beta_n
         self._omega = omega_new
-        self._f_est = omega_new / _TWO_PI
+        return self._output(V2, timestamp)
+
+    def _output(self, energy: float, timestamp: float) -> EstimatorOutput:
+        self._f_est = self._omega / _TWO_PI
 
         # Amplitude from energy of SOGI-1 outputs (√2 · RMS)
-        amplitude = math.sqrt(max(0.0, V2))
+        amplitude = math.sqrt(max(0.0, energy))
 
         valid = (
             self._n_samples > self.structural_latency_samples()
@@ -234,7 +275,7 @@ class DSOGIFLLEstimator(BaseEstimator):
         return EstimatorOutput(
             frequency_hz=self._f_est,
             valid=valid,
-            phase_rad=float(timestamp * omega_new % _TWO_PI),
+            phase_rad=float(timestamp * self._omega % _TWO_PI),
             amplitude_pu=amplitude,
         )
 
