@@ -370,14 +370,26 @@ def excursions() -> list[Row]:
     return rows
 
 
-def deliver(estimator: Any, t: Floats, v: Floats) -> tuple[Floats, NDArray[np.bool_]]:
-    outputs = [
-        estimator.update(x, s) for x, s in zip(v.tolist(), t.tolist(), strict=True)
-    ]
-    return (
-        np.array([o.frequency_hz for o in outputs]),
-        np.array([o.valid for o in outputs], dtype=bool),
-    )
+def deliver(
+    model: RLSEstimator,
+    t: Floats,
+    v: Floats,
+) -> tuple[Floats, NDArray[np.bool_], Floats]:
+    """Return output, mask and the frequency of each fit before its limit.
+
+    The registered RLS clips each fit to [40, 80] Hz before averaging. The raw
+    column shows what it clipped. It is NaN between fits and for |a1| > 2.
+    """
+    hz, raw = np.empty(len(v)), np.full(len(v), np.nan)
+    valid = np.empty(len(v), dtype=bool)
+    for i, (x, s) in enumerate(zip(v.tolist(), t.tolist(), strict=True)):
+        before = model._theta
+        o = model.update(x, s)
+        hz[i], valid[i] = o.frequency_hz, o.valid
+        half = float(model._theta[0]) / 2
+        if model._theta is not before and abs(half) <= 1:
+            raw[i] = math.acos(half) / (2 * math.pi * model._dt_eff)
+    return hz, valid, raw
 
 
 def samples() -> list[Row]:
@@ -390,7 +402,7 @@ def samples() -> list[Row]:
         candidate = np.full(N, np.nan)
         candidate[delivery[1:]] = FS / np.diff(cross)
         model = RLSEstimator(config=dict(CORRECTED_RLS))
-        rls_hz, rls_ok = deliver(model, t, v)
+        rls_hz, rls_ok, rls_raw = deliver(model, t, v)
         zero = ZeroCrossingEstimator(dict(CORRECTED_ZCD))
         zero_hz, zero_ok, zero_raw, decision = [], [], [], []
         for x, s in zip(v.tolist(), t.tolist(), strict=True):
@@ -411,6 +423,8 @@ def samples() -> list[Row]:
             for a, b in runs(flags[1]):
                 keep.update(range(a - 4, a + 5))
                 keep.update(range(b - 2, min(b + 2, N)))
+        near = {i + k for i in keep for k in range(-9, 10)}
+        keep.update(near.intersection(np.flatnonzero(np.isfinite(rls_raw)).tolist()))
         for i in sorted(keep):
             rows.append(
                 dict(
@@ -426,6 +440,7 @@ def samples() -> list[Row]:
                     p03_rls_projected_hz=float(state["projected"][i]),
                     p03_rls_accepted_hz=float(state["delivered"][i]),
                     p03_rls_flag_0_120=bool(flags[0][i]),
+                    corrected_rls_raw_hz=float(rls_raw[i]),
                     corrected_rls_hz=float(rls_hz[i]),
                     corrected_rls_valid=bool(rls_ok[i]),
                     p03_zcd_raw_hz=float(candidate[i]),
