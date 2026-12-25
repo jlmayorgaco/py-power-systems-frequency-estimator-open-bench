@@ -1,0 +1,33 @@
+{
+  "run": {
+    "access.csv": "6952dd1ed97b71a20aa1dba3ed5a12e5a8dafa1ea04cb860de73877f1553d28c",
+    "analytic.csv": "bcb292b94acddaf8bcc32a5a35cf5944fd325ff8c9b004e8ecfe034209355594",
+    "control_phasors.csv": "5fbf4f20177674846e33c4de8c56fea93b52b5c4ace2bd730e616804271e465a",
+    "controls.csv.gz": "31c8853d495c7679bc97d07e64793f1f6fc18a846263a4ea06dc8c382de183d4",
+    "effects.csv.gz": "9300fd6bc1a2d52519c3dcc35dba34ee3d068117fe50b81538d6a21f62191654",
+    "fixtures.csv": "f9baa1e28687c4a51c602acb3308e23d7dc0855a475f7ff389888500cb7ed753",
+    "front_end.csv": "915222ce85e7c471e74561ca18c5f54a4f35c43a8a10782c146b4a450810f18b",
+    "inputs.csv.gz": "8a0b02c0b8f558743eb3b79f1db32554aaa31f3cde9187abee54272e3a5fdec9",
+    "quadrants.csv.gz": "c56861d3683305aee1873816ec7a5a7beb65997829056efcd008ac325905ed22",
+    "result.json": "e3407ad21978af24bc905ae31def3979b637fc6810f850a4ac4b291920904acf",
+    "sample.csv.gz": "661e27b2fb120528f253cb2ce9b3eb326450be98c1f1e861bf73293d5a6f1d81",
+    "tails.csv.gz": "3bf38fcc2da8c6d0f5807e69d50e275c6de8d61a3075a05889e95fc48296b88b",
+    "trials.csv.gz": "b6508b3cfbcbd8a1a9eeaa41543ebddf3ff9c3dfbbaa147892ba48735fafad1e",
+    "undefined.csv": "691f0501640b43c4b60d6f2e2f26c69eea9b3d8e40880a30f1066b82cccfb2c1"
+  },
+  "published": {
+    "access.csv": "6952dd1ed97b71a20aa1dba3ed5a12e5a8dafa1ea04cb860de73877f1553d28c",
+    "analytic.csv": "bcb292b94acddaf8bcc32a5a35cf5944fd325ff8c9b004e8ecfe034209355594",
+    "control_phasors.csv": "5fbf4f20177674846e33c4de8c56fea93b52b5c4ace2bd730e616804271e465a",
+    "controls.csv.gz": "31c8853d495c7679bc97d07e64793f1f6fc18a846263a4ea06dc8c382de183d4",
+    "display.csv": "26ce3d2cce45d1504cbec7e28be6ee72a3b987f056c12c684f9f6f7f43dd17e8",
+    "effects.csv.gz": "9300fd6bc1a2d52519c3dcc35dba34ee3d068117fe50b81538d6a21f62191654",
+    "fixtures.csv": "f9baa1e28687c4a51c602acb3308e23d7dc0855a475f7ff389888500cb7ed753",
+    "front_end.csv": "915222ce85e7c471e74561ca18c5f54a4f35c43a8a10782c146b4a450810f18b",
+    "quadrants.csv.gz": "c56861d3683305aee1873816ec7a5a7beb65997829056efcd008ac325905ed22",
+    "result.json": "e3407ad21978af24bc905ae31def3979b637fc6810f850a4ac4b291920904acf",
+    "sample.csv.gz": "661e27b2fb120528f253cb2ce9b3eb326450be98c1f1e861bf73293d5a6f1d81",
+    "tails.csv.gz": "3bf38fcc2da8c6d0f5807e69d50e275c6de8d61a3075a05889e95fc48296b88b",
+    "undefined.csv": "691f0501640b43c4b60d6f2e2f26c69eea9b3d8e40880a30f1066b82cccfb2c1"
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "version": "sequence-226-v1",
+  "status": "Registered before any unbalanced record was generated or scored. Magnitudes are provisional engineering choices without a cited requirement. Synthetic software evidence only. It is not hardware validation (#208).",
+  "seen_before_registration": "Only clean balanced single-phase tones at 50 and 60 Hz, to apply the suitability gate below. No unbalanced, noisy or three-phase record had been run through any method.",
+  "fs": 10000,
+  "samples": 9000,
+  "nominal_hz": [50, 60],
+  "clock": "t_k = (k - 3000 + 0.5)/fs. Onset is t = 0 and clearing is t = 0.3 s. Both fall halfway between two samples, so no sample coincides with an event. All three channels share the clock.",
+  "onset_s": 0.0,
+  "clearing_s": 0.3,
+  "amplitude_convention": "Per unit of the nominal phase-to-neutral PEAK voltage. A phasor of magnitude 1 is a cosine of peak 1. RMS volts are peak pu times the nominal phase RMS. No estimator receives volts.",
+  "nominal_phase_rms_v": {"50": 230, "60": 120},
+  "phase_order": {
+    "abc": "Positive sequence means that b lags a by 120 degrees and c leads a by 120 degrees.",
+    "acb": "The recorder channels b and c are exchanged. With the order declared as acb, the positive sequence is defined after undoing the exchange.",
+    "stochastic_order": "abc",
+    "control_orders": ["abc", "acb"]
+  },
+  "synthesis": "x_a = Re[(V0+V1+V2) e^{j theta}], x_b = Re[(V0 + a^2 V1 + a V2) e^{j theta}], x_c = Re[(V0 + a V1 + a^2 V2) e^{j theta}], with a = e^{j 2 pi/3}. theta is the angle of the injected carrier.",
+  "carriers": {
+    "tone": "Constant nominal frequency.",
+    "ramp": "Nominal until t = 0, then -2 Hz/s until the end of the record."
+  },
+  "ramp_hz_s": -2.0,
+  "clearing_angle": "theta at t = 0.3 s is quadrant*90 degrees + (u modulo 90 degrees), with quadrant = block modulo 4 and u the phase draw of noise225.phase_draw([split_seed, block]). Fifteen blocks per quadrant.",
+  "reference": {
+    "quantity": "Positive-sequence frequency: (1/2 pi) d/dt of [theta + arg V1], omitting the impulse of a step in arg V1. arg V1 is piecewise constant in every case, so the reference equals the injected carrier frequency.",
+    "not_the_reference": "The derivative of an individual phase angle, (1/2 pi) d/dt of [theta + arg(V0+V1+V2)] for phase a. It departs from the reference while V2 or V0 changes. Its maximum departure is reported per case as a diagnostic and no method is scored against it.",
+    "undefined_below_pu": 0.05,
+    "undefined_rule": "The reference is undefined (NaN) at every sample where the injected |V1| < 0.05 pu. A window that holds one or more undefined instants is withheld for every method and track. No partial score is given. Later windows are scored, including the memory of the undefined interval.",
+    "discontinuities": "Onset and clearing step the phasors V0, V1 and V2 in one sampling interval. Voltages jump. The carrier angle is continuous. The slope of the frequency steps at t = 0 in the ramp."
+  },
+  "cases": {
+    "balanced": {"fault_sequence": [[0, 0], [1, 0], [0, 0]], "affected": "", "depth": null},
+    "sag_abc": {"fault_phases": [[0.5, -20], [0.5, -140], [0.5, 100]], "affected": "abc", "depth": 0.5},
+    "sag_a": {"fault_phases": [[0.5, 0], [1, -120], [1, 120]], "affected": "a", "depth": 0.5},
+    "sag_bc": {"fault_phases": [[1, 0], [0.5, -105], [0.5, 105]], "affected": "bc", "depth": 0.5},
+    "ratio_0": {"fault_sequence": [[0, 0], [0.7, 0], [0, 0]], "ratio": 0.0},
+    "ratio_0.1": {"fault_sequence": [[0, 0], [0.7, 0], [0.07, 90]], "ratio": 0.1},
+    "ratio_0.3": {"fault_sequence": [[0, 0], [0.7, 0], [0.21, 90]], "ratio": 0.3},
+    "ratio_0.6": {"fault_sequence": [[0, 0], [0.7, 0], [0.42, 90]], "ratio": 0.6},
+    "ratio_0.9": {"fault_sequence": [[0, 0], [0.7, 0], [0.63, 90]], "ratio": 0.9},
+    "decay_0.6": {"fault_sequence": [[0, 0], [0.7, 0], [0.42, 90]], "ratio": 0.6, "v2_decay_after_clearing_s": 0.05},
+    "zero_0.3": {"fault_sequence": [[0.21, 90], [0.7, 0], [0, 0]], "ratio": 0.0},
+    "near_zero_v1": {"fault_sequence": [[0, 0], [0.02, 0], [0.5, 0]], "ratio": 25.0}
+  },
+  "case_units": "Phasors are [magnitude in peak pu, angle in degrees]. fault_sequence lists V0, V1, V2. fault_phases lists the abc phasors, from which the sequence content is computed. Before onset and after clearing every case is balanced with V1 = 1, except the V2 tail of decay_0.6. depth is the residual magnitude of the affected phases, not the voltage lost.",
+  "noise": "Gaussian at 40 dB relative to the nominal phase sine power (0.5 pu^2), independent between channels: noise225.noise_record('gaussian', samples, [split_seed, block, channel]) with channel 1, 2 and 3. Shared across nominals, carriers and cases.",
+  "snr_db": 40,
+  "blocks": 60,
+  "calibration_seed": 226100,
+  "confirmation_seed": 226200,
+  "calibration_use": "At most 4 blocks, to exercise the code. No parameter, method, case, window or threshold may change afterwards. The confirmation split runs once. Any repetition is disclosed.",
+  "tracks": {
+    "phase_a": "One channel. The method receives x_a only, in recorder order.",
+    "abc": "Three channels. The method receives the measured x_a, x_b, x_c itself, without the shared front end.",
+    "front_end": "Three channels through the shared causal front end. A single-phase method receives its scalar output instead of x_a."
+  },
+  "front_end": {
+    "id": "clarke-dsc4-v1",
+    "transform": "Amplitude-invariant Clarke: alpha = (2a-b-c)/3, beta = (b-c)/sqrt(3). The channels are first put in the declared phase order.",
+    "extractor": "Quarter-cycle delayed signal cancellation: s+[k] = (s[k] + j s[k-D])/2 with s = alpha + j beta and D = fs/(4 f_nominal).",
+    "scalar_output": "Re s+ = (alpha[k] - beta[k-D])/2, the positive-sequence voltage of phase a.",
+    "fractional_delay": "Four-point Lagrange interpolation when D is not an integer (41.667 samples at 60 Hz). D = 50 at 50 Hz.",
+    "nominal": "Fixed and known in advance. The front end does not adapt to frequency.",
+    "group_delay": "D/2 samples for the positive sequence: 2.5 ms at 50 Hz and 2.083 ms at 60 Hz. It is not compensated in the score. Outputs keep the timestamp of the newest input sample.",
+    "validity": "Invalid until the delay line is full, and while any sample it uses is not finite."
+  },
+  "methods": {
+    "gate": "Registered single-phase methods outside family f4_data_driven, except Baseline_Passthrough, enter when a clean balanced tone at BOTH nominals gives a maximum absolute error of at most 0.5 Hz and at least 95 percent valid samples, over the samples [2800, 3000) and [8000, 9000). fs and, where the method has it, nominal_hz are set. Every other parameter is the default except the declared configurations.",
+    "declared_configurations": {"IpDFT": {"interpolation_policy": "hann-v1"}, "DSOGI_FLL": {"adaptation_policy": "normalized-v1"}},
+    "excluded_data_driven": "No learned estimator is accuracy-qualified (#281).",
+    "registered": ["ANF", "DDSRF_PLL", "DSOGI_FLL", "DynamicPhasor", "ESPRIT", "Hilbert_IF", "IZC", "IpDFT", "LKF", "MUSIC", "Prony", "SOGI_PLL", "SRF_PLL", "TFT", "TKEO_DESA2", "ZeroCrossing"],
+    "registered_tracks": ["phase_a", "front_end"],
+    "study_only": {
+      "hann3c": "acquisition282.hann3c on a scalar. Tracks phase_a and front_end. Not in the registry.",
+      "hann3c_sv": "The same demodulator on a complex space vector. Track abc receives alpha + j beta of the measured channels. Track front_end receives s+. Not in the registry."
+    },
+    "abc_track": "No registered method accepts three channels (none declares is_three_phase). The abc track holds hann3c_sv only. DDSRF_PLL, DSOGI_FLL and SRF_PLL read one channel despite their names.",
+    "execution": "One update() per sample, in order, with the t_k timestamp. The mask is the one the method reports, and a nonfinite output is unavailable."
+  },
+  "windows_samples": {
+    "pre": [2800, 3000],
+    "onset": [3000, 3200],
+    "transition": [3200, 5000],
+    "settled": [5000, 6000],
+    "rec_onset": [6000, 6200],
+    "rec_early": [6200, 8000],
+    "rec_late": [8000, 9000]
+  },
+  "contrasts": {
+    "front_end": "Same method, front_end minus phase_a. The input information differs (three channels against one), so it measures the front end AND the two extra channels together. It is not evidence that the algorithm improved.",
+    "matched": "hann3c_sv, front_end minus abc. Both use the same three channels. This is the only contrast that isolates the front end.",
+    "ratio": "Same method and track, ratio_u minus ratio_0 with u in 0.1, 0.3, 0.6, 0.9. V1 is 0.7 pu in all five, so only the negative sequence changes.",
+    "withheld": "Any contrast between different methods, and any contrast between tracks with different channel access other than front_end above. No method ranking."
+  },
+  "statistics": {
+    "shared_support": "acquisition282_report.score on the instants available in both members of a contrast. Fewer than 95 percent of the window withholds the pair. All 60 blocks must qualify or the cell is withheld and listed.",
+    "min_support": 0.95,
+    "endpoint": "RMSE against the reference in Hz, its paired change, the bias change and the RMS of the change in the estimate.",
+    "bootstrap": "acquisition282_report.summarize: percentile 95 percent intervals over whole blocks. Pointwise. No simultaneous claim.",
+    "bootstrap_seed": 2262026,
+    "bootstrap_reps": 2000,
+    "tail": "Per method, track and cell: mean, median, 95th percentile, maximum and mean of the worst 3 of 60 block RMSE values, and the maximum absolute error.",
+    "recovery_phase": "Read in two ways: the recovery windows after clearing, and the quadrant of the carrier angle at clearing. Per quadrant only the median and maximum of 15 blocks are given, without intervals.",
+    "undefined_reports": "Fraction of undefined instants at which each method still reports a valid value."
+  },
+  "deterministic_controls": {
+    "runs": "Once each, without noise, with a clearing angle of 40 degrees. They are not repetitions and get no interval.",
+    "clearing_angle_deg": 40,
+    "cases": "All twelve cases, both carriers, both nominals, in orders abc and acb with the order declared correctly.",
+    "extra": {
+      "wrong_order": "Balanced acb record declared as abc. The declared positive sequence is zero, so the reference is undefined for the whole record.",
+      "negative_only": "V1 = 0 and V2 = 1 during the fault.",
+      "skew_1": "Balanced tone and ramp with channel b delayed by one sample. The leakage into V2 is reported."
+    }
+  },
+  "fixtures": "Known phasors: balanced, reversed, negative-only, mixed, zero-sequence and channel swaps at 50 and 60 Hz. The inverse fits a cosine and a sine to each channel and obtains the sequences by advancing the fitted phases one third of a cycle in real arithmetic. It shares no code or matrix with the synthesis. Tolerance 1e-9 pu.",
+  "fixture_tolerance_pu": 1e-9,
+  "analytic_checks": {
+    "tolerance": 0.05,
+    "delay": "Balanced clean ramp, rec_late: hann3c_sv front_end minus abc has a bias of +2 Hz/s * D/(2 fs), 5 mHz at 50 Hz and 4.167 mHz at 60 Hz.",
+    "noise": "Variance of the scalar front-end noise over the input channel variance: (1 + sum h_i^2)/6, with h the interpolation taps. 1/3 at 50 Hz. Lower at 60 Hz because the interpolation also filters.",
+    "leakage": "Unit negative sequence 1 Hz below nominal leaves |s+| = |sin(2 pi D/(2 fs))|, 0.01571 at 50 Hz and 0.01309 at 60 Hz.",
+    "phase_derivative": "decay_0.6 just after clearing: the phase-a angle derivative departs from the reference by -(0.42/0.05)/(1+0.42^2)/(2 pi) = -1.1364 Hz."
+  },
+  "display": "No headline cell and no overall winner. The note shows, for the ramp carrier, the settled and rec_early windows of every case at both nominals, chosen here before measuring. The remaining cells are in the evidence tables.",
+  "cost": "Declared state in stored scalars and arithmetic operations per sample. CPU time is measured separately, is machine dependent and is not part of the check.",
+  "limits": "Fixed-nominal front end, one extractor, one noise level, constant phasors apart from decay_0.6, no harmonics, no DC offset, no unequal channel gains, no transformer or instrument model. Events are always halfway between samples.",
+  "review": "An independent power-engineering review of each reference and of each undefined interval is required by #226 and has not taken place."
+}
