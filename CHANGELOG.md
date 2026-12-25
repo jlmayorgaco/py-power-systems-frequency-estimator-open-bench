@@ -7,6 +7,7 @@
 - Compare [nominal and pre-event controls](docs/next/CONTROLES-05.md) and secondary paired effects on saved predictions. The primary research-v1 comparisons retain their original sample support.
 - Check a local estimator with `ofb check-method`, inspect integrity, execution and eligibility with `ofb verify-benchmark --json`, and replay saved P03 predictions with `ofb panel verify-candidate`.
 - Reproduce the [paired Kalman study](docs/next/CALIBRACION212.md) with separate calibration and validation draws, offline plots and tables. The study retains the UKF trials that lost tracking and records differences between numerical environments.
+- Select `adaptation_policy: normalized-v1` in SOGI_FLL and DSOGI_FLL for a gain-normalised adaptation without the equilibrium bias. The slow legacy default remains. See the [derivation, holdout and failure cases](docs/next/FLL292.md).
 - Try [Type3_SOGI_PLL_v1](docs/next/TIPO3-228.md) through the experimental registry. The published catalog and all existing estimator defaults remain unchanged.
 - Inspect near-limit crossing behavior and missing coverage in a [registered 60-block study](docs/next/RESULTADOS260.md).
 - Check rolling state, covariance, signed derivatives, missing data and archived source identity. The [milestone index](docs/next/V0.5.0.md) links the review records and performance measurements.
