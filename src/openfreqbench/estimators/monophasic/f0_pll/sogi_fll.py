@@ -18,16 +18,24 @@ SOGI state equations (continuous-time):
 At resonance (ω̂ → ω_true), v_alpha → v(t) and v_β → -V·cos(ωt),
 providing the orthogonal pair needed for amplitude and phase estimation.
 
-FLL adaptation (Teodorescu 2011, §4.1):
+FLL adaptation:
     The frequency update exploits the sign of the cross-product
-    e[n]·v_β[n], which is positive when ω̂ < ω_true and negative
-    when ω̂ > ω_true:
+    e[n]·v_β[n], whose cycle mean is positive when ω̂ > ω_true and
+    negative when ω̂ < ω_true near lock:
 
-        ω̂[n] = ω̂[n-1] + gamma · (v[n] - v_alpha[n]) · v_β[n] · Ts
+        ω̂[n] = ω̂[n-1] - gamma · (v[n] - v_alpha[n]) · v_β[n] · Ts
 
-    Note: this is the *unnormalised* FLL — convergence speed depends
-    on signal amplitude.  For amplitude-invariant adaptation see
-    DSOGIFLLEstimator (dsogi_fll.py).
+    The code divides this product by the half-cycle mean of v_α² + v_β², so
+    the adaptation is already amplitude-invariant.  It omits the k·ω̂ factor
+    of the gain-normalised FLL: near lock the frequency error decays at
+    gamma/(k·ω) per second, a time constant of about 10.7 s with the defaults
+    at 60 Hz.  The Heun step also reads the new sample as if it were held over
+    the elapsed interval, which moves the equilibrium to 59.21 Hz for a 60 Hz
+    tone at 10 kHz.  See docs/next/FLL292.md.
+
+    adaptation_policy = "legacy-v1" (default) preserves that behaviour.
+    adaptation_policy = "normalized-v1" restores the k·ω̂ factor, so gamma is
+    a rate in 1/s, and uses a prewarped trapezoidal SOGI (_normalized_fll.py).
 
 Discretisation
 ──────────────
@@ -48,7 +56,9 @@ Parameters
 ──────────
     fs      — sampling frequency [Hz]
     k_gain  — SOGI damping factor (√2 ≈ 1.414 → critically damped)
-    gamma   — FLL adaptation gain [rad/s]
+    gamma   — FLL adaptation gain: rad/s² under legacy-v1, 1/s under
+              normalized-v1
+    adaptation_policy — "legacy-v1" (default) or "normalized-v1"
 
 References
 ──────────
@@ -79,13 +89,18 @@ from openfreqbench.estimators.common.types import (
     TuningParam,
     TuningSpec,
 )
+from openfreqbench.estimators.monophasic.f0_pll._normalized_fll import (
+    NORMALIZED,
+    adaptation_policy,
+    normalized_step,
+)
 
 _TWO_PI = 2.0 * math.pi
 
 
 class SOGIFLLEstimator(BaseEstimator):
     """
-    SOGI Frequency-Locked Loop (unnormalised FLL).
+    SOGI Frequency-Locked Loop.
 
     Uses a single SOGI cell as quadrature signal generator and adapts
     the centre frequency via a sign-error cross-product FLL.
@@ -94,11 +109,9 @@ class SOGIFLLEstimator(BaseEstimator):
       · Simpler tuning (gamma vs Kp + Ki).
       · No PI integrator → no windup concern.
       · Phase estimate less accurate (no explicit VCO).
-      · Amplitude-bandwidth coupling (unnormalised gain).
     Compared with DSOGI-FLL:
-      · Single SOGI cell → lower per-sample cost.
-      · Worse harmonic rejection (no cascade).
-      · gamma is amplitude-dependent (unnormalised).
+      · Both estimates depend on a single SOGI cell.
+      · Energy averaged over half a cycle and one-cycle output smoothing.
     """
 
     SPEC = EstimatorSpec(
@@ -142,7 +155,8 @@ class SOGIFLLEstimator(BaseEstimator):
                     type="float",
                     values=[10.0, 50.0, 100.0, 150.0],
                     description=(
-                        "FLL adaptation gain [rad/s].  Governs frequency "
+                        "FLL adaptation gain: rad/s^2 under legacy-v1, 1/s "
+                        "under normalized-v1.  Governs frequency "
                         "convergence speed.  Increase for faster lock; "
                         "decrease to reduce noise sensitivity."
                     ),
@@ -153,7 +167,14 @@ class SOGIFLLEstimator(BaseEstimator):
 
     # ── lifecycle ──────────────────────────────────────────────────────────────
 
+    def reconfigure(self, config: dict[str, Any]) -> None:
+        # Reject an unknown policy before BaseEstimator updates the live config.
+        adaptation_policy({**self._config, **config})
+        super().reconfigure(config)
+
     def reset(self) -> None:
+        self._policy = adaptation_policy(self._config)
+        self._previous: float = 0.0  # last input, read only by normalized-v1
         fs = float(self._config.get("fs", 10_000.0))
         self._fs = fs
         self._dt = 1.0 / fs
@@ -198,6 +219,18 @@ class SOGIFLLEstimator(BaseEstimator):
         k = self._k
         omega = self._omega
 
+        if self._policy == NORMALIZED:
+            self._v_alpha, self._v_beta, self._previous, self._omega = normalized_step(
+                (self._v_alpha, self._v_beta, self._previous, omega),
+                z,
+                ts=dt,
+                k=k,
+                gamma=self._gamma,
+                omega_min=_TWO_PI * self.MIN_VALID_FREQ_HZ,
+                omega_max=_TWO_PI * self.MAX_VALID_FREQ_HZ,
+            )
+            return self._output(self._v_alpha**2 + self._v_beta**2, timestamp)
+
         e = z - self._v_alpha
 
         # ── Heun (predictor-corrector) integration for SOGI states ─────────
@@ -223,8 +256,8 @@ class SOGIFLLEstimator(BaseEstimator):
         if mag_avg < 1e-4:
             mag_avg = 1e-4
 
-        # ── FLL adaptation (unnormalised cross-product) ───────────────────
-        # w_dot = -gamma · e · v_β / V²  (sign-error rule)
+        # ── FLL adaptation (energy-normalised cross-product, no k·ω̂ factor) ─
+        # w_dot = -gamma · e · v_β / V²
         w_dot = -self._gamma * (z - self._v_alpha) * self._v_beta / mag_avg
         self._omega += w_dot * self._dt
         self._omega = float(
@@ -235,6 +268,9 @@ class SOGIFLLEstimator(BaseEstimator):
             ),
         )
 
+        return self._output(mag_avg, timestamp)
+
+    def _output(self, energy: float, timestamp: float) -> EstimatorOutput:
         # ── Frequency output (one-cycle moving average) ───────────────────
         f_inst = self._omega / _TWO_PI
         self._f_est = f_inst
@@ -250,7 +286,7 @@ class SOGIFLLEstimator(BaseEstimator):
             frequency_hz=f_out,
             valid=valid,
             phase_rad=(timestamp * self._omega) % _TWO_PI,
-            amplitude_pu=math.sqrt(max(0.0, mag_avg)),
+            amplitude_pu=math.sqrt(max(0.0, energy)),
         )
 
     def _step(self, v_sample: float | np.ndarray[Any, Any]) -> float:
