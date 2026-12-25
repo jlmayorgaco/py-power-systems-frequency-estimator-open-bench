@@ -1,0 +1,17 @@
+method,options,policy,valid_fraction_in_gap,first_invalid_after_loss,first_valid_after_return,max_abs_error_200ms_after_return_hz
+IpDFT,default,legacy-v1,1.000000,,0,11.171875
+IpDFT,default,in-band-v1,0.405000,1215,263,6.279871
+IpDFT,interpolation_policy=hann-v1,legacy-v1,1.000000,,0,11.171875
+IpDFT,interpolation_policy=hann-v1,in-band-v1,0.405000,1215,263,6.261489
+FFTPeak,default,legacy-v1,0.234333,703,7,4.201298
+FFTPeak,default,in-band-v1,0.149000,447,263,4.201298
+FFTPeak,interpolation_policy=hann-three-point-v1,legacy-v1,0.234333,703,7,2.609039
+FFTPeak,interpolation_policy=hann-three-point-v1,in-band-v1,0.234333,703,7,2.609039
+RDFT,default,legacy-v1,0.084667,254,58,19.675659
+RDFT,default,in-band-v1,0.062000,156,58,19.675659
+RDFT,window_policy=nominal-cycles-v1,legacy-v1,0.166000,498,70,19.544111
+RDFT,window_policy=nominal-cycles-v1,in-band-v1,0.145333,436,70,19.544111
+WLS,default,legacy-v1,1.000000,,0,19.999966
+WLS,default,in-band-v1,0.149000,447,263,2.913437
+WLS,criterion_policy=real-ls-v1,legacy-v1,1.000000,,0,19.365113
+WLS,criterion_policy=real-ls-v1,in-band-v1,0.149000,447,7,13.532636

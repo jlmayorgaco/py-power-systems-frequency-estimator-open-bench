@@ -20,7 +20,13 @@ JSON_PATH = "docs/guide/assets/catalog.json"
 PAGE_PATH = "docs/guide/catalog.md"
 START = "<!-- catalog:start -->"
 END = "<!-- catalog:end -->"
+VALIDITY_NOTE = (
+    "Published results use validity_policy=legacy-v1, whose mask can include "
+    "samples without an in-band estimate. Compare coverage and use in-band-v1 "
+    "to withdraw them (#304)."
+)
 LIMITATIONS = {
+    **dict.fromkeys(("FFTPeak", "IpDFT", "RDFT", "WLS"), VALIDITY_NOTE),
     "LKF": (
         "After a frequency step the output follows the mean frequency since "
         "reset, so response time grows with the time since reset (#295)."

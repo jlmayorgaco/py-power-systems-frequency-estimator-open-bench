@@ -36,6 +36,7 @@ from openfreqbench.estimators.common.types import (
     TuningParam,
     TuningSpec,
 )
+from openfreqbench.estimators.common.validity import oscillates, requires_in_band
 
 
 class FFTPeakEstimator(BaseEstimator):
@@ -49,6 +50,11 @@ class FFTPeakEstimator(BaseEstimator):
     "parabolic-magnitude-v1" (default) keeps the historical parabola through
     three linear magnitudes. "hann-three-point-v1" inverts the main lobe of the
     Hann window. See ``_interpolate``.
+
+    The optional ``validity_policy`` selects the mask of ``update()`` only, never
+    the frequency. "legacy-v1" (default) keeps ``valid`` when the interpolated
+    peak leaves the band and 60 Hz is delivered instead. "in-band-v1" withdraws
+    validity until a later frame has its own in-band peak.
     """
 
     SPEC = EstimatorSpec(
@@ -94,6 +100,8 @@ class FFTPeakEstimator(BaseEstimator):
         if policy not in ("parabolic-magnitude-v1", "hann-three-point-v1"):
             raise ValueError(f"Unknown FFTPeak interpolation_policy: {policy!r}")
         self._hann_inverse = policy == "hann-three-point-v1"
+        self._requires_in_band = requires_in_band(self._config, "FFTPeak")
+        self._frame_in_band = False
         self._f_est: float = self.NOMINAL_FREQ_HZ
         self._samples: deque[float] = deque(maxlen=self._window_size)
         self._hann = np.hanning(self._window_size)
@@ -121,6 +129,8 @@ class FFTPeakEstimator(BaseEstimator):
             )
             if self._available:
                 self._f_est = self._fft_peak(frame, fs)
+                if self._requires_in_band:
+                    self._available = self._frame_in_band and oscillates(self._samples)
         return EstimatorOutput(frequency_hz=self._f_est, valid=bool(self._available))
 
     def run(self, v_array: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
@@ -185,7 +195,17 @@ class FFTPeakEstimator(BaseEstimator):
         return 0.5 * (alpha - gamma) / denom if abs(denom) > 1e-12 else 0.0
 
     def _fft_peak(self, frame: np.ndarray[Any, Any], fs: float) -> float:
-        """Interpolated FFT peak within the valid frequency band."""
+        """Interpolated FFT peak within the valid frequency band.
+
+        ``_frame_in_band`` records whether the value is a peak of the frame
+        inside the band rather than a substitute. For an isolated tone d bins
+        from the selected bin, the large-N Hann magnitudes make
+        |X[k-1]| - 2|X[k]| + |X[k+1]| proportional to 4(d² - 1) for |d| ≤ 1 and
+        positive for 1 < |d| < 2. A negative value therefore means that the
+        peak lies within one bin of k. The floor is the one already used by the
+        interpolation.
+        """
+        self._frame_in_band = False
         spectrum = np.abs(np.fft.rfft(frame))
         n = len(frame)
         freq_bins = np.fft.rfftfreq(n, d=1.0 / fs)
@@ -203,12 +223,15 @@ class FFTPeakEstimator(BaseEstimator):
             beta = float(spectrum[peak_bin])
             gamma = float(spectrum[peak_bin + 1])
             delta = self._interpolate(alpha, beta, gamma)
+            curvature = alpha - 2.0 * beta + gamma
         else:
             delta = 0.0
+            curvature = 0.0
 
         f_hat = (peak_bin + delta) * fs / n
         if not (self.MIN_VALID_FREQ_HZ < f_hat < self.MAX_VALID_FREQ_HZ):
             return self.NOMINAL_FREQ_HZ
+        self._frame_in_band = curvature < -1e-12
         return float(f_hat)
 
     # Backward-compat
