@@ -1,0 +1,11 @@
+post_hoc_arm_start_hz,post_hoc_change,post_hoc_nominal,post_hoc_start_hz,post_hoc_floor_hz,post_hoc_fs_hz,post_hoc_records,post_hoc_lost,post_hoc_newly_lost,post_hoc_recovered,post_hoc_reached_floor,post_hoc_reached_floor_and_captured,post_hoc_lost_tail_min_hz,post_hoc_lost_tail_max_hz,post_hoc_lost_by_stratum
+60,none,60,60,20,10000,720,35,0,0,35,0,20.10122,20.46163,0 0 0 0 0 0 0 0 0 35 0 0
+60,true_phase,60,60,20,10000,720,10,10,35,206,196,20.10809,20.63215,4 1 0 2 0 0 2 1 0 0 0 0
+60,true_frequency,60,59.5,20,10000,720,39,4,0,39,0,20.10122,20.46558,0 0 0 0 0 0 0 0 0 39 0 0
+60,true_state,60,59.5,20,10000,720,12,11,34,233,221,20.10809,20.63215,4 1 0 3 0 0 2 1 0 1 0 0
+60,true_first_cycle_peak,60,60,20,10000,720,1,1,35,3,2,21.96683,21.96683,0 0 0 0 0 0 0 0 0 0 0 1
+50,none,60,50,20,10000,720,96,0,0,96,0,20.10122,20.84343,1 0 0 0 0 0 6 1 0 58 30 0
+50,true_phase,60,50,20,10000,720,15,11,92,230,215,20.14108,20.74889,3 1 0 2 1 0 2 1 0 2 3 0
+50,true_frequency,60,59.5,20,10000,720,39,0,57,39,0,20.10122,20.46558,0 0 0 0 0 0 0 0 0 39 0 0
+50,true_state,60,59.5,20,10000,720,12,11,95,233,221,20.10809,20.63215,4 1 0 3 0 0 2 1 0 1 0 0
+50,true_first_cycle_peak,60,50,20,10000,720,20,20,96,44,24,20.97466,21.58453,0 0 0 0 0 0 0 0 0 0 6 14

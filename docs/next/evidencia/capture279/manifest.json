@@ -1,0 +1,12 @@
+{
+  "protocol_sha256": "f29361681a95e2cc318c3fc2ad4cdd5b3ee6e5a085dc9cac18d36a56e511060e",
+  "split": 279200,
+  "blocks_per_stratum": 60,
+  "inputs": 2880,
+  "trials": 69120,
+  "python": "3.13.14",
+  "numpy": "2.5.5",
+  "platform": "Windows",
+  "workers": 14,
+  "seconds": 2548.0
+}
