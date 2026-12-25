@@ -6,7 +6,7 @@ exploratory,q99 order against mean RMSE order,F16,F16,0.883333333,6
 exploratory,q99 order against mean RMSE order,F21,F21,0.933333333,6
 exploratory,q99 order against mean RMSE order,F34,F34,0.85,5
 exploratory,q99 order against mean RMSE order,F35,F35,0.85,4
-exploratory,q99 order against mean RMSE order,N03,N03,,5
+exploratory,q99 order against mean RMSE order,N03,N03,0.816666667,5
 exploratory,q99 order between strata,F32,F06,0.233333333,
 exploratory,q99 order between strata,F32,F31,0.2,
 exploratory,q99 order between strata,F32,F16,0.466666667,

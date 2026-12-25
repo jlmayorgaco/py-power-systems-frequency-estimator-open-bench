@@ -538,9 +538,13 @@ def cells(data: Blocks) -> list[Row]:
                 row[f"{k}_worst"] = float(np.max(x))
             row["bias_hz_median"] = float(np.median(get["bias_hz"]))
             row["blocks_reading_high"] = int((get["bias_hz"] > 0).sum())
-            row["delivered_min_hz"] = float(get["delivered_min_hz"].min())
-            row["delivered_max_hz"] = float(get["delivered_max_hz"].max())
-            for k, f in (("raw_min_hz", np.nanmin), ("raw_max_hz", np.nanmax)):
+            # An empty record must not hide the extremes of the other blocks.
+            for k, f in (
+                ("delivered_min_hz", np.nanmin),
+                ("delivered_max_hz", np.nanmax),
+                ("raw_min_hz", np.nanmin),
+                ("raw_max_hz", np.nanmax),
+            ):
                 known = np.isfinite(get[k]).any()
                 row[k] = float(f(get[k])) if known else math.nan
             limited = get["limited_updates"]
@@ -589,6 +593,8 @@ def rankings(data: Blocks) -> tuple[list[Row], list[Row]]:
     for s in STRATA:
         q99 = np.stack([data(s, m, "q99_hz") for m in MODULES], axis=1)
         mean_rmse = np.stack([data(s, m, "rmse_hz") for m in MODULES], axis=1)
+        # A record without output has no RMSE. It ranks last, not first.
+        mean_rmse = np.where(np.isnan(mean_rmse), np.inf, mean_rmse)
         centre = np.median(q99, axis=0)
         rank = ranks(centre)[0]
         by_mean = ranks(mean_rmse.mean(axis=0))[0]
@@ -637,6 +643,30 @@ def rankings(data: Blocks) -> tuple[list[Row], list[Row]]:
         for a, b in combinations(STRATA, 2)
     )
     return rows, agreement
+
+
+def phase_split(data: Blocks) -> list[Row]:
+    """Split the H4 difference by initial phase. Written after the result."""
+    s, c, v = "F34", *MAIN[1]
+    d = difference(data(s, v, "q99_hz"), data(s, c, "q99_hz"))
+    phase = np.array([frozen.generate(s, b, SEED)[3] for b in range(data.count)])
+    octant = np.floor((phase + np.pi) / (np.pi / 4)).astype(int)
+    return [
+        dict(
+            role="post hoc",
+            stratum=s,
+            control=c,
+            versioned=v,
+            phase_from_deg=-180 + 45 * k,
+            phase_to_deg=-135 + 45 * k,
+            blocks=int((octant == k).sum()),
+            versioned_higher=int((d[octant == k] > 0).sum()),
+            median_hz=float(np.median(d[octant == k])),
+            min_hz=float(d[octant == k].min()),
+            max_hz=float(d[octant == k].max()),
+        )
+        for k in np.unique(octant).tolist()
+    ]
 
 
 def reversals(rows: list[dict[str, str]]) -> list[Row]:
@@ -735,6 +765,7 @@ def reduce(tables: dict[str, list[dict[str, str]]], count: int) -> dict[str, str
         "missingness.csv": text(reversals(tables["missing"])),
         "overlap.csv": text(overlap(tables["windows"], count)),
         "held.csv": text(held_summary(tables["held"], count)),
+        "phase_posthoc.csv": text(phase_split(data)),
     }
 
 
@@ -803,6 +834,75 @@ def controls_parity(p03: Path, campaign: Path) -> list[Row]:
     return rows
 
 
+def failure_audit(folder: Path, p03: Path) -> list[Row]:
+    """Repeat every failed SVD outside the control. The labels do not change."""
+    from scipy.linalg import svd as reference_svd
+
+    original = np.linalg.svd
+
+    def converges(function: Callable[[], Any]) -> bool:
+        try:
+            function()
+        except np.linalg.LinAlgError:
+            return False
+        return True
+
+    rows: list[Row] = []
+    for r in read(folder)["blocks"]:
+        if r["failure"] != "LinAlgError":
+            continue
+        t, v, _, _ = frozen.generate(r["stratum"], int(r["block"]), SEED)
+        calls: list[Any] = []
+
+        def recorded(
+            a: Floats,
+            *args: Any,
+            calls: list[Any] = calls,
+            **options: Any,
+        ) -> Any:
+            calls.append(np.array(a))
+            return original(a, *args, **options)
+
+        np.linalg.svd = recorded  # type: ignore[assignment]
+        try:
+            again = control(p03, r["method"], t, v)
+        finally:
+            np.linalg.svd = original
+        a = calls[-1]
+        rows.append(
+            dict(
+                role="post hoc",
+                stratum=r["stratum"],
+                block=int(r["block"]),
+                method=r["method"],
+                label=r["failure"],
+                label_repeated=again.failure == r["failure"],
+                svd_call=len(calls),
+                rows=a.shape[0],
+                columns=a.shape[1],
+                finite=bool(np.isfinite(a).all()),
+                numpy_same_matrix=converges(lambda a=a: original(a)),
+                numpy_scaled_by_4e_15=converges(lambda a=a: original(a * (1 + 4e-15))),
+                scipy_gesdd=converges(
+                    lambda a=a: reference_svd(a, lapack_driver="gesdd"),
+                ),
+                scipy_gesvd=converges(
+                    lambda a=a: reference_svd(a, lapack_driver="gesvd"),
+                ),
+                numpy=np.__version__,
+            ),
+        )
+    return rows
+
+
+def write_reduction(folder: Path, count: int) -> dict[str, str]:
+    """Write the reduced tables and return the digest of each one."""
+    tables = reduce(read(folder), count)
+    for name, body in tables.items():
+        (folder / name).write_text(body, encoding="utf-8", newline="\n")
+    return {k: hashlib.sha256(v.encode()).hexdigest() for k, v in tables.items()}
+
+
 def check(folder: Path, p03: Path | None, workers: int) -> bool:
     """Repeat the reduction and, if possible, the first two blocks."""
     stored = read(folder)
@@ -833,6 +933,8 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=EVIDENCE)
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--check", action="store_true", help="compare, write nothing")
+    parser.add_argument("--reduce", action="store_true", help="rebuild summaries only")
+    parser.add_argument("--failures", action="store_true", help="audit failed SVDs")
     parser.add_argument(
         "--rehearsal",
         action="store_true",
@@ -841,8 +943,20 @@ def main() -> None:
     args = parser.parse_args()
     if args.check:
         raise SystemExit(0 if check(args.output, args.p03, args.workers) else 1)
+    if args.reduce:
+        path = args.output / "manifest.json"
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        manifest["sha256_of_uncompressed_text"].update(
+            write_reduction(args.output, manifest["blocks"]),
+        )
+        path.write_text(json.dumps(manifest, indent=2) + "\n", "utf-8", newline="\n")
+        return
     if args.p03 is None:
         parser.error("the run needs --p03")
+    if args.failures:
+        body = text(failure_audit(args.output, args.p03))
+        (args.output / "failures_posthoc.csv").write_text(body, "utf-8", newline="\n")
+        return
     args.output.mkdir(parents=True, exist_ok=True)
     if args.campaign:
         body = text(controls_parity(args.p03, args.campaign))
@@ -862,13 +976,9 @@ def main() -> None:
     elapsed = time.time() - started
     for name, body in raw.items():
         (args.output / f"{name}.csv.gz").write_bytes(packed(body))
-    tables = reduce(read(args.output), count)
-    for name, body in tables.items():
-        (args.output / name).write_text(body, encoding="utf-8", newline="\n")
     digests = {
-        name: hashlib.sha256(body.encode()).hexdigest()
-        for name, body in {**{f"{k}.csv": v for k, v in raw.items()}, **tables}.items()
-    }
+        f"{k}.csv.gz": hashlib.sha256(v.encode()).hexdigest() for k, v in raw.items()
+    } | write_reduction(args.output, count)
     manifest = dict(
         protocol=SPEC["version"],
         protocol_sha256=hashlib.sha256(

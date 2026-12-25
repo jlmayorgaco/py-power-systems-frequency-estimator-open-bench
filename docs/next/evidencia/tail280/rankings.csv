@@ -124,6 +124,6 @@ exploratory,N03,tft,10,10,11,pointwise 95 % rank interval,8.98989343,10,1.364408
 exploratory,N03,ipdft,11,10,11,pointwise 95 % rank interval,9.15086849,11,1.42602986,True
 exploratory,N03,type3_sogi_pll,12,12,12,pointwise 95 % rank interval,9.93028698,12,1.61682708,True
 exploratory,N03,zcd,13,13,14,pointwise 95 % rank interval,10.7130631,13,2.48940738,False
-exploratory,N03,esprit,14,13,14,pointwise 95 % rank interval,10.7854237,0.5,,True
+exploratory,N03,esprit,14,13,14,pointwise 95 % rank interval,10.7854237,16,inf,True
 exploratory,N03,prony,15,15,15,pointwise 95 % rank interval,35.3291612,14,6.30042358,True
 exploratory,N03,rls,16,16,16,pointwise 95 % rank interval,919.448185,15,206.806153,

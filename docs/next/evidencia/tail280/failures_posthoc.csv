@@ -1,0 +1,2 @@
+role,stratum,block,method,label,label_repeated,svd_call,rows,columns,finite,numpy_same_matrix,numpy_scaled_by_4e_15,scipy_gesdd,scipy_gesvd,numpy
+post hoc,N03,1,esprit,LinAlgError,True,333,83,85,True,False,True,True,True,2.5.5
