@@ -489,7 +489,7 @@ src/openfreqbench/estimators/
     │   ├── srf_pll.py    ✅ SRF-PLL (Synchronous Reference Frame PLL)
     │   ├── anf.py        ⏳ ANF (Adaptive Notch Filter)
     │   ├── ddsrf_pll.py  ⏳ DDSRF-PLL (Decoupled Double SRF)
-    │   ├── dsogi_fll.py  ⏳ DSOGI-FLL (Dual SOGI)
+    │   ├── dsogi_fll.py  ⏳ DSOGI-FLL (estimate uses a single SOGI cell)
     │   └── epll.py       ⏳ EPLL (Enhanced PLL)
     │
     ├── f1_kalman/        State-space / Kalman filters

@@ -194,7 +194,7 @@ Distribution:
 
 | # | Issue | File | Impact |
 |---|-------|------|--------|
-| P3-01 | IpDFT has ~2.3 Hz systematic error (Hann formula vs rectangular formula) | `estimators/monophasic/f2_window/ipdft.py` | Accuracy gap vs optimal IpDFT |
+| P3-01 | IpDFT has ~2.3 Hz systematic error (Hann formula vs rectangular formula). Kept as the default; opt-in fix `interpolation_policy: hann-v1`, see [#291](docs/next/IPDFT291.md) | `estimators/monophasic/f2_window/ipdft.py` | Accuracy gap vs optimal IpDFT |
 | P3-02 | EKF stability only tested with `clip(P, -1e8, 1e8)` — not guaranteed | `estimators/monophasic/f1_kalman/ekf_freq.py` | Could diverge on edge cases |
 | P3-03 | No performance regression tests (CPU µs/sample bounds) | `tests/performance/` | CI doesn't catch performance regressions |
 | P3-04 | Docker image not tested | `Dockerfile` | Reproducibility gap |

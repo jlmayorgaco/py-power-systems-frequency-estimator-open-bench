@@ -1,7 +1,7 @@
 """
 estimators/monophasic/f2_window/ipdft.py  [CANONICAL]
 
-IpDFTEstimator — Interpolated DFT with Hann-specific two-point interpolation.
+IpDFTEstimator — Interpolated DFT with a Hann window and two-point interpolation.
 
 Algorithm
 ─────────
@@ -15,8 +15,13 @@ Algorithm
                     k_max-1  otherwise
        e. Apply the two-point interpolation:
             sign  = +1 if k_adj > k_max else -1
-            δ     = sign · |X[k_adj]| / (|X[k_max]| + |X[k_adj]|)
+            rho   = |X[k_adj]| / |X[k_max]|
+            δ     = sign · rho / (1 + rho)          legacy-v1 (default)
+            δ     = sign · (2 rho - 1) / (rho + 1)  hann-v1
             f̂    = (k_max + δ) · fs / N
+          legacy-v1 is the rectangular-window formula. On a Hann spectrum it
+          misplaces a tone d bins from its nearest bin (0 ≤ d ≤ 1/2) by
+          (1 - 2d)/3 bins, away from that bin. See docs/next/IPDFT291.md.
   3. Each output sample holds the most recent completed frame's estimate
      (zero-order hold; fully causal).
 
@@ -58,6 +63,11 @@ class IpDFTEstimator(BaseEstimator):
     The first estimate becomes valid at input index ``window_size - 1`` and
     is timestamped at that final input sample. ``update()`` preserves state
     across arbitrary call partitions; ``run_with_mask()`` exposes availability.
+
+    The optional ``interpolation_policy`` selects the two-point correction.
+    ``"legacy-v1"`` (default) preserves the published outputs, which are biased
+    by up to about a third of a bin. ``"hann-v1"`` applies the correction for the
+    Hann window. Framing, availability and the validity mask are the same.
     """
 
     SPEC = EstimatorSpec(
@@ -101,6 +111,10 @@ class IpDFTEstimator(BaseEstimator):
             raise ValueError("window_size must be at least two samples")
         if not np.isfinite(self._fs_hz) or self._fs_hz <= 0:
             raise ValueError("fs must be finite and positive")
+        policy = self._config.get("interpolation_policy", "legacy-v1")
+        if policy not in ("legacy-v1", "hann-v1"):
+            raise ValueError(f"Unknown IpDFT interpolation_policy: {policy!r}")
+        self._hann_interpolation: bool = policy == "hann-v1"
         self._hop: int = max(1, self._window_size // 2)
         self._samples: deque[float] = deque(maxlen=self._window_size)
         self._sample_count: int = 0
@@ -180,6 +194,9 @@ class IpDFTEstimator(BaseEstimator):
             adj_mag = left_mag
 
         denom = float(spectrum[k_max]) + float(adj_mag)
+        if self._hann_interpolation:
+            # (2 rho - 1) / (rho + 1) with rho = adjacent / peak.
+            adj_mag = 2.0 * adj_mag - spectrum[k_max]
         delta = sign * adj_mag / denom if denom > 1e-12 else 0.0
 
         f_hat = (k_max + delta) * fs / n
