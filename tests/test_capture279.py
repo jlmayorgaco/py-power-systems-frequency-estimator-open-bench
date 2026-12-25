@@ -143,10 +143,10 @@ def test_initial_state_changes_only_the_frequency() -> None:
 
 
 def test_true_state_predicts_the_first_sample() -> None:
-    """With the true phase, frequency and peak the first innovation is zero."""
+    """With the true phase, frequency and peak every linearized innovation is zero."""
     v = 0.9 * np.sin(1.1 + 2 * np.pi * TRUTH * np.arange(3) / 10_000)
-    out = study.track("UKF", (0.25, 0.01), v, np.full(3, 0.9), TRUTH, 1.1)
-    assert out.hz == pytest.approx([TRUTH] * 3, abs=1e-4)
+    out = study.track("EKF_Freq", (0.25, 0.01), v, np.full(3, 0.9), TRUTH, 1.1)
+    assert out.hz == pytest.approx([TRUTH] * 3, abs=1e-9)
 
 
 def test_50_hz_record_with_the_shipped_60_hz_state() -> None:
@@ -419,3 +419,135 @@ def test_missing_usable_results_enter_the_overall_median() -> None:
     assert (cell["usable_ms_median"], cell["usable_median_all_ms"]) == (45, 50)
     cell = study.cell_summary([{**row, "usable_ms": x} for x in ("40", "", "")])
     assert (cell["usable_never"], cell["usable_median_all_ms"]) == (2, None)
+
+
+def test_hypotheses_use_the_registered_cells_and_directions() -> None:
+    """An interval above zero supports H2 only. The clean cells must be ignored."""
+    compared = [
+        {
+            "nominal": str(nominal),
+            "noise": noise,
+            "method": method,
+            "a": "/".join(a),
+            "b": "/".join(b),
+            **{
+                f"{metric}_{name}": value * (1 if noise == "snr40" else -1)
+                for metric in ("capture", "rmse", "usable")
+                for name, value in (
+                    ("difference", 2),
+                    ("mean", 2),
+                    ("low", 1),
+                    ("high", 3),
+                )
+            },
+        }
+        for nominal in study.NOMINALS
+        for noise in study.NOISES
+        for method, a, b in study.contrasts()
+    ]
+    rows = study.hypotheses(compared, [{"sound": "1"}, {"sound": "0"}])
+    assert [r["hypothesis"] for r in rows] == [
+        "H1",
+        *["H2"] * 2,
+        *["H3"] * 12,
+        *["H4"] * 2,
+        "H5",
+    ]
+    assert {r["result"] for r in rows if r["hypothesis"] == "H2"} == {"supported"}
+    assert {r["result"] for r in rows if r["hypothesis"] != "H2"} == {"contradicted"}
+    assert (rows[0]["nominal"], rows[0]["a"], rows[0]["b"]) == (
+        "60",
+        "tuned_rms/matched",
+        "rms/matched",
+    )
+    for row in compared:
+        row.update(capture_low=-1, rmse_low=None)
+    rows = study.hypotheses(compared, [{"sound": "1"}])
+    assert [r["result"] for r in rows[:4]] == ["not demonstrated"] * 3 + ["withheld"]
+    assert rows[-1]["result"] == "supported"
+
+
+def test_reduction_pairs_blocks_and_applies_the_shared_support(tmp_path: Path) -> None:
+    """One development block. A pair with too few shared samples is dropped."""
+    inputs = [
+        (study.DEVELOPMENT, 0, 0, nominal, noise)
+        for nominal in study.NOMINALS
+        for noise in study.NOISES
+    ]
+    base = {"captured": 1, "rmse_hz": 1.0, "usable_ms": 40.0, "usable_wide_ms": 40.0}
+    base |= {"lost_after": 0, "abstention_ms": 0.0, "wrong_valid_ms": 0.0, "sound": 1}
+    trials, partial = [], []
+    for _, stratum, block, nominal, noise in inputs:
+        key = {"nominal": nominal, "noise": noise, "stratum": stratum, "block": block}
+        for method in study.METHODS:
+            for arm in study.ARMS:
+                for start in study.STARTS:
+                    name = {**key, "method": method, "arm": arm, "start": start}
+                    lost = (arm, start) == ("tuned_rms", "off")
+                    trials.append({**name, **base, "captured": int(not lost)})
+            pair = {"a": "tuned_rms/matched", "b": "tuned_rms/off"}
+            shared = 2_849 if method == "UKF" else 2_850
+            partial.append(
+                {
+                    **key,
+                    "method": method,
+                    **pair,
+                    "shared": shared,
+                    "a_hz": 1.0,
+                    "b_hz": 4.0,
+                },
+            )
+    study.write_csv(tmp_path / "trials.csv.gz", trials)
+    study.write_csv(tmp_path / "partial.csv.gz", partial)
+    tables = study.reduce(tmp_path)
+    found = {
+        r["method"]: r
+        for r in tables["contrasts.csv"]
+        if (r["nominal"], r["noise"], r["a"]) == ("60", "clean", "tuned_rms/matched")
+        and r["b"] == "tuned_rms/off"
+    }
+    assert (found["UKF"]["only_a"], found["UKF"]["only_b"]) == (1, 0)
+    assert found["UKF"]["capture_difference"] == 1
+    assert (found["UKF"]["rmse_pairs"], found["UKF"]["rmse_mean"]) == (0, None)
+    assert (found["CKF"]["rmse_pairs"], found["CKF"]["rmse_mean"]) == (1, -3.0)
+
+
+# Stored evidence.
+
+
+def test_stored_tables_follow_from_the_stored_trials() -> None:
+    manifest = study.json.loads(
+        (study.EVIDENCE / "manifest.json").read_text(encoding="utf8"),
+    )
+    assert manifest["protocol_sha256"] == study.LOCK
+    assert (manifest["split"], manifest["blocks_per_stratum"]) == (
+        study.CONFIRMATION,
+        60,
+    )
+    assert manifest["trials"] == 12 * 60 * 2 * 2 * 2 * 3 * 4
+    for name, rows in study.reduce(study.EVIDENCE).items():
+        assert (
+            study.differences(study.read_csv(study.EVIDENCE / name), rows, 1e-6) == []
+        )
+
+
+def test_stored_causes_cover_every_loss() -> None:
+    known = study.read_csv(study.EVIDENCE / "known.csv")
+    archived = [r["sha256"] for r in study.known_rows()]
+    assert [r["sha256"] for r in known] == archived
+    assert {r["cause"] for r in known} == {"initialization"}
+    pool = study.read_csv(study.EVIDENCE / "pool.csv")
+    lost = sum(
+        int(r["trials"]) - int(r["captured"])
+        for r in pool
+        if (r["method"], r["arm"]) == ("UKF", "tuned_rms")
+    )
+    assert len(study.read_csv(study.EVIDENCE / "diagnosis.csv")) == lost == 263
+
+
+def test_difference_report_sees_a_changed_number() -> None:
+    row = {"a": "1", "b": ""}
+    assert study.differences([row], [{"a": 1.0, "b": None}], 1e-6) == []
+    assert study.differences([row], [{"a": 1.01, "b": None}], 1e-6)
+    assert study.differences([row], [{"a": 1, "b": 2}], 1e-6)
+    assert study.differences([row], [], 1e-6)
