@@ -56,6 +56,10 @@ Solo `UnbalancedSag` tiene tres canales entre los 28 escenarios. `python scripts
 
 Los otros 13 dan trazas idénticas (`compare`). "Varía" indica que la salida ya no es constante, sin juzgar su exactitud. `PI_GRU` se ejecutó sin PyTorch, en modo sustituto.
 
+**La fase a de `UnbalancedSag` no contiene ningún hueco.** En [`e20_unbalanced_sags.py`](../../src/openfreqbench/scenarios/g3/e20_unbalanced_sags.py) solo caen las fases B y C. La fase a es un tono de 60 Hz de amplitud constante con ruido de desviación 0,005. La [ficha de escenarios](validation/scenarios-040.md) ya advierte que esta proyección no permite probar la sensibilidad al hueco. Métodos que antes fallaban o daban NaN obtienen ahora puntuaciones plausibles bajo el nombre de un hueco. Por ejemplo, `python scripts/smoke308.py sag` da un `RMSE_HZ` de 0,0050 Hz para TFT, 0,0002 Hz para LKF y 0,0043 Hz para Prony. **No son evidencia de robustez ante huecos.**
+
+Un estimador externo que lea varios canales debe declarar `SPEC.is_three_phase`. Sin esa marca recibe solo la fase a. Un registro que no sea un arreglo `(N,)` o `(N, canales)`, con no más canales que muestras, produce ahora un error.
+
 ## `quick_smoke_3x3`
 
 ```sh
@@ -79,6 +83,26 @@ El primer escenario de la receta, `G1_E1_Pure_60Hz`, no está registrado (el ide
 
 ## Resultados guardados
 
-No hemos encontrado en el repositorio ningún resultado de `ofb smoke` con FFTPeak. `results/` y `data/` solo lo nombran en la lista de métodos de un punto de control. `catalog238.csv`, `coverage.csv` y la evidencia de #304 salen de rutas que ya entregaban un vector 1-D. `results/q1_suite` tiene informes de `UnbalancedSag` para RLS, SOGI_FLL, SRF_PLL y TKEO_DESA2, cuyas trazas no cambian, y para TFT, que en la base fallaba. No hemos reproducido ese informe de TFT ni podemos validarlo.
+No hemos encontrado en el repositorio ningún resultado de `ofb smoke` con FFTPeak. `results/` y `data/` solo lo nombran en la lista de métodos de un punto de control. `catalog238.csv`, `coverage.csv` y la evidencia de #304 salen de rutas que ya entregaban un vector 1-D. `results/q1_suite` tiene informes de `UnbalancedSag` para RLS, SOGI_FLL, SRF_PLL y TKEO_DESA2, cuyas trazas no cambian con esta corrección.
 
-Cualquier salida local de `ofb smoke`, `ofb run` o la suite con los métodos o el escenario anteriores debe regenerarse.
+### Los cinco informes de TFT no son evidencia
+
+`results/q1_suite` guarda informes de TFT para cinco escenarios, todos con `RMSE_HZ = 0.0`, `window_size=512` y `taylor_order=2`. Ninguna de las dos revisiones los reproduce. `python scripts/smoke308.py stored-tft`, una traza con la semilla 42:
+
+| Escenario | Guardado | Base | Ahora, Hz |
+| --- | ---: | --- | ---: |
+| `G1_E1_Pure_60Hz` | 0 | `TypeError` | 2,4e-14 |
+| `IBR_MultiEvent` | 0 | `TypeError` | 0,00323 |
+| `IBR_Nightmare` | 0 | `TypeError` | 0,2867 |
+| `OOBIInterference` | 0 | `TypeError` | 0,5071 |
+| `UnbalancedSag` | 0 | `TypeError` | 0,00503 |
+
+`G1_E1_Pure_60Hz` ya no está registrado y se usa `G1_E1_1_Pure_60Hz`. La causa de los ceros guardados no se ha rastreado. Esos informes no deben usarse como evidencia. Este cambio no modifica los archivos.
+
+## Qué regenerar
+
+Cualquier salida local de `ofb smoke`, `ofb run` o la suite obtenida con los métodos afectados o con `UnbalancedSag` debe regenerarse. La huella del punto de control de `ofb run` cubre la configuración, no la versión del código. Con `--resume`, una sesión anterior omite los pares ya completados y puede mezclar resultados de antes y después de la corrección. Use una carpeta de salida nueva o `--restart`.
+
+## Huellas de `check212`
+
+`scripts/check212.py` compara huellas de código con las registradas en el estudio de Kalman. En `origin/main` `ukf.py` ya difiere, así que esa identidad no coincide. Este cambio añade una segunda diferencia en `estimators/common/base.py`, por la función y el contrato nuevos.

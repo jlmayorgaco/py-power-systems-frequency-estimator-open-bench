@@ -321,7 +321,16 @@ def estimator_voltage(
 
     A single-phase estimator gets the first channel of an ``(N, channels)``
     record as a 1-D view. Three-phase estimators and 1-D records pass through.
+
+    Raises:
+        TypeError: ``v`` is not an array.
+        ValueError: ``v`` is neither ``(N,)`` nor ``(N, channels)`` with at
+            most as many channels as samples.
     """
+    if not isinstance(v, np.ndarray):
+        raise TypeError(f"Expected a NumPy array, got {type(v).__name__}")
+    if v.ndim not in (1, 2) or (v.ndim == 2 and not 0 < v.shape[1] <= v.shape[0]):
+        raise ValueError(f"Expected shape (N,) or (N, channels), got {v.shape}")
     if v.ndim == 2 and not estimator.SPEC.is_three_phase:
         return v[:, 0]
     return v

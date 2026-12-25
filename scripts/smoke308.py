@@ -184,6 +184,38 @@ def three_phase() -> None:
             print(f"{method}: varies")
 
 
+def sag() -> None:
+    """Default configurations on UnbalancedSag, seed 42. Phase a has no sag."""
+    for method in ("TFT", "LKF", "Prony"):
+        trace = TraceRunner().run(
+            ScenarioRegistry.build(THREE_PHASE),
+            EstimatorRegistry.build(method),
+            seed=42,
+        )
+        print(f"{method}: RMSE_HZ={trace.metrics['RMSE_HZ']['value']:.6g}")
+
+
+def stored_tft() -> None:
+    """Stored results/q1_suite TFT reports against one rerun with their parameters."""
+    root = Path(__file__).resolve().parents[1] / "results" / "q1_suite"
+    renamed = {"G1_E1_Pure_60Hz": TONE}
+    for path in sorted(root.glob("*/TFT/*_report.json")):
+        stored = json.loads(path.read_text(encoding="utf-8"))
+        scenario = stored["scenario_id"]
+        params = dict(stored["method_params"])
+        line = f"{scenario}: stored RMSE_HZ={stored['aggregated']['RMSE_HZ']['mean']:g}"
+        try:
+            trace = TraceRunner().run(
+                ScenarioRegistry.build(renamed.get(scenario, scenario)),
+                EstimatorRegistry.build("TFT", params),
+                seed=stored["seed_start"],
+            )
+        except TypeError as exc:
+            print(f"{line} rerun={type(exc).__name__}")
+            continue
+        print(f"{line} rerun RMSE_HZ={trace.metrics['RMSE_HZ']['value']:.6g}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="mode", required=True)
@@ -194,6 +226,8 @@ def main() -> None:
     sub.add_parser("fftpeak")
     sub.add_parser("changed")
     sub.add_parser("three-phase")
+    sub.add_parser("sag")
+    sub.add_parser("stored-tft")
     args = parser.parse_args()
     logging.disable(logging.WARNING)
     if args.mode == "record":
@@ -201,9 +235,9 @@ def main() -> None:
     elif args.mode == "compare":
         compare(args.old, args.new)
     else:
-        {"fftpeak": fftpeak, "changed": changed, "three-phase": three_phase}[
-            args.mode
-        ]()
+        modes = {"fftpeak": fftpeak, "changed": changed, "three-phase": three_phase}
+        modes.update({"sag": sag, "stored-tft": stored_tft})
+        modes[args.mode]()
 
 
 if __name__ == "__main__":

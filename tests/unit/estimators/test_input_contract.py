@@ -82,7 +82,9 @@ def test_smoke_tuning_and_run_accept_the_record(
     np.testing.assert_array_equal(pair.traces[0].f_hat, estimator.run(record[:, 0]))
 
 
-@pytest.mark.parametrize("method", ["DDSRF_PLL", "Goertzel"])
+# Before #308, LKF returned only NaN and Prony a constant 60 Hz on three
+# channels, without raising. Goertzel raised. DDSRF_PLL already read phase a.
+@pytest.mark.parametrize("method", ["LKF", "Prony", "Goertzel", "DDSRF_PLL"])
 def test_three_channel_record_is_read_on_its_first_channel(method: str) -> None:
     scenario = ScenarioRegistry.build("UnbalancedSag")
     record = scenario.set_montecarlo_tuning({"seed": 0}).build().v
@@ -94,6 +96,23 @@ def test_three_channel_record_is_read_on_its_first_channel(method: str) -> None:
         trace.f_hat,
         EstimatorRegistry.build(method).run(record[:, 0]),
     )
+
+
+@pytest.mark.parametrize(
+    ("record", "error"),
+    [
+        ([0.0, 1.0], TypeError),
+        (np.zeros((1, 8)), ValueError),
+        (np.zeros((8, 0)), ValueError),
+        (np.zeros((8, 1, 1)), ValueError),
+    ],
+)
+def test_unsupported_record_shape_is_rejected(
+    record: Any,
+    error: type[Exception],
+) -> None:
+    with pytest.raises(error):
+        estimator_voltage(EstimatorRegistry.build("LKF"), record)
 
 
 class _ThreePhase(BaseEstimator):
