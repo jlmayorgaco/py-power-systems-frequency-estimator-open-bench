@@ -1,0 +1,68 @@
+role,factor,value,q99_hz,max_hz
+post hoc,"none, phase in degrees",78.0294757,2430.76572,3109.70391
+post hoc,phase in degrees,-180,1.65427054,2.28181365
+post hoc,"phase in degrees, covariance reset at 2999",-180,4.02340909,5.55047791
+post hoc,phase in degrees,-165,6.3901274,6.97417783
+post hoc,"phase in degrees, covariance reset at 2999",-165,2.85336166,3.73182381
+post hoc,phase in degrees,-150,125.111635,150.824618
+post hoc,"phase in degrees, covariance reset at 2999",-150,7.20264094,7.95205564
+post hoc,phase in degrees,-135,1230.38625,1841.80558
+post hoc,"phase in degrees, covariance reset at 2999",-135,24.4801562,25.6894859
+post hoc,phase in degrees,-120,2067.61409,2942.67855
+post hoc,"phase in degrees, covariance reset at 2999",-120,38.529638,41.5529326
+post hoc,phase in degrees,-105,2360.21644,3106.40305
+post hoc,"phase in degrees, covariance reset at 2999",-105,49.0732986,54.2719036
+post hoc,phase in degrees,-90,2485.04333,3064.1451
+post hoc,"phase in degrees, covariance reset at 2999",-90,55.3058362,62.5563884
+post hoc,phase in degrees,-75,2399.95734,2871.15393
+post hoc,"phase in degrees, covariance reset at 2999",-75,55.7979406,64.7162937
+post hoc,phase in degrees,-60,2116.80355,2535.04529
+post hoc,"phase in degrees, covariance reset at 2999",-60,49.252327,58.7309347
+post hoc,phase in degrees,-45,1307.96065,1735.93707
+post hoc,"phase in degrees, covariance reset at 2999",-45,34.9507373,43.1943883
+post hoc,phase in degrees,-30,374.581526,719.60401
+post hoc,"phase in degrees, covariance reset at 2999",-30,14.0010663,18.9648421
+post hoc,phase in degrees,-15,73.1961135,148.53535
+post hoc,"phase in degrees, covariance reset at 2999",-15,3.2046576,3.71180532
+post hoc,phase in degrees,0,1.61828154,2.27686209
+post hoc,"phase in degrees, covariance reset at 2999",0,4.27108225,5.82443087
+post hoc,phase in degrees,15,68.7049977,71.784952
+post hoc,"phase in degrees, covariance reset at 2999",15,3.07472265,3.98703452
+post hoc,phase in degrees,30,130.904175,156.422593
+post hoc,"phase in degrees, covariance reset at 2999",30,7.6509255,8.36739517
+post hoc,phase in degrees,45,1268.09661,1876.16226
+post hoc,"phase in degrees, covariance reset at 2999",45,24.981842,26.234588
+post hoc,phase in degrees,60,2091.43301,2944.18157
+post hoc,"phase in degrees, covariance reset at 2999",60,39.09195,42.161581
+post hoc,phase in degrees,75,2398.14641,3104.15667
+post hoc,"phase in degrees, covariance reset at 2999",75,49.6960735,54.9479433
+post hoc,phase in degrees,90,2504.06041,3066.73566
+post hoc,"phase in degrees, covariance reset at 2999",90,55.9557779,63.2646611
+post hoc,phase in degrees,105,2419.2682,2873.9727
+post hoc,"phase in degrees, covariance reset at 2999",105,56.4573804,65.4607776
+post hoc,phase in degrees,120,2138.40897,2541.22628
+post hoc,"phase in degrees, covariance reset at 2999",120,49.9611687,59.5424795
+post hoc,phase in degrees,135,1357.66629,1749.22944
+post hoc,"phase in degrees, covariance reset at 2999",135,35.7060376,43.9730424
+post hoc,phase in degrees,150,391.314171,746.750844
+post hoc,"phase in degrees, covariance reset at 2999",150,14.6446633,19.7385548
+post hoc,phase in degrees,165,84.1212636,177.475467
+post hoc,"phase in degrees, covariance reset at 2999",165,2.95848869,3.43564531
+post hoc,noise seed,0,2407.70719,3110.60589
+post hoc,noise seed,1,2388.36285,3097.54332
+post hoc,noise seed,2,2409.46991,3111.58444
+post hoc,noise seed,3,2421.87165,3115.26522
+post hoc,noise seed,4,2389.22669,3102.09866
+post hoc,noise seed,5,2391.45476,3107.70858
+post hoc,noise seed,6,2432.02066,3116.35204
+post hoc,noise seed,7,2407.4311,3109.35851
+post hoc,noise seed,8,2400.01291,3106.5812
+post hoc,noise seed,9,2407.76748,3104.95483
+post hoc,noise seed,10,2419.12797,3112.3084
+post hoc,noise seed,11,2394.51957,3106.82507
+post hoc,covariance reset at sample,500,2433.52213,3107.87842
+post hoc,covariance reset at sample,1500,2491.44509,2879.00901
+post hoc,covariance reset at sample,2000,386.504818,415.114537
+post hoc,covariance reset at sample,2400,31.7941081,36.3508639
+post hoc,covariance reset at sample,2800,40.1005164,44.7723462
+post hoc,covariance reset at sample,2999,51.2391203,57.0308903

@@ -1,7 +1,7 @@
 case,block,method,start,stop,duration_ms,peak_sample,raw_hz,accepted_hz,reference_hz,category,mechanism,interval_samples,first_offset_samples,second_offset_samples
 F16,59,rls,41,118,7.7,76,130.80224,130.439146,60,initialization,zero lags at the first samples,,,
 F16,59,rls,3002,3608,60.6,3056,3197.97541,3169.70391,60,tracking,amplitude step violates the AR(2) model,,,
-F35,30,rls,868,8001,713.3,7179,2042.01486,2002.38256,59.1642,tracking,"noise in the AR(2) regressors, before the event",,,
+F35,30,rls,868,8001,713.3,7179,2042.01486,2002.38256,59.1642,noise bias,"noise in the AR(2) regressors, before the event",,,
 F35,30,zcd,322,406,8.4,322,120.865727,120.865727,60,timing,rising zero then falling zero,82.7364404,-0.00833588513,-0.605259351
 F35,30,zcd,906,1074,16.8,906,7486.72726,7486.72726,60,timing,two detections of one rising zero,1.33569711,-1.38462552,-0.0489284019
 F35,30,zcd,1740,1905,16.5,1740,6404.71413,6404.71413,60,timing,two detections of one rising zero,1.56134994,-1.18987825,0.371471688

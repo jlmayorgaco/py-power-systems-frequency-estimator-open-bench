@@ -18,7 +18,7 @@ import sys
 import numpy as np
 import pytest
 from scipy.stats import binomtest
-from scripts import excursions280 as ex, tail280 as study
+from scripts import excursions280 as ex, posthoc280 as posthoc, tail280 as study
 
 from openfreqbench.application import panel_signals as frozen
 from openfreqbench.estimators.registry import EstimatorRegistry
@@ -292,6 +292,51 @@ def test_selective_missingness_reverses_the_naive_difference():
     assert summary["q95_reversed_by_missing"]
 
 
+def test_common_support_removes_the_missing_samples_of_both_arms():
+    a, b = np.array([10.0, 1.0, 1.0, 1.0]), np.array([2.0, 2.0, 2.0, 20.0])
+    has_a, has_b = np.arange(4) != 0, np.arange(4) != 3
+    row = study.missing_contrasts(np.zeros(4), a, has_a, b, has_b)
+    assert (row["common"], row["common_rmse"]) == (2, -1.0)
+    # On its own support each arm hides its worst sample: 1 against 2.
+    assert row["own_rmse"] == -1.0
+    has_b[:] = True
+    row = study.missing_contrasts(np.zeros(4), a, has_a, b, has_b)
+    assert row["common"] == 3
+    assert row["common_rmse"] == pytest.approx(1 - math.sqrt(408 / 3))
+    has_a[:], has_b[3] = True, False
+    row = study.missing_contrasts(np.zeros(4), a, has_a, b, has_b)
+    assert row["common_rmse"] == pytest.approx(math.sqrt(102 / 3) - 2)
+
+
+def test_a_failed_control_delivers_nothing(monkeypatch):
+    def fail(*_):
+        raise np.linalg.LinAlgError("SVD did not converge")
+
+    monkeypatch.setattr("scripts.p03_plain.predict", fail)
+    out = study.control(ex.ROOT, "esprit", np.zeros(8001), np.zeros(8001))
+    assert out.failure == "LinAlgError"
+    assert np.isnan(out.hz).all()
+    assert not out.available.any()
+
+
+def test_the_imposed_case_withholds_the_first_200_samples(monkeypatch):
+    def constant(_repo, _name, _t, v):
+        return study.Output(np.full(len(v), 61.0), None)
+
+    monkeypatch.setattr(study, "control", constant)
+    monkeypatch.setattr(study, "STRATA", ("F32",))
+    rows = study.block_tables((study.SEED, 0, "unused"))["missing"]
+    cases = {
+        r["case"]: (r["control_available"], r["versioned_available"], r["common"])
+        for r in rows
+        if r["versioned"] == "ZeroCrossing.measured-v1"
+    }
+    assert cases == {
+        "withheld from control": (4800, 5000, 4800),
+        "withheld from versioned": (5000, 4800, 4800),
+    }
+
+
 def test_two_infinite_tails_are_undefined():
     d = study.difference(np.array([np.inf, np.inf, 1.0]), np.array([np.inf, 1.0, 3.0]))
     assert np.isnan(d[0])
@@ -412,3 +457,48 @@ def test_a_registered_record_is_repeatable(stored, method):
     )
     for key in ("q95_hz", "q99_hz", "max_hz", "bias_hz", "raw_max_hz"):
         assert row[key] == pytest.approx(float(old[key]), rel=1e-6)
+
+
+# ── Post hoc ─────────────────────────────────────────────────────────────────
+
+
+def test_phase_and_covariance_set_the_size_in_f16():
+    """Noise does not. The phase effect needs the accumulated covariance."""
+    phase, noise = frozen._draws(frozen.SEED, 59, "white")
+    span = slice(study.FIRST, study.LAST)
+
+    def q99(p, z, reset=None):
+        v, ref = posthoc.record("F16", p, z)
+        return posthoc.tail(posthoc.rls(v, reset), ref)[0]
+
+    v, _ = posthoc.record("F16", phase, noise)
+    np.testing.assert_array_equal(v[span], ex.record(*RLS_CASE, strict=False)[1][span])
+    base = q99(phase, noise)
+    assert q99(phase, 0 * noise) == pytest.approx(base, rel=0.02)
+    assert q99(0.0, noise) < 2
+    assert q99(math.pi / 2, noise) > 2400
+    assert q99(math.pi / 2, noise, 2999) < 60
+
+
+def test_post_hoc_tables_are_reproducible(stored):
+    data = study.Blocks(stored["blocks"], study.BLOCKS)
+    blocks = [
+        {k: float(v) if k.endswith("_hz") and v else v for k, v in r.items()}
+        for r in table("factors_by_block_posthoc.csv")
+    ]
+    for r in blocks:
+        if r["method"] == "zcd":
+            del r["covariance_reset_q99_hz"]
+        old = data(r["stratum"], r["method"], "q99_hz")[int(r["block"])]
+        assert r["q99_hz"] == pytest.approx(old, rel=1e-8)
+    for name, rows in {
+        "factors_posthoc.csv": posthoc.factors(blocks),
+        "f16_sweep_posthoc.csv": posthoc.sweep(),
+        "held_tail_posthoc.csv": posthoc.held_tail(data),
+        "separation_posthoc.csv": posthoc.separation(data),
+        "h3_posthoc.csv": posthoc.noninferiority(data),
+    }.items():
+        text = (ex.EVIDENCE / name).read_text(encoding="utf-8")
+        assert ex.close(ex.text(rows), text, 1e-5, 1e-5), name
+    for path in ex.EVIDENCE.glob("*_posthoc.csv"):
+        assert {r["role"] for r in table(path.name)} == {"post hoc"}, path.name

@@ -315,7 +315,7 @@ def excursions() -> list[Row]:
                 category = "tracking"
                 mechanism = "amplitude step violates the AR(2) model"
             else:
-                category = "tracking"
+                category = "noise bias"
                 mechanism = "noise in the AR(2) regressors, before the event"
             rows.append(
                 dict(
