@@ -250,3 +250,12 @@ def test_set_params_triggers_reset():
     assert est._x[1] == pytest.approx(
         2.0 * math.pi * UKFEstimator.NOMINAL_FREQ_HZ,
     )  # omega reset to nominal
+
+
+@pytest.mark.parametrize(
+    "config",
+    [{"kappa": -2.0}, {"kappa": -3.0}, {"alpha": 0.0}, {"alpha": 1e-9}],
+)
+def test_rejects_nonpositive_sigma_scaling(config):
+    with pytest.raises(ValueError, match="L \\+ lambda"):
+        UKFEstimator(config=config)

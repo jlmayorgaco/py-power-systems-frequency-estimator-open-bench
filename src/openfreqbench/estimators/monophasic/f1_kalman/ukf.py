@@ -18,6 +18,10 @@ Unscented Transform
     X[i] = x̂ - (√((L+λ)P))_(i-L)   for i=L+1..2L
   where λ = α²(L+κ) - L, and alpha, β, κ are UKF parameters.
 
+  Since L+λ = α²(L+κ), it must be positive: it divides every weight and scales P
+  before its Cholesky factorisation. Zero divides by zero and a negative value
+  has no real square root, so alpha = 0 and κ <= -L = -2 raise ValueError.
+
   Weights for mean:  W₀^(m) = λ/(L+λ),  Wᵢ^(m) = 1/(2(L+λ))
   Weights for covariance: W₀^(c) = λ/(L+λ) + (1-α²+β),  Wᵢ^(c) = 1/(2(L+λ))
 
@@ -123,8 +127,8 @@ class UKFEstimator(BaseEstimator):
                     name="kappa",
                     default=0.0,
                     type="float",
-                    values=[-2.0, -1.0, 0.0, 1.0, 2.0],
-                    description="UKF secondary scaling parameter κ. Usually set to 0 or 3-L.",
+                    values=[-1.0, 0.0, 1.0, 2.0],
+                    description="UKF secondary scaling parameter κ (> -L = -2). Usually set to 0 or 3-L.",
                 ),
             ],
             objective="RMSE_HZ",
@@ -153,6 +157,12 @@ class UKFEstimator(BaseEstimator):
         # UKF parameters
         self._L = 2  # state dimension
         self._lambda = self._alpha**2 * (self._L + self._kappa) - self._L
+        # Test the computed sum: a tiny alpha can also round it to zero.
+        if self._L + self._lambda <= 0:
+            raise ValueError(
+                "UKF needs L + lambda = alpha**2 * (L + kappa) > 0 with L = 2; "
+                f"got alpha={self._alpha!r}, kappa={self._kappa!r}",
+            )
 
         # Weights for sigma points
         self._Wm = np.full(2 * self._L + 1, 1.0 / (2 * (self._L + self._lambda)))
