@@ -14,6 +14,7 @@ from scripts import (
     sequence226_tables as tables,
 )
 
+from openfreqbench.estimators.common.types import EstimatorOutput
 from openfreqbench.estimators.registry import EstimatorRegistry
 from openfreqbench.experimental.sequence_frontend import (
     PositiveSequenceFrontEnd,
@@ -369,3 +370,63 @@ def test_note_and_tables_follow_from_the_stored_evidence():
         for nominal in (50, 60):
             title = f"## mean RMSE, ramp, {window}, {nominal} Hz (mHz)\n\n"
             assert stored.split(title)[1].split("\n\n")[0] in note
+
+
+def test_undefined_share_counts_only_instants_without_a_reference():
+    # hann3c is invalid during warm-up, so the whole-record share is below one.
+    p = P | dict(
+        nominal_hz=[60],
+        carriers={"tone": ""},
+        cases={"near_zero_v1": P["cases"]["near_zero_v1"]},
+        methods=P["methods"] | dict(registered=[]),
+    )
+    rows = report.trial(p, P["calibration_seed"], 0)[2]
+    assert {r["track"] for r in rows} == {"phase_a", "abc", "front_end"}
+    assert [r["reported"] for r in rows] == [1.0] * 4
+
+
+def test_tracks_feed_the_declared_input_and_keep_the_front_end_mask(monkeypatch):
+    x = noisy("ratio_0.6")
+    front, ready = PositiveSequenceFrontEnd(1e4, 60).run(x)
+    seen = {}
+
+    def everything_valid(name, v):
+        seen.setdefault(name, []).append(v)
+        return np.zeros(len(v)), np.ones(len(v), dtype=bool)
+
+    monkeypatch.setattr(seq, "stream", lambda p, name, v, f: everything_valid(name, v))
+    monkeypatch.setattr(seq, "hann3c", lambda v, f: everything_valid("hann3c", v))
+    found, _ = seq.tracks(P, x, 60, names=["TFT"])
+    for got, expected in zip(seen["TFT"], (x[:, 0], front.real), strict=True):
+        np.testing.assert_array_equal(got, expected)
+    for got, expected in zip(
+        seen["hann3c"],
+        (x[:, 0], front.real, clarke(x), front),
+        strict=True,
+    ):
+        np.testing.assert_array_equal(got, expected)
+    assert not ready[:43].any() and ready[43:].all()
+    for (_, track), (_, valid) in found.items():
+        expected = ready if track == "front_end" else np.ones(len(x), dtype=bool)
+        np.testing.assert_array_equal(valid, expected)
+
+
+def test_estimators_receive_the_timestamp_of_their_sample(monkeypatch):
+    times = []
+
+    class Probe:
+        def __init__(self, config):
+            pass
+
+        @staticmethod
+        def default_config():
+            return {}
+
+        def update(self, voltage, timestamp):
+            times.append(timestamp)
+            return EstimatorOutput(60.0)
+
+    monkeypatch.setattr(seq.EstimatorRegistry, "get", lambda name: Probe)
+    record = seq.clean_record(P, BALANCED, 60, "tone", 0.7)
+    seq.stream(P, "probe", record.abc[:, 0], 60)
+    np.testing.assert_allclose(times, record.t, atol=1e-12)

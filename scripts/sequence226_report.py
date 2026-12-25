@@ -33,6 +33,8 @@ from openfreqbench.experimental.sequence_signals import SequenceEvent
 from openfreqbench.io.trace_store import file_hash, new_directory, write_json
 
 EVIDENCE = seq.PROTOCOL.parents[1] / "evidencia/sequence226"
+# Added after the confirmation. The registered tables stay in EVIDENCE.
+SUPPLEMENT = EVIDENCE.with_name("sequence226-suplemento")
 FAULT = slice(3000, 6000)
 RATIOS = ("ratio_0.1", "ratio_0.3", "ratio_0.6", "ratio_0.9")
 KEY = ["nominal_hz", "carrier", "case", "method", "window"]
@@ -387,6 +389,13 @@ def simulate(
     return [pd.DataFrame([row for part in parts for row in part[i]]) for i in range(4)]
 
 
+def undefined_shares(rows: pd.DataFrame) -> pd.DataFrame:
+    """Aggregate the share of undefined instants with a valid report."""
+    keys = ["nominal_hz", "carrier", "case", "method", "track"]
+    group = rows.groupby(keys, sort=False)
+    return group.reported.agg(["mean", "min"]).reset_index()
+
+
 def run(split: str, output: Path, workers: int, blocks: int | None) -> Row:
     """Write a new folder with raw trials, tables and hashes."""
     p = seq.load_protocol()
@@ -404,10 +413,7 @@ def run(split: str, output: Path, workers: int, blocks: int | None) -> Row:
     tables["tails"] = tails(trials, planned)
     if planned % 4 == 0:
         tables["quadrants"] = quadrants(trials, planned)
-    keys = ["nominal_hz", "carrier", "case", "method", "track"]
-    tables["undefined"] = (
-        undefined.groupby(keys, sort=False).reported.agg(["mean", "min"]).reset_index()
-    )
+    tables["undefined"] = undefined_shares(undefined)
     result = dict(
         id=p["version"],
         protocol_sha256=seq.PROTOCOL_SHA256,
@@ -527,10 +533,11 @@ def check(workers: int, complete: Path | None, folder: Path = EVIDENCE) -> list[
         for name, expected in manifest["published"].items()
         if file_hash(folder / name) != expected
     ]
+    rebuilt = ("effects", "tails", "quadrants", "display")
     with TemporaryDirectory() as temp:
         fresh = static_tables(p, workers)
-        sample = simulate(p, "confirmation", SAMPLE_BLOCKS, workers)[0]
-        fresh["sample"] = sample
+        sample = simulate(p, "confirmation", SAMPLE_BLOCKS, workers)
+        fresh["sample"], fresh["undefined_sample"] = sample[0], sample[2]
         if complete is not None:
             if (
                 file_hash(complete / "trials.csv.gz")
@@ -541,10 +548,25 @@ def check(workers: int, complete: Path | None, folder: Path = EVIDENCE) -> list[
             trials["reason"] = trials.reason.fillna("")
             fresh["effects"] = effects(trials, p, p["blocks"])
             fresh["tails"] = tails(trials, p["blocks"])
+            fresh["quadrants"] = quadrants(trials, p["blocks"])
+            fresh["display"] = display(
+                round_trip(fresh["effects"], Path(temp)),
+                round_trip(fresh["tails"], Path(temp)),
+            )
+            # The raw trials lack these rows, so repeat the one case that has them.
+            lost = {"near_zero_v1": p["cases"]["near_zero_v1"]}
+            repeated = simulate(
+                p | dict(cases=lost),
+                "confirmation",
+                p["blocks"],
+                workers,
+            )
+            fresh["undefined"] = undefined_shares(repeated[2])
         for name, table in fresh.items():
-            stored = next(folder.glob(f"{name}.csv*"))
+            place = SUPPLEMENT if name == "undefined_sample" else folder
+            stored = next(place.glob(f"{name}.csv*"))
             # Trials keep six digits. Errors of 10 Hz cancel in some interval ends.
-            atol = 1e-5 if name in ("effects", "tails") else 1e-6
+            atol = 1e-5 if name in rebuilt else 1e-6
             found = differences(
                 round_trip(table, Path(temp)),
                 pd.read_csv(stored),
@@ -583,7 +605,11 @@ def timing(repeats: int = 5) -> Row:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", nargs="?", choices=("run", "publish", "timing"))
+    parser.add_argument(
+        "action",
+        nargs="?",
+        choices=("run", "publish", "timing", "sample"),
+    )
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--split", choices=("calibration", "confirmation"))
     parser.add_argument("--output", type=Path)
@@ -599,6 +625,15 @@ def main() -> None:
         print(json.dumps(run(args.split, args.output, args.workers, args.blocks)))
     elif args.action == "publish" and args.run:
         publish(args.run)
+    elif args.action == "sample":
+        rows = simulate(
+            seq.load_protocol(),
+            "confirmation",
+            SAMPLE_BLOCKS,
+            args.workers,
+        )
+        SUPPLEMENT.mkdir(parents=True, exist_ok=True)
+        save(rows[2], SUPPLEMENT / "undefined_sample.csv")
     elif args.action == "timing":
         print(json.dumps(timing()))
     else:

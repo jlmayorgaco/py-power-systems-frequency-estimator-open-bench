@@ -10,10 +10,11 @@ python -m scripts.sequence226_report publish --run artifacts/seq-confirmation
 python -m scripts.sequence226_tables > docs/next/evidencia/sequence226/tables.md
 python -m scripts.sequence226_plot --output docs/next/evidencia/sequence226
 python -m scripts.sequence226_report --check --workers 14
+python -m scripts.sequence226_posthoc --check --workers 14
 python examples/three_phase_sequence.py --plot sequence.svg
 ```
 
-Conviene fijar `OPENBLAS_NUM_THREADS=1` al usar varios procesos. La confirmación procesó 2 880 registros en 895 s con 16 procesos. `--check` recalcula fixtures, formas cerradas, controles, admisión de métodos y los dos primeros bloques. Con `--run` recalcula además todos los intervalos desde los ensayos completos, que no se guardan en el repositorio (solo su huella). No se ejecuta en la CI de cada PR.
+Conviene fijar `OPENBLAS_NUM_THREADS=1` al usar varios procesos. La confirmación procesó 2 880 registros en 895 s con 16 procesos. `--check` recalcula fixtures, formas cerradas, controles, admisión de métodos y los dos primeros bloques. Con `--run` recalcula además intervalos, colas, cuadrantes y tabla registrada desde los ensayos completos, que no se guardan en el repositorio (solo su huella), y repite los 60 bloques de `near_zero_v1` para rehacer `undefined.csv`. No se ejecuta en la CI de cada PR.
 
 ### Orden del prerregistro
 
@@ -22,6 +23,7 @@ Conviene fijar `OPENBLAS_NUM_THREADS=1` al usar varios procesos. La confirmació
 - Antes del protocolo solo se habían visto tonos equilibrados y limpios, para aplicar la regla de admisión.
 - La calibración se ejecutó dos veces (4 bloques y 1 bloque) para probar el código. Su salida no se publica. Entre ambas solo se repartieron los controles entre procesos. No cambió ningún parámetro.
 - Después de la confirmación se añadieron los programas de tablas y figuras. También se amplió a 1e-5 Hz la tolerancia absoluta de `--check` para los intervalos reconstruidos, porque los ensayos se guardan con seis cifras y un extremo casi nulo de `TKEO_DESA2` difería en 2e-6 Hz. Ningún resultado cambió.
+- Tras la revisión del PR se añadió un [suplemento](evidencia/sequence226-suplemento/) no registrado: el experimento de amplitud y las filas sin referencia de los dos primeros bloques. Las tablas de la confirmación no cambian.
 
 ## Qué se mide
 
@@ -56,7 +58,7 @@ La figura equivalente a [50 Hz](evidencia/sequence226/waveforms-50.png) se gener
 | `front_end` | 3 | Los mismos, tras la etapa común |
 | `abc` | 3 | Solo `hann3c_sv`, el mismo demodulador sobre el vector espacial |
 
-**Ningún método registrado admite tres canales.** `DDSRF_PLL`, `DSOGI_FLL` y `SRF_PLL` leen solo la fase a, pese a sus nombres. [access.csv](evidencia/sequence226/access.csv) declara el acceso de los 40 métodos y el motivo de cada exclusión. Entran los que miden un tono limpio a 50 y 60 Hz con error máximo de 0,5 Hz. `IpDFT` usa `hann-v1` y `DSOGI_FLL` usa `normalized-v1`. El resto usa sus valores predeterminados. `hann3c` y `hann3c_sv` no están en el registro.
+**Ningún método registrado admite tres canales.** `DDSRF_PLL`, `DSOGI_FLL` y `SRF_PLL` leen solo la fase a, pese a sus nombres. [access.csv](evidencia/sequence226/access.csv) declara el acceso de los 40 métodos y el motivo de cada exclusión. Su columna `channels_read` se deduce de la marca `is_three_phase` de cada método. No es una lectura observada. Entran los que miden un tono limpio a 50 y 60 Hz con error máximo de 0,5 Hz. `IpDFT` usa `hann-v1` y `DSOGI_FLL` usa `normalized-v1`. El resto usa sus valores predeterminados. `hann3c` y `hann3c_sv` no están en el registro.
 
 La etapa común [`clarke-dsc4-v1`](../../src/openfreqbench/experimental/sequence_frontend.py) aplica Clarke (escala 2/3) y cancela la secuencia negativa con un retardo de un cuarto de ciclo.
 
@@ -74,7 +76,7 @@ La salida conserva la marca de tiempo de la muestra más reciente. La versión p
 - **Inversa independiente.** Ajusta un coseno y un seno por canal y obtiene las secuencias desplazando un tercio de ciclo en aritmética real. No comparte matriz ni código con la síntesis. Los [12 fixtures](evidencia/sequence226/fixtures.csv) (equilibrado, invertido, solo negativa, solo homopolar, mezcla y mezcla con canales cambiados, a 50 y 60 Hz) cumplen 1e-9 pu.
 - **Formas cerradas.** Las [10 comprobaciones](evidencia/sequence226/analytic.csv) cumplen el 5 % registrado: sesgo por retardo (5,000 y 4,167 mHz en la rampa), varianza del ruido, fuga de secuencia negativa y derivada de la fase a.
 - **Causalidad.** Prefijos y cambios futuros dejan intacta la salida anterior. La versión por muestras coincide con la de bloque. Un dato no finito invalida solo las muestras que lo usan.
-- **Orden acb.** Declarado correctamente, da el mismo RMSE que abc en las 12 096 celdas comparadas.
+- **Orden acb.** Declarado correctamente, da el mismo RMSE que abc en las 11 642 celdas puntuadas. Otras 454 no tienen puntuación en ninguno de los dos órdenes. La igualdad es casi segura por construcción, porque la etapa deshace el intercambio antes de calcular. Solo comprueba que la declaración llega a todas las pistas.
 
 ## Resultados
 
@@ -106,7 +108,19 @@ El protocolo no designa celda principal. Registra de antemano que esta nota mues
 
 ### Con los mismos tres canales
 
-`hann3c_sv` es el único contraste con entradas iguales y el único que aísla la etapa. En falta sostenida con tono, la mejora media no pasa de 0,26 mHz. Con rampa, el RMSE sube entre 3,4 y 5,0 mHz, próximo al sesgo teórico del retardo. En los primeros 20 ms tras el despeje sí reduce el error con desequilibrio alto (−29,6 y −22,5 mHz en `ratio_0.9`, a 50 y 60 Hz, con rampa). Para este demodulador, que ya rechaza la secuencia negativa, la etapa aporta poco. Las mejoras frente a la fase a no deben atribuirse a la etapa sin este control. No hay contraste equivalente para los métodos registrados, porque ninguno acepta tres canales.
+`hann3c_sv` es el único contraste con entradas iguales y el único que aísla la etapa.
+
+En las dos ventanas registradas para esta nota:
+
+- **`settled` (200 a 300 ms de falta).** Con tono, la mejora media no pasa de 0,26 mHz. Con rampa, el RMSE sube entre 3,4 y 5,0 mHz, próximo al sesgo teórico del retardo.
+- **`rec_early` (20 a 200 ms tras el despeje).** En `sag_abc`, que incluye un salto de `V1`, **la etapa empeora el RMSE en 31,8 mHz a 50 Hz y 49,8 mHz a 60 Hz** con rampa (33,0 y 51,7 con tono). Es su mayor coste con entradas iguales en estas ventanas. En los demás casos con rampa sube entre 0,3 y 14,4 mHz.
+
+Fuera de la presentación registrada, y elegido después de ver los datos:
+
+- En `transition` (20 a 200 ms de falta), con tono, la mejora llega a 4,28 mHz (`ratio_0.9`, 60 Hz).
+- En `rec_onset` (primeros 20 ms tras el despeje), con rampa, `ratio_0.9` baja 29,6 mHz a 50 Hz y 22,5 a 60 Hz.
+
+Para este demodulador, que ya rechaza la secuencia negativa, la etapa solo ayuda en transitorios con desequilibrio y tiene un coste claro ante un salto de fase. Las mejoras frente a la fase a no deben atribuirse a la etapa sin este control. No hay contraste equivalente para los métodos registrados, porque ninguno acepta tres canales.
 
 ### RMSE medio, en mHz
 
@@ -214,15 +228,30 @@ Cada celda es `phase_a / front_end`, salvo `hann3c_sv`, que es `abc / front_end`
 ## Casos de fallo
 
 - **Referencia casi nula.** Durante `near_zero_v1` casi todos los métodos siguen informando valores válidos, entre el 91 y el 100 % de los instantes. La máscara de un método no avisa de que la referencia no existe.
-- **Recuperación tras ese intervalo.** La etapa entrega 0,02 pu durante la falta, y los métodos con memoria salen peor que con la fase a. `IpDFT` pasa de 482 a 2 044 mHz a 50 Hz y `LKF` de 590 a 7 965. `DynamicPhasor`, `Hilbert_IF` y `TFT` se retiran en la rampa por falta de soporte común.
+- **Entrada casi nula, no un defecto de la etapa.** En `near_zero_v1` la fase a conserva 0,52 pu y la salida de la etapa es de 0,02 pu. Tras el despeje, con rampa, el RMSE medio de `LKF` pasa de 590 a 7 965 mHz a 50 Hz y de 586 a 3 709 a 60 Hz. **La misma pérdida aparece sin la etapa**, según el experimento posterior de la tabla siguiente. A 50 Hz la cifra está además limitada: `LKF` recorta su estado a [40, 80] Hz y toca 40 Hz durante la falta en los 60 bloques. A 60 Hz baja hasta 54,6 Hz sin llegar al límite.
+- `DynamicPhasor`, `Hilbert_IF` y `TFT` se retiran en `near_zero_v1` tras el despeje, en la rampa, por falta de soporte común.
 - **Secuencia invertida.** En `negative_only` la fase a sigue siendo un tono perfecto y sus métodos no detectan nada. Con el orden mal declarado, la etapa selecciona la secuencia equivocada y no hay referencia en todo el registro.
 - **`TKEO_DESA2` no soporta 40 dB de ruido.** Supera la admisión con tono limpio y después tiene errores medios de 9,3 a 16,2 Hz en todas las celdas mostradas. La admisión no predice la tolerancia al ruido.
 - **Desfase entre canales.** Una muestra de retraso en b crea 0,0105 pu de `V2` a 50 Hz y 0,0126 a 60 Hz. Cambia menos de 1 mHz el RMSE con la etapa, salvo en `TKEO_DESA2` a 50 Hz, que falla por 10 Hz.
+
+### Experimento posterior: amplitud de la entrada
+
+**No registrado.** Se añadió tras la revisión, con los 60 bloques de confirmación. La tercera entrada es la fase a sin etapa, reducida a 0,02 pu solo durante la falta y con el mismo ruido. RMSE medio en `rec_early`, rampa, en mHz ([resumen](evidencia/sequence226-suplemento/amplitude.csv), [bloques](evidencia/sequence226-suplemento/amplitude_blocks.csv)):
+
+| Método | Nominal | Fase a | Etapa común | Fase a reducida |
+| --- | ---: | ---: | ---: | ---: |
+| `LKF` | 50 Hz | 590 | 7 965 | 8 006 |
+| `LKF` | 60 Hz | 586 | 3 709 | 3 720 |
+| `IpDFT` | 50 Hz | 482 | 2 044 | 1 720 |
+| `IpDFT` | 60 Hz | 460 | 1 971 | 1 663 |
+
+En `LKF` la amplitud reproduce toda la pérdida. En `IpDFT` reproduce la mayor parte. No se probó con otros métodos.
 
 ## Límites
 
 - Un solo extractor, con nominal fija. No representa a los PLL trifásicos publicados.
 - Tres canales con ruido independiente promedian ruido. En la salida escalar la varianza baja a 0,333 (50 Hz) y 0,282 (60 Hz) de la de un canal. Parte de la mejora es ese promedio.
+- **50 y 60 Hz no son comparables entre sí para la mayoría de los métodos.** De los 16 registrados, 13 no tienen parámetro `nominal_hz` y conservan la nominal de clase de 60 Hz en los registros de 50 Hz. Por ejemplo, `DDSRF_PLL` promedia sobre `round(fs/60)` muestras. Solo `DynamicPhasor`, `SOGI_PLL` y `TFT` reciben la nominal real. La etapa y los demoduladores del estudio también.
 - Sin armónicos, componente continua, ganancias desiguales, transformadores ni modelo de instrumento.
 - Solo 40 dB, un ángulo de `V2` y eventos siempre a media muestra.
 - Los casos, portadoras y nominales comparten fase y ruido. No son repeticiones independientes. Los intervalos son puntuales, sin corrección por multiplicidad.
@@ -231,8 +260,9 @@ Cada celda es `phase_a / front_end`, salvo `hann3c_sv`, que es `abc / front_end`
 
 ## Decisiones pendientes
 
-1. Revisión independiente de cada referencia y de cada intervalo sin referencia.
-2. Umbral de 0,05 pu y profundidades, razones y duraciones, con una fuente o un requisito.
-3. Si la etapa debe seguir en `experimental` o adaptarse a la frecuencia.
+1. Quién hace la revisión independiente de cada referencia y de cada intervalo sin referencia.
+2. Fuente o requisito para el umbral de 0,05 pu y para las magnitudes de los huecos.
+3. Si un estudio a 50 Hz debe exigir métodos que acepten la frecuencia nominal.
 4. Si conviene registrar un estimador trifásico, que permitiría contrastes con entradas iguales en la pista `abc`.
 5. Si los escenarios deben tener identidad propia en el registro. Hacerlo altera la huella que exige la reproducción estricta de [#238](CATALOGO238.md).
+6. Si la etapa debe seguir en `experimental` o adaptarse a la frecuencia.
