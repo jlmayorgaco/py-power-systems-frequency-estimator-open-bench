@@ -27,6 +27,7 @@ Output directory layout:
 from __future__ import annotations
 
 import contextlib
+from dataclasses import asdict
 import json
 from pathlib import Path
 import time
@@ -225,20 +226,27 @@ def _build_pair_report(
             row[key] = v.get("value") if isinstance(v, dict) else None
         per_seed.append(row)
 
+    tuning: dict[str, Any] = {
+        "best_params": pair.tuning.best_params,
+        "best_score_hz": pair.tuning.best_score,
+        "n_candidates": pair.tuning.n_candidates,
+        "n_eval_seeds": pair.tuning.n_eval_seeds,
+    }
+    # Added only on failure, so failure-free reports keep their previous shape.
+    if pair.tuning.failures:
+        tuning["status"] = pair.tuning.status
+        tuning["n_failed_trials"] = pair.tuning.n_failed_trials
+        tuning["failures"] = [asdict(f) for f in pair.tuning.failures]
+
     return {
         "schema_version": "2.0",
         "timestamp": ts,
         "scenario_id": pair.scenario_id,
         "method_id": pair.method_id,
-        "n_runs": n_runs,
+        "n_runs": 0 if pair.tuning.status == "no_result" else n_runs,
         "seed_start": seed_start,
         "estimator": pair.estimator_desc,
-        "tuning": {
-            "best_params": pair.tuning.best_params,
-            "best_score_hz": pair.tuning.best_score,
-            "n_candidates": pair.tuning.n_candidates,
-            "n_eval_seeds": pair.tuning.n_eval_seeds,
-        },
+        "tuning": tuning,
         "aggregated": pair.aggregated,
         "per_seed": per_seed,
     }
@@ -259,6 +267,9 @@ def _build_summary(
             "tune_score_hz": pair.tune_score,
             "n_runs": pair.n_runs,
         }
+        if pair.tuning.failures:
+            entry["tune_status"] = pair.tuning.status
+            entry["tune_failed_trials"] = pair.tuning.n_failed_trials
         for metric in ("RMSE_HZ", "MAE_HZ", "FE_MAX_MHZ", "TIME_PER_SAMPLE_US"):
             block = agg.get(metric, {})
             entry[f"{metric}_mean"] = block.get("mean")
@@ -321,6 +332,14 @@ def _print_table(result: SmokeResult) -> None:
             _f(tps),
         )
     console.print(tbl)
+    for pair in result.pairs:
+        if pair.tuning.failures:
+            note = " - no result, pair not run" if pair.n_runs == 0 else ""
+            console.print(
+                f"[yellow]{pair.scenario_id} x {pair.method_id}: "
+                f"{pair.tuning.n_failed_trials}/{pair.tuning.n_candidates} "
+                f"tuning trials failed{note}[/yellow]",
+            )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -399,6 +418,8 @@ def _generate_smoke_plots(
         for col, est_id in enumerate(result.estimators):
             pair = result.get_pair(scen_id, est_id)
             if pair is None or scen_id not in scenario_waveforms:
+                continue
+            if pair.tuning.status == "no_result":
                 continue
             wf = scenario_waveforms[scen_id]
             try:

@@ -23,6 +23,7 @@ from collections.abc import Callable
 import contextlib
 from dataclasses import dataclass, field
 import itertools
+import logging
 from typing import Any
 
 import numpy as np
@@ -34,6 +35,9 @@ from openfreqbench.metrics.frequency import MetricConfig
 from openfreqbench.runners.trace_runner import TraceResult, TraceRunner
 from openfreqbench.scenarios._base import ScenarioBase
 from openfreqbench.stats.aggregate import aggregate_monte_carlo
+from openfreqbench.tuning.models import TuningFailure
+
+log = logging.getLogger("ofb.runners.smoke_benchmark")
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Result dataclasses
@@ -48,6 +52,12 @@ class TuningResult:
     best_score: float  # RMSE_HZ on tuning seeds
     n_candidates: int  # total grid combos evaluated
     n_eval_seeds: int
+    failures: tuple[TuningFailure, ...] = ()  # one per failed candidate
+    status: str = "ok"  # "no_result": every candidate failed
+
+    @property
+    def n_failed_trials(self) -> int:
+        return len(self.failures)
 
 
 @dataclass
@@ -119,6 +129,11 @@ def _grid_search(
     perturbations), averages RMSE, returns TuningResult.
 
     The objective is estimator.suggested_objective() — defaults to RMSE_HZ.
+
+    A candidate that fails to configure, or fails on any seed, is recorded in
+    ``TuningResult.failures`` and cannot be selected. If all candidates fail,
+    the result has ``status="no_result"``, empty ``best_params``, a NaN score,
+    and the estimator keeps its original parameters.
     """
     definitions = estimator.tuning_ranges()
     n_candidates = 0
@@ -144,11 +159,36 @@ def _grid_search(
             nominal_vals[attr] = getattr(scenario, attr)
 
     best_score = float("inf")
-    best_cfg = estimator._params.copy()
+    original_cfg = estimator._params.copy()
+    best_cfg = original_cfg
+    failures: list[TuningFailure] = []
+    method_id = getattr(estimator, "NAME", type(estimator).__name__)
+
+    def _record(
+        params: dict[str, Any],
+        stage: str,
+        error: Exception,
+        seed: int | None = None,
+    ) -> None:
+        failures.append(
+            TuningFailure.from_exception(method_id, params, stage, error, seed),
+        )
+        log.warning(
+            "%s: trial failed at %s with params=%s: %s: %s",
+            method_id,
+            stage,
+            params,
+            type(error).__name__,
+            error,
+        )
 
     for vals in combos:
         cfg_candidate = dict(zip(param_names, vals))
-        estimator.set_params(**cfg_candidate)
+        try:
+            estimator.set_params(**cfg_candidate)
+        except Exception as exc:
+            _record(cfg_candidate, "configure", exc)
+            continue
         _inject_fs_hint(estimator, scenario)
         seed_scores = []
         for i in range(n_eval_seeds):
@@ -161,35 +201,44 @@ def _grid_search(
                 seed=seed,
                 base_params=nominal_vals,
             )
+            stage = "build"
             try:
                 waveform = scenario.build()
                 _inject_fs_hint(estimator, scenario)
+                stage = "run"
                 f_hat = estimator.run(waveform.v)
+                stage = "metric"
                 wu = int(max(0.0, cfg.warm_up_s) * waveform.state.fs_hz)
                 n_sig = min(len(f_hat), len(waveform.f_true))
-                if n_sig > wu + 2:
-                    err = f_hat[wu:n_sig] - waveform.f_true[wu:n_sig]
-                    score = float(np.sqrt(np.mean(np.asarray(err, dtype=float) ** 2)))
-                    if np.isfinite(score):
-                        seed_scores.append(score)
-            except Exception:
-                continue
-
-        mean_score = float(np.mean(seed_scores)) if seed_scores else float("inf")
-        if mean_score < best_score:
-            best_score = mean_score
-            best_cfg = cfg_candidate.copy()
+                if n_sig <= wu + 2:
+                    raise ValueError("Too few samples after warm-up to score")
+                err = f_hat[wu:n_sig] - waveform.f_true[wu:n_sig]
+                score = float(np.sqrt(np.mean(np.asarray(err, dtype=float) ** 2)))
+                if not np.isfinite(score):
+                    raise ValueError("Objective returned a nonfinite score")
+                seed_scores.append(score)
+            except Exception as exc:
+                _record(cfg_candidate, stage, exc, seed)
+                break
+        else:
+            mean_score = float(np.mean(seed_scores)) if seed_scores else float("inf")
+            if mean_score < best_score:
+                best_score = mean_score
+                best_cfg = cfg_candidate.copy()
 
     # Restore nominal scenario state
     for attr, val in nominal_vals.items():
         setattr(scenario, attr, val)
 
+    no_result = len(failures) == n_candidates
     estimator.set_params(**best_cfg)
     return TuningResult(
-        best_params=best_cfg,
-        best_score=best_score,
+        best_params={} if no_result else best_cfg,
+        best_score=float("nan") if no_result else best_score,
         n_candidates=n_candidates,
         n_eval_seeds=n_eval_seeds,
+        failures=tuple(failures),
+        status="no_result" if no_result else "ok",
     )
 
 
@@ -319,6 +368,21 @@ class SmokeBenchmarkRunner:
                     cfg=self.cfg,
                     perturb_specs=perturb_specs,
                 )
+
+                if tuning.status == "no_result":
+                    # No configuration was selected, so there is nothing to run.
+                    pairs.append(
+                        PairResult(
+                            scenario_id=scen_cfg.id,
+                            method_id=est_cfg.id,
+                            n_runs=0,
+                            tuning=tuning,
+                            traces=[],
+                            aggregated={},
+                            estimator_desc=estimator.__class__.descriptor(),
+                        ),
+                    )
+                    continue
 
                 # ── Step 2: Reset scenario to nominal params ──────────────────
                 if scen_cfg.params:
