@@ -1,0 +1,9 @@
+role,stratum,method,blocks,updated_share,retained_share,substitute_share,invalid_share,unknown_share,updates_per_block_median,updated_rmse_median_hz,retained_rmse_median_hz,age_median_ms,age_max_ms
+exploratory,F32,ZeroCrossing.measured-v1,60,0.012,0.988,0,0,0,60,0.0257958467,0.0258856451,4.1,8.3
+exploratory,F06,ZeroCrossing.measured-v1,60,0.0122233333,0.987776667,0,0,0,61,0.0340787454,0.0507687696,4,8.3
+exploratory,F31,ZeroCrossing.measured-v1,60,0.0122,0.9878,0,0,0,61,0.0718796452,0.119165308,4,8.2
+exploratory,F16,ZeroCrossing.measured-v1,60,0.012,0.988,0,0,0,60,0.0174433124,0.0176145947,4.1,8.3
+exploratory,F21,ZeroCrossing.measured-v1,60,0.0118833333,0.988116667,0,0,0,59,0.0263769443,0.0265538239,4.2,14.2
+exploratory,F34,ZeroCrossing.measured-v1,60,0.01184,0.98816,0,0,0,59,1.26083168,1.24126453,4.2,14.9
+exploratory,F35,ZeroCrossing.measured-v1,60,0.0118433333,0.988156667,0,0,0,59,1.34535516,1.3274641,4.2,14.9
+exploratory,N03,ZeroCrossing.measured-v1,60,0.01184,0.98816,0,0,0,59,1.26497231,1.24521553,4.2,14.9

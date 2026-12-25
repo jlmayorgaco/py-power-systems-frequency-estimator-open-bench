@@ -1,0 +1,26 @@
+{
+  "protocol": "tail-280-v1",
+  "protocol_sha256": "3ca3ff16463252ae262ae225d3d0b3b854f7c7624ff13495569e2321962be275",
+  "seed": 2801225,
+  "blocks": 60,
+  "records": 480,
+  "seconds": 1457,
+  "workers": 18,
+  "python": "3.13.14",
+  "numpy": "2.5.5",
+  "platform": "Windows",
+  "sha256_of_uncompressed_text": {
+    "blocks.csv": "bbbaa9e41be839f956170dd548b33ed05f9f7980cda0a9246ed157065530e8d5",
+    "windows.csv": "6c2830f71f040472444a366e371a6b505ec0ca6e861977060a4d539744c3742f",
+    "missing.csv": "880f94bca3e1d97c2856ad4fa469e551f05e987d4959ef6dcfb5c5d38f7fd5de",
+    "held.csv": "ef60b6f8fe1ed8460d901cb8aab7b6d069a60718893559b2fe06ed2443c4fe1f",
+    "inputs.csv": "891e0d7168e952a64e5df6e8a766aaaa623fda99ae7d773a6d190345e21eed70",
+    "primary.csv": "3e80107f13de9c0b669e0aa29b7ca15562d817502a124b77e32850f439863458",
+    "contrasts.csv": "aec6ded70ed4404ce62d9adf3ef183db1ed22b90e4b0ae71e1e7e52516803729",
+    "cells.csv": "f871cc916ff3dcc2a38a5d95fed9c1086aa804bf414b7a5ba76b31e629b3246c",
+    "rankings.csv": "3d7b21a6da0e2b6beee50d5405845cba5c3a46e5a649a99aa3a53c52b74dcad7",
+    "ranking_agreement.csv": "91de766327b981bef4f23c91ae46e4fa376e389120392396c04e9d2aa35198db",
+    "missingness.csv": "20df00b9c09062df62996ec316eddb54e5bbc1bb6e738a326c9a21615ca6f673",
+    "overlap.csv": "308ff144842550ada1ea2de054728991cbbb8ba34f582c9b86d851e8ada92b0e"
+  }
+}

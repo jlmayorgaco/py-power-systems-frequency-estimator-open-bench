@@ -1,0 +1,37 @@
+role,comparison,a,b,kendall_tau,neighbours_not_separated
+exploratory,q99 order against mean RMSE order,F32,F32,0.983333333,0
+exploratory,q99 order against mean RMSE order,F06,F06,0.9,1
+exploratory,q99 order against mean RMSE order,F31,F31,0.716666667,11
+exploratory,q99 order against mean RMSE order,F16,F16,0.883333333,6
+exploratory,q99 order against mean RMSE order,F21,F21,0.933333333,6
+exploratory,q99 order against mean RMSE order,F34,F34,0.85,5
+exploratory,q99 order against mean RMSE order,F35,F35,0.85,4
+exploratory,q99 order against mean RMSE order,N03,N03,,5
+exploratory,q99 order between strata,F32,F06,0.233333333,
+exploratory,q99 order between strata,F32,F31,0.2,
+exploratory,q99 order between strata,F32,F16,0.466666667,
+exploratory,q99 order between strata,F32,F21,0.35,
+exploratory,q99 order between strata,F32,F34,0.3,
+exploratory,q99 order between strata,F32,F35,0.3,
+exploratory,q99 order between strata,F32,N03,0.1,
+exploratory,q99 order between strata,F06,F31,0.7,
+exploratory,q99 order between strata,F06,F16,0.233333333,
+exploratory,q99 order between strata,F06,F21,0.0833333333,
+exploratory,q99 order between strata,F06,F34,0,
+exploratory,q99 order between strata,F06,F35,-0.0333333333,
+exploratory,q99 order between strata,F06,N03,-0.2,
+exploratory,q99 order between strata,F31,F16,0.233333333,
+exploratory,q99 order between strata,F31,F21,0.15,
+exploratory,q99 order between strata,F31,F34,0.1,
+exploratory,q99 order between strata,F31,F35,0.0666666667,
+exploratory,q99 order between strata,F31,N03,-0.1,
+exploratory,q99 order between strata,F16,F21,0.483333333,
+exploratory,q99 order between strata,F16,F34,0.466666667,
+exploratory,q99 order between strata,F16,F35,0.4,
+exploratory,q99 order between strata,F16,N03,0.266666667,
+exploratory,q99 order between strata,F21,F34,0.883333333,
+exploratory,q99 order between strata,F21,F35,0.816666667,
+exploratory,q99 order between strata,F21,N03,0.683333333,
+exploratory,q99 order between strata,F34,F35,0.933333333,
+exploratory,q99 order between strata,F34,N03,0.8,
+exploratory,q99 order between strata,F35,N03,0.766666667,
