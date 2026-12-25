@@ -44,6 +44,11 @@ def models_cmd(
         check = row["qualification"]
         codes = ", ".join(reason["code"] for reason in check["reasons"])
         typer.echo(f"{row['name']} {check['status']} | {codes or 'none'}")
+    for row in result["models"]:
+        for item in row["failures"]:
+            typer.echo(
+                f"Failure {row['name']} | {item['stage']} | {item['type']}: {item['message']}",
+            )
     typer.echo("Memory | parameter bytes | fit peak bytes | stream peak bytes")
     for row in result["models"]:
         memory = row["memory"] or {}

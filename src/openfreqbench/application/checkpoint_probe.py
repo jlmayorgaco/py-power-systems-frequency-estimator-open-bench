@@ -35,7 +35,7 @@ def prepare_checkpoint(path: Path | None) -> tuple[Any | None, dict[str, Any]]:
         "method": "PI_GRU",
         "model_family": "Conv1d-GRU-attention frequency regressor",
         "inference": "CPU eval, sliding scalar voltage window",
-        "training_procedure": "unknown",
+        "training_procedure": "unverified",
         "device": "cpu",
         "window_samples": 100,
         "input_shape": [1, 100, 1],
@@ -43,11 +43,11 @@ def prepare_checkpoint(path: Path | None) -> tuple[Any | None, dict[str, Any]]:
         "num_layers": 2,
         "hop_samples": 1,
         "future_samples": 0,
-        "training_recipe": "unknown",
-        "training_seed": "unknown",
+        "training_recipe": "unverified",
+        "training_seed": "unverified",
         "training_license": "unknown",
         "independent_split": "unknown",
-        "input_scaling": "unknown",
+        "input_scaling": "unverified",
         "scoring_approved": False,
     }
 

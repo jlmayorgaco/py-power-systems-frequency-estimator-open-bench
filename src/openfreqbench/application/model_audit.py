@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from copy import copy
+from functools import partial
 import hashlib
 from pathlib import Path
 import platform
@@ -23,25 +24,22 @@ from openfreqbench.application.model_inventory import (
     weight_identity,
 )
 from openfreqbench.application.model_provenance import (
+    AUDIT_SEED,
+    AUDIT_TONES,
     Evaluation,
     deliver,
     heldout_tones,
     provenance_record,
     qualify,
     score_tones,
+    stimulus,
 )
 from openfreqbench.estimators.registry import EstimatorRegistry
 
 FS = 10_000
-TONES = (57, 60, 63)
-SEED = 231420
+TONES = AUDIT_TONES
+SEED = AUDIT_SEED
 Row = dict[str, Any]
-
-
-def stimulus(hz: int, count: int, seed: int = SEED) -> NDArray[np.float64]:
-    """An evaluation-only phase draw shared across all three frequencies."""
-    phase = np.random.Generator(np.random.PCG64(seed)).uniform(-np.pi, np.pi)
-    return np.cos(2 * np.pi * hz * np.arange(count, dtype=np.float64) / FS + phase)
 
 
 def _digest(values: NDArray[Any]) -> str:
@@ -59,6 +57,10 @@ def _deliver(
         outputs[i] = item.frequency_hz, item.valid
     elapsed = perf_counter_ns() - start
     return outputs, elapsed
+
+
+def _failure(stage: str, exc: Exception) -> Row:
+    return {"stage": stage, "type": type(exc).__name__, "message": str(exc)}
 
 
 def _probe(model: Any, card: Row, seed: int) -> tuple[list[Row], float]:
@@ -118,6 +120,7 @@ def _inspect(card: Row, weights: Path | None, seed: int, output: Path) -> Row:
         preparation_ms=None,
         inference_us_per_sample=None,
         accuracy_evidence=False,
+        failures=[],
     )
     if card["future_samples"] != 0:
         row.update(
@@ -145,15 +148,9 @@ def _inspect(card: Row, weights: Path | None, seed: int, output: Path) -> Row:
         if card["kind"] in {"random_features", "checkpoint"}:
             row["weight_identity"] = weight_identity(model)
         probes, cost = _probe(model, card, seed)
-    except (
-        ImportError,
-        ValueError,
-        RuntimeError,
-        OSError,
-        ArithmeticError,
-        np.linalg.LinAlgError,
-    ) as exc:
-        row["reason"] = str(exc)
+    except Exception as exc:  # One failing model must not hide the others.
+        row["reason"] = str(exc) or type(exc).__name__
+        row["failures"].append(_failure("inspection", exc))
         return row
     if card["kind"] == "random_features":
         params = model._model
@@ -213,25 +210,48 @@ def _memory(row: Row, model: Any, voltage: NDArray[np.float64]) -> Row:
 
 
 def _assess(row: Row, weights: Path | None, tones: dict[str, Evaluation]) -> None:
-    """Attach provenance, eligibility, memory and held-out errors to an audited row."""
-    model: Any = None
-    if row["status"] == "available":
+    """Attach provenance, eligibility, memory and held-out errors to an audited row.
+
+    A failure is recorded with its stage. The remaining stages and models still run.
+    """
+
+    def attempt(stage: str, run: Callable[[], Any]) -> Any:
+        try:
+            return run()
+        except Exception as exc:
+            row["failures"].append(_failure(stage, exc))
+            return None
+
+    def build() -> Any:
         if row["kind"] == "checkpoint":
-            model, _ = prepare_checkpoint(weights)
-        else:
-            model = EstimatorRegistry.build(row["name"])
-    record = provenance_record(row, model, row.get("checkpoint"))
-    row.update(
-        provenance=record,
-        qualification=qualify(record, tones["clean"], model, row["reason"]),
-        memory=None,
-        heldout=None,
+            return prepare_checkpoint(weights)[0]
+        return EstimatorRegistry.build(row["name"])
+
+    checkpoint = row.get("checkpoint")
+    model = attempt("construction", build) if row["status"] == "available" else None
+    record = attempt("provenance", lambda: provenance_record(row, model, checkpoint))
+    if record is None:
+        record = provenance_record(row, None, checkpoint)
+    check = attempt(
+        "eligibility",
+        lambda: qualify(record, tones["clean"], model, row["reason"]),
     )
+    if check is None:
+        failure = row["failures"][-1]
+        detail = f"{failure['type']}: {failure['message']}"
+        reasons = [{"code": "execution_failed", "detail": detail}]
+        check = {"status": "diagnostic_only", "evaluation": None, "reasons": reasons}
+    row.update(provenance=record, qualification=check, memory=None, heldout=None)
     # Checkpoints have no training split, so a held-out error would be misleading.
     if model is None or row["kind"] == "checkpoint":
         return
-    row["heldout"] = {name: score_tones(model, case) for name, case in tones.items()}
-    row["memory"] = _memory(row, model, tones["clean"].voltages[0])
+    scores = {
+        name: attempt(f"heldout/{name}", partial(score_tones, model, case))
+        for name, case in tones.items()
+    }
+    row["heldout"] = {name: score for name, score in scores.items() if score}
+    voltage = tones["clean"].voltages[0]
+    row["memory"] = attempt("memory", lambda: _memory(row, model, voltage))
 
 
 def read_fitted_arrays(folder: Path, row: Row) -> dict[str, NDArray[Any]]:
@@ -264,7 +284,7 @@ def inspect_models(output: Path, weights: Path | None = None, seed: int = SEED) 
     for row in rows:
         _assess(row, weights, tones)
     return dict(
-        schema="ofb-model-audit-v1",
+        schema="ofb-model-audit-v2",
         openfreqbench=__version__,
         python=platform.python_version(),
         numpy=np.__version__,

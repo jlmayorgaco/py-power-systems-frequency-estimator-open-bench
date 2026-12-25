@@ -37,6 +37,11 @@ def _evidence(models: list[dict[str, Any]]) -> str:
         ]
         for row in models
     ]
+    failures = [
+        [row["name"], item["stage"], item["type"], item["message"]]
+        for row in models
+        for item in row["failures"]
+    ]
     keys = ("parameter_bytes", "fit_peak_bytes", "stream_peak_bytes")
     memory = [
         [row["name"], *((row["memory"] or {}).get(key) for key in keys)]
@@ -61,6 +66,12 @@ def _evidence(models: list[dict[str, Any]]) -> str:
             "Every refusal keeps its reason. Diagnostic-only models stay in this report.",
             ("Estimator", "Status", "Reasons"),
             exclusions,
+        )
+        + _table(
+            "Failures",
+            "Stages that raised an exception. The other stages and models still ran.",
+            ("Estimator", "Stage", "Type", "Message"),
+            failures,
         )
         + _table(
             "Memory",
