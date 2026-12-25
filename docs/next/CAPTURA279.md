@@ -125,6 +125,7 @@ El [diagnóstico](evidencia/capture279/diagnosis.csv) de las 263 pérdidas del U
 - Los umbrales de 5 Hz, 0,1 Hz y 200 muestras son provisionales. El de 5 Hz se fijó sabiendo que el mayor error archivado de un ensayo capturado era 3,573 Hz.
 - Las celdas de los dos ruidos comparten sorteos y no se suman como independientes. Sin ruido cambian dos recuentos en un registro: 623 en el UKF y 717 en el EKF, ambos con ajuste y RMS y estado desplazado.
 - 0 pérdidas en 720 es compatible con una tasa de hasta el 0,5 %.
+- La huella de una entrada depende del último bit del seno de cada plataforma. En el contenedor Linux de la integración continua las entradas de #212 no la reproducen. `known` la exige. `--check` y las pruebas comparan los resultados con una tolerancia.
 - Las semillas son públicas y no hubo revisión independiente. Falta esa revisión antes de cerrar #279.
 
 ## Decisiones para el mantenedor

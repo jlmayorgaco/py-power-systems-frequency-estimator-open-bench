@@ -175,7 +175,8 @@ def test_archived_loss_is_a_startup_loss(seed: str) -> None:
     row = next(
         r for r in rows if (r["seed"], r["slope"], r["noise"]) == (seed, "0", "clean")
     )
-    found = study.known_failure(row)
+    # The hash depends on the last bit of the platform sine. The numbers below do not.
+    found = study.known_failure(row, exact=False)
     archived = next(
         r
         for r in study.read_csv(study.ARCHIVE / "diagnostic.csv")
@@ -183,6 +184,7 @@ def test_archived_loss_is_a_startup_loss(seed: str) -> None:
     )
     assert found["scored_min_hz"] == pytest.approx(float(archived["min_hz"]), abs=1e-4)
     assert found["scored_max_hz"] == pytest.approx(float(archived["max_hz"]), abs=1e-3)
+    assert found["peak_pu"] == pytest.approx(float(archived["peak_pu"]), rel=1e-12)
     assert found["max_difference_hz"] < 1e-3
     assert found["leaves_band_ms"] < 1000 / 60
     assert found["shipped_sound"] == 1
