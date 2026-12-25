@@ -14,6 +14,10 @@
 - Withdraw samples without an in-band estimate in IpDFT, FFTPeak, RDFT and WLS with `validity_policy: in-band-v1`. Frequencies do not change and the default `legacy-v1` keeps the published masks. See [coverage, error and limits](docs/next/VALIDEZ304.md).
 - Check rolling state, covariance, signed derivatives, missing data and archived source identity. The [milestone index](docs/next/V0.5.0.md) links the review records and performance measurements.
 
+### Changed
+
+- `ofb list`, estimator descriptors and the catalog now label `WLS` as family `Spectral` with complexity O(N), in place of `Recursive` and O(N²). Its outputs, `family_path` and the frozen protocol records are unchanged.
+
 ## [0.4.0] - 2026-12-19
 
 ### Added

@@ -498,7 +498,7 @@
     {
       "id": "WLS",
       "kind": "method",
-      "family": "Recursive",
+      "family": "Spectral",
       "input": "voltage samples",
       "status": "matrix run",
       "source": "src/openfreqbench/estimators/monophasic/f3_recursive/windowed_ls.py",
