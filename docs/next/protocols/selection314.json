@@ -1,0 +1,45 @@
+{
+  "id": "selection314-v1",
+  "issue": 314,
+  "registered": "Written after reading the code and the #308 and #304 notes, before running any candidate under the rule.",
+  "policy": "measured-support-v1",
+  "default_policy": "legacy-v1",
+  "scope": "Grid search of SmokeBenchmarkRunner (ofb smoke). legacy-v1 stays bit for bit. Estimators, metrics, the metric window and the Monte Carlo runs after tuning do not change.",
+  "constants": {
+    "minimum_coverage": 0.95,
+    "probe_time_scale": 0.95,
+    "probe_tolerance_hz": 1e-9
+  },
+  "rule": {
+    "path": "reset(), then one update() per sample, with the estimator's validity_policy as configured",
+    "support": "Sample i is supported when update() returns valid=True with a finite frequency, or when sample i-1 is supported and the delivered frequency is bitwise equal to it. Computed from the first sample of the record.",
+    "score": "RMSE against f_true over the supported samples after warm-up, averaged over the tuning seeds. Lowest wins; the first in grid order wins a tie, as in legacy-v1.",
+    "coverage": "Supported samples after warm-up divided by all samples after warm-up. A candidate below minimum_coverage on any tuning seed is a failed trial with stage 'support'.",
+    "probe": "First tuning seed only, for candidates that pass coverage. The voltage is read at time probe_time_scale*t by linear interpolation, so every frequency in it falls by 5 % (60 Hz becomes 57 Hz). If every supported sample after warm-up differs from the original output by at most probe_tolerance_hz, the candidate is a failed trial with stage 'probe'.",
+    "no_candidate": "The pair ends as no_result, as in #303."
+  },
+  "reasons": {
+    "both_criteria": "By reading the code: FFTPeak with window 64 already returns valid=False, so coverage is enough. DynamicPhasor with order 0 returns valid=True, so only the probe can detect it.",
+    "held_samples": "Refinement of the proposed rule. Goertzel marks valid only the last sample of each block and holds the value in between. Counting only valid=True would disqualify it at every window. A stale held value is scored, so holding gives no advantage. A value that was never marked valid is not supported.",
+    "minimum_coverage": "The 95 % limit already used by #209 and #304. It also bounds how much of an event a candidate can leave unscored.",
+    "probe_time_scale": "A change of time scale needs no knowledge of the scenario parameters. Slowing down keeps every read inside the record.",
+    "probe_tolerance_hz": "Rounding of a constant near 60 Hz is about 1e-14 Hz. A working method moves by about 3 Hz. The tolerance does not judge accuracy."
+  },
+  "cases": {
+    "fs_hz": 10000,
+    "warm_up_s": 0.1,
+    "tuning_seeds": [0],
+    "methods": "all 40 registered, default configuration, full tuning grid",
+    "tone": {"scenario": "G1_E1_1_Pure_60Hz", "params": {"T_s": 1.0}},
+    "step": {"scenario": "G2_E1_FreqStep", "params": {}},
+    "long_tone": {"scenario": "G1_E1_1_Pure_60Hz", "params": {}, "methods": ["DynamicPhasor", "Goertzel", "IpDFT", "TFT", "WLS", "FFTPeak"]},
+    "recipe": "examples/quick_smoke_3x3.yaml under both policies",
+    "identity": "legacy-v1 against origin/main at c94145e, excluding timings"
+  },
+  "expected": [
+    "FFTPeak window 64 fails at support and DynamicPhasor order 0 fails at probe, on every case.",
+    "Side effect: with 1 s records a window that fills after 0.145 s (1450 samples) fails at support, although it measures. This affects windows of 2048 and 4096 samples. On the 5 s tone the limit is 0.345 s and only 4096 fails. Raising metrics.warm_up_s admits them.",
+    "Baseline_Passthrough has no grid, so nothing is selected or disqualified."
+  ],
+  "report": "Every method and case, including unchanged ones, no_result pairs, any disqualified candidate that does respond to the input, and the runtime of both policies. Constants will not be changed after seeing the results; a change needs a new policy name."
+}
