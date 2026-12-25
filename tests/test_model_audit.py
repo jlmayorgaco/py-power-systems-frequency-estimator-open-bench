@@ -41,6 +41,18 @@ def test_cli_model_report_recovery_and_tampering(tmp_path):
         if row["kind"] == "random_features":
             recovered = audit.read_fitted_arrays(destination, row)
             assert {"encoder.0", "intercept", "readout"} <= recovered.keys()
+        # No confirmation split is registered, so nothing is accuracy-qualified.
+        learned = row["provenance"]["learned"]
+        expected = "diagnostic_only" if learned else "not_applicable"
+        assert row["qualification"]["status"] == expected
+        assert row["qualification"]["reasons"]
+        assert row["memory"]["stream_peak_bytes"] > 0
+        assert set(row["heldout"]) == {"clean", "30dB"}
+    page = (destination / "index.html").read_text(encoding="utf8")
+    for title in ("Accuracy eligibility", "Memory", "Held-out tones"):
+        assert f"<h2>{title}</h2>" in page
+    assert "weights_unavailable: missing_checkpoint" in page
+    assert "confirmation_unregistered" in result.output
     row = next(item for item in manifest["models"] if item["name"] == "MLP_Window")
     row["weight_identity"]["sha256"] = "0" * 64
     with pytest.raises(ValueError, match="identity"):

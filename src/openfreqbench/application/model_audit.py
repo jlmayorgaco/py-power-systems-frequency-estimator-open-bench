@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from copy import copy
 import hashlib
 from pathlib import Path
 import platform
 from time import perf_counter_ns
+import tracemalloc
 from typing import Any
 
 import numpy as np
@@ -18,6 +21,14 @@ from openfreqbench.application.model_inventory import (
     inventory,
     validate_learned_evidence,
     weight_identity,
+)
+from openfreqbench.application.model_provenance import (
+    Evaluation,
+    deliver,
+    heldout_tones,
+    provenance_record,
+    qualify,
+    score_tones,
 )
 from openfreqbench.estimators.registry import EstimatorRegistry
 
@@ -168,6 +179,61 @@ def _inspect(card: Row, weights: Path | None, seed: int, output: Path) -> Row:
     return row
 
 
+def _peak_bytes(run: Callable[[], Any]) -> tuple[Any, int | None]:
+    """Peak Python and NumPy allocations of one call, outside every timed pass."""
+    if tracemalloc.is_tracing():
+        return run(), None
+    tracemalloc.start()
+    try:
+        value = run()
+        return value, tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+
+def _memory(row: Row, model: Any, voltage: NDArray[np.float64]) -> Row:
+    """Report parameter storage, an uncached fit and one stream separately."""
+    memory: Row = {"parameter_bytes": None, "fit_peak_bytes": None}
+    if row["kind"] == "random_features":
+        fitted = model._model
+        memory["parameter_bytes"] = 8 + sum(
+            a.nbytes for a in (*fitted.encoder, fitted.readout)
+        )
+        # The cached result would hide both the cost and a change in the fit.
+        fit = type(model)._calibrate.__wrapped__
+        again, memory["fit_peak_bytes"] = _peak_bytes(
+            lambda: fit(type(model), model._fs, model._length, model._stride),
+        )
+        refitted = copy(model)
+        refitted._model = again
+        memory["refit_identical"] = weight_identity(refitted) == weight_identity(model)
+    model.reset()
+    _, memory["stream_peak_bytes"] = _peak_bytes(lambda: deliver(model, voltage, FS))
+    return memory
+
+
+def _assess(row: Row, weights: Path | None, tones: dict[str, Evaluation]) -> None:
+    """Attach provenance, eligibility, memory and held-out errors to an audited row."""
+    model: Any = None
+    if row["status"] == "available":
+        if row["kind"] == "checkpoint":
+            model, _ = prepare_checkpoint(weights)
+        else:
+            model = EstimatorRegistry.build(row["name"])
+    record = provenance_record(row, model, row.get("checkpoint"))
+    row.update(
+        provenance=record,
+        qualification=qualify(record, tones["clean"], model, row["reason"]),
+        memory=None,
+        heldout=None,
+    )
+    # Checkpoints have no training split, so a held-out error would be misleading.
+    if model is None or row["kind"] == "checkpoint":
+        return
+    row["heldout"] = {name: score_tones(model, case) for name, case in tones.items()}
+    row["memory"] = _memory(row, model, tones["clean"].voltages[0])
+
+
 def read_fitted_arrays(folder: Path, row: Row) -> dict[str, NDArray[Any]]:
     """Check the archive against its file and typed-array identities without pickle."""
     filename = row["archive"]["file"]
@@ -194,6 +260,9 @@ def inspect_models(output: Path, weights: Path | None = None, seed: int = SEED) 
             validate_learned_evidence(card["name"], evaluation_seed=seed)
     output.mkdir(parents=True, exist_ok=False)
     rows = [_inspect(card, weights, seed, output) for card in cards]
+    tones = heldout_tones()
+    for row in rows:
+        _assess(row, weights, tones)
     return dict(
         schema="ofb-model-audit-v1",
         openfreqbench=__version__,
