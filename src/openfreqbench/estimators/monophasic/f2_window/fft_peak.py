@@ -36,11 +36,7 @@ from openfreqbench.estimators.common.types import (
     TuningParam,
     TuningSpec,
 )
-from openfreqbench.estimators.common.validity import (
-    frame_support,
-    oscillates,
-    requires_in_band,
-)
+from openfreqbench.estimators.common.validity import oscillates, requires_in_band
 
 
 class FFTPeakEstimator(BaseEstimator):
@@ -58,9 +54,7 @@ class FFTPeakEstimator(BaseEstimator):
     The optional ``validity_policy`` selects the mask of ``update()`` only, never
     the frequency. "legacy-v1" (default) keeps ``valid`` when the interpolated
     peak leaves the band and 60 Hz is delivered instead. "in-band-v1" withdraws
-    validity until a later frame has its own in-band peak. "explained-refill-v2"
-    also requires that one tone explains enough of the Hann-weighted frame, and a
-    refilled frame after a dropout (#312).
+    validity until a later frame has its own in-band peak.
     """
 
     SPEC = EstimatorSpec(
@@ -107,7 +101,6 @@ class FFTPeakEstimator(BaseEstimator):
             raise ValueError(f"Unknown FFTPeak interpolation_policy: {policy!r}")
         self._hann_inverse = policy == "hann-three-point-v1"
         self._requires_in_band = requires_in_band(self._config, "FFTPeak")
-        self._refill = frame_support(self._config, self._window_size)
         self._frame_in_band = False
         self._f_est: float = self.NOMINAL_FREQ_HZ
         self._samples: deque[float] = deque(maxlen=self._window_size)
@@ -125,7 +118,6 @@ class FFTPeakEstimator(BaseEstimator):
             return EstimatorOutput(frequency_hz=self._f_est, valid=False)
         self._samples.append(voltage)
         self._count += 1
-        refilled = self._refill is None or self._refill.push(float(voltage))
         n = self._window_size
         if self._count >= n and (self._count - n) % (n // 2) == 0:
             frame = np.asarray(self._samples) * self._hann
@@ -139,15 +131,6 @@ class FFTPeakEstimator(BaseEstimator):
                 self._f_est = self._fft_peak(frame, fs)
                 if self._requires_in_band:
                     self._available = self._frame_in_band and oscillates(self._samples)
-                if self._refill is not None and self._available:
-                    self._available = self._refill.explains(
-                        self._samples,
-                        self._f_est,
-                        fs,
-                        self._hann,
-                    )
-        if not refilled:
-            self._available = False
         return EstimatorOutput(frequency_hz=self._f_est, valid=bool(self._available))
 
     def run(self, v_array: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:

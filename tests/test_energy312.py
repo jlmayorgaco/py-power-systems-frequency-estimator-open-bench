@@ -1,7 +1,15 @@
-"""Policy "explained-refill-v2" of IpDFT, FFTPeak, RDFT and WLS (#312)."""
+"""Study of the "explained-refill-v2" rule (#312), which failed its confirmation.
+
+The package does not offer the rule. These tests cover its only implementation,
+in scripts/energy312.py, and the stored evidence.
+"""
 
 from __future__ import annotations
 
+import csv
+import hashlib
+from itertools import product
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -9,8 +17,9 @@ import pytest
 from scripts import energy312 as study
 from scripts.validity304 import absent, stream
 
-from openfreqbench.estimators.common import validity
+from openfreqbench.estimators.registry import EstimatorRegistry
 
+EVIDENCE = Path(__file__).parents[1] / "docs/next/evidencia"
 CONFIGURATIONS = study.CONFIGURATIONS
 TONE = study.tone(60.0, 6_000, 0.3)
 
@@ -19,22 +28,17 @@ def run(method: str, option: study.Row, voltage: Any, policy: str = study.NEW) -
     return stream(study.build(method, option, policy), voltage)
 
 
-def first_valid(method: str, option: study.Row) -> int:
-    """Index of the first valid sample of a clean tone that starts at 0."""
-    return int(np.argmax(run(method, option, TONE)[1]))
-
-
 # Explained-energy ratio.
 
 
 def test_threshold_is_the_registered_selection() -> None:
-    assert validity.MIN_EXPLAINED_RATIO == 0.2
+    assert study.MIN_EXPLAINED_RATIO == 0.2
 
 
 @pytest.mark.parametrize("scale", [1e-300, 1e-6, 1.0, 1e5, 1e300])
 def test_ratio_is_one_for_the_exact_tone_at_any_scale(scale: float) -> None:
     for window in (None, np.hanning(512)):
-        ratio = validity.explained_ratio(scale * TONE[:512], 60.0, study.FS, window)
+        ratio = study.explained_ratio(scale * TONE[:512], 60.0, study.FS, window)
         assert ratio == pytest.approx(1.0, abs=1e-9)
 
 
@@ -42,7 +46,7 @@ def test_ratio_counts_an_offset_as_unexplained_energy() -> None:
     """Over whole cycles: tone energy 1/2 against offset energy d**2."""
     whole = study.tone(50.0, 1_000, 0.3)
     for offset in (0.1, 1.0, 2.0):
-        ratio = validity.explained_ratio(whole + offset, 50.0, study.FS)
+        ratio = study.explained_ratio(whole + offset, 50.0, study.FS)
         assert ratio == pytest.approx(0.5 / (0.5 + offset**2), abs=1e-9)
 
 
@@ -53,7 +57,7 @@ def test_ratio_matches_a_generic_least_squares_solver() -> None:
     basis = np.column_stack([np.cos(phase), np.sin(phase)]) * w[:, None]
     fit = basis @ np.linalg.lstsq(basis, y * w, rcond=None)[0]
     expected = float(fit @ fit / np.sum((y * w) ** 2))
-    assert validity.explained_ratio(y, 47.0, study.FS, w) == pytest.approx(expected)
+    assert study.explained_ratio(y, 47.0, study.FS, w) == pytest.approx(expected)
 
 
 @pytest.mark.parametrize("value", [0.0, np.nan, np.inf])
@@ -62,7 +66,7 @@ def test_ratio_is_zero_without_finite_energy(value: float) -> None:
     samples[5] = value
     if value == 0.0:
         samples[:] = 0.0
-    assert validity.explained_ratio(samples, 60.0, study.FS) == 0.0
+    assert study.explained_ratio(samples, 60.0, study.FS) == 0.0
 
 
 @pytest.mark.parametrize(("method", "option"), CONFIGURATIONS)
@@ -73,7 +77,7 @@ def test_threshold_decides_the_mask(
 ) -> None:
     """The estimator compares the ratio of its own window with the constant."""
     for ratio, expected in ((0.2, True), (np.nextafter(0.2, 0.0), False)):
-        monkeypatch.setattr(validity, "explained_ratio", lambda *a, r=ratio: r)
+        monkeypatch.setattr(study, "explained_ratio", lambda *a, r=ratio: r)
         assert run(method, option, TONE)[1].any() == expected
 
 
@@ -81,7 +85,7 @@ def test_threshold_decides_the_mask(
 
 
 def test_refill_counts_exactly_the_support() -> None:
-    state = validity.FrameSupport(window=5, support=8)
+    state = study.Refill(window=5, support=8)
     ramp = [float(i) for i in range(1, 30)]
     assert [state.push(v) for v in ramp[:9]] == [False] * 7 + [True] * 2
     assert not state.push(np.inf)
@@ -224,9 +228,158 @@ def test_white_noise_is_rejected_with_the_default_windows() -> None:
         assert not run(method, option, voltage)[1].any()
 
 
-def test_run_ignores_the_policy() -> None:
-    """Known limit: batch runners receive frequencies without a mask."""
-    noise = absent("noise only")[:3_000]
+# Decision and stored evidence.
+
+
+def rows(name: str) -> list[dict[str, str]]:
+    path = EVIDENCE / f"energia-312-{name}.csv"
+    with path.open(encoding="utf-8", newline="") as stream_:
+        return list(csv.DictReader(stream_))
+
+
+def test_package_does_not_offer_the_rejected_policies() -> None:
+    for method in study.CORRECTIONS:
+        for policy in ("explained-refill-v1", "explained-refill-v2"):
+            with pytest.raises(ValueError, match="validity_policy"):
+                EstimatorRegistry.build(method, {"validity_policy": policy})
+
+
+def test_batch_run_delivers_the_same_values_under_both_masks() -> None:
+    """Known limit: runners that call run() receive no mask at all."""
+    voltage = absent("noise only")[:3_000]
     for method, option in CONFIGURATIONS:
-        new, old = (study.build(method, option, p) for p in (study.NEW, "legacy-v1"))
-        assert new.run(noise).tobytes() == old.run(noise).tobytes()
+        strict = study.build(method, option, study.OLD).run(voltage)
+        legacy = study.build(method, option, "legacy-v1").run(voltage)
+        assert isinstance(strict, np.ndarray)
+        assert strict.tobytes() == legacy.tobytes()
+
+
+@pytest.mark.parametrize(
+    ("name", "digest"),
+    [
+        (
+            "energy312.json",
+            "a94ae1e25a6cb63dd6a06348fb0097f553890ba45f79d77340cc563f365852d0",
+        ),
+        (
+            "energy312-v2.json",
+            "c99610f777eb041d57e59000e7c233e2577959023909e6ba3356f1b829ecb114",
+        ),
+    ],
+)
+def test_protocols_are_the_ones_pushed_before_the_results(
+    name: str,
+    digest: str,
+) -> None:
+    """SHA-256 at commits 0b7ca90 and 333b95e, with LF line endings."""
+    path = study.ROOT / "docs/next/protocols" / name
+    text = path.read_text(encoding="utf-8")
+    assert hashlib.sha256(text.encode()).hexdigest() == digest
+
+
+def test_stored_calibrations_give_the_reported_selections() -> None:
+    assert study.select(rows("calibracion-v1"), first=True)[0] is None
+    assert study.select(rows("calibracion"))[0] == study.MIN_EXPLAINED_RATIO
+
+
+def test_stored_confirmation_fails_only_on_low_pass_noise() -> None:
+    table = rows("confirmacion")
+    missed = [r for r in table if r["passed"] == "False"]
+    assert len(table) == 88
+    assert len([r for r in table if r["role"] == "reject"]) == 64
+    counts = {
+        k: sum(r["class"] == k for r in missed) for k in ("ar1_noise", "random_walk")
+    }
+    assert counts == {"ar1_noise": 8, "random_walk": 7}
+    assert len(missed) == 15
+    assert all(r["passed"] == "True" for r in rows("huecos"))
+
+
+def test_no_grid_threshold_meets_both_limits() -> None:
+    """After the fact: another value of the same rule would not have passed."""
+    table = rows("barrido-posterior")
+    for threshold in study.GRID:
+        failed = 0
+        for method, option in CONFIGURATIONS:
+            own = [
+                r
+                for r in table
+                if (r["method"], r["options"]) == (method, study.describe(option))
+            ]
+            for r in own:
+                if r["role"] == "reject":
+                    failed += float(r[f"at_{threshold}"]) > study.MAX_REJECT
+            for kind in {r["class"] for r in own if r["role"] == "keep"}:
+                kept = [r for r in own if r["class"] == kind]
+                base = sum(int(r["accurate_in_band"]) for r in kept)
+                good = sum(
+                    float(r[f"accurate_at_{threshold}"]) * int(r["accurate_in_band"])
+                    for r in kept
+                )
+                failed += good / base < study.MIN_KEEP
+        assert failed > 0, threshold
+
+
+def test_sample_of_the_stored_tables_matches_the_code() -> None:
+    """A few rows. The measurements job runs ``check`` on every table."""
+    for name, build, every in (
+        ("fallos304", study.known_misses, 41),
+        ("tonos", study.legitimate, 43),
+        ("dinamica", study.dynamics, 47),
+    ):
+        stored, cases = rows(name), build()
+        assert len(stored) == len(cases)
+        for old, case in list(zip(stored, cases, strict=True))[::every]:
+            assert study.same(old, study.formatted(study.compare(case)))
+    assert study.same(
+        rows("soporte314")[7],
+        study.formatted(study.held_support(study.HELD[7])),
+    )
+
+
+# Known misses that remain.
+
+
+@pytest.mark.parametrize(("method", "option"), CONFIGURATIONS)
+def test_failure_case_low_pass_noise_stays_valid(
+    method: str,
+    option: study.Row,
+) -> None:
+    """The class that made the confirmation fail, on another seed."""
+    noise = study.no_tone("ar1_noise", 12_000, np.random.default_rng(77))
+    assert np.mean(run(method, option, noise)[1][2_000:]) > study.MAX_REJECT
+
+
+@pytest.mark.parametrize("method", ["IpDFT", "FFTPeak"])
+def test_failure_case_short_windows_keep_outside_tones(method: str) -> None:
+    """With 128 samples (about one cycle) the ratio withdraws nothing."""
+    option = {"window_size": 128}
+    for hz, phase in product((20.0, 85.0), (0.0, np.pi / 4)):
+        voltage = study.tone(hz, 4_000, phase)
+        _, old = run(method, option, voltage, study.OLD)
+        _, new = run(method, option, voltage)
+        assert old.any()
+        np.testing.assert_array_equal(new[200:], old[200:])
+
+
+def test_failure_case_rdft_keeps_wrong_readings_of_a_100_hz_tone() -> None:
+    hz, valid = run("RDFT", {}, study.tone(100.0, 6_000, 0.0))
+    assert valid.any()
+    assert np.abs(hz - 100.0)[valid].min() > 20.0
+
+
+def test_failure_case_short_gap_does_not_trigger_the_refill() -> None:
+    """A gap shorter than the window leaves the error inside the valid samples."""
+    voltage = TONE.copy()
+    voltage[3_000:3_200] = 0.0
+    hz, valid = run("WLS", study.CORRECTIONS["WLS"], voltage)
+    assert valid[511:].all()
+    assert np.abs(hz - 60.0)[511:].max() > 0.2
+
+
+def test_cost_large_offset_withdraws_an_accurate_tone() -> None:
+    option = study.CORRECTIONS["IpDFT"]
+    hz, old = run("IpDFT", option, TONE + 2.0, study.OLD)
+    assert old[1_023:].all()
+    assert np.abs(hz - 60.0)[1_023:].max() < 0.1
+    assert not run("IpDFT", option, TONE + 2.0)[1].any()

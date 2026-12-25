@@ -1,4 +1,8 @@
-"""Evidence for docs/next/ENERGIA312.md: the "explained-refill-v2" mask of #312.
+"""Evidence for docs/next/ENERGIA312.md: the "explained-refill-v2" rule of #312.
+
+The rule failed its confirmation, so the package does not offer it. This file
+holds the only implementation: ``Explained`` wraps an "in-band-v1" estimator and
+withdraws samples from its mask.
 
 The records, the threshold grid, the selection rule and the criteria come from
 docs/next/protocols/energy312-v2.json. The first protocol, energy312.json, found
@@ -7,26 +11,32 @@ no threshold. Both were pushed before their records were generated.
 ``calibrate DIR`` tabulates the reject and keep records over the threshold grid
 and prints the selected threshold. ``first DIR`` repeats the failed calibration
 of the first protocol and prints the errors behind it. ``confirm DIR`` applies the committed policy to
-the confirmation records and prints each criterion.
+the confirmation records and prints each criterion. ``secondary DIR`` writes
+the descriptive tables, among them a sweep of the threshold over the confirmation
+records that was made after the confirmation and selects nothing. ``check DIR``
+recalculates every table.
 """
 
 from __future__ import annotations
 
 import argparse
+from collections import deque
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 import csv
 from functools import partial
 import itertools
 import json
+import math
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
+from scripts import validity304
 from scripts.validity304 import CORRECTIONS, describe, formatted, settings, stream
 
-from openfreqbench.estimators.common import validity
+from openfreqbench.estimators.common.types import EstimatorOutput
 from openfreqbench.estimators.registry import EstimatorRegistry
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,6 +51,9 @@ OLD, NEW = "in-band-v1", PROTOCOL["policy"]
 GRID = tuple(PROTOCOL["threshold_grid"])
 MAX_REJECT = 0.01
 MIN_KEEP = 0.95
+# Selected on the calibration records of energy312-v2.json: one grid step above
+# the smallest value that rejects every record without a tone.
+MIN_EXPLAINED_RATIO = 0.2
 GAP_TOLERANCE_HZ = 1e-6
 
 Array = np.ndarray[Any, Any]
@@ -52,7 +65,123 @@ CONFIGURATIONS: list[tuple[str, Row]] = [
 ]
 
 
+def explained_ratio(
+    samples: deque[float] | Array,
+    frequency_hz: float,
+    fs_hz: float,
+    window: Array | None = None,
+) -> float:
+    """Return the share of the window energy that one tone explains.
+
+    Least-squares fit of a cosine and a sine at ``frequency_hz``, all multiplied
+    by ``window`` (rectangular if None). The mean is not removed, so an offset
+    counts as unexplained energy. Scaling by the largest magnitude makes the
+    result independent of the voltage unit. Silent or non-finite input gives 0.
+    """
+    y = np.asarray(samples, dtype=float)
+    peak = float(np.max(np.abs(y)))
+    if not 0.0 < peak < math.inf:
+        return 0.0
+    phase = 2.0 * np.pi * frequency_hz / fs_hz * np.arange(len(y))
+    y, cos, sin = y / peak, np.cos(phase), np.sin(phase)
+    if window is not None:
+        y, cos, sin = y * window, cos * window, sin * window
+    cc, ss, cs = float(cos @ cos), float(sin @ sin), float(cos @ sin)
+    c, s, total = float(y @ cos), float(y @ sin), float(y @ y)
+    gram = (cc * ss - cs * cs) * total
+    if not gram > 0.0:
+        return 0.0
+    return (ss * c * c - 2.0 * cs * c * s + cc * s * s) / gram
+
+
+class Refill:
+    """Count usable samples since the last dropout.
+
+    ``support`` is the number of samples that one estimate depends on. A
+    non-finite sample, or a run of ``window`` identical samples, empties it.
+    """
+
+    def __init__(self, window: int, support: int) -> None:
+        self._window = window
+        self._support = support
+        self._last = math.nan
+        self._equal = 0
+        self._usable = 0
+
+    def push(self, voltage: float) -> bool:
+        """Count one sample and return whether the support is full again."""
+        self._equal = self._equal + 1 if voltage == self._last else 1
+        self._last = voltage
+        if math.isfinite(voltage) and self._equal < self._window:
+            self._usable += 1
+        else:
+            self._usable = 0
+        return self._usable >= self._support
+
+
+class Explained:
+    """Apply "explained-refill-v2" to the mask of an "in-band-v1" estimator.
+
+    The frequency is the one that the estimator delivers. ``in_band`` keeps the
+    mask of the estimator and ``ratio`` the last explained-energy ratio.
+    """
+
+    def __init__(
+        self,
+        method: str,
+        config: Row,
+        threshold: float | None = None,
+    ) -> None:
+        self._method = method
+        self._inner = build(method, config, OLD)
+        self._config = self._inner._config  # read by trace_support of #314
+        self._window = window_length(method, config)
+        self._support = support_length(method, config)
+        self._hann = np.hanning(self._window)
+        self._threshold = MIN_EXPLAINED_RATIO if threshold is None else threshold
+        self.reset()
+
+    def reset(self) -> None:
+        self._inner.reset()
+        self._refill = Refill(self._window, self._support)
+        self._held = False
+        self._count = 0
+        self.ratio = 0.0
+        self.in_band = False
+
+    def _samples(self) -> deque[float] | None:
+        """Return the analysed window if the last sample completed a frame."""
+        inner = self._inner
+        if self._method == "RDFT":
+            return inner._buf
+        if self._method == "WLS":
+            full = len(inner._buf) == self._window and inner._hop_cnt == 0
+            return inner._buf if full else None
+        # FFTPeak restarts its frame grid after a non-finite sample.
+        count = inner._count if self._method == "FFTPeak" else self._count
+        done = count - self._window
+        return inner._samples if done >= 0 and done % (self._window // 2) == 0 else None
+
+    def update(self, voltage: float, timestamp: float = 0.0) -> EstimatorOutput:
+        output = self._inner.update(voltage, timestamp)
+        self.in_band = output.valid
+        self._count += 1
+        refilled = self._refill.push(float(voltage))
+        samples = self._samples()
+        if samples is not None:
+            self._held = output.valid
+            if output.valid:
+                window = self._hann if self._method in ("IpDFT", "FFTPeak") else None
+                self.ratio = explained_ratio(samples, output.frequency_hz, FS, window)
+                self._held = self.ratio >= self._threshold
+        if not refilled:
+            self._held = False
+        return EstimatorOutput(output.frequency_hz, valid=self._held and output.valid)
+
+
 def build(method: str, config: Row, policy: str) -> Any:
+    if policy == NEW:
+        return Explained(method, config)
     base = settings(method, NOMINAL_HZ, config)
     return EstimatorRegistry.build(method, {**base, "validity_policy": policy})
 
@@ -162,21 +291,29 @@ def records(spec: Row) -> list[tuple[str, str, dict[str, float], Array]]:
     return found
 
 
-def gated(method: str, config: Row, voltage: Array) -> tuple[Array, Array]:
-    """Return the mask without the ratio test, and the ratio held per sample."""
-    estimator = build(method, config, NEW)
-    held = [0.0]
+class Masks(NamedTuple):
+    """Frequency, both masks and the ratio held at each sample of one trace."""
 
-    def record(*args: Any) -> bool:
-        held[0] = validity.explained_ratio(*args)
-        return True
+    hz: Array
+    old: Array
+    new: Array
+    ratio: Array
 
-    estimator._refill.explains = record
-    mask, ratio = np.empty(len(voltage), dtype=bool), np.empty(len(voltage))
+
+def masks(
+    method: str,
+    config: Row,
+    voltage: Array,
+    threshold: float | None = None,
+) -> Masks:
+    estimator = Explained(method, config, threshold)
+    n = len(voltage)
+    out = Masks(np.empty(n), np.empty(n, bool), np.empty(n, bool), np.empty(n))
     for i, value in enumerate(voltage):
-        mask[i] = estimator.update(float(value), i / FS).valid
-        ratio[i] = held[0]
-    return mask, ratio
+        output = estimator.update(float(value), i / FS)
+        out.hz[i], out.new[i] = output.frequency_hz, output.valid
+        out.old[i], out.ratio[i] = estimator.in_band, estimator.ratio
+    return out
 
 
 Record = tuple[str, str, dict[str, float], Array]
@@ -187,7 +324,8 @@ def _measure(task: tuple[str, Row, Record], first: int, sweep: bool) -> Row | No
     window = window_length(method, config)
     if kind == "outside_tone" and not resolvable(about["hz"], window):
         return None
-    hz, old = stream(build(method, config, OLD), voltage)
+    threshold = 0.0 if sweep else None
+    hz, old, new, ratio = masks(method, config, voltage, threshold)
     # Reject records have no reference, so none of their samples is accurate.
     reference = about["hz"] if role == "keep" else np.nan
     error = np.abs(hz - reference)
@@ -203,16 +341,12 @@ def _measure(task: tuple[str, Row, Record], first: int, sweep: bool) -> Row | No
         "accurate_old": int(np.sum(accurate[first:])),
     }
     if sweep:
-        mask, ratio = gated(method, config, voltage)
-        kept = ratio[first:][mask[first:]]
-        good = ratio[first:][(mask & accurate)[first:]]
-        row["ratios"], row["errors"] = kept, error[first:][mask[first:]]
+        kept = ratio[first:][new[first:]]
+        good = ratio[first:][(new & accurate)[first:]]
+        row["ratios"], row["errors"] = kept, error[first:][new[first:]]
         row["new"] = [int(np.sum(kept >= t)) for t in GRID]
         row["accurate_new"] = [int(np.sum(good >= t)) for t in GRID]
     else:
-        _, new = stream(build(method, config, NEW), voltage)
-        if np.any(new & ~old):
-            raise RuntimeError(f"{method}: {NEW} adds samples to {OLD}")
         row["new"] = int(np.sum(new[first:]))
         row["accurate_new"] = int(np.sum((new & accurate)[first:]))
     return row
@@ -319,45 +453,353 @@ def confirmation_table(jobs: int) -> list[Row]:
     return table
 
 
-def gap_table() -> list[Row]:
+def gap_rows(configuration: tuple[str, Row]) -> list[Row]:
     """Criterion C3 on 16 gap positions, filled with zeros or NaN."""
+    method, config = configuration
     spec = PROTOCOL["confirmation"]["gaps"]
     clean = tone(59.3, spec["samples"], 0.7)
     table = []
-    for method, config in CONFIGURATIONS:
-        support = support_length(method, config)
-        whole, _ = stream(build(method, config, NEW), clean)
-        for fill in spec["fills"]:
-            early, returns, worst, silent = 0, [], 0.0, 0
-            for k in range(16):
-                start = 6011 + 89 * k
-                stop = start + spec["length"]
-                voltage = clean.copy()
-                voltage[start:stop] = 0.0 if fill == "zero" else np.nan
-                hz, valid = stream(build(method, config, NEW), voltage)
-                early += int(np.sum(valid[stop : stop + support - 1]))
-                after = np.flatnonzero(valid[stop:])
-                silent += after.size == 0
-                if after.size:
-                    returns.append(int(after[0]))
-                    difference = np.abs(hz - whole)[stop:][after]
-                    worst = max(worst, float(difference.max()))
-            exact = fill != "zero" or worst <= GAP_TOLERANCE_HZ
-            table.append(
-                {
-                    "method": method,
-                    "options": describe(config),
-                    "fill": fill,
-                    "support": support,
-                    "valid_before_refill": early,
-                    "min_return": min(returns, default=None),
-                    "max_return": max(returns, default=None),
-                    "gaps_without_return": silent,
-                    "max_difference_hz": f"{worst:.3g}" if returns else None,
-                    "passed": early == 0 and exact,
-                },
-            )
+    support = support_length(method, config)
+    whole, _ = stream(build(method, config, NEW), clean)
+    for fill in spec["fills"]:
+        early, returns, worst, silent = 0, [], 0.0, 0
+        for k in range(16):
+            start = 6011 + 89 * k
+            stop = start + spec["length"]
+            voltage = clean.copy()
+            voltage[start:stop] = 0.0 if fill == "zero" else np.nan
+            hz, valid = stream(build(method, config, NEW), voltage)
+            early += int(np.sum(valid[stop : stop + support - 1]))
+            after = np.flatnonzero(valid[stop:])
+            silent += after.size == 0
+            if after.size:
+                returns.append(int(after[0]))
+                difference = np.abs(hz - whole)[stop:][after]
+                worst = max(worst, float(difference.max()))
+        exact = fill != "zero" or worst <= GAP_TOLERANCE_HZ
+        table.append(
+            {
+                "method": method,
+                "options": describe(config),
+                "fill": fill,
+                "support": support,
+                "valid_before_refill": early,
+                "min_return": min(returns, default=None),
+                "max_return": max(returns, default=None),
+                "gaps_without_return": silent,
+                "max_difference_hz": f"{worst:.3g}" if returns else None,
+                "passed": early == 0 and exact,
+            },
+        )
     return table
+
+
+# Secondary tables. Descriptive: no limit applies to them.
+
+Part = tuple[Array, Array]
+Case = tuple[str, Row, str, list[Part], int, int]
+
+
+def compare(case: Case) -> Row:
+    """Pool (voltage, reference) records and compare both masks on them.
+
+    ``withdrawn_accurate`` is the share of the scored samples that the rule
+    withdraws although their error is at most half a bin.
+    """
+    method, config, fixture, parts, start, stop = case
+    errors, olds, news = [], [], []
+    for voltage, reference in parts:
+        hz, old, new, _ = masks(method, config, voltage)
+        errors.append(np.abs(hz - reference)[start:stop])
+        olds.append(old[start:stop])
+        news.append(new[start:stop])
+    error, old, new = (np.concatenate(x) for x in (errors, olds, news))
+    lost = old & ~new
+    known = bool(np.isfinite(error).any())
+
+    def summary(mask: Array) -> tuple[float | None, float | None]:
+        if not (known and mask.any()):
+            return None, None
+        return float(np.sqrt(np.mean(error[mask] ** 2))), float(error[mask].max())
+
+    half_bin = FS / (2 * window_length(method, config))
+    (rmse_old, max_old), (rmse_new, max_new) = summary(old), summary(new)
+    return {
+        "method": method,
+        "options": describe(config),
+        "fixture": fixture,
+        "coverage_in_band": float(np.mean(old)),
+        "coverage_new": float(np.mean(new)),
+        "rmse_in_band_hz": rmse_old,
+        "rmse_new_hz": rmse_new,
+        "max_error_in_band_hz": max_old,
+        "max_error_new_hz": max_new,
+        "withdrawn_accurate": (
+            float(np.mean(lost & (error <= half_bin))) if known else None
+        ),
+    }
+
+
+def constant(voltage: Array, hz: float) -> Part:
+    return voltage, np.full(len(voltage), hz)
+
+
+def tones(hz: float, samples: int = 10_000) -> list[Part]:
+    return [constant(tone(hz, samples, p), hz) for p in validity304.PHASES_RAD]
+
+
+def known_misses() -> list[Case]:
+    """Return the inputs of #304 without an in-band tone, and its short windows."""
+    cases: list[Case] = []
+    n = validity304.SAMPLES
+    for method, config in CONFIGURATIONS:
+        for kind in validity304.ABSENT:
+            part = constant(validity304.absent(kind), np.nan)
+            cases.append((method, config, kind, [part], validity304.SETTLE, n))
+        for hz in validity304.OUTSIDE_HZ:
+            part = constant(validity304.tone(hz), hz)
+            label = f"outside {hz:g} Hz"
+            cases.append((method, config, label, [part], validity304.SETTLE, n))
+    size = validity304.NEAR_SAMPLES
+    for method, windows in validity304.NEAR_WINDOWS.items():
+        for option in ({}, CORRECTIONS[method]):
+            for window in windows:
+                short = {"window_size": window, **option}
+                for hz in validity304.NEAR_HZ:
+                    label = f"near {hz:g} Hz"
+                    part = tones(hz, size)
+                    cases.append((method, short, label, part, window - 1, size))
+    return cases
+
+
+def legitimate() -> list[Case]:
+    """Return in-band tones: band edges, low SNR and short windows."""
+    cases: list[Case] = []
+    for method, config in CONFIGURATIONS:
+        for hz in validity304.EDGES_HZ:
+            cases.append((method, config, f"edge {hz:g} Hz", tones(hz), 2_000, 10_000))
+        for snr_db in (10.0, 6.0, 3.0, 0.0, -3.0, -6.0):
+            parts = []
+            for index, hz in enumerate((50.0, 60.0)):
+                for phase_index, (voltage, truth) in enumerate(tones(hz)):
+                    seed = [512001, int(snr_db) + 100, index, phase_index]
+                    drawn = noise(np.random.default_rng(seed), len(voltage), snr_db)
+                    parts.append((voltage + drawn, truth))
+            label = f"50 and 60 Hz, SNR {snr_db:g} dB"
+            cases.append((method, config, label, parts, 2_000, 10_000))
+        if "window_policy" in config:
+            continue  # this policy ignores window_size
+        for window in (128, 256):
+            short = {"window_size": window, **config}
+            for hz in (50.0, 60.0):
+                label = f"window {window}, {hz:g} Hz"
+                cases.append((method, short, label, tones(hz), 2_000, 10_000))
+    return cases
+
+
+EVENT = 6_011
+
+
+def dynamics() -> list[Case]:
+    """Return 60 Hz tones with an event, scored in the 200 ms after it.
+
+    Ramps, offsets and harmonics are scored from the event to the end.
+    """
+    n, index = 12_000, np.arange(12_000)
+    after = index >= EVENT
+    elapsed = np.where(after, index - EVENT, 0) / FS
+    found: list[tuple[str, list[Part], int]] = []
+
+    def add(
+        label: str,
+        make: Callable[[float], Part],
+        stop: int = EVENT + 2_000,
+    ) -> None:
+        found.append((label, [make(p) for p in validity304.PHASES_RAD], stop))
+
+    def tracked(phase: float, hz: Array) -> Part:
+        """Sine whose phase integrates ``hz``."""
+        angle = 2 * np.pi * np.concatenate([[0.0], np.cumsum(hz)[:-1]]) / FS
+        return np.sin(angle + phase), hz
+
+    for step in (1.0, -5.0, 10.0):
+        hz = np.where(after, 60.0 + step, 60.0)
+        add(f"frequency step {step:+g} Hz", partial(tracked, hz=hz))
+    for rate in (1.0, 10.0, -10.0):
+        hz = 60.0 + rate * elapsed
+        add(f"ramp {rate:+g} Hz/s", partial(tracked, hz=hz), n)
+
+    def modified(phase: float, jump: float, gain: Array, extra: Array) -> Part:
+        angle = 2 * np.pi * 60.0 * index / FS + phase + jump * after
+        return constant(gain * np.sin(angle) + extra, 60.0)
+
+    one, zero = np.ones(n), np.zeros(n)
+    for degrees in (10, 60, 120, 180):
+        jump = float(np.radians(degrees))
+        add(
+            f"phase jump {degrees} deg",
+            partial(modified, jump=jump, gain=one, extra=zero),
+        )
+    for level in (0.5, 0.1, 0.01, 2.0, 10.0):
+        gain = np.where(after, level, 1.0)
+        add(
+            f"amplitude step to {level:g}",
+            partial(modified, jump=0.0, gain=gain, extra=zero),
+        )
+    decaying = np.where(after, np.exp(-elapsed / 0.05), 0.0)
+    for level in (1.0, 3.0):
+        extra = level * decaying
+        label = f"decaying offset {level:g}, 50 ms"
+        add(label, partial(modified, jump=0.0, gain=one, extra=extra))
+    for level in (0.1, 0.5, 1.0, 2.0):
+        extra = np.full(n, level)
+        add(f"offset {level:g}", partial(modified, jump=0.0, gain=one, extra=extra), n)
+    for level in (0.1, 0.5, 1.0, 2.0):
+        extra = level * np.sin(2 * np.pi * 300.0 * index / FS + 1.0)
+        label = f"fifth harmonic {level:g}"
+        add(label, partial(modified, jump=0.0, gain=one, extra=extra), n)
+    return [
+        (method, config, label, parts, EVENT, stop)
+        for method, config in CONFIGURATIONS
+        for label, parts, stop in found
+    ]
+
+
+GAP_KINDS = {
+    "zero, 3000 samples": (3_000, 0.0),
+    "noise 0.01 rms, 3000 samples": (3_000, 0.01),
+    "zero, 200 samples": (200, 0.0),
+}
+
+
+def dropout(task: tuple[str, Row, str]) -> Row:
+    """Repeat the 16 gap positions of #304 in a 60 Hz tone, under both masks."""
+    method, config, kind = task
+    length, sigma = GAP_KINDS[kind]
+    support = support_length(method, config)
+    row: Row = {"method": method, "options": describe(config), "gap": kind}
+    traces = []
+    for k, shift in enumerate(validity304.GAP_SHIFTS):
+        start = validity304.GAP[0] + shift
+        stop = start + length
+        voltage = validity304.tone(60.0)[: stop + 2_000]
+        rng = np.random.default_rng([512002, k])
+        voltage[start:stop] = sigma * rng.standard_normal(length)
+        hz, old, new, _ = masks(method, config, voltage)
+        late = min(start + support, stop)
+        traces.append((np.abs(hz - 60.0)[stop:], old, new, late, stop))
+    for index, name in ((1, "in_band"), (2, "new")):
+        worst, back, inside = [], [], []
+        for trace in traces:
+            error, valid, late, stop = trace[0], trace[index], trace[3], trace[4]
+            inside.append(float(np.mean(valid[late:stop])) if late < stop else 0.0)
+            after = valid[stop:]
+            back.append(int(np.argmax(after)) if after.any() else -1)
+            worst.append(float(error[after].max(initial=0.0)))
+        row[f"max_valid_late_in_gap_{name}"] = max(inside)
+        row[f"min_return_{name}"] = min(back)
+        row[f"max_return_{name}"] = max(back)
+        row[f"min_worst_error_{name}_hz"] = min(worst)
+        row[f"max_worst_error_{name}_hz"] = max(worst)
+    hz, valid = stream(build(method, config, OLD), validity304.tone(60.0))
+    clean = np.abs(hz - 60.0)[validity304.SETTLE :][valid[validity304.SETTLE :]]
+    row["max_error_without_gap_hz"] = float(clean.max())
+    return row
+
+
+def held_support(task: tuple[str, int]) -> Row:
+    """Support that measured-support-v1 (#314) counts for RDFT under each mask."""
+    from openfreqbench.scenarios.registry import ScenarioRegistry
+    from openfreqbench.tuning.selection import trace_support
+
+    scenario, window = task
+    config = {"window_size": window}
+    voltage = ScenarioRegistry.build(scenario).build().v[:, 0]
+    row: Row = {"scenario": scenario, "window_size": window}
+    for name, policy in (("in_band", OLD), ("new", NEW)):
+        _, valid = stream(build("RDFT", config, policy), voltage)
+        support = trace_support(build("RDFT", config, policy), voltage)
+        row[f"valid_{name}"] = float(np.mean(valid[1_000:]))
+        row[f"supported_{name}"] = support.coverage(1_000)
+    return row
+
+
+HELD = [
+    (scenario, window)
+    for scenario in (
+        "G1_E1_1_Pure_60Hz",
+        "G1_E1_Pure_50Hz",
+        "G2_E7_Freq_Step_60_to_55",
+        "IBR_Nightmare",
+    )
+    for window in (64, 128, 256, 512, 1024)
+]
+
+
+def secondary_tables(jobs: int) -> dict[str, list[Row]]:
+    gaps = [(m, c, kind) for m, c in CONFIGURATIONS for kind in GAP_KINDS]
+    with ProcessPoolExecutor(jobs) as pool:
+        tables = {
+            "fallos304": list(pool.map(compare, known_misses())),
+            "tonos": list(pool.map(compare, legitimate())),
+            "dinamica": list(pool.map(compare, dynamics())),
+            "cortes": list(pool.map(dropout, gaps)),
+            "soporte314": list(pool.map(held_support, HELD)),
+        }
+    # After the fact: it describes the failure and does not choose a threshold.
+    sweep = measure(PROTOCOL["confirmation"], jobs, True)
+    tables["barrido-posterior"] = calibration_table(sweep)
+    return tables
+
+
+def secondary(folder: Path, jobs: int) -> None:
+    for name, table in secondary_tables(jobs).items():
+        write(folder / f"energia-312-{name}.csv", table)
+
+
+def check(folder: Path, jobs: int) -> None:
+    """Recalculate every table and compare it with the stored one."""
+    tables = {
+        "calibracion": calibration_table(measure(PROTOCOL["calibration"], jobs, True)),
+        "calibracion-v1": calibration_table(measure(FIRST["calibration"], jobs, True)),
+        "confirmacion": confirmation_table(jobs),
+        "huecos": gap_table(jobs),
+        **secondary_tables(jobs),
+    }
+    found = []
+    for name, table in tables.items():
+        path = folder / f"energia-312-{name}.csv"
+        with path.open(encoding="utf-8", newline="") as stream_:
+            stored = list(csv.DictReader(stream_))
+        if len(stored) != len(table):
+            found.append(f"{name}: {len(stored)} rows stored, {len(table)} calculated")
+            continue
+        for old, row in zip(stored, table, strict=True):
+            if not same(old, formatted(row)):
+                found.append(f"{name}: stored {old}, calculated {formatted(row)}")
+    if found:
+        raise SystemExit("\n".join(found))
+    print(f"{len(tables)} tables reproduced")
+
+
+def same(old: dict[str, str], new: dict[str, str]) -> bool:
+    if old.keys() != new.keys():
+        return False
+    for key, value in old.items():
+        if value == new[key]:
+            continue  # also covers the label "nan", which float() accepts
+        try:
+            close = abs(float(value) - float(new[key])) <= validity304.TOLERANCE
+        except ValueError:
+            return False
+        if not close:
+            return False
+    return True
+
+
+def gap_table(jobs: int) -> list[Row]:
+    with ProcessPoolExecutor(jobs) as pool:
+        return [row for rows in pool.map(gap_rows, CONFIGURATIONS) for row in rows]
 
 
 def write(path: Path, rows: list[Row]) -> None:
@@ -396,7 +838,7 @@ def first_attempt(folder: Path, jobs: int) -> None:
 
 
 def confirm(folder: Path, jobs: int) -> None:
-    table, gaps = confirmation_table(jobs), gap_table()
+    table, gaps = confirmation_table(jobs), gap_table(jobs)
     write(folder / "energia-312-confirmacion.csv", table)
     write(folder / "energia-312-huecos.csv", gaps)
     parts = {
@@ -415,6 +857,8 @@ def main() -> None:
     commands: dict[str, Callable[[Path, int], None]] = {
         "calibrate": calibrate,
         "first": first_attempt,
+        "secondary": secondary,
+        "check": check,
         "confirm": confirm,
     }
     parser = argparse.ArgumentParser(description=__doc__)

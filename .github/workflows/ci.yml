@@ -80,6 +80,8 @@ jobs:
         run: |
           python -m scripts.validity304 --identity bd6b1f3529fa127fed0c364cc13c0747c9ba9741
           python -m scripts.validity304 --check docs/next/evidencia
+      - name: Repeat the explained-energy study
+        run: python -m scripts.energy312 check docs/next/evidencia
       - name: Verify regulator tap snapshots and synthetic replay
         run: python scripts/ieee13_case.py --output artifacts/regulator
       - name: Measure the buffered profiler

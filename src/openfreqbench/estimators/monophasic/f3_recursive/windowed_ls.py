@@ -81,11 +81,7 @@ from openfreqbench.estimators.common.types import (
     TuningParam,
     TuningSpec,
 )
-from openfreqbench.estimators.common.validity import (
-    frame_support,
-    oscillates,
-    requires_in_band,
-)
+from openfreqbench.estimators.common.validity import oscillates, requires_in_band
 
 _N_COARSE = 64  # coarse-grid evaluation points
 _GSS_TOLS = 1e-4  # golden-section stopping tolerance (Hz)
@@ -113,8 +109,6 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
     on a non-constant window, with a criterion that is not flat over the grid and
     has its maximum away from the band edges. It does not test whether a tone
     explains the window, so ramps, decays and tones outside the band can pass.
-    "explained-refill-v2" adds that test and requires a refilled window after a
-    dropout (#312).
     """
 
     SPEC = EstimatorSpec(
@@ -176,7 +170,6 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
         )
 
         self._requires_in_band = requires_in_band(self._config, "WLS")
-        self._refill = frame_support(self._config, self._N)
         self._has_estimate = False
         self._flat_criterion = True
 
@@ -199,7 +192,6 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
     ) -> EstimatorOutput:
         self._buf.append(float(np.atleast_1d(voltage)[0]))
         self._hop_cnt += 1
-        refilled = self._refill is None or self._refill.push(self._buf[-1])
 
         if len(self._buf) < self._N:
             return EstimatorOutput(frequency_hz=self._f_est, valid=False)
@@ -221,10 +213,6 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
                 and not self._flat_criterion
                 and oscillates(y)
             )
-            if self._refill is not None and self._has_estimate:
-                self._has_estimate = self._refill.explains(y, self._f_est, self._fs)
-        if not refilled:
-            self._has_estimate = False
 
         return EstimatorOutput(
             frequency_hz=self._f_est,
