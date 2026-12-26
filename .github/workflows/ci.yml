@@ -230,6 +230,15 @@ jobs:
       - name: Lint, type check and test
         run: make lint type test PYBIN=python TEST_PATHS="tests/smoke/ tests/unit/"
 
+      - name: Exercise optional P03 subspace solvers and projection controls
+        if: matrix.python-version == '3.12'
+        env:
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
+        run: |
+          python -m pip install -e ".[panel]"
+          python -m pytest -q tests/test_subspace244.py tests/test_report244.py tests/test_projection244.py tests/test_gpu_subspace244.py
       - name: Run the headless PDF and Excel example
         if: matrix.python-version == '3.12'
         run: |

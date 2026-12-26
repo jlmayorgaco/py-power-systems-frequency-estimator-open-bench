@@ -1,5 +1,7 @@
 # Medición SIMD y trabajadores
 
+[Aceleración de Prony, ESPRIT y Koopman en el panel P03](SUBSPACE244.md)
+
 Se comparan términos cuadrados f64 para 1, 8, 32 y 128 flujos independientes de 8.001 muestras. La referencia NumPy, el escalar C++, el vector explícito de 128 bits y el ABI de producción reciben las mismas matrices. La compilación desactiva la vectorización automática y la contracción de operaciones para aislar el vector explícito. Los trabajadores son hilos independientes. Se incluye asignación de buffers, llamadas, máscaras, reducción ordenada y creación y cierre del grupo. Se excluye generar las señales.
 
 ```powershell
