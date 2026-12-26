@@ -153,12 +153,32 @@ def observations(case: str, block: int) -> np.ndarray[Any, Any]:
     return voltage
 
 
+def compiled_filters(bridge: Any) -> Any:
+    """Bind the two fixed coefficient sets to this worker's Wasm instance."""
+    from coefficients233 import parameters
+
+    prepared = {}
+    for name in ("ipdft", "tft"):
+        cls, kwargs = _load()[MODULES.index(name)]
+        prepared[name] = parameters(name, cls(**kwargs))
+
+    def evaluate(method: str, voltage: Any) -> Any:
+        code, weights = prepared[method]
+        output = np.asarray(bridge(code, voltage, weights), dtype=np.float64)
+        if output.shape != voltage.shape or not np.all(np.isfinite(output)):
+            raise ValueError("Invalid block kernel response")
+        return output
+
+    return evaluate
+
+
 def run(
     case: str,
     block: int,
     progress: Any = None,
     include_plot: bool = True,
     candidate: Any = None,
+    accelerated: Any = None,
 ) -> str:
     """Run all 16 pinned methods for one F01-F40 case and zero-based block."""
     if case not in CONDITIONS or not case.startswith("F"):
@@ -174,7 +194,15 @@ def run(
         if progress is not None:
             progress(MODULES[i])
         try:
-            raw = estimator(**kwargs).estimate(t.copy(), voltage.copy())
+            name = MODULES[i]
+            if accelerated is not None and name in ("ipdft", "tft"):
+                raw = accelerated(name, voltage)
+            elif accelerated is not None and name in ("prony", "esprit", "koopman"):
+                from hot233 import estimate
+
+                raw = estimate(name, estimator(**kwargs), t, voltage)
+            else:
+                raw = estimator(**kwargs).estimate(t.copy(), voltage.copy())
             if np.ma.isMaskedArray(raw):
                 raise ValueError("masked output")
             raw = np.asarray(raw)
@@ -185,6 +213,8 @@ def run(
                 raise ValueError("no finite estimate")
             predictions[i] = np.where(finite, raw, np.nan)
         except Exception:
+            if accelerated is not None and MODULES[i] in ("ipdft", "tft"):
+                raise
             # A method failure is represented by an all-missing row.
             predictions[i] = np.nan
             failures.append(MODULES[i])

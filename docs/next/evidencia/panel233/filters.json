@@ -1,0 +1,201 @@
+{
+  "timings": {
+    "python": {
+      "ipdft": {
+        "calls": 2400,
+        "sum_s": 32.0444014,
+        "median_ms": 13.35305,
+        "max_hz": 0.0
+      },
+      "tft": {
+        "calls": 2400,
+        "sum_s": 26.222514300000004,
+        "median_ms": 10.61115,
+        "max_hz": 0.0
+      }
+    },
+    "native": {
+      "ipdft": {
+        "calls": 2400,
+        "sum_s": 6.9061881000000005,
+        "median_ms": 2.4778000000000002,
+        "max_hz": 0.0
+      },
+      "tft": {
+        "calls": 2400,
+        "sum_s": 4.3839459000000005,
+        "median_ms": 1.54555,
+        "max_hz": 0.0
+      }
+    },
+    "chromium_portable": {
+      "ipdft": {
+        "calls": 2400,
+        "sum_s": 20.600000000476836,
+        "median_ms": 8.599999904632568,
+        "max_hz": 1.4210854715202004e-14
+      },
+      "tft": {
+        "calls": 2400,
+        "sum_s": 11.751100002408027,
+        "median_ms": 4.899999976158142,
+        "max_hz": 0.0
+      }
+    },
+    "chromium_simd": {
+      "ipdft": {
+        "calls": 2400,
+        "sum_s": 10.46399999988079,
+        "median_ms": 4.200000047683716,
+        "max_hz": 1.4210854715202004e-14
+      },
+      "tft": {
+        "calls": 2400,
+        "sum_s": 5.842200000405311,
+        "median_ms": 2.5,
+        "max_hz": 0.0
+      }
+    },
+    "firefox_portable": {
+      "ipdft": {
+        "calls": 2400,
+        "sum_s": 169.796,
+        "median_ms": 68.0,
+        "max_hz": 1.4210854715202004e-14
+      },
+      "tft": {
+        "calls": 2400,
+        "sum_s": 109.228,
+        "median_ms": 44.0,
+        "max_hz": 0.0
+      }
+    },
+    "firefox_simd": {
+      "ipdft": {
+        "calls": 2400,
+        "sum_s": 106.565,
+        "median_ms": 43.0,
+        "max_hz": 1.4210854715202004e-14
+      },
+      "tft": {
+        "calls": 2400,
+        "sum_s": 66.957,
+        "median_ms": 27.0,
+        "max_hz": 0.0
+      }
+    }
+  },
+  "browsers": {
+    "chromium": {
+      "engine": "chromium",
+      "version": "151.0.7922.34",
+      "manifest": "7a5a5db2c5aa0d6be76066e99aa5e90fccc3111738a0f5e51941745a3ad292cc",
+      "modules": [
+        "49927e739e6d022754946bcc6607d0988c75726b32ed155a92c5473cfa36edbc",
+        "661725b6853e34235d7b8bcde4589dd25acc1628524e9597fbcfc6deda1a835c"
+      ],
+      "setup_ms": 10.700000047683716,
+      "wall_ms": 131328.8791,
+      "requests": []
+    },
+    "firefox": {
+      "engine": "firefox",
+      "version": "153.0",
+      "manifest": "7a5a5db2c5aa0d6be76066e99aa5e90fccc3111738a0f5e51941745a3ad292cc",
+      "modules": [
+        "49927e739e6d022754946bcc6607d0988c75726b32ed155a92c5473cfa36edbc",
+        "661725b6853e34235d7b8bcde4589dd25acc1628524e9597fbcfc6deda1a835c"
+      ],
+      "setup_ms": 7,
+      "wall_ms": 482619.2552,
+      "requests": []
+    }
+  },
+  "source": {
+    "schema": "paired-filters-233-v1",
+    "baseline": "9b89856538a282ca190115a915c001d53599fd276ee9befe3f0a1bf2dff3bb92",
+    "library": "28bd6da1353bb1817e1f392c9ecb92a24c14e1fc54cf26c16e4f9dee6f18d0db",
+    "machine": "Windows-11-10.0.26300-SP0",
+    "runtime": {
+      "python": "3.13.9",
+      "machine": "AMD64",
+      "system": "Windows",
+      "versions": {
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "numba": "0.68.1",
+        "llvmlite": "0.50.0",
+        "threadpoolctl": "3.8.0"
+      },
+      "libraries": [
+        [
+          "openblas",
+          "0.3.34.237.2",
+          "Haswell"
+        ],
+        [
+          "openblas",
+          "0.3.31.dev",
+          "Haswell"
+        ]
+      ]
+    },
+    "cases": [
+      "F01",
+      "F02",
+      "F03",
+      "F04",
+      "F05",
+      "F06",
+      "F07",
+      "F08",
+      "F09",
+      "F10",
+      "F11",
+      "F12",
+      "F13",
+      "F14",
+      "F15",
+      "F16",
+      "F17",
+      "F18",
+      "F19",
+      "F20",
+      "F21",
+      "F22",
+      "F23",
+      "F24",
+      "F25",
+      "F26",
+      "F27",
+      "F28",
+      "F29",
+      "F30",
+      "F31",
+      "F32",
+      "F33",
+      "F34",
+      "F35",
+      "F36",
+      "F37",
+      "F38",
+      "F39",
+      "F40"
+    ],
+    "blocks": 60,
+    "samples": 8001,
+    "methods": [
+      "ipdft",
+      "tft"
+    ],
+    "atol": 1e-08,
+    "rtol": 1e-10,
+    "coefficients": "c42bcd4ff257e5c7e3a4ca5b89504bc85efed7c3a8e829f589bff0d8ac60053c",
+    "setup_s": 63.956607099971734,
+    "elapsed_s": 164.10026950004976,
+    "timings": "9e886a15d845552fd392ecd2694a7779f6cae5c1cda3cca91126b14ba64f3402"
+  },
+  "measured_compiler": "Zig 0.14.1 \u00b7 Emscripten 4.0.20",
+  "host": "Windows 11 \u00b7 Intel Core Ultra 9 185H \u00b7 22 logical CPUs",
+  "timing_scope": "Warm summed calls. Other jobs active. Reference and native alternating. Portable and SIMD alternating."
+}

@@ -12,6 +12,7 @@
 !native/
 !native/*.cpp
 !native/ofb_stream.hpp
+!native/panel233.hpp
 !web/
 !web/lab/
 !web/lab/candidate.js

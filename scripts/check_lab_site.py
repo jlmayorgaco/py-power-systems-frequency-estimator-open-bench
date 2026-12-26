@@ -35,6 +35,11 @@ def verify(site: Path, url: str | None = None) -> None:
     ):
         raise ValueError("Missing research worker")
     hashes = {meta["file"]: meta["sha256"] for meta in manifest["modules"].values()}
+    kernel = manifest.get("panel_kernel_sha256", "")
+    if not re.fullmatch(r"[a-f0-9]{64}", kernel):
+        raise ValueError("Missing panel accelerator")
+    block = f"panel233.{kernel[:16]}.wasm"
+    hashes[block] = kernel
     hashes["studies.html"] = manifest["studies_page_sha256"]
     for name, value in manifest["studies"].items():
         hashes[f"{name.split('-')[0]}.{value[:16]}.zip"] = value
@@ -63,6 +68,7 @@ def verify(site: Path, url: str | None = None) -> None:
         "studies.html",
         "sw.js",
         manifest["modules"]["portable"]["file"],
+        block,
     ]:
         expected = (site / (name or "index.html")).read_bytes()
         for retry in range(6):

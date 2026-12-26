@@ -132,6 +132,17 @@ def run(args):
         raise ValueError(
             "Replay requires the same reference adapter and numerical runtime",
         )
+    library = getattr(args, "panel_library", None)
+    initializer = profiler.initialize
+    backend_args = ()
+    if library is not None:
+        from scripts import panel_backend233
+
+        backend = panel_backend233.identity(library)
+        runtime["optional_backend"] = backend
+        initializer = panel_backend233.initialize
+        backend_args = (str(library.resolve()), backend)
+    result_id = checkpoint_id(fingerprint(profile), runtime)
     blocks = list(range(BLOCKS)) if args.full else [0]
     cases = list(CONDITIONS)
     target = out / "campaign"
@@ -156,14 +167,14 @@ def run(args):
             setup_and_inventory_s=time.perf_counter() - start,
         )
         write(out / "settings.json", summary)
-        jobs = [(str(target), b, old_id, cases) for b in blocks]
+        jobs = [(str(target), b, result_id, cases) for b in blocks]
         begin = time.perf_counter()
         rows = []
         planning = 0.0
         with ProcessPoolExecutor(
             args.workers,
-            initializer=profiler.initialize,
-            initargs=(folder, specs),
+            initializer=initializer,
+            initargs=(folder, specs, *backend_args),
         ) as pool:
             futures = [pool.submit(execute_block, job) for job in jobs]
             with (out / "progress.jsonl").open("x", encoding="utf8") as progress:
@@ -189,6 +200,7 @@ def run(args):
             worker_planning_s=planning,
         )
         profiler.export_timings(out / "timings.csv", rows)
+        summary["timings_sha256"] = file_sha(out / "timings.csv")
         summary["prony_worker_s"] = sum(
             row["stages"]["prediction_prony"] for row in rows
         )
@@ -201,7 +213,7 @@ def run(args):
             before = read_record(base, case, block, old_id)
             if before.trace_sha256 != hashes[key]:
                 raise ValueError(f"Changed checkpoint {key}")
-            after = read_record(target, case, block, old_id)
+            after = read_record(target, case, block, result_id)
             audits.append({"name": key, **validate_pair(before, after)})
     write(out / "audit.json", audits)
     if args.full:
@@ -228,4 +240,9 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--workers", type=int, choices=range(1, 17), default=4)
     parser.add_argument("--full", action="store_true")
+    parser.add_argument(
+        "--panel-library",
+        type=Path,
+        help="Opt in to trusted C++ IpDFT and TFT kernels (#233)",
+    )
     run(parser.parse_args())

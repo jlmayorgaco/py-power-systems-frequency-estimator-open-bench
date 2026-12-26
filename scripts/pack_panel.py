@@ -57,6 +57,10 @@ def build(repo: Path, output: Path) -> Path:
         license_data = _verified_license(repo)
         entries: dict[str, bytes] = {
             "runtime.py": (PANEL_DIR / "runtime.py").read_bytes(),
+            "hot233.py": (PANEL_DIR / "hot233.py").read_text(encoding="utf8").encode(),
+            "coefficients233.py": (PANEL_DIR / "coefficients233.py")
+            .read_text(encoding="utf8")
+            .encode(),
             "panel_signals.py": (
                 ROOT / "src/openfreqbench/application/panel_signals.py"
             )

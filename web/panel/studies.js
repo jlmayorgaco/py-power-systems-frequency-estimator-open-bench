@@ -80,6 +80,7 @@ get("protocol").textContent = registry
     : "Panel diagnostic · Seed 2091217 and zero-based block number. 10 kHz, 60 Hz, 300 ms initialization. Onset covers (0, 20] ms and post covers (0, 500] ms. The analytical reference excludes the jump impulse. Each eligible block has equal weight. The pinned Python implementations run without JIT. Floating-point differences can change input hashes relative to desktop runs. This is an extension of the conference study.";
 get("pick").hidden = !registry;
 get("add-method").hidden = registry;
+get("acceleration").hidden = registry || !build.accelerator;
 get("remove-custom").onclick = () => {
     get("custom").value = "";
     configure();
@@ -256,6 +257,9 @@ async function configure() {
     get("trace").replaceChildren(...panelMethods.map((id) => option(id, id)));
     plan = {
         ...(candidate ? { candidate } : {}),
+        ...(!registry && build.accelerator && get("accelerate").checked
+            ? { kernel: build.accelerator.sha256, worker: build.worker }
+            : {}),
         protocol,
         engine,
         pyodide: build.pyodide,
@@ -533,6 +537,7 @@ function render() {
         !running &&
             results.size === total() &&
             validBlocks &&
+            !plan.kernel &&
             !plan.methods.includes("PI_GRU") &&
             canReport
             ? {
@@ -604,6 +609,7 @@ function finish(label) {
         "playback",
         "custom",
         "remove-custom",
+        "accelerate",
         "weights",
     ])
         get(id).disabled = false;
@@ -628,6 +634,9 @@ function run() {
             Array.from({ length: plan.blocks }, (_, block) => ({ id, block })),
         )
         .filter((job) => !results.has(job.id + "." + job.block));
+    // With several conditions per block, keep exact observation histories
+    // together. A worker can only reuse a prefix it has itself verified.
+    if (plan.kernel) jobs.sort((a, b) => a.block - b.block);
     running = true;
     offer(null);
     for (const id of [
@@ -639,6 +648,7 @@ function run() {
         "playback",
         "custom",
         "remove-custom",
+        "accelerate",
         "weights",
     ])
         get(id).disabled = true;
@@ -697,6 +707,7 @@ function run() {
         };
         w.postMessage({
             candidate: plan.candidate,
+            kernel: plan.kernel,
             source: plan.candidate ? get("custom").files[0] : null,
             playback: external() ? get("playback").files[0] : null,
             weights: plan.methods.includes("PI_GRU")
@@ -746,7 +757,14 @@ get("download").onclick = () => {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
-for (const id of ["case", "repeat", "methods", "playback", "custom"])
+for (const id of [
+    "case",
+    "repeat",
+    "methods",
+    "playback",
+    "custom",
+    "accelerate",
+])
     get(id).onchange = configure;
 get("weights").onchange = () => {
     const box = boxes().find((b) => b.value === "PI_GRU");
