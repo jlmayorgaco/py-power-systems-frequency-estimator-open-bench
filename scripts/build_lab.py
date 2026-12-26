@@ -18,7 +18,7 @@ EXPORTS = [
 ]
 
 
-def build(dest, docker):
+def build(dest, docker, dependencies=None):
     dest = dest.resolve()
     dest.mkdir(parents=True, exist_ok=True)
     manifest = {"schema": "ofb-wire-v2", "build": "4.0.20", "modules": {}}
@@ -67,10 +67,10 @@ def build(dest, docker):
         asset = f"{name}.{digest[:16]}.wasm"
         target.replace(dest / asset)
         manifest["modules"][name] = dict(file=asset, sha256=digest, bytes=len(data))
-    frontend(dest, manifest)
+    frontend(dest, manifest, dependencies)
 
 
-def frontend(dest, manifest):
+def frontend(dest, manifest, dependencies=None):
     src = ROOT / "web" / "lab"
     compiler = shutil.which("tsc")
     if compiler is None:
@@ -128,8 +128,37 @@ def frontend(dest, manifest):
         .replace("APP_FILE", script)
         .replace("TEMPLATE_FILE", template)
     )
+    lazy = []
+    share = asset("share.js", source("share.js"))
+    html = html.replace("<!-- SHARE_RESULTS -->", source("share.html")).replace(
+        "<!-- REVIEW_SCRIPT -->",
+        f'<script defer src="{share}"></script>',
+    )
+    if dependencies is not None:
+        from scripts.build_studies import PANEL, package
+
+        more, lazy, manifest["studies"] = package(dest, dependencies)
+        files.extend(more)
+        links = (PANEL / "navigation.html").read_text(encoding="utf8")
+        html = html.replace("<!-- RESEARCH_LINKS -->", links)
+        page = html.split("<!-- QUICK_START -->")[0]
+        page += (
+            (PANEL / "studies.html")
+            .read_text(encoding="utf8")
+            .replace("TEMPLATE_FILE", template)
+        )
+        page += html.split("<!-- QUICK_END -->")[1]
+        page = page.replace(script, more[1]).replace(
+            "Frequency lab ·",
+            "Paired studies ·",
+        )
+        page = page.replace("Exploratory protocol 241-v1", "Browser studies")
+        manifest["studies_page_sha256"] = sha256(page.encode()).hexdigest()
+        (dest / "studies.html").write_bytes(page.encode())
+        files.append("studies.html")
     (dest / "index.html").write_bytes(html.encode())
     manifest["assets"] = files[5:]
+    manifest["on_demand"] = lazy
     (dest / "manifest.json").write_bytes(
         (json.dumps(manifest, indent=2) + "\n").encode(),
     )
@@ -137,6 +166,7 @@ def frontend(dest, manifest):
     (dest / "sw.js").write_bytes(
         source("sw.js")
         .replace("LAB_FILES", json.dumps(files))
+        .replace("LAZY_FILES", json.dumps(lazy))
         .replace("BUILD_KEY", key)
         .encode(),
     )
@@ -146,5 +176,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-o", "--output", type=Path, required=True)
     parser.add_argument("--docker", action="store_true")
+    parser.add_argument("--studies", type=Path, metavar="PYODIDE_DIR")
     args = parser.parse_args()
-    build(args.output, args.docker)
+    build(args.output, args.docker, args.studies)

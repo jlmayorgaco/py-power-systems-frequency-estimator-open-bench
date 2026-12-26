@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "pyodide": "0.29.3",
+    "typescript": "5.9.3"
+  }
+}

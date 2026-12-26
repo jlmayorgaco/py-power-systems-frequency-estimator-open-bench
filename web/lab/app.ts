@@ -1,5 +1,6 @@
 type Trial = {
     id: number;
+    updates: number[];
     v: Float64Array;
     ref: Float64Array;
     series: Float64Array[];
@@ -75,6 +76,33 @@ function results() {
     const kept = scores.filter((s) => s.shared >= 4750);
     const table = el("metrics");
     table.replaceChildren();
+    const publish =
+        !active && !preview && config && list.length === config.total;
+    window.dispatchEvent(
+        new CustomEvent("ofb-results", {
+            detail:
+                publish && config
+                    ? {
+                          protocol: "241-v1",
+                          engine: config.engine,
+                          scenario: config.scenario,
+                          blocks: config.total,
+                          conditions: 1,
+                          methods: config.methods,
+                          scores: config.methods.map((_, i) =>
+                              kept.length
+                                  ? kept.reduce((s, x) => s + x.rmse[i]!, 0) /
+                                    kept.length
+                                  : null,
+                          ),
+                          valid: kept.length,
+                          failures: 0,
+                          candidate: config.candidate,
+                          spec: config.spec,
+                      }
+                    : null,
+        }),
+    );
     if (!config || !list.length) {
         el("support").textContent = "No blocks available.";
         return;
@@ -88,6 +116,7 @@ function results() {
         for (const label of [
             name,
             valid + " / " + 5000 * list.length,
+            i < 2 ? String(list.reduce((n, r) => n + r.updates[i], 0)) : "—",
             kept.length ? means[i].toFixed(6) : "Withheld",
             i && kept.length ? (means[i] - means[0]).toFixed(6) : "—",
         ]) {
@@ -329,6 +358,12 @@ async function launch(sample = false) {
                 if (r.error) return fail(r.error.slice(0, 140));
                 if (
                     r.id !== id ||
+                    !Array.isArray(r.updates) ||
+                    r.updates.length !== 2 ||
+                    !r.updates.every(
+                        (v: number) =>
+                            Number.isInteger(v) && v >= 0 && v <= 5000,
+                    ) ||
                     records.has(id) ||
                     !Array.isArray(r.series) ||
                     r.series.length !== methods.length ||
@@ -404,6 +439,9 @@ button("save").onclick = () => {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
 async function init() {
+    document
+        .querySelector(".protocols a")
+        ?.setAttribute("aria-current", "page");
     estimate();
     if (
         !globalThis.Worker ||

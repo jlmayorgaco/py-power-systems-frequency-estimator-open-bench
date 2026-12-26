@@ -373,3 +373,197 @@ progress {
         overflow-wrap: anywhere;
     }
 }
+
+[hidden] {
+    display: none !important;
+}
+.protocols {
+    display: flex;
+    gap: 26px;
+    margin: 22px 0 0;
+    border-bottom: 1px solid #d7e1e8;
+}
+.protocols a {
+    font-size: 15px;
+    display: block;
+    color: #4b647b;
+    padding: 10px 0;
+    border-bottom: 3px solid transparent;
+}
+.protocols [aria-current] {
+    color: #00615c;
+    border-color: #008379;
+}
+.scope .fine,
+#pick p {
+    color: #c0d7e9;
+    font-size: 14px;
+    margin: 16px 0 5px;
+}
+#pick button {
+    min-height: 32px;
+    margin: 10px 0;
+    background: #163651;
+    color: white;
+    border-color: #577991;
+}
+#methods {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 7px;
+    padding: 8px 0 10px;
+    font:
+        13px/1.6 ui-monospace,
+        monospace;
+}
+#methods label {
+    overflow-wrap: anywhere;
+}
+#methods input {
+    margin-right: 8px;
+    accent-color: var(--lime);
+}
+#trace-chart {
+    height: 235px;
+}
+#trace {
+    background: #163651;
+    color: white;
+    min-height: 32px;
+}
+#case,
+#shown {
+    max-width: 100%;
+}
+#storage {
+    margin: 16px 0 12px;
+}
+#forget {
+    border: none;
+    background: transparent;
+    font-size: 14px;
+    color: #086c77;
+    padding: 0;
+}
+#share summary {
+    color: #00645a;
+}
+#share pre {
+    font:
+        13px/1.55 ui-monospace,
+        monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #eaf2f6;
+    border-radius: 8px;
+    padding: 18px;
+}
+.permission {
+    display: block;
+    margin: 14px 0;
+    font-size: 14px;
+}
+#submit {
+    background: #0b4451;
+    color: white;
+    border: none;
+}
+#submit:disabled {
+    background: #52616f;
+}
+#state {
+    overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+    .protocols {
+        margin-top: 10px;
+        gap: 13px;
+        justify-content: space-between;
+    }
+    .protocols a {
+        font-size: 12px;
+        line-height: 1.25;
+    }
+    .bar .grow {
+        grid-column: 1/-1;
+    }
+    .bar select {
+        max-width: 100%;
+        min-width: 0;
+    }
+    .bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .legend #trace {
+        width: auto;
+        max-width: 145px;
+    }
+    .title {
+        flex-wrap: wrap;
+    }
+    .edit select {
+        min-width: 0;
+        max-width: 100%;
+    }
+}
+
+#pick {
+    border-color: #395068;
+    padding-bottom: 4px;
+    margin-top: 18px;
+}
+#pick summary {
+    font-size: 14px;
+    color: #deedf7;
+}
+#pick summary::marker {
+    color: #c0f785;
+}
+#methods {
+    max-height: 330px;
+    overflow: auto;
+}
+
+#local-data,
+#model-data {
+    margin: 16px 0;
+    padding: 14px;
+    background: #15354f;
+    border-radius: 8px;
+    font-size: 14px;
+}
+#local-data p,
+#model-data p {
+    color: #d2e1ef;
+}
+#model-data a {
+    color: #a5f3ee;
+    text-decoration: underline;
+}
+#local-data input,
+#model-data input {
+    max-width: 100%;
+    margin: 5px 0;
+}
+
+#add-method {
+    margin-top: 16px;
+    border-color: #395068;
+    font-size: 14px;
+}
+#add-method summary {
+    color: #deedf7;
+}
+#add-method input {
+    margin: 16px 0;
+    max-width: 100%;
+}
+#add-method button {
+    min-height: 32px;
+}
+#add-method p {
+    color: #d2e1ef;
+}
+#add-method a {
+    color: #a5f3ee;
+}

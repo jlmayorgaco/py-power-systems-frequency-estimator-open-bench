@@ -1,0 +1,57 @@
+name: Browser laboratory
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "native/**"
+      - "scripts/*lab*"
+      - "scripts/*studies*"
+      - "scripts/pack_*"
+      - "scripts/validate_submission.py"
+      - "src/openfreqbench/application/panel_signals.py"
+      - "src/openfreqbench/metrics/panel.py"
+      - ".github/workflows/laboratory.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Compile the pinned portable and SIMD kernels
+        run: |
+          npm ci --prefix web/panel --ignore-scripts --no-audit --no-fund
+          export PATH="$PWD/web/panel/node_modules/.bin:$PATH"
+          python -m scripts.build_lab --docker -o build/site/laboratory --studies web/panel/node_modules/pyodide
+          python -m scripts.check_lab_site build/site/laboratory
+      - name: Run local studies without publication credentials
+        run: |
+          npm install --prefix build/test --ignore-scripts --no-audit --no-fund playwright@1.61.1
+          export NODE_PATH="$PWD/build/test/node_modules"
+          build/test/node_modules/.bin/playwright install --with-deps chromium firefox
+          python -m http.server 8913 --directory build/site --bind 127.0.0.1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 4 --retry-connrefused -fsS http://127.0.0.1:8913/laboratory/ >/dev/null
+          export TUTORIAL="$PWD/build/qa/tutorial.wasm"
+          mkdir -p build/qa
+          docker run --rm --network none -v "$PWD:/work" -w /work \
+            emscripten/emsdk:4.0.20@sha256:460fff8f8ac87e11b16447fbd66538a686eafa0e4fb977aa0989ed19fe2079f7 \
+            /emsdk/upstream/bin/clang++ --target=wasm32-unknown-unknown -O2 -nostdlib native/tutorial242.cpp \
+            '-Wl,--no-entry,--export=version,--export=reset,--export=step,--export-memory,--initial-memory=131072,--max-memory=131072' \
+            -o build/qa/tutorial.wasm
+          node scripts/check_studies.cjs http://127.0.0.1:8913/laboratory/ build/qa chromium
+          SKIP_LONG_PANEL=1 node scripts/check_studies.cjs http://127.0.0.1:8913/laboratory/ build/qa firefox
+          for report in build/qa/*.md; do
+            python -m scripts.validate_submission "$report" --site build/site/laboratory
+          done

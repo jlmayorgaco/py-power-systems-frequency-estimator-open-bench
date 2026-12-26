@@ -23,3 +23,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Browser laboratory
+
+The source-only archive `web/panel/p03-source.zip` contains 16 fixed P03 estimators, their shared Python modules, settings and the accompanying MIT license. Copyright (c) 2026 Juan Lugo. The [licensed source tree](https://github.com/jlmayorgaco/paper-P03-sgsma-frequency-estimators-benchmark/tree/9ab28b51445a8658b00b5e751ec67cab8fae348b/src/estimators) matches the implementation tree at `1f0a249989574fd7be402192597ed5a9b46ab220`. Run `scripts.pack_panel` against both Git objects to recheck the source and settings. No manuscript, recordings, weights or bytecode are included.
+
+The deployed research workers use the unchanged [Pyodide 0.29.3 distribution and source](https://github.com/pyodide/pyodide/tree/0.29.3) under MPL-2.0, including [CPython](https://docs.python.org/3/license.html), and the [NumPy 2.2.5 wheel](https://github.com/numpy/numpy/blob/v2.2.5/LICENSE.txt) under its accompanying license. The browser build pins the npm package integrity and verifies the wheel SHA-256 before serving local copies.

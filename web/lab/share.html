@@ -1,0 +1,31 @@
+<details id="share" hidden>
+    <summary>Submit a result for public review</summary>
+    <p>
+        The score covers the selected condition. The condition count describes
+        the whole plan. GitHub receives this summary and its license when you
+        open the draft. Your account name will be public if you submit the
+        issue. Code, recordings and sample arrays stay on this device. Anyone
+        may copy a public issue.
+    </p>
+    <div class="edit">
+        <label>Estimator<select id="report-method"></select></label>
+        <label
+            >Result license<select id="report-license">
+                <option>CC-BY-4.0</option>
+                <option>CC0-1.0</option>
+            </select></label
+        >
+    </div>
+    <pre id="summary"></pre>
+    <label class="permission"
+        ><input type="checkbox" id="consent" /> I can publish this summary under
+        the selected license and agree to send it to GitHub.</label
+    >
+    <button id="submit" disabled>Open GitHub draft ↗</button>
+    <p>
+        Review the draft on GitHub, then choose <strong>Create issue</strong> to
+        publish. A submitted summary is unverified. Keep your JSON export for
+        independent review. To correct or withdraw a submission, comment on the
+        issue and close it. Public history may remain accessible.
+    </p>
+</details>

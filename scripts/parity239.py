@@ -62,6 +62,16 @@ def compare(actual, expected, method):
     te, he, ve, ce = expected
     if any(a.shape != b.shape for a, b in zip(actual, expected, strict=True)):
         raise ValueError("Wire dimensions differ")
+    if any(a.ndim != 1 for a in actual) or len(ta) == 0 or len(ta) > 65536:
+        raise ValueError("Invalid canonical wire dimensions")
+    if not np.isfinite(te).all() or not np.isfinite(he).all():
+        raise ValueError("Nonfinite reference values")
+    if not np.isin(ve, (0, 1)).all():
+        raise ValueError("Invalid reference mask")
+    if not np.isin(ce, (0, 1, 4) if method == 1 else (1,)).all():
+        raise ValueError("Invalid decision code")
+    if not np.allclose(te, ORIGIN + np.arange(len(te)) / 10000, atol=1e-15, rtol=0):
+        raise ValueError("Unexpected reference clock")
     if not np.array_equal(va, ve) or not np.array_equal(ca, ce):
         raise ValueError("Mask or decision mismatch")
     if not np.isfinite(ta).all() or not np.isfinite(ha).all():
@@ -218,6 +228,8 @@ def run(library, manifest, output, playwright):
             start = time.perf_counter()
             pyhz, pymask = python_reference(v, method)
             elapsed = time.perf_counter() - start
+            if pyhz.shape != v.shape or not np.isfinite(pyhz).all():
+                raise ValueError("Python reference has missing or nonfinite values")
             if not np.array_equal(pymask, expected[2]):
                 raise ValueError(f"Python mask mismatch {scenario} {name}")
             err = float(np.max(np.abs(pyhz - expected[1])))
@@ -245,6 +257,9 @@ def run(library, manifest, output, playwright):
         raise ValueError("Incomplete or duplicate parity jobs")
     jobpath = output / "jobs.json"
     jobpath.write_text(json.dumps(jobs), encoding="utf8")
+    # Each cold probe gets a new Node process and, for browsers, a new
+    # Playwright launch/profile. OS and browser-binary caches remain in scope.
+    cold_rows = []
     env = os.environ.copy()
     if playwright:
         env["PLAYWRIGHT_PATH"] = str(playwright.resolve())
@@ -276,6 +291,38 @@ def run(library, manifest, output, playwright):
                     **result,
                 ),
             )
+        for index, (label, expected) in enumerate(zip(labels, refs, strict=True)):
+            one = output / f"cold-{runtime}-{index}.json"
+            one.write_text(json.dumps([jobs[index]]), encoding="utf8")
+            start = time.perf_counter()
+            cold_stdout, cold_peak = monitored(
+                [
+                    "node",
+                    str(ROOT / "scripts/parity239.cjs"),
+                    str(one.resolve()),
+                    runtime,
+                    "single",
+                ],
+                env,
+            )
+            process_ms = (time.perf_counter() - start) * 1000
+            cold_result = json.loads(cold_stdout)
+            if len(cold_result) != 1:
+                raise ValueError("Cold probe returned incomplete result")
+            metrics = compare(unpack(cold_result[0].pop("arrays")), expected, label[1])
+            cold_rows.append(
+                dict(
+                    runtime=runtime,
+                    scenario=label[0],
+                    method=label[1],
+                    module=label[2],
+                    fresh_process_startup_ms=process_ms,
+                    sampled_tree_peak_rss_bytes=cold_peak,
+                    cache_scope="new runtime process; fresh Playwright profile for browser; OS caches retained",
+                    **metrics,
+                    **cold_result[0],
+                ),
+            )
     report = dict(
         schema="parity239-v1",
         origin_s=ORIGIN,
@@ -287,8 +334,12 @@ def run(library, manifest, output, playwright):
         python=python_stats,
         native=native_stats,
         results=rows,
+        cold_process_probes=cold_rows,
     )
-    (output / "report.json").write_text(json.dumps(report, indent=2), encoding="utf8")
+    (output / "report.json").write_text(
+        json.dumps(report, indent=2, allow_nan=False),
+        encoding="utf8",
+    )
 
 
 if __name__ == "__main__":

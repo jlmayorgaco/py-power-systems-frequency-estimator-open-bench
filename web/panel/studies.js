@@ -1,0 +1,778 @@
+/* The study controller receives summaries rather than retaining millions of samples. */
+"use strict";
+const build = STUDY_BUILD;
+const get = (id) => document.getElementById(id);
+const registry = location.hash === "#registry";
+const kind = registry ? "registry" : "panel";
+const engine = build.engines[kind].sha256;
+const protocol = registry ? "registry-web-v1" : "panel-web-v1";
+document.querySelector("footer").textContent =
+    "OpenFreqBench · " + protocol + " · Private until you share";
+const controls = [
+    "ekf",
+    "esprit",
+    "ipdft",
+    "koopman",
+    "lkf2",
+    "pll",
+    "prony",
+    "ra_ekf",
+    "rls",
+    "sogi_fll",
+    "sogi_pll",
+    "tft",
+    "tkeo",
+    "type3_sogi_pll",
+    "ukf",
+    "zcd",
+];
+const labels = [
+    ...[-2, 0.25, 0.5, 1, 2, 5, 10, 15, 20].map((v) => "Ramp · " + v + " Hz/s"),
+    ...[-10, 1, 5, 10, 15, 25, 50].map((v) => "Magnitude · " + v + "%"),
+    "Amplitude modulation",
+    "Phase modulation",
+    "AM and PM",
+    "Phase step +20°",
+    "Phase step +60°",
+    "Phase step −60°",
+    ...[2, 6, 12].map((v) => "Harmonics · " + v + "%"),
+    ...[60, 50, 40, 30, 20].map((v) => "Ringdown · " + v + " dB"),
+    "Frequency step +1 Hz",
+    "Steady tone",
+    "30 Hz interference",
+    "Composite fault",
+    "Composite fault · 30 dB",
+    "Jump and ramp",
+    "Sag, DC and ramp",
+    "Negative jump fault",
+    "Sag and ramp",
+    "DC and ramp",
+];
+document
+    .querySelectorAll(".protocols a")
+    [registry ? 2 : 1].setAttribute("aria-current", "page");
+const cases = registry
+    ? build.catalog.scenarios.filter((id) => !(id in build.catalog.unsupported))
+    : labels.map((_, i) => "F" + String(i + 1).padStart(2, "0"));
+const description = (id) =>
+    registry ? id.replaceAll("_", " ") : id + " · " + labels[cases.indexOf(id)];
+const option = (label, id) => new Option(label, id);
+const options = (node, ids) =>
+    node.replaceChildren(...ids.map((id) => option(description(id), id)));
+const playbackID = "G4_E18_Chamorro_Event";
+const external = () => get("case").value === playbackID;
+options(get("case"), cases);
+if (registry)
+    get("case").add(
+        option("Case 7 · Local CSV · Observation only", playbackID),
+    );
+get("case").add(option("All " + cases.length + " conditions", "all"), 0);
+get("case").value = registry ? "G1_E1_1_Pure_60Hz" : "F34";
+get("title").textContent = registry ? "Estimator catalog" : "Paired study";
+get("intro").textContent = registry
+    ? "Compare registry methods on a shared synthetic record."
+    : "Run the 16 P03 estimators on the same voltage samples.";
+get("notice").textContent = registry
+    ? "Diagnostic windows only. PI_GRU needs locally converted weights. Case 7 uses a local CSV and has no reference. Learned-model results are diagnostic only."
+    : "RMSE uses the common finite sample grid. Blocks below 95% shared support in a window are withheld.";
+get("protocol").textContent = registry
+    ? "Registry diagnostic · Seed 40124 plus the block number. Up to 8,001 samples per window. Deterministic repeats add no independent observations. Sparse and dense methods can have very little common support. Use ofb matrix for full recordings."
+    : "Panel diagnostic · Seed 2091217 and zero-based block number. 10 kHz, 60 Hz, 300 ms initialization. Onset covers (0, 20] ms and post covers (0, 500] ms. The analytical reference excludes the jump impulse. Each eligible block has equal weight. The pinned Python implementations run without JIT. Floating-point differences can change input hashes relative to desktop runs. This is an extension of the conference study.";
+get("pick").hidden = !registry;
+get("add-method").hidden = registry;
+get("remove-custom").onclick = () => {
+    get("custom").value = "";
+    configure();
+};
+get("trace").replaceChildren(...controls.map((id) => option(id, id)));
+if (registry) {
+    for (const name of build.catalog.methods) {
+        const box = document.createElement("input"),
+            label = document.createElement("label");
+        box.type = "checkbox";
+        box.value = name;
+        box.disabled = Object.hasOwn(build.catalog.unsupported, name);
+        box.checked = ["ZeroCrossing", "EKF_Freq"].includes(name);
+        label.append(
+            box,
+            name +
+                (box.disabled
+                    ? " · local weights"
+                    : name === "Baseline_Passthrough"
+                      ? " · negative control"
+                      : ""),
+        );
+        get("methods").append(label);
+    }
+}
+const boxes = () => Array.from(get("methods").querySelectorAll("input"));
+const chosen = () =>
+    registry
+        ? boxes()
+              .filter((box) => box.checked && !box.disabled)
+              .map((box) => box.value)
+        : controls;
+const results = new Map(),
+    active = new Map();
+let epoch = 0,
+    running = false,
+    plan,
+    savedKey,
+    db,
+    restoring = true;
+async function checksum(value) {
+    const bytes = new TextEncoder().encode(JSON.stringify(value));
+    return Array.from(
+        new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+        (v) => v.toString(16).padStart(2, "0"),
+    ).join("");
+}
+const announce = (msg) => (get("state").textContent = msg);
+const offer = (detail) =>
+    window.dispatchEvent(new CustomEvent("ofb-results", { detail }));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const visibleRows = () =>
+    [...results.values()].sort(
+        (a, b) => a.case.localeCompare(b.case) || a.block - b.block,
+    );
+const idOf = (row) => row.case + "." + row.block;
+function valid(row, job) {
+    if (
+        !row ||
+        row.case !== job.id ||
+        row.block !== job.block ||
+        !same(row.methods, plan.methods) ||
+        !/^[a-f0-9]{64}$/.test(row.input_sha256)
+    )
+        return false;
+    if (registry)
+        return (
+            row.results?.length === plan.methods.length &&
+            row.results.every(
+                (r, i) =>
+                    r.method === plan.methods[i] &&
+                    [
+                        "scored",
+                        "invalid",
+                        "observed",
+                        "unavailable",
+                        "method_error",
+                    ].includes(r.status) &&
+                    (r.common_rmse_hz === null ||
+                        Number.isFinite(r.common_rmse_hz)),
+            )
+        );
+    return (
+        Array.isArray(row.failures) &&
+        row.failures.every((id) => plan.methods.includes(id)) &&
+        ["post", "onset", "late", "post_shared", "post_coverage"].every(
+            (key) =>
+                row.scores?.[key]?.length === plan.methods.length &&
+                row.scores[key].every((v) => v === null || Number.isFinite(v)),
+        ) &&
+        row.scores.post_shared.every(
+            (x) => x >= 0 && x <= 1 && x === row.scores.post_shared[0],
+        ) &&
+        row.scores.post.every((x) =>
+            row.scores.post_shared[0] >= 0.95
+                ? Number.isFinite(x) && x >= 0
+                : x === null,
+        )
+    );
+}
+function openDB() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open("ofb-browser-060", 1);
+        request.onupgradeneeded = () =>
+            request.result.createObjectStore("blocks");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+function cache(action, ...args) {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(
+            "blocks",
+            action === "getAll" ? "readonly" : "readwrite",
+        );
+        const req = tx.objectStore("blocks")[action](...args);
+        tx.oncomplete = () => resolve(req.result);
+        tx.onabort = () => reject(tx.error);
+    });
+}
+function inMemory() {
+    db = null;
+    get("storage").textContent =
+        "Browser storage unavailable. Progress is kept in this tab only. Export before leaving.";
+}
+const range = (key) => IDBKeyRange.bound(key + "|", key + "|\uffff");
+async function configure() {
+    const token = ++epoch;
+    restoring = true;
+    get("local-data").hidden = !external();
+    if (external()) {
+        get("repeat").value = "1";
+        get("slots").value = "1";
+    }
+    get("repeat").disabled = external();
+    get("slots").disabled = external();
+    const ids = get("case").value === "all" ? cases : [get("case").value];
+    const blocks = +get("repeat").value,
+        methods = registry
+            ? chosen()
+            : get("custom").files.length
+              ? [...controls, "Wasm-v1"]
+              : controls;
+    const file = registry ? null : get("custom").files[0];
+    let candidate;
+    results.clear();
+    get("shown").replaceChildren();
+    get("done").hidden = true;
+    offer(null);
+    if (file) {
+        get("download").disabled = get("start").disabled = true;
+        get("view").hidden =
+            get("preview").hidden =
+            get("forget").hidden =
+                true;
+        get("plan").textContent = "";
+        if (file.size < 8 || file.size > 65536)
+            return announce("Choose a Wasm v1 module up to 64 KiB");
+        try {
+            const digest = await crypto.subtle.digest(
+                "SHA-256",
+                await file.arrayBuffer(),
+            );
+            if (token !== epoch) return;
+            candidate = Array.from(new Uint8Array(digest), (b) =>
+                b.toString(16).padStart(2, "0"),
+            ).join("");
+        } catch {
+            if (token === epoch) announce("Cannot read local module");
+            return;
+        }
+    }
+    const panelMethods = candidate ? [...controls, "Wasm-v1"] : controls;
+    get("trace").replaceChildren(...panelMethods.map((id) => option(id, id)));
+    plan = {
+        ...(candidate ? { candidate } : {}),
+        protocol,
+        engine,
+        pyodide: build.pyodide,
+        conditions: ids,
+        blocks,
+        methods,
+    };
+    savedKey = JSON.stringify(plan);
+    get("chosen").textContent =
+        methods.length <= 3
+            ? "Methods · " + (methods.join(", ") || "Choose estimators")
+            : methods.length + " methods selected";
+    get("plan").textContent =
+        ids.length +
+        (ids.length === 1 ? " condition × " : " conditions × ") +
+        blocks +
+        (blocks === 1 ? " block × " : " blocks × ") +
+        methods.length +
+        " methods · " +
+        (ids.length * blocks * methods.length).toLocaleString("en-US") +
+        " evaluations";
+    get("cost").textContent =
+        "Up to " +
+        (build.bytes / 1048576).toFixed(1) +
+        " MiB on first use. Each worker needs a separate interpreter. " +
+        (ids.length * blocks > 10
+            ? "A full run can take many hours. Start with one block to estimate cost."
+            : "Progress saves on this device when storage is available.");
+    get("start").disabled = true;
+    get("download").disabled = true;
+    get("view").hidden = true;
+    get("preview").hidden = true;
+    get("done").hidden = true;
+    get("forget").hidden = true;
+    announce("Checking this device…");
+    try {
+        if (db) {
+            const records = await cache("getAll", range(savedKey));
+            if (token !== epoch) return;
+            for (const entry of records) {
+                const row = entry.row;
+                if (entry.sha !== (await checksum([savedKey, row])))
+                    throw Error("Damaged checkpoint");
+                if (token !== epoch) return;
+                if (
+                    !row ||
+                    !ids.includes(row.case) ||
+                    !Number.isInteger(row.block) ||
+                    row.block < 0 ||
+                    row.block >= blocks ||
+                    !valid(row, { id: row.case, block: row.block }) ||
+                    results.has(idOf(row))
+                )
+                    throw Error("Invalid checkpoint");
+                results.set(idOf(row), row);
+            }
+        }
+    } catch {
+        if (token !== epoch) return;
+        results.clear();
+        inMemory();
+    }
+    if (token !== epoch) return;
+    restoring = false;
+    update(
+        results.size
+            ? "Restored locally"
+            : methods.length
+              ? "Ready"
+              : "Choose a method",
+    );
+}
+const average = (values) => {
+    const finite = values.filter(Number.isFinite);
+    return finite.length
+        ? finite.reduce((n, v) => n + v, 0) / finite.length
+        : null;
+};
+const display = (v) =>
+    Number.isFinite(v)
+        ? v !== 0 && Math.abs(v) < 0.0001
+            ? v.toExponential(3)
+            : v.toFixed(4)
+        : "—";
+function draw() {
+    const sample = results.get(get("shown").value + ".0")?.plot;
+    get("preview").hidden = !sample;
+    if (!sample) return;
+    const canvas = get("trace-chart"),
+        w = canvas.clientWidth,
+        h = canvas.clientHeight,
+        d = devicePixelRatio || 1;
+    canvas.width = w * d;
+    canvas.height = h * d;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(d, d);
+    const k = plan.methods.indexOf(get("trace").value),
+        prediction = sample.series[k];
+    const times = sample.t.map((v) => v * 1000);
+    const values = [...prediction, ...sample.ref].filter(Number.isFinite);
+    const lo = Math.min(...values) - 0.05,
+        hi = Math.max(...values) + 0.05;
+    const x = (t) => 62 + ((t + 300) * (w - 80)) / 800,
+        y = (v) => 12 + ((hi - v) * (h - 44)) / (hi - lo);
+    ctx.font = "12px system-ui";
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#d9e8f4";
+    for (let i = 0; i <= 4; i++) {
+        const v = lo + ((hi - lo) * i) / 4;
+        ctx.fillText(v.toFixed(2), 53, y(v) + 4);
+        ctx.strokeStyle = "#395068";
+        ctx.beginPath();
+        ctx.moveTo(62, y(v));
+        ctx.lineTo(w - 18, y(v));
+        ctx.stroke();
+    }
+    ctx.textAlign = "center";
+    for (const t of [-300, -100, 0, 100, 300, 500]) {
+        ctx.fillText(String(t), x(t), h - 9);
+        if (!t) {
+            ctx.strokeStyle = "#88a9c5";
+            ctx.beginPath();
+            ctx.moveTo(x(t), 12);
+            ctx.lineTo(x(t), h - 32);
+            ctx.stroke();
+        }
+    }
+    for (const [i, row] of [prediction, sample.ref].entries()) {
+        ctx.beginPath();
+        ctx.setLineDash(i ? [5, 4] : []);
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = i ? "white" : "#c0f785";
+        let connected = false;
+        row.forEach((v, j) => {
+            if (!Number.isFinite(v)) {
+                connected = false;
+                return;
+            }
+            if (connected) ctx.lineTo(x(times[j]), y(v));
+            else ctx.moveTo(x(times[j]), y(v));
+            connected = true;
+        });
+        ctx.stroke();
+    }
+    get("trace-caption").textContent =
+        get("shown").value + " · Block 1 · Hz · 1 in 20 samples";
+}
+function tableRow(data, head = false) {
+    const row = document.createElement("tr");
+    for (const text of data) {
+        const cell = document.createElement(head ? "th" : "td");
+        cell.textContent = text;
+        row.append(cell);
+    }
+    return row;
+}
+function render() {
+    const id = get("shown").value;
+    const list = Array.from({ length: plan.blocks }, (_, i) =>
+        results.get(id + "." + i),
+    ).filter(Boolean);
+    if (!list.length) return;
+    get("cols").replaceChildren(
+        tableRow(
+            registry
+                ? [
+                      "Method",
+                      "Scored blocks",
+                      "Common samples",
+                      "Individual (Hz)",
+                      "Common (Hz)",
+                      "Status",
+                  ]
+                : [
+                      "Method",
+                      "Valid samples",
+                      "Onset (mHz)",
+                      "Post (mHz)",
+                      "Late (mHz)",
+                      "Failures",
+                  ],
+            true,
+        ),
+    );
+    const uniqueInputs = new Set(list.map((r) => r.input_sha256)).size;
+    const eligible = list.filter((r) =>
+        registry
+            ? r.common_samples > 0 &&
+              r.results.every(
+                  (v) =>
+                      v.status === "scored" &&
+                      Number.isFinite(v.common_rmse_hz),
+              )
+            : r.scores.post_shared[0] >= 0.95,
+    );
+    const scores = [];
+    let failures = 0;
+    const rows = plan.methods.map((name, i) => {
+        if (registry) {
+            const series = list.map((row) => row.results[i]),
+                ok = series.filter((r) => r.status === "scored");
+            const common = average(
+                eligible.map((r) => r.results[i].common_rmse_hz),
+            );
+            scores.push(common);
+            failures += series.length - ok.length;
+            return tableRow([
+                name,
+                ok.length + " / " + list.length,
+                ok.reduce((n, r) => n + r.common_samples, 0),
+                display(average(ok.map((r) => r.rmse_hz))),
+                display(common),
+                [
+                    ...new Set(
+                        series.map(
+                            (r) =>
+                                r.reason ||
+                                (r.status === "observed"
+                                    ? r.valid_samples + " valid"
+                                    : r.status),
+                        ),
+                    ),
+                ].join(", "),
+            ]);
+        }
+        const avg = (key) => average(list.map((row) => row.scores[key][i]));
+        const missed = list.filter((row) => row.failures.includes(name)).length;
+        failures += missed;
+        scores.push(avg("post") === null ? null : avg("post") / 1000);
+        return tableRow([
+            name,
+            (avg("post_coverage") * 100).toFixed(2) + "%",
+            display(avg("onset")),
+            display(avg("post")),
+            display(avg("late")),
+            missed,
+        ]);
+    });
+    get("rows").replaceChildren(...rows);
+    const validBlocks = eligible.length;
+    const minimumShared =
+        registry && validBlocks
+            ? Math.min(...eligible.map((r) => r.common_samples / r.samples))
+            : 0;
+    const canReport =
+        !registry ||
+        (validBlocks === plan.blocks &&
+            minimumShared >= 0.95 &&
+            minimumShared <= 1);
+    get("support").textContent =
+        list.length +
+        " / " +
+        plan.blocks +
+        (plan.blocks === 1 ? " block · " : " blocks · ") +
+        uniqueInputs +
+        (uniqueInputs === 1 ? " distinct input · " : " distinct inputs · ") +
+        validBlocks +
+        " with " +
+        (registry
+            ? "common samples for all requested methods. " +
+              (validBlocks
+                  ? "Minimum shared coverage " +
+                    (100 * minimumShared).toFixed(2) +
+                    "%. "
+                  : "") +
+              (canReport
+                  ? ""
+                  : "Sharing requires at least 95% overlap in every block.")
+            : "at least 95% shared post-event support. Window means use eligible blocks only.");
+    if (external())
+        get("support").textContent =
+            "Observation only · 39,001 samples after calibration · no reference or RMSE.";
+    draw();
+    offer(
+        !running &&
+            results.size === total() &&
+            validBlocks &&
+            !plan.methods.includes("PI_GRU") &&
+            canReport
+            ? {
+                  protocol,
+                  engine,
+                  candidate: plan.candidate,
+                  ...(registry ? { minimumShared } : {}),
+                  scenario: id,
+                  uniqueInputs,
+                  conditions: plan.conditions.length,
+                  blocks: plan.blocks,
+                  methods: plan.methods,
+                  scores,
+                  valid: validBlocks,
+                  failures,
+              }
+            : null,
+    );
+}
+function total() {
+    return plan.conditions.length * plan.blocks;
+}
+function update(label) {
+    const n = results.size;
+    get("done").max = total();
+    get("done").value = n;
+    get("done").hidden = !n && !running;
+    announce(label + (n || running ? " · " + n + " / " + total() : ""));
+    const missing = external() && !get("playback").files.length;
+    get("start").disabled =
+        restoring || !plan.methods.length || n === total() || missing;
+    if (missing && !n) announce("Choose the archived CSV");
+    get("start").textContent =
+        n === total() ? "Finished" : n ? "Resume" : "Run study";
+    get("start").hidden = running;
+    get("stop").hidden = !running;
+    get("download").disabled = !n || running;
+    get("forget").hidden = !n || running;
+    get("view").hidden = !n;
+    if (!n) return;
+    const current = get("shown").value;
+    const ids = plan.conditions.filter(
+        (id) =>
+            results.has(id + ".0") ||
+            Array.from({ length: plan.blocks }, (_, i) =>
+                results.has(id + "." + i),
+            ).some(Boolean),
+    );
+    if (ids.length !== get("shown").options.length) {
+        options(get("shown"), ids);
+        if (ids.includes(current)) get("shown").value = current;
+    }
+    render();
+}
+function finish(label) {
+    epoch++;
+    running = false;
+    for (const [w, t] of active) {
+        clearTimeout(t);
+        w.terminate();
+    }
+    active.clear();
+    for (const id of [
+        "case",
+        "repeat",
+        "slots",
+        "all",
+        "clear",
+        "playback",
+        "custom",
+        "remove-custom",
+        "weights",
+    ])
+        get(id).disabled = false;
+    for (const box of boxes())
+        box.disabled = box.value === "PI_GRU" && !get("weights").files.length;
+    get("repeat").disabled = get("slots").disabled = external();
+    update(label);
+}
+function run() {
+    if (
+        running ||
+        restoring ||
+        !plan.methods.length ||
+        results.size === total()
+    )
+        return;
+    const token = ++epoch,
+        start = performance.now(),
+        previous = results.size;
+    const jobs = plan.conditions
+        .flatMap((id) =>
+            Array.from({ length: plan.blocks }, (_, block) => ({ id, block })),
+        )
+        .filter((job) => !results.has(job.id + "." + job.block));
+    running = true;
+    offer(null);
+    for (const id of [
+        "case",
+        "repeat",
+        "slots",
+        "all",
+        "clear",
+        "playback",
+        "custom",
+        "remove-custom",
+        "weights",
+    ])
+        get(id).disabled = true;
+    boxes().forEach((box) => (box.disabled = true));
+    update("Loading WebAssembly");
+    const fail = (why) => {
+        if (token === epoch) finish("Interrupted · " + why);
+    };
+    function next(w) {
+        const job = jobs.shift();
+        if (!job) return;
+        active.set(
+            w,
+            setTimeout(() => fail("Worker timed out"), 900000),
+        );
+        w.onerror = () => fail("Worker error");
+        w.onmessageerror = () => fail("Bad worker response");
+        w.onmessage = async ({ data }) => {
+            if (token !== epoch) return;
+            if (data.progress) {
+                announce(
+                    job.id +
+                        " · " +
+                        data.progress +
+                        " · " +
+                        results.size +
+                        " / " +
+                        total(),
+                );
+                return;
+            }
+            clearTimeout(active.get(w));
+            if (data.error) return fail(data.error);
+            const row = data.result;
+            if (!valid(row, job) || results.has(idOf(row)))
+                return fail("Invalid block");
+            results.set(idOf(row), row);
+            if (db)
+                try {
+                    const key = savedKey;
+                    const sha = await checksum([key, row]);
+                    if (token !== epoch) return;
+                    await cache("put", { row, sha }, key + "|" + idOf(row));
+                } catch {
+                    inMemory();
+                }
+            if (token !== epoch) return;
+            if (results.size === total()) return finish("Finished");
+            const remaining =
+                ((performance.now() - start) / (results.size - previous)) *
+                (total() - results.size);
+            update(
+                "Running · about " + Math.ceil(remaining / 60000) + " min left",
+            );
+            next(w);
+        };
+        w.postMessage({
+            candidate: plan.candidate,
+            source: plan.candidate ? get("custom").files[0] : null,
+            playback: external() ? get("playback").files[0] : null,
+            weights: plan.methods.includes("PI_GRU")
+                ? get("weights").files[0]
+                : null,
+            kind,
+            ...job,
+            methods: plan.methods,
+            plot: job.block === 0,
+        });
+    }
+    try {
+        const count = Math.min(+get("slots").value, jobs.length, 4);
+        for (let i = 0; i < count; i++) next(new Worker(build.worker));
+    } catch (error) {
+        fail(String(error));
+    }
+}
+get("start").onclick = run;
+get("stop").onclick = () => finish("Cancelled");
+get("forget").onclick = async () => {
+    if (
+        running ||
+        !confirm(
+            "Remove the saved blocks for this exact plan from this device?",
+        )
+    )
+        return;
+    try {
+        if (db) await cache("delete", range(savedKey));
+    } catch {
+        inMemory();
+    }
+    configure();
+};
+get("download").onclick = () => {
+    const data = {
+        ...plan,
+        complete: results.size === total(),
+        records: visibleRows(),
+    };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+        new Blob([JSON.stringify(data)], { type: "application/json" }),
+    );
+    a.download = protocol + ".json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+for (const id of ["case", "repeat", "methods", "playback", "custom"])
+    get(id).onchange = configure;
+get("weights").onchange = () => {
+    const box = boxes().find((b) => b.value === "PI_GRU");
+    box.disabled = !get("weights").files.length;
+    box.checked = !box.disabled;
+    configure();
+};
+get("all").onclick = get("clear").onclick = (event) => {
+    boxes().forEach(
+        (b) => (b.checked = !b.disabled && event.currentTarget.id === "all"),
+    );
+    configure();
+};
+get("trace").onchange = draw;
+get("shown").onchange = render;
+addEventListener("resize", () => {
+    if (results.size) draw();
+});
+addEventListener("hashchange", () => location.reload());
+if ("serviceWorker" in navigator)
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+openDB()
+    .then((value) => {
+        db = value;
+        get("storage").textContent =
+            "Completed blocks are saved in this browser for the same plan and engine. Export to keep a permanent copy.";
+    })
+    .catch(inMemory)
+    .finally(configure);

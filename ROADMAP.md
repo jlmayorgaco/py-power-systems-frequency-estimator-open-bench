@@ -1,12 +1,25 @@
 # OpenFreqBench roadmap
 
-The next releases answer three questions. How do methods behave against explicit measurement limits? What happens during electromagnetic transients? What evidence survives independent measurement and paired replication?
+The 0.6.0 milestone brings paired frequency experiments to the researcher's own browser. The server distributes versioned files. A researcher can run without an account, retain local results and choose what to share for review.
 
-[Signed releases](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases) · [Open issues](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues) · [Experiment guide](docs/guide/protocols.md) · [Engineering plan](docs/next/PLAN.md) · [Measurements and limits](docs/next/PROTOCOL-EVIDENCE.md)
+[Signed releases](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases) · [0.6.0 issues](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/16) · [Roadmap discussion](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/227) · [Protocol evidence](docs/next/PROTOCOL-EVIDENCE.md)
+
+## Browser laboratory · 0.6.0
+
+| Order | Deliverable | Acceptance evidence |
+| --- | --- | --- |
+| 1 · #239 | C++ stream controls and a separate NumPy interpreter in WebAssembly | Check timestamps, support, failed outputs and fresh-process cost in Chromium and Firefox. Keep per-protocol input hashes. |
+| 2 · #240 | Publish a static lab alongside the existing phase demo | Verify the Pages subpath, correct Wasm MIME, versioned bundles, offline use and absence of experiment uploads. |
+| 3 · #241 | Run paired trials locally with cancellation and recovery | Expose F01–F40 × 60 draws × 16 pinned P03 implementations. Retain partial results and failures. A first-time researcher must exercise the workflow independently. |
+| 4 · #242 | Compare an independent method on the same signal | Demonstrate bounded Wasm v1, reset, clock, delayed estimates, invalid outputs and timeout. Keep credentials out of the execution origin. |
+| 5 · #243 | Send a short public result for review | Require consent, preview and a final action on GitHub. Keep raw data and source local. A submitted summary alone cannot earn a verification badge. |
+| 6 · #238 | Qualify catalog coverage separately | Account for 40 registry methods × 28 scenarios, unavailable dependencies and source rights. Keep diagnostic scores distinct from reviewed comparisons. |
+
+The [paired campaign](docs/next/PANEL209.md) extends the conference study. Neither a quick Q1 run nor an exploratory catalog slice reproduces the paper. Do not pool results across protocols or treat deterministic repeats as new observations. Independent replication and model provenance remain separate review tasks.
 
 ## Release order
 
-The 0.4.0 qualification remains open in [#200](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/200). Keep its reviewed revision and measured tables separate from subsequent changes to estimator behavior. Requalify the actual revision before any signature. A milestone records scope. Publication requires passing checks and owner approval.
+Version 0.4.0 is signed and published. Track 0.5.0 distribution and its dependency audit in [#274](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/274). Browser work does not change an earlier release candidate. Existing simulation, feeder and interoperability work retains its own acceptance criteria.
 
 | Milestone | Priority | Issue and deliverable | Evidence for review |
 | --- | --- | --- | --- |

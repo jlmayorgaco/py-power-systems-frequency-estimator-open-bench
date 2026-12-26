@@ -9,6 +9,7 @@ import re
 
 ENGINE = "d9f6423c841381c26f08747358d160fd43dd70fe905da81519d1a2d9a5eecc83"
 CONTROLS = ["ZeroCrossing", "EKF_Freq"]
+MAX_INPUT_BYTES = 64 * 1024**2
 
 
 def require(condition):
@@ -17,12 +18,43 @@ def require(condition):
 
 
 def number(x):
-    return type(x) in (float, int) and math.isfinite(x) and abs(x) <= 1e6
+    try:
+        return type(x) in (float, int) and math.isfinite(x) and abs(x) <= 1e6
+    except OverflowError:
+        return False
+
+
+def unique(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError("Duplicate JSON key")
+        obj[key] = value
+    return obj
+
+
+def decode(raw):
+    def invalid(_value):
+        raise ValueError("Non-finite JSON number")
+
+    def finite_float(value):
+        result = float(value)
+        if not math.isfinite(result):
+            invalid(value)
+        return result
+
+    return json.loads(
+        raw,
+        object_pairs_hook=unique,
+        parse_constant=invalid,
+        parse_float=finite_float,
+    )
 
 
 def verify(data):
     require(
-        set(data)
+        isinstance(data, dict)
+        and set(data)
         == {
             "protocol",
             "scope",
@@ -94,11 +126,19 @@ def verify(data):
         ]
         score = trial["score"]
         require(
-            set(score) == {"valid", "shared", "rmse"}
+            isinstance(score, dict)
+            and set(score) == {"valid", "shared", "rmse"}
             and type(score["shared"]) is int
             and score["shared"] == len(common),
         )
-        require(score["valid"] == [sum(x is not None for x in row) for row in rows])
+        valid = score["valid"]
+        expected_valid = [sum(x is not None for x in row) for row in rows]
+        require(
+            isinstance(valid, list)
+            and len(valid) == len(methods)
+            and all(type(count) is int and 0 <= count <= 5000 for count in valid)
+            and valid == expected_valid,
+        )
         if len(common) < 4750:
             require(score["rmse"] == [None] * len(methods))
             continue
@@ -183,7 +223,9 @@ def draft(data, output, license_id):
         publication_consent=False,
     )
     output.mkdir(parents=True, exist_ok=False)
-    (output / (key + ".json")).write_bytes(content)
+    evidence_dir = output / "evidence"
+    evidence_dir.mkdir()
+    (evidence_dir / (key + ".json")).write_bytes(content)
     (output / "manifest.json").write_text(
         json.dumps(manifest, indent=2),
         encoding="utf8",
@@ -206,9 +248,15 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if bool(args.draft) != bool(args.license):
         parser.error("Specify --license and --draft together")
-    if args.file.stat().st_size > 64 * 1024**2:
+    if args.file.is_symlink() or not args.file.is_file():
+        parser.error("Evidence must be a regular local file")
+    if args.file.stat().st_size > MAX_INPUT_BYTES:
         parser.error("Evidence exceeds 64 MiB")
-    data = json.loads(args.file.read_bytes())
+    with args.file.open("rb") as stream:
+        raw = stream.read(MAX_INPUT_BYTES + 1)
+    if len(raw) > MAX_INPUT_BYTES:
+        parser.error("Evidence exceeds 64 MiB")
+    data = decode(raw)
     print(
         json.dumps(
             draft(data, args.draft, args.license) if args.draft else verify(data),

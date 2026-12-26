@@ -79,7 +79,9 @@ def test_wasm_reset_and_import_rejection(tmp_path):
     assert result.returncode == 0
     assert result.stdout.strip() == "0 true"
     imported = b"\0asm\x01\0\0\0" + section(2, bytes([1, 0, 0, 0, 0]))
-    assert node_run(tmp_path, imported, "").returncode != 0
+    rejected = node_run(tmp_path, imported, "")
+    assert rejected.returncode != 0
+    assert "Unsupported candidate Wasm" in rejected.stderr
 
 
 def test_unbounded_memory_rejected(tmp_path):
@@ -88,5 +90,8 @@ def test_unbounded_memory_rejected(tmp_path):
 
 
 def test_infinite_candidate_is_terminated_by_host(tmp_path):
-    with pytest.raises(subprocess.TimeoutExpired):
+    # This is a valid candidate whose exported step function loops forever;
+    # the timeout applies to actual untrusted Wasm execution in a child process.
+    with pytest.raises(subprocess.TimeoutExpired) as expired:
         node_run(tmp_path, module(loop=True), "c.step(1,0)", timeout=1)
+    assert expired.value.timeout == 1

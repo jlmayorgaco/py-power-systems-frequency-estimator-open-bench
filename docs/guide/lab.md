@@ -1,5 +1,7 @@
 # From phase to frequency
 
+For voltage experiments, choose **Web lab** in the header. Compare two controls or try the 16-method paired study. The phase example below uses six reports.
+
 <link rel="stylesheet" href="../assets/lab.css">
 <script src="../assets/lab.js" defer></script>
 
