@@ -122,6 +122,37 @@ def test_pages_verifies_the_signed_archive_before_loading_tagged_code() -> None:
         assert f'/v{version}/" build/site/v{version}' in verify["run"]
 
 
+def test_candidate_050_requires_verified_tag_and_preserves_archives() -> None:
+    workflow = _read_yaml(ROOT / ".github/workflows/pages.yml")
+    steps = workflow["jobs"]["pages"]["steps"]
+    gate = next(step for step in steps if step.get("id") == "next_guide")
+    run = gate["run"]
+    checks = [
+        "ref=refs/tags/v0.5.0",
+        'git ls-remote origin "$ref"',
+        'test "$GITHUB_EVENT_NAME" = push',
+        'git show-ref --verify --quiet "$ref"',
+        'git rev-parse --verify "$ref"',
+        'test "$sha" = "$GITHUB_SHA"',
+        'git cat-file tag "$ref"',
+        '_validate_tag(Path(sys.argv[1]).read_bytes(), "v0.5.0", sha)',
+        'if _version(source) != "0.5.0"',
+        '"verify-tag", "v0.5.0", "--certificate-identity", IDENTITY',
+        '"--certificate-oidc-issuer", ISSUER], check=True)',
+        'git archive "$sha" docs mkdocs.yml src scripts/site_version.py',
+    ]
+    order = [run.index(check) for check in checks]
+    assert order == sorted(order)
+    build = steps[steps.index(gate) + 1]
+    assert build["if"] == "steps.next_guide.outputs.oid != ''"
+    assert "--ref-type tag --ref-name v0.5.0" in build["run"]
+    deploy = next(i for i, step in enumerate(steps) if step.get("id") == "deployment")
+    before, after = steps[deploy - 1], steps[deploy + 1]
+    assert before["env"]["NEXT_GUIDE_TAG"] == after["env"]["NEXT_GUIDE_TAG"]
+    assert 'test "$next_tag" = "$NEXT_GUIDE_TAG"' in before["run"]
+    assert '/v0.5.0/" build/site/v0.5.0' in after["run"]
+
+
 def test_pages_docs_explain_pr_preview_and_opt_in_gate() -> None:
     docs = (ROOT / "docs/guide/dev/pages.md").read_text(encoding="utf-8")
     assert "documentation` artifact" in docs

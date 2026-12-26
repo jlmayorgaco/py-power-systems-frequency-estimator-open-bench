@@ -2,7 +2,7 @@
 
 ## Revisión previa a publicar 0.5.0
 
-El [hito de 0.5.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/15) se reabrió tras probar un candidato que siempre informa 60 Hz. Las 26 tareas de desarrollo anteriores siguen cerradas. Los resultados históricos conservan sus propios parámetros y denominadores. El [protocolo y los resultados](CONTROLES-05.md) distinguen la inmunidad frente a perturbaciones de la capacidad de seguir una frecuencia variable.
+El [hito de 0.5.0](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/15) se reabrió tras probar un candidato que siempre informa 60 Hz. El hito registra 32 tareas cerradas y una entrega pendiente tras integrar los cinco controles adicionales en [#283](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/pull/283). Los resultados históricos conservan sus propios parámetros y denominadores. El [protocolo y los resultados](CONTROLES-05.md) distinguen la inmunidad frente a perturbaciones de la capacidad de seguir una frecuencia variable.
 
 | Etapa | Trabajo y criterio de salida |
 | --- | --- |
