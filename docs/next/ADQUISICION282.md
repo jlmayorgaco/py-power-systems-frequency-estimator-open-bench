@@ -44,7 +44,7 @@ Las señales son un tono, la rampa de −2 Hz/s y el evento compuesto de [225-v1
 | `hold` | 0 | 1 muestra | Un canal muerto parece disponible. |
 | `linear` | 10 muestras (1 ms) | 11 muestras | Interpola una pérdida si la siguiente muestra recibida llega dentro del retardo. En otro caso mantiene el último valor. |
 
-El retardo no se compensa al puntuar. La condición `repair_linear_only` mide su coste sin pérdidas. El tiempo de CPU no se midió.
+El retardo no se compensa al puntuar. La condición `repair_linear_only` mide su coste sin pérdidas. El ensayo original no midió CPU. El suplemento siguiente aísla el coste de reparación.
 
 ### Estimadores y puntuación
 
@@ -159,10 +159,29 @@ En la ventana de Hann, 60 y 50 ms son su memoria. En `IpDFT` el tiempo depende a
 - **Pérdida del 1 % sin reparar.** La disponibilidad máxima es del 0,317 %. Se retiran los 60 bloques en todas las celdas de `loss_1pct_none`, `gap_late_none` y `dead_none`.
 - **NaN en `IpDFT`.** Ante una trama con NaN, la clase registrada devuelve 48,8 Hz como valor válido con 1 024 muestras a 10 kHz. Ese sigue siendo el comportamiento predeterminado (`legacy-v1`). La opción `validity_policy: in-band-v1` de [#304](VALIDEZ304.md) marca la trama como no válida y conserva el valor de 48,8 Hz. El estudio usa la política predeterminada y aplica una máscara externa. La prueba describe ambos casos.
 
+## Suplemento de coste de reparación
+
+La prueba posterior mide solo `acquisition282.repair`. Para cada tono de 50 y 60 Hz se aplicaron las mismas pérdidas periódicas y un hueco fijo de 20 ms a 8 001 muestras. Se hizo una llamada inicial y cinco de calentamiento por método y frecuencia. Cada uno de los 30 pares alternó el orden de ejecución. Cada lote cronometrado incluyó 2 048 llamadas. La tabla da la mediana de los 30 tiempos divididos por 2 048 × 8 001.
+
+| Frecuencia | Reparación | Tiempo transcurrido (ns/muestra) | CPU (ns/muestra) |
+| --- | --- | ---: | ---: |
+| 50 Hz | Último valor | 9,62 | 9,54 |
+| 50 Hz | Lineal | 25,56 | 24,79 |
+| 60 Hz | Último valor | 9,70 | 9,54 |
+| 60 Hz | Lineal | 25,30 | 25,27 |
+
+Se ejecutó en Windows con un Intel Core Ultra 9 185H, Python 3.13.9 y NumPy 2.5.5, junto con otras pruebas. El contador de CPU avanzó en pasos de 15,625 ms por lote. Estos valores describen el rendimiento amortizado sobre vectores locales. NumPy materializa vectores de tamaño proporcional al registro. La memoria de estado descrita arriba solo cuenta el estado causal. El retardo de diez muestras de la interpolación sigue siendo 1 ms a 10 kHz, independientemente del tiempo de cálculo.
+
+[Mediciones por lote y entorno](evidencia/acquisition282-suplemento/repair-cost.json). Para repetir en una ruta libre se usa
+
+```sh
+python -m scripts.acquisition282_cost --batch 2048 --repeats 30 --warmups 5 --output artifacts/repair-cost.json
+```
+
 ## Límites
 
 - El evento está siempre en la rejilla de muestreo. No se estudian posiciones intermedias.
-- El tiempo de CPU no se midió, tampoco el de la reparación.
+- No se ha medido el tiempo total desde la adquisición hasta la salida de cada estimador.
 - Reloj con deriva constante y fluctuación blanca. No se estudian deriva térmica, saltos de sincronización, fluctuación correlacionada ni errores de etiqueta que el estimador pudiera leer.
 - Ruido solo a 40 dB. Sin filtro antisolapamiento, por lo que recorte y pulsos se pliegan.
 - La pérdida es independiente o de posición fija. No se modelan ráfagas aleatorias de paquetes.
