@@ -229,5 +229,6 @@ def test_committed_protocol_keeps_the_registered_lock_identity():
     )
     assert timing.sha(lock_path.read_bytes()) == strict.LOCK_SHA256
     timing.validate_lock(
-        json.loads(lock_path.read_text(encoding="utf-8")), strict.LOCK_SHA256
+        json.loads(lock_path.read_text(encoding="utf-8")),
+        strict.LOCK_SHA256,
     )

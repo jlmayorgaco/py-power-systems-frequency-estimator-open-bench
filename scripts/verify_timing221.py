@@ -35,7 +35,7 @@ def _validate_runtime_fields(label: str, result: dict[str, Any]) -> None:
     for row in result["evidence"]:
         methods = row.get("methods")
         if not isinstance(methods, dict) or set(methods) - set(
-            timing221.CONFIG["methods"]
+            timing221.CONFIG["methods"],
         ):
             raise ValueError(f"{label} evidence contains an unknown method")
         for name, method in methods.items():
@@ -84,7 +84,7 @@ def verify_registered(
 
     if confirmatory.get("lock_sha256") != LOCK_SHA256:
         raise ValueError(
-            "Confirmatory evidence does not link to the frozen registration"
+            "Confirmatory evidence does not link to the frozen registration",
         )
     exploratory_sha256 = timing221.sha(exploratory_bytes)
     if confirmatory.get("exploratory_sha256") != exploratory_sha256:
