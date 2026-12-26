@@ -5,4 +5,5 @@
 *.xlsx binary
 *.parquet binary
 *.npz binary
+*.zip binary
 *.npy binary

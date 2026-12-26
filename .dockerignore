@@ -15,6 +15,9 @@
 !web/
 !web/lab/
 !web/lab/candidate.js
+!web/panel/
+!web/panel/*.py
+!web/panel/p03-source.zip
 !web/catalog/
 !web/catalog/index.html
 !web/catalog/plot.js

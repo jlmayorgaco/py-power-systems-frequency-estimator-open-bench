@@ -13,6 +13,9 @@ __pycache__/
 *.pyd
 .ipynb_checkpoints/
 
+# Browser build dependencies
+web/panel/node_modules/
+
 # Tools & caches
 .pytest_cache/
 .ruff_cache/

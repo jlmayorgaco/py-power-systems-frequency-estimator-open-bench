@@ -68,6 +68,10 @@ def compare(actual, expected, method):
         raise ValueError("Nonfinite reference values")
     if not np.isin(ve, (0, 1)).all():
         raise ValueError("Invalid reference mask")
+    if not np.isin(ce, (0, 1, 4) if method == 1 else (1,)).all():
+        raise ValueError("Invalid decision code")
+    if not np.allclose(te, ORIGIN + np.arange(len(te)) / 10000, atol=1e-15, rtol=0):
+        raise ValueError("Unexpected reference clock")
     if not np.array_equal(va, ve) or not np.array_equal(ca, ce):
         raise ValueError("Mask or decision mismatch")
     if not np.isfinite(ta).all() or not np.isfinite(ha).all():
@@ -224,6 +228,8 @@ def run(library, manifest, output, playwright):
             start = time.perf_counter()
             pyhz, pymask = python_reference(v, method)
             elapsed = time.perf_counter() - start
+            if pyhz.shape != v.shape or not np.isfinite(pyhz).all():
+                raise ValueError("Python reference has missing or nonfinite values")
             if not np.array_equal(pymask, expected[2]):
                 raise ValueError(f"Python mask mismatch {scenario} {name}")
             err = float(np.max(np.abs(pyhz - expected[1])))
@@ -315,7 +321,7 @@ def run(library, manifest, output, playwright):
                     cache_scope="new runtime process; fresh Playwright profile for browser; OS caches retained",
                     **metrics,
                     **cold_result[0],
-                )
+                ),
             )
     report = dict(
         schema="parity239-v1",
@@ -330,7 +336,10 @@ def run(library, manifest, output, playwright):
         results=rows,
         cold_process_probes=cold_rows,
     )
-    (output / "report.json").write_text(json.dumps(report, indent=2), encoding="utf8")
+    (output / "report.json").write_text(
+        json.dumps(report, indent=2, allow_nan=False),
+        encoding="utf8",
+    )
 
 
 if __name__ == "__main__":

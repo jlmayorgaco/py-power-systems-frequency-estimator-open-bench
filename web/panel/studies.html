@@ -1,0 +1,128 @@
+<section class="heading">
+    <div>
+        <h1 id="title">Paired study</h1>
+        <p id="intro">
+            Compare 16 fixed estimators on matching synthetic voltage records.
+        </p>
+    </div>
+    <div class="mode">Local WebAssembly</div>
+</section>
+<section class="scope" aria-label="Study configuration">
+    <div class="bar">
+        <label class="grow">Condition<select id="case"></select></label>
+        <label
+            >Blocks<select id="repeat">
+                <option>1</option>
+                <option>10</option>
+                <option>60</option>
+            </select></label
+        >
+        <label
+            >Workers<select id="slots">
+                <option>1</option>
+                <option>2</option>
+                <option>4</option>
+            </select></label
+        >
+        <button id="start">Run study</button
+        ><button id="stop" hidden>Cancel</button>
+    </div>
+    <div id="local-data" hidden>
+        <label
+            >Archived Case 7 CSV <input type="file" accept=".csv" id="playback"
+        /></label>
+        <p>
+            Observation only. Choose the original chamorro_case7_3ph.csv. The
+            worker checks its identity before reading samples. No reference
+            frequency or error score exists.
+        </p>
+    </div>
+    <details id="pick" hidden>
+        <summary id="chosen">Choose estimators</summary>
+        <p>Choose estimators to compare on the same record.</p>
+        <button id="all">Select supported</button>
+        <button id="clear">Clear selection</button>
+        <div class="choices" id="methods"></div>
+        <div id="model-data">
+            <label
+                >Optional PI_GRU weights
+                <input type="file" accept=".npz" id="weights"
+            /></label>
+            <p>
+                Use the
+                <a
+                    href="https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/docs/next/LAB240.md"
+                    >local converter</a
+                >
+                with the archived checkpoint. This model has unverified scaling
+                and training provenance. Runs that include it stay private.
+            </p>
+        </div>
+    </details>
+    <div class="details">
+        <span id="plan"></span><span role="status" id="state">Ready</span>
+    </div>
+    <progress id="done" max="1" value="0" hidden></progress>
+    <p class="fine" id="cost"></p>
+    <div id="preview" hidden>
+        <div class="legend">
+            <span class="ref">Reference</span><span>Estimate</span
+            ><label
+                >Display method
+                <select id="trace"></select
+            ></label>
+        </div>
+        <canvas
+            id="trace-chart"
+            role="img"
+            aria-label="First block frequency in Hz against time from event"
+        ></canvas>
+        <div class="foot">
+            <span id="trace-caption"></span><span>Time from event (ms)</span>
+        </div>
+    </div>
+</section>
+<section class="results">
+    <div class="title">
+        <h2>Study results</h2>
+        <button id="download" disabled>Export JSON ↓</button>
+    </div>
+    <p id="notice"></p>
+    <div id="view" hidden>
+        <div class="edit">
+            <label>Inspect condition<select id="shown"></select></label>
+        </div>
+        <div class="scroll">
+            <table>
+                <thead id="cols"></thead>
+                <tbody id="rows"></tbody>
+            </table>
+        </div>
+        <p id="support"></p>
+    </div>
+    <p id="storage" role="status"></p>
+    <button id="forget" hidden>Clear saved progress</button>
+</section>
+<details>
+    <summary>Protocol and limitations</summary>
+    <p id="protocol"></p>
+    <p>
+        Each worker loads its own Python interpreter and NumPy compiled for
+        WebAssembly. Keep this tab open during computation. Long studies can
+        take hours. Exports contain block summaries, input hashes and failure
+        reports. They cannot prove execution or replace the original traces.
+    </p>
+    <p>
+        Sources and licenses ·
+        <a
+            href="https://github.com/jlmayorgaco/paper-P03-sgsma-frequency-estimators-benchmark/tree/9ab28b51445a8658b00b5e751ec67cab8fae348b/src/estimators"
+            >P03 estimators</a
+        >
+        · <a href="https://github.com/pyodide/pyodide/tree/0.29.3">Pyodide</a> ·
+        <a href="https://github.com/numpy/numpy/tree/v2.2.5">NumPy</a> ·
+        <a
+            href="https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/docs/next/PANEL209.md"
+            >Study design</a
+        >
+    </p>
+</details>

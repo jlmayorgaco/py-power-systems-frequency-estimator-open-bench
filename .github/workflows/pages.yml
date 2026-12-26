@@ -114,6 +114,12 @@ jobs:
           sed -i '/^site_url:/s|/$|/v0.2.0/|' mkdocs.yml
           python -m mkdocs build --strict --site-dir "$out"
           python scripts/site_version.py --site-dir "$out" --ref-type tag --ref-name v0.2.0
+      - name: Build the static browser laboratory
+        run: |
+          npm ci --prefix web/panel --ignore-scripts --no-audit --no-fund
+          export PATH="$PWD/web/panel/node_modules/.bin:$PATH"
+          python -m scripts.build_lab --docker -o build/site/laboratory --studies web/panel/node_modules/pyodide
+          python -m scripts.check_lab_site build/site/laboratory
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - id: upload
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -156,6 +162,7 @@ jobs:
           VERIFIED_TAG: ${{ steps.candidate.outputs.oid }}
         run: |
           python -m scripts.check_pages "$PAGE_URL"
+          python -m scripts.check_lab_site build/site/laboratory --url "${PAGE_URL%/}/laboratory/"
           python -m scripts.check_pages "${PAGE_URL%/}/v0.2.0/" build/site/v0.2.0
           python -m scripts.check_pages "${PAGE_URL%/}/v0.3.0/" build/site/v0.3.0
           if [[ -n "$VERIFIED_TAG" ]]; then

@@ -47,7 +47,8 @@ async function run({ module, id, scenario, bytes, spec, copy }) {
         code = valid + n;
     const memory = wasm.memory.buffer;
     new Float64Array(memory, src, n).set(v);
-    const series = [];
+    const series = [],
+        updates = [];
     for (const method of [1, 2]) {
         if (
             wasm.ofb_stream_init(base, 256, method, -0.3) ||
@@ -56,16 +57,21 @@ async function run({ module, id, scenario, bytes, spec, copy }) {
             throw Error("Invalid stream");
         const hz = new Float64Array(memory, y, n).slice(),
             mask = new Uint8Array(memory, valid, n),
+            decisions = new Uint8Array(memory, code, n),
             clock = new Float64Array(memory, time, n);
         for (let i = 0; i < n; i++) {
             if (
                 clock[i] !== i / 10000 - 0.3 ||
                 mask[i] > 1 ||
+                decisions[i] > 4 ||
                 !Number.isFinite(hz[i])
             )
                 throw Error("Clock or mask mismatch");
             if (!mask[i]) hz[i] = NaN;
         }
+        updates.push(
+            decisions.subarray(3001).reduce((n, v) => n + Number(v === 1), 0),
+        );
         series.push(hz);
     }
     if (spec)
@@ -91,7 +97,7 @@ async function run({ module, id, scenario, bytes, spec, copy }) {
         series.push(hz);
     }
     self.postMessage(
-        { id, v, ref, series },
+        { id, v, ref, series, updates },
         [v, ref, ...series].map((x) => x.buffer),
     );
 }
