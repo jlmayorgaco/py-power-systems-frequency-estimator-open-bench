@@ -45,9 +45,11 @@ Desde la raíz del repositorio, con Python disponible y una carpeta de salida nu
 New-Item -ItemType Directory -Force artifacts/timing221 | Out-Null
 python scripts/timing221.py explore artifacts/timing221/exploratory.json
 python scripts/timing221.py confirm artifacts/timing221/confirmatory.json --lock docs/next/protocols/timing221.json --lock-sha256 7d8daecdacff14204948ca6056909691ee818d1bdb216495e41c3a04c5434129 --exploratory artifacts/timing221/exploratory.json
-python scripts/timing221.py verify artifacts/timing221/confirmatory.json
+python -m scripts.verify_timing221 artifacts/timing221/confirmatory.json --lock docs/next/protocols/timing221.json --exploratory artifacts/timing221/exploratory.json
 python -m pytest tests/test_timing221.py -q
 ```
+
+El verificador estricto comprueba la huella congelada del protocolo y del programa, verifica por separado la exploración y la confirmación, y exige que la confirmación cite tanto esa inscripción como los bytes exactos del archivo exploratorio. También exige las semillas y tamaños registrados (3 exploratorios desde 1000; 60 confirmatorios desde 50000) y que ambos conjuntos de identidades no se solapen. `python scripts/timing221.py verify ...` solo comprueba la estructura y el recálculo interno de un resultado; no acredita su vínculo con el prerregistro.
 
 Los archivos generados contienen las salidas, tiempos de ejecución, identidades de entrada, fallos y comparaciones. El SHA-256 del resultado Windows 3.13.9 fue `9a68e521b9caf66539bd5cbd3950e6bccc33a08194bae181b2791fda0bd68c21`. La repetición con Python 3.13.14 produjo `75049155456872ffd76d652cfcebf1537f72326016cb70966a3c06b9ef90c2f9`. Los tiempos de ejecución cambian en cada repetición.
 
