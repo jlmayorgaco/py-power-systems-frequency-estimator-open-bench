@@ -95,7 +95,13 @@ Si los pesos procedieran del segundo guion, el entrenamiento habría usado los e
 
 El estimador registrado recibe tensión sin normalizar. Los dos guiones entrenan con entrada normalizada. La salida de PI_GRU puede depender por ello de la amplitud. El estimador declara además validez de 40 a 80 Hz, más amplia que la frecuencia base del primer guion.
 
-De la rejilla declarada para `hidden_dim`, los valores 32, 64 y 256 fallan al cargar los pesos con un error `size mismatch`. Solo funciona 128. La rejilla se conserva.
+El checkpoint incluido de PI_GRU tiene dos capas GRU de 128 unidades. El
+descriptor de ajuste expone solo `hidden_dim=128`; las dimensiones 32, 64 y 256
+no pueden cargar estos pesos. Esto cambia el descriptor y la enumeración de
+candidatos, pero no la configuración predeterminada, el checkpoint ni los
+resultados históricos. Las reproducciones que usan la rejilla completa deben
+registrar la revisión del código, ya que ese conjunto de candidatos depende de
+la revisión.
 
 ## Memoria
 

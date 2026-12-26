@@ -668,16 +668,30 @@ def test_forged_pi_gru_record_is_refused(loaded_pi_gru):
     ]
 
 
-@pytest.mark.parametrize("hidden", [32, 64, 256])
-def test_pi_gru_tuning_grid_values_do_not_load(loaded_pi_gru, hidden):
-    """Current behavior: only hidden_dim 128 of the declared grid fits the file."""
+def test_pi_gru_tuning_grid_matches_checkpoint_architecture():
+    """The advertised grid must not contain dimensions incompatible with weights."""
     spec = EstimatorRegistry.get("PI_GRU").tuning_spec()
     grid = next(p.values for p in spec.params if p.name == "hidden_dim")
-    assert grid == [32, 64, 128, 256]
+    assert grid == [128]
+    descriptor = EstimatorRegistry.get("PI_GRU").descriptor()
+    assert next(
+        p["values"] for p in descriptor["tuning_params"] if p["name"] == "hidden_dim"
+    ) == [128]
+
+
+def test_pi_gru_checkpoint_builds_with_supported_dimension(loaded_pi_gru):
     config = {"weights_path": PINNED}
-    assert EstimatorRegistry.build("PI_GRU", {**config, "hidden_dim": 128}).is_valid
+    estimator = EstimatorRegistry.build("PI_GRU", {**config, "hidden_dim": 128})
+    assert estimator.is_valid
+
+
+@pytest.mark.parametrize("hidden", [32, 64, 256])
+def test_pi_gru_direct_override_rejects_incompatible_dimension(loaded_pi_gru, hidden):
     with pytest.raises(RuntimeError, match="size mismatch"):
-        EstimatorRegistry.build("PI_GRU", {**config, "hidden_dim": hidden})
+        EstimatorRegistry.build(
+            "PI_GRU",
+            {"weights_path": PINNED, "hidden_dim": hidden},
+        )
 
 
 def test_koopman_noise_errors_are_visible():
