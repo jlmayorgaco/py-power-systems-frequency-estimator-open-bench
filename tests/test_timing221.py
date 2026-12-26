@@ -224,6 +224,10 @@ def test_strict_verifier_requires_environment(registered_run, tmp_path):
 
 
 def test_committed_protocol_keeps_the_registered_lock_identity():
-    lock_path = Path(__file__).resolve().parents[1] / "docs/next/protocols/timing221.json"
+    lock_path = (
+        Path(__file__).resolve().parents[1] / "docs/next/protocols/timing221.json"
+    )
     assert timing.sha(lock_path.read_bytes()) == strict.LOCK_SHA256
-    timing.validate_lock(json.loads(lock_path.read_text(encoding="utf-8")), strict.LOCK_SHA256)
+    timing.validate_lock(
+        json.loads(lock_path.read_text(encoding="utf-8")), strict.LOCK_SHA256
+    )
