@@ -90,6 +90,9 @@ def summarize(scores, method):
     for kind in ("reference", "optimized"):
         record[kind + "_s"] = sum(r[kind + "_s"] for r in rows)
     record["factor"] = record["reference_s"] / record["optimized_s"]
+    record["mean_record_signed_delta_hz"] = float(
+        np.mean([r["mean_signed_delta_hz"] for r in rows]),
+    )
     record["max_abs_hz"] = max(r["max_abs_hz"] for r in rows)
     record["p99_record_max_hz"] = float(
         np.quantile([r["max_abs_hz"] for r in rows], 0.99),
@@ -123,6 +126,15 @@ def compare(reference, optimized, output):
             hashes[1][key] = y.trace_sha256
             validate_pair(x, y)
             if case not in PRIMARY:
+                for i, method in enumerate(MODULES):
+                    if method not in SIZES and not np.array_equal(
+                        x.predictions[i],
+                        y.predictions[i],
+                        equal_nan=True,
+                    ):
+                        raise ValueError(
+                            f"Changed supplemental control {method} at {key}",
+                        )
                 failures.extend(
                     dict(case=case, block=block, method=m, error=f)
                     for m, f in zip(MODULES, x.failures, strict=True)
@@ -137,7 +149,8 @@ def compare(reference, optimized, output):
             for i, name in enumerate(MODULES):
                 valid = np.isfinite(x.predictions[i])
                 before = x.predictions[i, valid]
-                delta = np.abs(y.predictions[i, valid] - before)
+                signed = y.predictions[i, valid] - before
+                delta = np.abs(signed)
                 if not len(delta) or (name not in SIZES and np.any(delta != 0)):
                     raise ValueError(
                         f"Unsupported or changed control method {name} at {key}",
@@ -150,6 +163,7 @@ def compare(reference, optimized, output):
                     reference_s=timing_value(a[4][key + ".npz"], name),
                     optimized_s=timing_value(b[4][key + ".npz"], name),
                     max_abs_hz=float(np.max(delta)),
+                    mean_signed_delta_hz=float(np.mean(signed)),
                     max_tolerance_fraction=float(
                         np.max(delta / (1e-8 + 1e-10 * np.abs(before))),
                     ),

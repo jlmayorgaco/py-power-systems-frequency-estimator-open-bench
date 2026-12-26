@@ -117,6 +117,7 @@ def run(cl: Any, output: Path, power: str, trials: int = 7) -> dict[str, Any]:
         "numpy": np.__version__,
         "pyopencl": cl.VERSION_TEXT,
         "trials": trials,
+        "warm_trials": trials - 1,
         "blas_threads": 1,
     }
     (output / "policy.json").write_text(json.dumps(policy, indent=2), encoding="utf-8")
@@ -252,13 +253,13 @@ def run(cl: Any, output: Path, power: str, trials: int = 7) -> dict[str, Any]:
                     "batch": batch,
                     "rows": rows,
                     "median_cpu_seconds": float(
-                        np.median([row["cpu_seconds"] for row in rows]),
+                        np.median([row["cpu_seconds"] for row in rows[1:]]),
                     ),
                     "median_gpu_end_to_end_seconds": float(
-                        np.median([row["gpu_end_to_end_seconds"] for row in rows]),
+                        np.median([row["gpu_end_to_end_seconds"] for row in rows[1:]]),
                     ),
                     "median_kernel_seconds": float(
-                        np.median([row["kernel_seconds"] for row in rows]),
+                        np.median([row["kernel_seconds"] for row in rows[1:]]),
                     ),
                 },
             )
