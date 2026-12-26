@@ -11,11 +11,13 @@ import typer
 
 from openfreqbench._version import __version__
 from openfreqbench.cli.commands.analyze import analyze_cmd
+from openfreqbench.cli.commands.candidate_report import candidate_report_cmd
 from openfreqbench.cli.commands.compare import compare_cmd
 from openfreqbench.cli.commands.doctor import doctor_cmd
 from openfreqbench.cli.commands.emt import emt_cmd
 from openfreqbench.cli.commands.fairness import fairness_cmd
 from openfreqbench.cli.commands.iec import iec_cmd
+from openfreqbench.cli.commands.lab import lab_app
 from openfreqbench.cli.commands.list_items import list_cmd
 from openfreqbench.cli.commands.matrix import matrix_app
 from openfreqbench.cli.commands.models import models_cmd
@@ -50,6 +52,7 @@ app.command("run")(run_cmd)
 app.command("new-method")(new_method_cmd)
 app.command("check-method")(check_method_cmd)
 app.command("benchmark")(benchmark_cmd)
+app.command("candidate-report")(candidate_report_cmd)
 app.command("verify-benchmark")(verify_benchmark_cmd)
 app.command("fairness")(fairness_cmd)
 app.command("pmu")(pmu_cmd)
@@ -66,6 +69,7 @@ app.command("scaffold")(scaffold_cmd)
 app.command("analyze")(analyze_cmd)
 app.command("smoke")(smoke_cmd)
 app.add_typer(study, name="study")
+app.add_typer(lab_app, name="lab")
 app.add_typer(pilot_app, name="pilot")
 app.add_typer(matrix_app, name="matrix")
 app.add_typer(panel_app, name="panel")

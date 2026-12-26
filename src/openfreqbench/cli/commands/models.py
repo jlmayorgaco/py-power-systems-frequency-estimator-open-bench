@@ -39,4 +39,31 @@ def models_cmd(
         typer.echo(
             f"{row['name']} {row['status']} | {row['future_samples']} | {prep} | {rate} | {detail}",
         )
+    typer.echo("Accuracy eligibility | reasons")
+    for row in result["models"]:
+        check = row["qualification"]
+        codes = ", ".join(reason["code"] for reason in check["reasons"])
+        typer.echo(f"{row['name']} {check['status']} | {codes or 'none'}")
+    for row in result["models"]:
+        for item in row["failures"]:
+            typer.echo(
+                f"Failure {row['name']} | {item['stage']} | {item['type']}: {item['message']}",
+            )
+    typer.echo("Memory | parameter bytes | fit peak bytes | stream peak bytes")
+    for row in result["models"]:
+        memory = row["memory"] or {}
+        keys = ("parameter_bytes", "fit_peak_bytes", "stream_peak_bytes")
+        values = ("n/a" if memory.get(k) is None else str(memory[k]) for k in keys)
+        typer.echo(f"{row['name']} | " + " | ".join(values))
+    typer.echo("Held-out tones, diagnostic | split | valid | RMSE mHz | max mHz")
+    for row in result["models"]:
+        for name, score in (row["heldout"] or {}).items():
+            errors = (
+                "n/a" if score[k] is None else f"{1e3 * score[k]:.3f}"
+                for k in ("rmse_hz", "max_abs_hz")
+            )
+            typer.echo(
+                f"{row['name']} | {name} | {score['valid']}/{score['traces']} | "
+                + " | ".join(errors),
+            )
     typer.echo(f"Diagnostic only. Open {output / 'index.html'}")

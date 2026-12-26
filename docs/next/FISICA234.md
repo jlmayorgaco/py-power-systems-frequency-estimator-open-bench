@@ -12,3 +12,9 @@ Una reconstrucción desde fasores pertenece al dominio reconstruido y requiere u
 $env:PYTHONPATH = (Resolve-Path src).Path
 & ./.venv-ofb/Scripts/python.exe -B -m pytest tests/test_physical.py -q
 ```
+
+## Informe de frecuencia
+
+`frequency_report(record, time, estimates, comparison="target_error", valid=mask)` conserva la procedencia en `input`, las muestras previstas en `expected` y el número de pares válidos en `score.n`. El RMSE en Hz usa la intersección de la máscara de referencia, la de salida y las estimaciones finitas. La resta se calcula en doble precisión antes de elevar al cuadrado. Los registros con máscaras implícitas de NumPy se rechazan para evitar que se pierda la máscara al guardar.
+
+El esquema `ofb-physical-score-v1` admite los argumentos opcionales `simulator_elapsed_s` y `estimator_elapsed_s` medidos por el llamador. Cada tiempo ausente queda como `null`. El paso del solver y el intervalo de muestreo pertenecen a la señal, y no sirven para deducir el coste de ejecución. El contrato previo de `score_frequency` se mantiene.

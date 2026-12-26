@@ -1,0 +1,115 @@
+{
+  "version": "tail-280-v1",
+  "issue": 280,
+  "status": "Registered alone, before the study code and before any record with the new seed was generated or scored. Synthetic software evidence at 60 Hz and 10 kHz. No field, device or conformance claim and no overall winner.",
+  "seen_before_registration": {
+    "old_data": "The published tables of 209-v1, #230, #249, #250, #253 and #255, and the stored 209-v1 traces of the 16 controls, including peak, RMSE and flag counts per block for all 40 conditions.",
+    "corrected_methods": "RLS and ZeroCrossing, default and corrected, on exactly two old records: F16 block 59 and F35 block 30. Nothing else.",
+    "consequence": "The strata and the hypotheses are chosen with knowledge of 209-v1. H1 and H2 are expected to hold. H3 and H4 are at risk.",
+    "h4_prior": "The mean RMSE published in #253 for F34 is lower for ZeroCrossing (1.72 Hz) than for the rising detector of P03 (1.89 Hz), which points against H4. H4 rests on arithmetic: a phase step of 45 degrees inside a half period of 180 degrees gives a reading near 80 Hz, the limit of the band, and inside a full period of 360 degrees near 69 Hz."
+  },
+  "excursions": "Part A of the issue is finished before this protocol. See docs/next/evidencia/tail280 and scripts/excursions280.py. Its two records do not enter this study.",
+  "data": {
+    "generator": "openfreqbench.application.panel_signals.generate(case, block, seed), the frozen generator of 209-v1, unchanged",
+    "seed": 2801225,
+    "blocks": 60,
+    "entropy": "numpy SeedSequence([2801225, block]), block 0 to 59",
+    "pairing": "Within a block every stratum shares the phase and the Gaussian draws. The block is the only independent unit. Strata are not independent of each other.",
+    "earlier_ranges_checked": {
+      "panel209": "[2091217, 0-59]",
+      "timing221": "1000 and 50000 onwards",
+      "audit224": "22401",
+      "noise225": "225100 and 225200, 225300 for Monte Carlo",
+      "sequence226": "226100 and 226200",
+      "catalog238": "238500 and descriptors 2381",
+      "conditioning259": "259000-259059",
+      "holdout260": "260700-260759",
+      "tracking271": "271000-271007 and 271100-271159",
+      "freshness278": "1-3",
+      "acquisition282": "282100 and 282200",
+      "energy312": "312001, 322001, 912001, 922001",
+      "selection314": "0",
+      "type3_228": "528800-528859",
+      "hilbert214": "614200-614259",
+      "kalman212": "the seed intervals of its protocol, all below 2800000"
+    },
+    "disjointness": "The entropy pair differs from every pair above. The study also checks that none of its input hashes equals an input hash of 209-v1 with the same condition and block."
+  },
+  "strata": {
+    "F32": "tone, 50 dB, no event",
+    "F06": "ramp +5 Hz/s",
+    "F31": "frequency step +1 Hz",
+    "F16": "amplitude step +50 %",
+    "F21": "phase step +60 degrees",
+    "F34": "composite event, 50 dB",
+    "F35": "composite event, 30 dB",
+    "N03": "composite event with sparse impulses at the expected power of 50 dB (outliers)"
+  },
+  "methods": {
+    "controls": "The 16 P03 implementations at revision 1f0a249989574fd7be402192597ed5a9b46ab220 with the settings of 209-v1. Source and settings digests are verified by the 209-v1 loader. Without Numba the same Python source runs interpreted. Its agreement with stored 209-v1 traces is reported per method.",
+    "versioned": {
+      "RLS.default": {"registry": "RLS", "config": {}},
+      "RLS.measured-joseph": {"registry": "RLS", "config": {"startup_policy": "measured-v1", "covariance_policy": "joseph-v1"}, "issue": "#249 #250"},
+      "ZeroCrossing.default": {"registry": "ZeroCrossing", "config": {}},
+      "ZeroCrossing.measured-v1": {"registry": "ZeroCrossing", "config": {"validity_policy": "measured-v1"}, "issue": "#253"},
+      "ZeroCrossing.fresh-v1": {"registry": "ZeroCrossing", "config": {"validity_policy": "fresh-v1"}, "issue": "#253"},
+      "TKEOBackwardV1": {"class": "TKEOBackwardV1", "issue": "#252"},
+      "IpDFT.hann-in-band": {"registry": "IpDFT", "config": {"interpolation_policy": "hann-v1", "validity_policy": "in-band-v1"}, "issue": "#291 #304"},
+      "SOGI_FLL.normalized-v1": {"registry": "SOGI_FLL", "config": {"adaptation_policy": "normalized-v1"}, "issue": "#292"},
+      "Type3_SOGI_PLL_v1": {"experimental": "Type3_SOGI_PLL_v1", "config": {}, "issue": "#228"}
+    },
+    "pairs": {
+      "rls": ["RLS.measured-joseph", "RLS.default"],
+      "zcd": ["ZeroCrossing.measured-v1", "ZeroCrossing.default", "ZeroCrossing.fresh-v1"],
+      "tkeo": ["TKEOBackwardV1"],
+      "ipdft": ["IpDFT.hann-in-band"],
+      "sogi_fll": ["SOGI_FLL.normalized-v1"],
+      "type3_sogi_pll": ["Type3_SOGI_PLL_v1"]
+    },
+    "interpretation": "Each pair compares two complete implementations. They differ in more than the correction: decimation, averaging, polarity, filter and band. A difference is not the effect of one correction. RLS.default is included so that the correction can be separated from the change of implementation.",
+    "execution": "One new instance per record. P03 through estimate(t, v), the rest one update per sample in order. An exception keeps the outputs already delivered, leaves the rest missing and records its type and sample."
+  },
+  "availability": "An output is available when it is finite and, for a method with a validity channel, declared valid. P03 has no validity channel. A finite invalid value is counted apart and its extremes are kept.",
+  "window": "Samples 3001 to 8000, (0, 500] ms after the event. No time shift. F32 has no event and uses the same samples.",
+  "outcomes_per_block": {
+    "q95_q99": "Order statistic number ceil(q n) of the absolute error over all n = 5000 planned samples, with a missing sample ranked as +infinity. A method cannot lower its tail by abstaining. If the missing samples reach the order statistic the value is infinite and stays in the table.",
+    "maximum": "Largest absolute error of the available samples, next to the number of missing samples",
+    "rmse_and_signed": "RMSE, signed mean, and signed 1st and 99th percentiles of the available samples",
+    "availability": "Available, nonfinite and finite-invalid sample counts",
+    "time_outside": "Milliseconds with an available output outside the stated band of the registry [40, 80] Hz, and with an absolute error above 0.5 Hz. Missing time is a separate column. unusable_ms is the sum of missing time and time above 0.5 Hz.",
+    "flag_0_120": "Milliseconds with an available output below 0 or above 120 Hz. Exploratory diagnostic of #280. It never removes, clips or weights a sample."
+  },
+  "primary": {
+    "endpoint": "q99, paired by block",
+    "hypotheses": {
+      "H1": {"stratum": "F16", "control": "rls", "versioned": "RLS.measured-joseph", "claim": "q99 is lower in the versioned method", "difference": "control - versioned", "margin_hz": 0.0},
+      "H2": {"stratum": "F35", "control": "zcd", "versioned": "ZeroCrossing.measured-v1", "claim": "q99 is lower in the versioned method", "difference": "control - versioned", "margin_hz": 0.0},
+      "H3": {"stratum": "F32", "control": "zcd", "versioned": "ZeroCrossing.measured-v1", "claim": "on a quiet tone the versioned method is not worse by 10 mHz or more", "difference": "control + 0.010 - versioned", "margin_hz": 0.01},
+      "H4": {"stratum": "F34", "control": "zcd", "versioned": "ZeroCrossing.measured-v1", "claim": "after a phase jump the versioned method has a HIGHER q99, a cost of the correction", "difference": "versioned - control", "margin_hz": 0.0}
+    },
+    "test": "Exact one-sided sign test on the 60 paired differences, null probability 1/2 of a positive difference. A zero or undefined difference counts against the hypothesis.",
+    "multiplicity": "Holm over H1 to H4, familywise level 0.05. Valid under the dependence between strata.",
+    "interval": "Exact order-statistic interval for the median paired difference, two-sided, 98.75 % each, so that the four hold together with at least 95 %. No bootstrap.",
+    "also_shown": "Mean, minimum and maximum of the paired differences and the number of blocks in favour",
+    "failure": "A hypothesis is NOT SUPPORTED when its Holm-adjusted p exceeds 0.05. It is CONTRADICTED when, in addition, the whole interval lies below zero. A failed hypothesis stays in the first table. It is not reworded, replaced or repeated with other seeds."
+  },
+  "exploratory": {
+    "label": "Every table outside primary.csv carries the column role = exploratory. No p-values. Intervals are pointwise 95 % and the family column says so.",
+    "contrasts": "All pairs in all strata for q95, q99, maximum, RMSE, signed mean and unusable_ms: control minus versioned, median with exact pointwise interval, mean, extremes and blocks in favour. Where mean and median disagree in sign, the table says so.",
+    "rankings": "The 16 controls only, by stratum, by the median over blocks of q99. Rank interval from 2,000 resamples of whole blocks, seed 2802026, percentiles 2.5 and 97.5. A second order uses the mean RMSE. Kendall tau between both orders and between strata. Neighbours with overlapping rank intervals are reported as not separated. No order across strata and no versioned method in the order.",
+    "selective_missingness": {
+      "statistics": "Three paired differences in RMSE or q95: own support (naive), common support, and q95 with missing as worst. A reversal is a naive median whose sign differs from one of the other two.",
+      "natural": "ZeroCrossing.fresh-v1 against zcd and IpDFT.hann-in-band against ipdft, in all strata",
+      "imposed": "For the pairs of H1 and H2 in all strata, the first 200 samples after the event are withheld from one arm at a time. The rule does not use the error."
+    },
+    "overlapping_windows": "Paired RMSE differences in windows of 1,000 samples every 100 samples, 41 per block, for the pairs of H1 and H2. Effective size = variance of all window values divided by the variance of their mean, estimated from the 60 block means. Reported next to the 2,460 windows and the 300 disjoint ones, with the naive and the block standard error. Not capped.",
+    "held_values": "output-freshness-v1 for ZeroCrossing.measured-v1 with its merged declaration: counts by state, RMSE by state and data age. Every other method has unknown freshness. The longest run of identical bits is shown for all as a heuristic and never becomes a state.",
+    "outliers": "Stratum N03, and for every contrast the mean next to the median and the maximum"
+  },
+  "run_policy": {
+    "before": "The code may be exercised on blocks 0 and 1 of the OLD seed 2091217. No method, stratum, hypothesis, threshold or statistic may change afterwards.",
+    "once": "The 60 new blocks run once. A repetition for any reason is disclosed with its cause.",
+    "deviations": "Listed in the note"
+  },
+  "limits": "One nominal frequency, one sampling rate, one channel, one configuration per method, one magnitude per event, events on the sampling grid. Seeds are public. The hypotheses were chosen after seeing 209-v1 and their magnitudes hold only for these strata."
+}

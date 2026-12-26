@@ -1,0 +1,48 @@
+{
+  "mode": "full",
+  "baseline_sha256": "9b89856538a282ca190115a915c001d53599fd276ee9befe3f0a1bf2dff3bb92",
+  "source_hash": "e32e0778f27a74f53929cc825ac820bcc346e1930414bf952d18390d089e1944",
+  "historical_failures": 2,
+  "script_sha256": "f286d020c39c03f110c28aa55592b58d444ee05fdd2da3514c01ccb85e40f8e4",
+  "protocol": "be814405961fb38116474f87a82a48fbf7d7a1b6496b9bbebbd7e80a2036464f",
+  "runtime": {
+    "python": "3.13.9",
+    "machine": "AMD64",
+    "system": "Windows",
+    "versions": {
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "numba": "0.68.1",
+      "llvmlite": "0.50.0",
+      "threadpoolctl": "3.8.0"
+    },
+    "libraries": [
+      [
+        "openblas",
+        "0.3.34.237.2",
+        "Haswell"
+      ],
+      [
+        "openblas",
+        "0.3.31.dev",
+        "Haswell"
+      ]
+    ],
+    "adapter_sha256": "86ba39be3927faca73c226659cd66a8ce42105f773b58c0a30cef6399b197aee"
+  },
+  "workers": 12,
+  "cpu": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+  "logical_cpus": 22,
+  "setup_and_inventory_s": 44.19865380000556,
+  "pool_wall_s": 1374.4680560000124,
+  "records": 2700,
+  "worker_planning_s": 1.8651770998258144,
+  "prony_worker_s": 8873.369535502163,
+  "worker_s": 16356.069262298755,
+  "result_sha256": "9b89856538a282ca190115a915c001d53599fd276ee9befe3f0a1bf2dff3bb92",
+  "validation_s": 66.42573059996357,
+  "prony_identical": 2700,
+  "max_error_hz": 0.0,
+  "valid_prony_samples": 20447400,
+  "total_s": 1485.1892439000076
+}

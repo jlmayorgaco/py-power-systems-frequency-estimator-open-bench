@@ -1,0 +1,49 @@
+role,stratum,control,versioned,case,blocks,control_available,versioned_available,naive_own_support_hz,common_support_hz,missing_as_worst_q95_hz,naive_own_support_q95_hz,undefined_blocks,reversed_against_common,reversed_against_worst,q95_reversed_by_missing,blocks_reversed_against_common
+exploratory,F32,zcd,ZeroCrossing.fresh-v1,natural,60,1,0.012,-0.000875202179,-0.00104837542,-inf,-0.00168798166,0,False,False,False,0
+exploratory,F32,ipdft,IpDFT.hann-in-band,natural,60,1,1,5.1696138e-05,5.1696138e-05,0.00466986354,0.00466986354,0,False,False,False,0
+exploratory,F32,rls,RLS.measured-joseph,withheld from control,60,0.96,1,2.08112863,2.08113605,3.31514412,2.89651688,0,False,False,False,0
+exploratory,F32,rls,RLS.measured-joseph,withheld from versioned,60,1,0.96,2.07861392,2.08113605,2.89401115,2.89411216,0,False,False,False,0
+exploratory,F32,zcd,ZeroCrossing.measured-v1,withheld from control,60,0.96,1,-0.00112568895,-0.00123006845,0.00843726475,-0.00354848608,0,False,True,True,1
+exploratory,F32,zcd,ZeroCrossing.measured-v1,withheld from versioned,60,1,0.96,-0.00118038729,-0.00123006845,-0.0167506742,-0.00723954398,0,False,False,False,1
+exploratory,F06,zcd,ZeroCrossing.fresh-v1,natural,60,1,0.0122233333,0.0529897358,0.0348433604,-inf,0.0740529878,0,False,True,True,0
+exploratory,F06,ipdft,IpDFT.hann-in-band,natural,60,1,1,-0.273189384,-0.273189384,-0.366663809,-0.366663809,0,False,False,False,0
+exploratory,F06,rls,RLS.measured-joseph,withheld from control,60,0.96,1,0.965784605,0.945243323,1.66764094,1.26389301,0,False,False,False,0
+exploratory,F06,rls,RLS.measured-joseph,withheld from versioned,60,1,0.96,0.946224839,0.945243323,1.22491411,1.25908386,0,False,False,False,0
+exploratory,F06,zcd,ZeroCrossing.measured-v1,withheld from control,60,0.96,1,0.0375320864,0.037354474,0.0673979558,0.0470028874,0,False,False,False,0
+exploratory,F06,zcd,ZeroCrossing.measured-v1,withheld from versioned,60,1,0.96,0.0362619397,0.037354474,0.0288380575,0.0466074917,0,False,False,False,0
+exploratory,F31,zcd,ZeroCrossing.fresh-v1,natural,60,1,0.0122,0.093903509,0.067444846,-inf,0.0113190645,0,False,True,True,0
+exploratory,F31,ipdft,IpDFT.hann-in-band,natural,60,1,1,-0.187378513,-0.187378513,-0.94535994,-0.94535994,0,False,False,False,0
+exploratory,F31,rls,RLS.measured-joseph,withheld from control,60,0.96,1,1.30920727,1.33177996,2.04339538,1.67033352,0,False,False,False,0
+exploratory,F31,rls,RLS.measured-joseph,withheld from versioned,60,1,0.96,1.36130357,1.33177996,1.75195316,1.77185637,0,False,False,False,0
+exploratory,F31,zcd,ZeroCrossing.measured-v1,withheld from control,60,0.96,1,-0.0760936587,0.0146040163,0.00816394591,-0.00947248,0,True,True,True,46
+exploratory,F31,zcd,ZeroCrossing.measured-v1,withheld from versioned,60,1,0.96,0.139784916,0.0146040163,0.000117637794,0.0137895919,0,False,False,False,14
+exploratory,F16,zcd,ZeroCrossing.fresh-v1,natural,60,1,0.012,-0.000901934591,-0.000947993959,-inf,-0.00215523495,0,False,False,False,2
+exploratory,F16,ipdft,IpDFT.hann-in-band,natural,60,1,1,0.00939863747,0.00939863747,-0.287482607,-0.287482607,0,False,True,False,0
+exploratory,F16,rls,RLS.measured-joseph,withheld from control,60,0.96,1,110.650666,110.648979,694.123337,87.5331933,0,False,False,False,0
+exploratory,F16,rls,RLS.measured-joseph,withheld from versioned,60,1,0.96,312.689547,110.648979,452.494326,452.50126,0,False,False,False,0
+exploratory,F16,zcd,ZeroCrossing.measured-v1,withheld from control,60,0.96,1,-0.00116340971,-0.000781442868,0.00407553782,-0.00358811983,0,False,True,True,3
+exploratory,F16,zcd,ZeroCrossing.measured-v1,withheld from versioned,60,1,0.96,-0.000600848395,-0.000781442868,-0.0113825593,-0.00440954858,0,False,False,False,2
+exploratory,F21,zcd,ZeroCrossing.fresh-v1,natural,60,1,0.0118833333,2.16205335,1.53889123,-inf,0.00770918732,0,False,True,True,0
+exploratory,F21,ipdft,IpDFT.hann-in-band,natural,60,1,1,0.617650202,0.617650202,-3.39860752,-3.39860752,0,False,True,False,0
+exploratory,F21,rls,RLS.measured-joseph,withheld from control,60,0.96,1,136.021007,136.018035,739.532461,196.45657,0,False,False,False,0
+exploratory,F21,rls,RLS.measured-joseph,withheld from versioned,60,1,0.96,229.86811,136.018035,624.015718,624.028815,0,False,False,False,0
+exploratory,F21,zcd,ZeroCrossing.measured-v1,withheld from control,60,0.96,1,0.000947661789,0.475941941,0.0297432551,-0.00343829928,0,False,False,True,15
+exploratory,F21,zcd,ZeroCrossing.measured-v1,withheld from versioned,60,1,0.96,2.16503272,0.475941941,-0.00490074941,0.0100366377,0,False,True,True,13
+exploratory,F34,zcd,ZeroCrossing.fresh-v1,natural,60,1,0.01184,0.689758609,0.170320472,-inf,-2.71719383,0,False,True,False,0
+exploratory,F34,ipdft,IpDFT.hann-in-band,natural,60,1,1,0.497363422,0.497363422,-1.34200575,-1.34200575,0,False,True,False,0
+exploratory,F34,rls,RLS.measured-joseph,withheld from control,60,0.96,1,107.271812,107.261416,579.891037,199.170738,0,False,False,False,0
+exploratory,F34,rls,RLS.measured-joseph,withheld from versioned,60,1,0.96,191.471436,107.261416,528.320068,528.331305,0,False,False,False,0
+exploratory,F34,zcd,ZeroCrossing.measured-v1,withheld from control,60,0.96,1,-0.983182223,-0.410453289,-1.97690525,-2.72777423,0,False,False,False,21
+exploratory,F34,zcd,ZeroCrossing.measured-v1,withheld from versioned,60,1,0.96,1.0112736,-0.410453289,-3.95404184,-1.75451614,0,True,True,False,39
+exploratory,F35,zcd,ZeroCrossing.fresh-v1,natural,60,1,0.0118433333,2239.15006,2248.47526,-inf,6575.67606,0,False,True,True,0
+exploratory,F35,ipdft,IpDFT.hann-in-band,natural,60,1,1,0.500097929,0.500097929,-1.34347666,-1.34347666,0,False,True,False,0
+exploratory,F35,rls,RLS.measured-joseph,withheld from control,60,0.96,1,1650.86622,1650.85579,1913.54113,1867.19337,0,False,False,False,0
+exploratory,F35,rls,RLS.measured-joseph,withheld from versioned,60,1,0.96,1648.67925,1650.85579,1866.0355,1866.04679,0,False,False,False,0
+exploratory,F35,zcd,ZeroCrossing.measured-v1,withheld from control,60,0.96,1,2274.50634,2274.66829,7821.01115,6808.16444,0,False,False,False,0
+exploratory,F35,zcd,ZeroCrossing.measured-v1,withheld from versioned,60,1,0.96,2239.91078,2274.66829,6574.62877,6577.47134,0,False,False,False,0
+exploratory,N03,zcd,ZeroCrossing.fresh-v1,natural,60,1,0.01184,0.769134422,0.195586637,-inf,-2.66702496,0,False,True,False,0
+exploratory,N03,ipdft,IpDFT.hann-in-band,natural,60,1,1,0.497638291,0.497638291,-1.3426835,-1.3426835,0,False,True,False,0
+exploratory,N03,rls,RLS.measured-joseph,withheld from control,60,0.96,1,140.097284,140.088226,657.319679,268.465959,0,False,False,False,0
+exploratory,N03,rls,RLS.measured-joseph,withheld from versioned,60,1,0.96,215.704321,140.088226,584.083005,584.093642,0,False,False,False,0
+exploratory,N03,zcd,ZeroCrossing.measured-v1,withheld from control,60,0.96,1,-0.964278242,-0.399875682,-1.94761022,-2.65924826,0,False,False,False,20
+exploratory,N03,zcd,ZeroCrossing.measured-v1,withheld from versioned,60,1,0.96,1.02667794,-0.399875682,-3.93177527,-1.71198273,0,True,True,False,37

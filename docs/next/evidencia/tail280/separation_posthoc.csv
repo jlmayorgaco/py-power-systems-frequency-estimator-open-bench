@@ -1,0 +1,9 @@
+role,stratum,neighbours,overlapping_rank_intervals,paired_interval_reaches_zero
+post hoc,F32,15,0,0
+post hoc,F06,15,1,1
+post hoc,F31,15,11,6
+post hoc,F16,15,6,7
+post hoc,F21,15,6,4
+post hoc,F34,15,5,3
+post hoc,F35,15,4,3
+post hoc,N03,15,5,4

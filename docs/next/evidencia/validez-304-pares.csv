@@ -1,0 +1,9 @@
+nominal_hz,policy,first,second,coverage_first,coverage_second,coverage_shared,rmse_first_hz,rmse_second_hz,comparison
+50.000000,legacy-v1,FFTPeak window_size=128,FFTPeak window_size=128;interpolation_policy=hann-three-point-v1,1.000000,1.000000,1.000000,11.852884,10.685121,eligible
+50.000000,in-band-v1,FFTPeak window_size=128,FFTPeak window_size=128;interpolation_policy=hann-three-point-v1,0.281600,0.324267,0.281600,15.613731,12.618298,withheld
+50.000000,legacy-v1,RDFT default,WLS default,1.000000,1.000000,1.000000,8.508555,0.746264,eligible
+50.000000,in-band-v1,RDFT default,WLS default,0.840000,1.000000,0.840000,8.246954,0.749487,withheld
+60.000000,legacy-v1,FFTPeak window_size=128,FFTPeak window_size=128;interpolation_policy=hann-three-point-v1,1.000000,1.000000,1.000000,7.196168,9.149289,eligible
+60.000000,in-band-v1,FFTPeak window_size=128,FFTPeak window_size=128;interpolation_policy=hann-three-point-v1,0.364267,0.543467,0.355733,11.674003,9.515797,withheld
+60.000000,legacy-v1,RDFT default,WLS default,1.000000,1.000000,1.000000,11.056990,0.602996,eligible
+60.000000,in-band-v1,RDFT default,WLS default,1.000000,1.000000,1.000000,11.056990,0.602996,eligible

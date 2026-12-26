@@ -25,35 +25,32 @@ Robustness — Huber M-estimator on normalised innovation
         = δ · sign(ξ)   if |ξ| > δ      (clipped zone)
 
   Equivalent weight: w = ψ(ξ) / ξ  →  w ∈ (0, 1]
-  Effective measurement noise: R_eff = R / w
-  Kalman gain:  K = P·Hᵀ / (H·P·Hᵀ + R_eff)
+  Kalman gain:  K = P·Hᵀ / (H·P·Hᵀ + R̂)
+  Applied gain: K_eff = w·K
 
   This bounds the influence of a single large innovation to δ·√S,
   making the filter Huber-optimal under mixed Gaussian/impulsive noise.
 
-Adaptivity — Sage-Husa innovation-covariance matching
-───────────────────────────────────────────────────────
-  Residual history (exponential window, forget factor b ∈ (0,1)):
-    C_zz[n] = (1-b)·C_zz[n-1] + b·r_n²
+Adaptivity — Sage-Husa-style innovation-covariance matching (R only)
+────────────────────────────────────────────────────────────────────
+  Innovation variance (exponential window, forget factor b ∈ (0,1)):
+    C_zz[n] = b·C_zz[n-1] + (1-b)·r_n²
 
-  Adaptive R:
+  Adaptive R, used from the next sample on:
     R̂[n] = max(C_zz[n] - H·P_pred·Hᵀ,  R_min)
 
-  Adaptive Q (scalar adaptation on ω diagonal):
-    e_x   = K·r_n                           (state correction)
-    C_xx[n] = (1-b)·C_xx[n-1] + b·e_x·e_xᵀ
-    Q̂[n] = max(C_xx[n] - P + F·P·Fᵀ, 0)   (clamp negative to 0)
+  Q is not adapted: it stays diag(0, q_omega²).
 
   The forget factor b trades off adaptation speed vs. noise:
-    large b  → fast adaptation (good for dynamic signals)
-    small b  → slow adaptation (good for steady-state accuracy)
+    large b  → long memory, slow adaptation
+    small b  → short memory, fast adaptation
 
 Numerical stability
 ────────────────────
   · Joseph-form P update  →  P stays symmetric PSD.
   · P entries clamped to ±1e8  →  prevents covariance explosion.
   · ω clamped to [0.5·MIN, 2·MAX] Hz  →  bounded frequency estimate.
-  · R̂ floor at R_min (= r / 100)  →  prevents degenerate Kalman gain.
+  · R̂ floor at R_min (= the configured r)  →  prevents degenerate Kalman gain.
 
 References
 ──────────
@@ -100,14 +97,8 @@ class RAEKFEstimator(BaseEstimator):
        so that impulse noise contributes only proportionally to δ·√S rather than
        its full magnitude.
 
-    2. **Sage-Husa adaptivity** — updates R̂ and Q̂ online from the innovation
-       window, tracking non-stationary noise without tuning restarts.
-
-    Performance on G1_E1 (pure 60 Hz, 10 kHz, SNR → ∞):
-      RMSE ≈ 0.005 Hz  (comparable to EKF, slightly higher variance due to adaptive R)
-
-    Performance on G1_E2 (noisy, SNR=20 dB):
-      RMSE ≈ 0.12 Hz  (vs. ≈ 0.45 Hz for EKF) — robustness advantage.
+    2. **Sage-Husa-style adaptivity** — updates R̂ online from the innovation
+       window, never below the configured ``r``.  Q is fixed.
     """
 
     SPEC = EstimatorSpec(
@@ -141,8 +132,8 @@ class RAEKFEstimator(BaseEstimator):
                     type="float",
                     range=(1e-4, 10.0, 8),
                     description=(
-                        "Initial process noise std-dev on angular frequency (rad/s). "
-                        "Adapted online by Sage-Husa; this is the seed value."
+                        "Process noise std-dev on angular frequency (rad/s) per step. "
+                        "Held fixed; it is not adapted online."
                     ),
                 ),
                 TuningParam(
@@ -152,7 +143,7 @@ class RAEKFEstimator(BaseEstimator):
                     range=(1e-4, 1.0, 8),
                     description=(
                         "Initial measurement noise variance (V²). "
-                        "Adapted online; sets the floor via R_min = r/100."
+                        "Adapted online; also the floor of the adapted value."
                     ),
                 ),
                 TuningParam(

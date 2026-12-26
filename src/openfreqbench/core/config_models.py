@@ -21,6 +21,8 @@ class BenchmarkMeta(BaseModel):
     mode: int = Field(default=1, ge=1, le=5)
     plots: bool = False
     n_tune_eval: int = Field(default=5, ge=1)  # seeds used during grid-search
+    # How `ofb smoke` ranks tuning candidates; see tuning.selection.
+    selection_policy: Literal["legacy-v1", "measured-support-v1"] = "legacy-v1"
 
 
 class MCPerturbSpec(BaseModel):
@@ -48,6 +50,8 @@ class MetricsCfg(BaseModel):
     fs_hz: float = 10_000.0
     f_nom: float = 60.0
     warm_up_s: float = 0.10
+    event_pre_s: float = Field(default=0.25, ge=0, allow_inf_nan=False)
+    event_post_s: float = Field(default=2.50, ge=0, allow_inf_nan=False)
     ieee_fe_limit_mhz: float = 5.0
     ieee_rfe_limit_hzs: float = 0.1
 

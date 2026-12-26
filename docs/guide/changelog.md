@@ -5,6 +5,10 @@
 - [Check an estimator](researcher.md) on a full-length test signal before running Monte Carlo. Compare its predictions with nominal and held values on the shared samples.
 - Inspect primary effects and secondary comparisons separately when one estimator loses coverage. An intact report can have no eligible comparisons.
 - [Verify a candidate panel](panel.md) from the archived observations and saved predictions without running the submitted method. Keep the original package for exact verification of earlier reports.
+- Rebuild candidate reports offline and retain unavailable estimates in the trial counts. Keep a copy of the manifest digest outside the experiment folder.
+- Check parameter names and tuning inputs before a long run. Use `measured-support-v1` to exclude nonresponsive candidates. Historical recipes still use `legacy-v1` by default.
+- Dynamic frequency errors now require an event after warm-up. A rate-of-change error requires the full smoothing window inside the event. Historical dynamic columns from the selection study included startup.
+- Inspect training provenance with `ofb models`. The bundled learned models remain diagnostic. A successful load does not establish independent accuracy.
 
 ## OpenFreqBench 0.4.0 · 2026-12-19
 

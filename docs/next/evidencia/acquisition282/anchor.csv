@@ -1,0 +1,9 @@
+nominal_hz,method,rmse_hz
+50,crossing,1.59921e-13
+50,hann3c,1.72245e-14
+50,ipdft,0.00760213
+60,crossing,1.08768e-05
+60,hann3c,1.82572e-14
+60,ipdft,0.00682359
+60,demod20,10.7892
+60,demod40,3.30997

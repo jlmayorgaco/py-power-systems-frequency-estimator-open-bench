@@ -265,8 +265,8 @@ def test_valid_true_after_warmup():
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def test_higher_r_slower_but_lower_noise():
-    """Higher pole radius r → narrower notch → lower steady-state noise."""
+def test_pole_radius_clean_tone_std_bound():
+    """On a clean tone, raising r must not add more than 0.5 Hz of spread."""
     v = _sine(n=N)
     est_low_r = _make_est(r=0.95)
     est_high_r = _make_est(r=0.995)

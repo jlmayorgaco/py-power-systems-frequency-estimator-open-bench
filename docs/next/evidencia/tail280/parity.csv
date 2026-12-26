@@ -1,0 +1,5 @@
+case,block,method,diagnostic_minus_source_hz,source_bits_equal_stored,diagnostic_minus_stored_hz
+F16,59,rls,4.78183892e-09,True,4.78183892e-09
+F16,59,zcd,3.26849658e-13,True,3.26849658e-13
+F35,30,rls,4.14956958e-10,True,4.14956958e-10
+F35,30,zcd,3.80350684e-09,True,3.80350684e-09

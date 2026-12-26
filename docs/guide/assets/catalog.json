@@ -168,7 +168,7 @@
       "nominal_hz": 60.0,
       "dependencies": "Python package dependencies",
       "evidence": null,
-      "limitation": "Check coverage before comparing scores across methods."
+      "limitation": "Published results use validity_policy=legacy-v1, whose mask can include samples without an in-band estimate. Compare coverage. The optional in-band-v1 withdraws many of them, not all (#304)."
     },
     {
       "id": "GRU_Regressor",
@@ -233,7 +233,7 @@
       "nominal_hz": 60.0,
       "dependencies": "Python package dependencies",
       "evidence": null,
-      "limitation": "Check coverage before comparing scores across methods."
+      "limitation": "Published results use validity_policy=legacy-v1, whose mask can include samples without an in-band estimate. Compare coverage. The optional in-band-v1 withdraws many of them, not all (#304)."
     },
     {
       "id": "Koopman_RKDPMU",
@@ -259,7 +259,7 @@
       "nominal_hz": 60.0,
       "dependencies": "Python package dependencies",
       "evidence": null,
-      "limitation": "Check coverage before comparing scores across methods."
+      "limitation": "After a frequency step the output follows the mean frequency since reset, so response time grows with the time since reset (#295)."
     },
     {
       "id": "LSTM_Regressor",
@@ -350,7 +350,7 @@
       "nominal_hz": 60.0,
       "dependencies": "Python package dependencies",
       "evidence": null,
-      "limitation": "Check coverage before comparing scores across methods."
+      "limitation": "Published results use validity_policy=legacy-v1, whose mask can include samples without an in-band estimate. Compare coverage. The optional in-band-v1 withdraws many of them, not all (#304)."
     },
     {
       "id": "RLS",
@@ -498,7 +498,7 @@
     {
       "id": "WLS",
       "kind": "method",
-      "family": "Recursive",
+      "family": "Spectral",
       "input": "voltage samples",
       "status": "matrix run",
       "source": "src/openfreqbench/estimators/monophasic/f3_recursive/windowed_ls.py",
@@ -506,7 +506,7 @@
       "nominal_hz": 60.0,
       "dependencies": "Python package dependencies",
       "evidence": null,
-      "limitation": "Check coverage before comparing scores across methods."
+      "limitation": "Published results use validity_policy=legacy-v1, whose mask can include samples without an in-band estimate. Compare coverage. The optional in-band-v1 withdraws many of them, not all (#304)."
     },
     {
       "id": "ZeroCrossing",

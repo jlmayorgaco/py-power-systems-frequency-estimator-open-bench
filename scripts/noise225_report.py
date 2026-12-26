@@ -141,6 +141,8 @@ def diagnostics(noise, active, clean, db, mode="full"):
     freq = np.fft.rfftfreq(len(noise), 1 / FS)
     changes = np.diff(np.r_[False, active, False].astype(int))
     lengths = np.flatnonzero(changes == -1) - np.flatnonzero(changes == 1)
+    # Occupancy uses the scored (0, 20] ms window, even when noise starts at t=0.
+    onset = active[slice(*WINDOWS["onset"])]
     return dict(
         noise_power=power,
         expected_snr_db=target,
@@ -159,8 +161,8 @@ def diagnostics(noise, active, clean, db, mode="full"):
         ),
         active_fraction=float(active.mean()),
         burst_ms=float(lengths.mean() / 10) if len(lengths) else 0,
-        onset_active_fraction=float(active[EVENT : EVENT + 200].mean()),
-        onset_any=bool(active[EVENT : EVENT + 200].any()),
+        onset_active_fraction=float(onset.mean()),
+        onset_any=bool(onset.any()),
     )
 
 
@@ -240,9 +242,9 @@ def collect(p, split):
                     gate = np.arange(N) >= EVENT
                     score_case(kind, "event", db, noise * gate, active & gate)
             if severity == "composite":
-                original = clean
                 jitter = (phase + np.pi) % (np.pi / 2) - np.pi / 4
-                clean, ref = signal_record(severity, block % 4 * np.pi / 2 + jitter)
+                stress_phase = block % 4 * np.pi / 2 + jitter
+                stress_clean, stress_ref = signal_record(severity, stress_phase)
                 background, _ = noises["gaussian"]
                 for offset in (-10, 0, 10, 20):
                     a = np.zeros(N, bool)
@@ -256,10 +258,10 @@ def collect(p, split):
                         noise,
                         a,
                         offset,
-                        clean=clean,
-                        ref=ref,
+                        clean=stress_clean,
+                        ref=stress_ref,
+                        phase=stress_phase,
                     )
-                clean = original
     return pd.DataFrame(rows), pd.DataFrame(diag)
 
 

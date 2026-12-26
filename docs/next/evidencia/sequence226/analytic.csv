@@ -1,0 +1,11 @@
+check,nominal_hz,measured,expected,passed
+delay bias Hz,50,0.00500023,0.005,True
+noise variance ratio,50,0.333293,0.333333,True
+negative leakage pu,50,0.0157073,0.0157073,True
+phase-a departure Hz,50,-1.13564,-1.13643,True
+"phase-a departure, differenced Hz",50,-1.13484,-1.13643,True
+delay bias Hz,60,0.00416678,0.00416667,True
+noise variance ratio,60,0.282396,0.28202,True
+negative leakage pu,60,0.0130896,0.0130896,True
+phase-a departure Hz,60,-1.13564,-1.13643,True
+"phase-a departure, differenced Hz",60,-1.13484,-1.13643,True

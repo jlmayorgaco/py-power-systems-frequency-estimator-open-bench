@@ -1,0 +1,11 @@
+{
+  "id": "sequence-226-v1",
+  "protocol_sha256": "e255b54a28716a208e5b5ccb66cc573ca110abb9efb5830bffe0dcbddf529193",
+  "split": "confirmation",
+  "blocks": 60,
+  "reduced": false,
+  "records": 2880,
+  "method_failures": 0,
+  "fixtures_passed": true,
+  "analytic_passed": true
+}

@@ -1,0 +1,19 @@
+hypothesis,nominal,method,a,b,metric,estimate,low,high,result
+H1,60,UKF,tuned_rms/matched,rms/matched,capture,-0.04861111,-0.06460587,-0.03234704,supported
+H2,50,UKF,tuned_rms/matched,tuned_rms/off,capture,0,-0.003839069,0.003839069,not demonstrated
+H2,60,UKF,tuned_rms/matched,tuned_rms/off,capture,0.08472222,0.06384093,0.1051341,supported
+H3,50,UKF,rms/matched,original/matched,rmse,-1.342715,-1.348994,-1.33617,supported
+H3,50,UKF,rms/off,original/off,rmse,-1.342715,-1.348994,-1.33617,supported
+H3,60,UKF,rms/matched,original/matched,rmse,-1.062027,-1.066966,-1.056867,supported
+H3,60,UKF,rms/off,original/off,rmse,-1.062027,-1.066966,-1.056867,supported
+H3,50,CKF,rms/matched,original/matched,rmse,-1.342626,-1.348905,-1.336081,supported
+H3,50,CKF,rms/off,original/off,rmse,-1.342626,-1.348905,-1.336081,supported
+H3,60,CKF,rms/matched,original/matched,rmse,-1.061962,-1.066901,-1.056802,supported
+H3,60,CKF,rms/off,original/off,rmse,-1.061962,-1.066901,-1.056802,supported
+H3,50,EKF_Freq,rms/matched,original/matched,rmse,-1.33929,-1.345597,-1.332733,supported
+H3,50,EKF_Freq,rms/off,original/off,rmse,-1.33929,-1.345597,-1.332733,supported
+H3,60,EKF_Freq,rms/matched,original/matched,rmse,-1.058202,-1.063144,-1.053044,supported
+H3,60,EKF_Freq,rms/off,original/off,rmse,-1.058202,-1.063144,-1.053044,supported
+H4,50,UKF,rms/matched,rms/off,usable,0.4631944,-0.1181771,1.207743,not demonstrated
+H4,60,UKF,rms/matched,rms/off,usable,-1.5375,-2.125656,-0.9937049,supported
+H5,,all,,,unsound trials,0,,,supported

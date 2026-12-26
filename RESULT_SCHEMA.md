@@ -13,7 +13,7 @@ artifacts/
 
 ```json
 {
-  "scenario_id": "G1_E1_Pure_60Hz",
+  "scenario_id": "G1_E1_1_Pure_60Hz",
   "method_id": "ZeroCrossing",
   "seed": 0,
   "schema_version": "v1",
@@ -27,3 +27,26 @@ artifacts/
   }
 }
 ```
+
+## Smoke benchmark reports (`ofb smoke`)
+
+These are `reports/<scenario>/<estimator>/report.json` and `reports/summary.json`.
+A document has `schema_version` `"2.0"` when tuning had no failure, and `"2.1"`
+when at least one trial failed or a pair has no result. In `summary.json` one
+such pair is enough.
+
+Version 2.1 adds these fields, only for the affected pairs:
+
+| `report.json` (`tuning`) | `summary.json` (pair) | Meaning |
+| --- | --- | --- |
+| `status` | `tune_status` | `ok`, `no_result`, `scenario_failed` or `no_window` |
+| `n_failed_trials` | `tune_failed_trials` | candidates that could not be scored |
+| `failures` | | parameters, `stage` (`configure`, `run`, `metric`), exception type, message, seed |
+| `error` | | why the whole pair was abandoned (`build`, `window` or an empty grid), else null |
+
+A candidate that fails on any tuning seed is not selectable. A pair whose status
+is not `ok` is not run: `n_runs` is 0, `best_params` and `aggregated` are `{}`,
+`per_seed` is `[]`, `best_score_hz` / `tune_score_hz` are null and the summary
+statistics are null. `scenario_failed` and `no_window` are not estimator failures.
+
+Exit code: 0 when every pair has a result, 1 when none has, 3 when only some have.

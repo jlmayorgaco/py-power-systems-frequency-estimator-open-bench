@@ -1,0 +1,194 @@
+expectation,detail,result,observed
+E6,burst_hold ZeroCrossing 50 Hz seed 1: data times inside a gap,holds,0
+E6,burst_hold Goertzel 50 Hz seed 1: data times inside a gap,holds,0
+E6,burst_hold RDFT 50 Hz seed 1: data times inside a gap,holds,0
+E6,dead_hold ZeroCrossing 50 Hz seed 1: data times inside a gap,holds,0
+E7,ZeroCrossing 50 Hz seed 1: updates from sample 5000 on,holds,0
+E7,ZeroCrossing 50 Hz seed 1: historical availability after the loss,holds,1.0
+E6,dead_hold Goertzel 50 Hz seed 1: data times inside a gap,holds,0
+E7,Goertzel 50 Hz seed 1: updates from sample 5000 on,holds,1
+E6,dead_hold RDFT 50 Hz seed 1: data times inside a gap,holds,0
+E7,RDFT 50 Hz seed 1: updates from sample 5000 on,holds,0
+E1,"declared ramp 50 Hz seed 1: substitute outputs, historical availability",holds,"(10000, 1.0)"
+E1,"undeclared ramp 50 Hz seed 1: unknown outputs, historical availability",holds,"(10000, 1.0)"
+E2,"falsely declared ramp 50 Hz seed 1: updated outputs, historical availability",holds,"(10000, 1.0)"
+E1,"declared nominal_tone 50 Hz seed 1: substitute outputs, historical availability",holds,"(10000, 1.0)"
+E1,nominal_tone 50 Hz seed 1: error,holds,0.0
+E1,"undeclared nominal_tone 50 Hz seed 1: unknown outputs, historical availability",holds,"(10000, 1.0)"
+E2,"falsely declared nominal_tone 50 Hz seed 1: updated outputs, historical availability",holds,"(10000, 1.0)"
+E3,"50 Hz seed 1: updates, holds, maximum age in ms",holds,"(1, 1, 982.7)"
+E4,"50 Hz seed 1 delay 1: updates, age range in ms",holds,"(9399, 0.1, 0.1)"
+E4,"50 Hz seed 1 delay 20: updates, age range in ms",holds,"(9380, 2.0, 2.0)"
+E4,"50 Hz seed 1 delay 200: updates, age range in ms",holds,"(9200, 20.0, 20.0)"
+E4,"50 Hz seed 1 delay 800: updates, age range in ms",holds,"(8600, 80.0, 80.0)"
+E5,"50 Hz seed 1 before: complete holds, durations in ms",holds,"(88, [4.9])"
+E5,"50 Hz seed 1 after: complete holds, durations in ms",holds,"(12, [39.9])"
+E8,RDFT 50 Hz seed 1: updates after the first loss,holds,0
+E8,RDFT with resets 50 Hz seed 1: recovery in ms,holds,"[60.0, 60.0, 60.0]"
+E6,burst_hold ZeroCrossing 50 Hz seed 2: data times inside a gap,holds,0
+E6,burst_hold Goertzel 50 Hz seed 2: data times inside a gap,holds,0
+E6,burst_hold RDFT 50 Hz seed 2: data times inside a gap,holds,0
+E6,dead_hold ZeroCrossing 50 Hz seed 2: data times inside a gap,holds,0
+E7,ZeroCrossing 50 Hz seed 2: updates from sample 5000 on,holds,0
+E7,ZeroCrossing 50 Hz seed 2: historical availability after the loss,holds,1.0
+E6,dead_hold Goertzel 50 Hz seed 2: data times inside a gap,holds,0
+E7,Goertzel 50 Hz seed 2: updates from sample 5000 on,holds,1
+E6,dead_hold RDFT 50 Hz seed 2: data times inside a gap,holds,0
+E7,RDFT 50 Hz seed 2: updates from sample 5000 on,holds,0
+E1,"declared ramp 50 Hz seed 2: substitute outputs, historical availability",holds,"(10000, 1.0)"
+E1,"undeclared ramp 50 Hz seed 2: unknown outputs, historical availability",holds,"(10000, 1.0)"
+E2,"falsely declared ramp 50 Hz seed 2: updated outputs, historical availability",holds,"(10000, 1.0)"
+E1,"declared nominal_tone 50 Hz seed 2: substitute outputs, historical availability",holds,"(10000, 1.0)"
+E1,nominal_tone 50 Hz seed 2: error,holds,0.0
+E1,"undeclared nominal_tone 50 Hz seed 2: unknown outputs, historical availability",holds,"(10000, 1.0)"
+E2,"falsely declared nominal_tone 50 Hz seed 2: updated outputs, historical availability",holds,"(10000, 1.0)"
+E3,"50 Hz seed 2: updates, holds, maximum age in ms",holds,"(1, 1, 986.2)"
+E4,"50 Hz seed 2 delay 1: updates, age range in ms",holds,"(9399, 0.1, 0.1)"
+E4,"50 Hz seed 2 delay 20: updates, age range in ms",holds,"(9380, 2.0, 2.0)"
+E4,"50 Hz seed 2 delay 200: updates, age range in ms",holds,"(9200, 20.0, 20.0)"
+E4,"50 Hz seed 2 delay 800: updates, age range in ms",holds,"(8600, 80.0, 80.0)"
+E5,"50 Hz seed 2 before: complete holds, durations in ms",holds,"(88, [4.9])"
+E5,"50 Hz seed 2 after: complete holds, durations in ms",holds,"(12, [39.9])"
+E8,RDFT 50 Hz seed 2: updates after the first loss,holds,0
+E8,RDFT with resets 50 Hz seed 2: recovery in ms,holds,"[60.0, 60.0, 60.0]"
+E6,burst_hold ZeroCrossing 50 Hz seed 3: data times inside a gap,holds,0
+E6,burst_hold Goertzel 50 Hz seed 3: data times inside a gap,holds,0
+E6,burst_hold RDFT 50 Hz seed 3: data times inside a gap,holds,0
+E6,dead_hold ZeroCrossing 50 Hz seed 3: data times inside a gap,holds,0
+E7,ZeroCrossing 50 Hz seed 3: updates from sample 5000 on,holds,0
+E7,ZeroCrossing 50 Hz seed 3: historical availability after the loss,holds,1.0
+E6,dead_hold Goertzel 50 Hz seed 3: data times inside a gap,holds,0
+E7,Goertzel 50 Hz seed 3: updates from sample 5000 on,holds,1
+E6,dead_hold RDFT 50 Hz seed 3: data times inside a gap,holds,0
+E7,RDFT 50 Hz seed 3: updates from sample 5000 on,holds,0
+E1,"declared ramp 50 Hz seed 3: substitute outputs, historical availability",holds,"(10000, 1.0)"
+E1,"undeclared ramp 50 Hz seed 3: unknown outputs, historical availability",holds,"(10000, 1.0)"
+E2,"falsely declared ramp 50 Hz seed 3: updated outputs, historical availability",holds,"(10000, 1.0)"
+E1,"declared nominal_tone 50 Hz seed 3: substitute outputs, historical availability",holds,"(10000, 1.0)"
+E1,nominal_tone 50 Hz seed 3: error,holds,0.0
+E1,"undeclared nominal_tone 50 Hz seed 3: unknown outputs, historical availability",holds,"(10000, 1.0)"
+E2,"falsely declared nominal_tone 50 Hz seed 3: updated outputs, historical availability",holds,"(10000, 1.0)"
+E3,"50 Hz seed 3: updates, holds, maximum age in ms",holds,"(1, 1, 986.9)"
+E4,"50 Hz seed 3 delay 1: updates, age range in ms",holds,"(9399, 0.1, 0.1)"
+E4,"50 Hz seed 3 delay 20: updates, age range in ms",holds,"(9380, 2.0, 2.0)"
+E4,"50 Hz seed 3 delay 200: updates, age range in ms",holds,"(9200, 20.0, 20.0)"
+E4,"50 Hz seed 3 delay 800: updates, age range in ms",holds,"(8600, 80.0, 80.0)"
+E5,"50 Hz seed 3 before: complete holds, durations in ms",holds,"(88, [4.9])"
+E5,"50 Hz seed 3 after: complete holds, durations in ms",holds,"(12, [39.9])"
+E8,RDFT 50 Hz seed 3: updates after the first loss,holds,0
+E8,RDFT with resets 50 Hz seed 3: recovery in ms,holds,"[60.0, 60.0, 60.0]"
+E9,"clean 50 Hz: updates, repeated run and widest gap in samples",holds,"(99, 5806, 100)"
+E9,alternating 50 Hz: run in samples,holds,1
+E12,ZeroCrossing 50 Hz: first 6100 outputs,holds,True
+E12,Goertzel 50 Hz: first 6100 outputs,holds,True
+E12,RDFT 50 Hz: first 6100 outputs,holds,True
+E2,nominal 50 Hz: probe,holds,None
+E4,50 Hz delay 1: probe,holds,1
+E4,50 Hz delay 20: probe,holds,20
+E4,50 Hz delay 200: probe,holds,200
+E4,"50 Hz delay 200 declared as 0: claimed ms, probe",holds,"(0.0, 200)"
+E4,50 Hz delay 800: probe,holds,800
+E6,burst_hold ZeroCrossing 60 Hz seed 1: data times inside a gap,holds,0
+E6,burst_hold Goertzel 60 Hz seed 1: data times inside a gap,holds,0
+E6,burst_hold RDFT 60 Hz seed 1: data times inside a gap,holds,0
+E6,dead_hold ZeroCrossing 60 Hz seed 1: data times inside a gap,holds,0
+E7,ZeroCrossing 60 Hz seed 1: updates from sample 5000 on,holds,0
+E7,ZeroCrossing 60 Hz seed 1: historical availability after the loss,holds,1.0
+E6,dead_hold Goertzel 60 Hz seed 1: data times inside a gap,holds,0
+E7,Goertzel 60 Hz seed 1: updates from sample 5000 on,holds,1
+E6,dead_hold RDFT 60 Hz seed 1: data times inside a gap,holds,0
+E7,RDFT 60 Hz seed 1: updates from sample 5000 on,holds,0
+E1,"declared ramp 60 Hz seed 1: substitute outputs, historical availability",holds,"(10000, 1.0)"
+E1,"undeclared ramp 60 Hz seed 1: unknown outputs, historical availability",holds,"(10000, 1.0)"
+E2,"falsely declared ramp 60 Hz seed 1: updated outputs, historical availability",holds,"(10000, 1.0)"
+E1,"declared nominal_tone 60 Hz seed 1: substitute outputs, historical availability",holds,"(10000, 1.0)"
+E1,nominal_tone 60 Hz seed 1: error,holds,0.0
+E1,"undeclared nominal_tone 60 Hz seed 1: unknown outputs, historical availability",holds,"(10000, 1.0)"
+E2,"falsely declared nominal_tone 60 Hz seed 1: updated outputs, historical availability",holds,"(10000, 1.0)"
+E3,"60 Hz seed 1: updates, holds, maximum age in ms",holds,"(1, 1, 985.6)"
+E4,"60 Hz seed 1 delay 1: updates, age range in ms",holds,"(9499, 0.1, 0.1)"
+E4,"60 Hz seed 1 delay 20: updates, age range in ms",holds,"(9480, 2.0, 2.0)"
+E4,"60 Hz seed 1 delay 200: updates, age range in ms",holds,"(9300, 20.0, 20.0)"
+E4,"60 Hz seed 1 delay 800: updates, age range in ms",holds,"(8700, 80.0, 80.0)"
+E5,"60 Hz seed 1 before: complete holds, durations in ms",holds,"(90, [4.9])"
+E5,"60 Hz seed 1 after: complete holds, durations in ms",holds,"(12, [39.9])"
+E8,RDFT 60 Hz seed 1: updates after the first loss,holds,0
+E8,RDFT with resets 60 Hz seed 1: recovery in ms,holds,"[50.0, 50.0, 50.0]"
+E6,burst_hold ZeroCrossing 60 Hz seed 2: data times inside a gap,holds,0
+E6,burst_hold Goertzel 60 Hz seed 2: data times inside a gap,holds,0
+E6,burst_hold RDFT 60 Hz seed 2: data times inside a gap,holds,0
+E6,dead_hold ZeroCrossing 60 Hz seed 2: data times inside a gap,holds,0
+E7,ZeroCrossing 60 Hz seed 2: updates from sample 5000 on,holds,0
+E7,ZeroCrossing 60 Hz seed 2: historical availability after the loss,holds,1.0
+E6,dead_hold Goertzel 60 Hz seed 2: data times inside a gap,holds,0
+E7,Goertzel 60 Hz seed 2: updates from sample 5000 on,holds,1
+E6,dead_hold RDFT 60 Hz seed 2: data times inside a gap,holds,0
+E7,RDFT 60 Hz seed 2: updates from sample 5000 on,holds,0
+E1,"declared ramp 60 Hz seed 2: substitute outputs, historical availability",holds,"(10000, 1.0)"
+E1,"undeclared ramp 60 Hz seed 2: unknown outputs, historical availability",holds,"(10000, 1.0)"
+E2,"falsely declared ramp 60 Hz seed 2: updated outputs, historical availability",holds,"(10000, 1.0)"
+E1,"declared nominal_tone 60 Hz seed 2: substitute outputs, historical availability",holds,"(10000, 1.0)"
+E1,nominal_tone 60 Hz seed 2: error,holds,0.0
+E1,"undeclared nominal_tone 60 Hz seed 2: unknown outputs, historical availability",holds,"(10000, 1.0)"
+E2,"falsely declared nominal_tone 60 Hz seed 2: updated outputs, historical availability",holds,"(10000, 1.0)"
+E3,"60 Hz seed 2: updates, holds, maximum age in ms",holds,"(1, 1, 988.5)"
+E4,"60 Hz seed 2 delay 1: updates, age range in ms",holds,"(9499, 0.1, 0.1)"
+E4,"60 Hz seed 2 delay 20: updates, age range in ms",holds,"(9480, 2.0, 2.0)"
+E4,"60 Hz seed 2 delay 200: updates, age range in ms",holds,"(9300, 20.0, 20.0)"
+E4,"60 Hz seed 2 delay 800: updates, age range in ms",holds,"(8700, 80.0, 80.0)"
+E5,"60 Hz seed 2 before: complete holds, durations in ms",holds,"(90, [4.9])"
+E5,"60 Hz seed 2 after: complete holds, durations in ms",holds,"(12, [39.9])"
+E8,RDFT 60 Hz seed 2: updates after the first loss,holds,0
+E8,RDFT with resets 60 Hz seed 2: recovery in ms,holds,"[50.0, 50.0, 50.0]"
+E6,burst_hold ZeroCrossing 60 Hz seed 3: data times inside a gap,holds,0
+E6,burst_hold Goertzel 60 Hz seed 3: data times inside a gap,holds,0
+E6,burst_hold RDFT 60 Hz seed 3: data times inside a gap,holds,0
+E6,dead_hold ZeroCrossing 60 Hz seed 3: data times inside a gap,holds,0
+E7,ZeroCrossing 60 Hz seed 3: updates from sample 5000 on,holds,0
+E7,ZeroCrossing 60 Hz seed 3: historical availability after the loss,holds,1.0
+E6,dead_hold Goertzel 60 Hz seed 3: data times inside a gap,holds,0
+E7,Goertzel 60 Hz seed 3: updates from sample 5000 on,holds,1
+E6,dead_hold RDFT 60 Hz seed 3: data times inside a gap,holds,0
+E7,RDFT 60 Hz seed 3: updates from sample 5000 on,holds,0
+E1,"declared ramp 60 Hz seed 3: substitute outputs, historical availability",holds,"(10000, 1.0)"
+E1,"undeclared ramp 60 Hz seed 3: unknown outputs, historical availability",holds,"(10000, 1.0)"
+E2,"falsely declared ramp 60 Hz seed 3: updated outputs, historical availability",holds,"(10000, 1.0)"
+E1,"declared nominal_tone 60 Hz seed 3: substitute outputs, historical availability",holds,"(10000, 1.0)"
+E1,nominal_tone 60 Hz seed 3: error,holds,0.0
+E1,"undeclared nominal_tone 60 Hz seed 3: unknown outputs, historical availability",holds,"(10000, 1.0)"
+E2,"falsely declared nominal_tone 60 Hz seed 3: updated outputs, historical availability",holds,"(10000, 1.0)"
+E3,"60 Hz seed 3: updates, holds, maximum age in ms",holds,"(1, 1, 989.0)"
+E4,"60 Hz seed 3 delay 1: updates, age range in ms",holds,"(9499, 0.1, 0.1)"
+E4,"60 Hz seed 3 delay 20: updates, age range in ms",holds,"(9480, 2.0, 2.0)"
+E4,"60 Hz seed 3 delay 200: updates, age range in ms",holds,"(9300, 20.0, 20.0)"
+E4,"60 Hz seed 3 delay 800: updates, age range in ms",holds,"(8700, 80.0, 80.0)"
+E5,"60 Hz seed 3 before: complete holds, durations in ms",holds,"(90, [4.9])"
+E5,"60 Hz seed 3 after: complete holds, durations in ms",holds,"(12, [39.9])"
+E8,RDFT 60 Hz seed 3: updates after the first loss,holds,0
+E8,RDFT with resets 60 Hz seed 3: recovery in ms,holds,"[50.0, 50.0, 50.0]"
+E9,"clean 60 Hz: updates, repeated run and widest gap in samples",holds,"(119, 160, 84)"
+E9,alternating 60 Hz: run in samples,holds,1
+E12,ZeroCrossing 60 Hz: first 6100 outputs,holds,True
+E12,Goertzel 60 Hz: first 6100 outputs,holds,True
+E12,RDFT 60 Hz: first 6100 outputs,holds,True
+E2,nominal 60 Hz: probe,holds,None
+E4,60 Hz delay 1: probe,holds,1
+E4,60 Hz delay 20: probe,holds,20
+E4,60 Hz delay 200: probe,holds,200
+E4,"60 Hz delay 200 declared as 0: claimed ms, probe",holds,"(0.0, 200)"
+E4,60 Hz delay 800: probe,holds,800
+E10,"future 0: code of the defect, code without it",holds,"('future', None)"
+E10,"clock 1: code of the defect, code without it",holds,"('clock', None)"
+E10,"clock 2: code of the defect, code without it",holds,"('clock', None)"
+E10,"clock 3: code of the defect, code without it",holds,"('clock', None)"
+E10,"decreasing_physical 4: code of the defect, code without it",holds,"('decreasing_physical', None)"
+E10,"stale_update 5: code of the defect, code without it",holds,"('stale_update', None)"
+E10,"stale_update 6: code of the defect, code without it",holds,"('stale_update', None)"
+E10,"retained_mismatch 7: code of the defect, code without it",holds,"('retained_mismatch', None)"
+E10,"retained_mismatch 8: code of the defect, code without it",holds,"('retained_mismatch', None)"
+E10,"retained_mismatch 9: code of the defect, code without it",holds,"('retained_mismatch', None)"
+E10,"fields 10: code of the defect, code without it",holds,"('fields', None)"
+E10,"fields 11: code of the defect, code without it",holds,"('fields', None)"
+E10,"fields 12: code of the defect, code without it",holds,"('fields', None)"
+E10,"fields 13: code of the defect, code without it",holds,"('fields', None)"
+E10,"fields 14: code of the defect, code without it",holds,"('fields', None)"

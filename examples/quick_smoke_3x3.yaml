@@ -9,7 +9,7 @@ benchmark:
 # ── 3 Scenarios ───────────────────────────────────────────────────────────────
 scenarios:
   # Baseline: pure steady-state 60 Hz
-  - id: G1_E1_Pure_60Hz
+  - id: G1_E1_1_Pure_60Hz
     params:
       fs_hz: 10000
       T_s: 1.0

@@ -22,29 +22,40 @@ Output directory layout:
       benchmark_grid.png
       mc_distributions.png
       metric_heatmap_rmse.png
+
+Exit codes:
+  0  every pair produced a result (some tuning trials may have failed)
+  1  no pair produced a result, the config could not be read, or it names an
+     unregistered scenario or estimator (nothing is run or written)
+  3  some pairs produced a result and others did not
 """
 
 from __future__ import annotations
 
 import contextlib
+from dataclasses import asdict
+import difflib
 import json
 from pathlib import Path
 import time
 from typing import Annotated, Any
 
 from rich.console import Console
+from rich.markup import escape
 from rich.progress import Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table
 import typer
 
 from openfreqbench.core.config_models import BenchmarkConfig, load_config
 from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
+from openfreqbench.estimators.common.base import estimator_voltage
 from openfreqbench.metrics.frequency import MetricConfig
 from openfreqbench.runners.smoke_benchmark import (
     PairResult,
     SmokeBenchmarkRunner,
     SmokeResult,
 )
+from openfreqbench.tuning.selection import LEGACY_POLICY
 
 console = Console()
 
@@ -56,6 +67,29 @@ _KEY_METRICS = (
     "TIME_PER_SAMPLE_US",
     "LATENCY_SAMPLES",
 )
+
+
+def _name_key(name: str) -> list[str]:
+    """Ignore case and the order of underscore-separated parts."""
+    return sorted(name.casefold().split("_"))
+
+
+def unknown_names(cfg: BenchmarkConfig) -> list[str]:
+    """One message per unregistered scenario or estimator name in ``cfg``."""
+    problems = []
+    for kind, ids, known in (
+        ("scenario", [s.id for s in cfg.scenarios], ScenarioRegistry.list_names()),
+        ("estimator", [e.id for e in cfg.estimators], EstimatorRegistry.list_names()),
+    ):
+        for name in dict.fromkeys(ids):
+            if name not in known:
+                same = [k for k in known if _name_key(k) == _name_key(name)]
+                close = list(
+                    dict.fromkeys(same + difflib.get_close_matches(name, known)),
+                )
+                hint = f" (close matches: {', '.join(close)})" if close else ""
+                problems.append(f"unknown {kind} {name!r}{hint}")
+    return problems
 
 
 def smoke_cmd(
@@ -82,6 +116,12 @@ def smoke_cmd(
     except Exception as exc:
         console.print(f"[red]Config parse error:[/red] {exc}")
         raise typer.Exit(code=1) from exc
+    problems = unknown_names(cfg)
+    if problems:
+        console.print(f"[red]Invalid config:[/red] {config}")
+        for problem in problems:
+            console.print(escape(problem), soft_wrap=True, highlight=False)
+        raise typer.Exit(code=1)
 
     ts = time.strftime("%Y%m%d_%H%M%S", time.gmtime())
     root = Path(output or cfg.benchmark.output_dir)
@@ -99,6 +139,8 @@ def smoke_cmd(
     console.print(f"  Estimators : {[e.id for e in cfg.estimators]}")
     console.print(f"  n_runs     : {cfg.benchmark.n_runs}")
     console.print(f"  n_tune_eval: {cfg.benchmark.n_tune_eval}")
+    if cfg.benchmark.selection_policy != LEGACY_POLICY:
+        console.print(f"  selection  : {cfg.benchmark.selection_policy}")
     console.print(f"  output     : {run_dir}\n")
 
     if dry_run:
@@ -109,6 +151,8 @@ def smoke_cmd(
         fs_hz=cfg.metrics.fs_hz,
         f_nom=cfg.metrics.f_nom,
         warm_up_s=cfg.metrics.warm_up_s,
+        event_pre_s=cfg.metrics.event_pre_s,
+        event_post_s=cfg.metrics.event_post_s,
         ieee_fe_limit_mhz=cfg.metrics.ieee_fe_limit_mhz,
         ieee_rfe_limit_hzs=cfg.metrics.ieee_rfe_limit_hzs,
     )
@@ -119,6 +163,7 @@ def smoke_cmd(
         n_tune_eval=cfg.benchmark.n_tune_eval,
         cfg=metric_cfg,
         verbose=False,
+        selection_policy=cfg.benchmark.selection_policy,
     )
 
     with Progress(
@@ -196,14 +241,38 @@ def smoke_cmd(
     if do_plots:
         _generate_smoke_plots(cfg, result, metric_cfg, fig_dir, ts)
 
-    console.print(
-        f"\n[bold green]Smoke complete.[/bold green]  Output: {run_dir.resolve()}",
-    )
+    exit_code = _exit_code(result)
+    headline = {
+        0: "[bold green]Smoke complete.[/bold green]",
+        1: "[bold red]Smoke failed: no pair produced a result.[/bold red]",
+        3: "[bold yellow]Smoke incomplete: some pairs have no result.[/bold yellow]",
+    }[exit_code]
+    console.print(f"\n{headline}  Output: {run_dir.resolve()}")
     console.print(
         f"  raw/     : {(raw_dir.stat().st_size if False else 'per-seed JSONs')}",
     )
     console.print(f"  reports/ : {len(result.pairs)} pair reports + summary.json")
     console.print(f"  figures/ : {'saved' if do_plots else 'skipped'}")
+    if exit_code:
+        raise typer.Exit(code=exit_code)
+
+
+def _exit_code(result: SmokeResult) -> int:
+    n_missing = sum(pair.tuning.status != "ok" for pair in result.pairs)
+    if not n_missing:
+        return 0
+    return 1 if n_missing == len(result.pairs) else 3
+
+
+def _has_tuning_problem(pair: PairResult) -> bool:
+    return pair.tuning.status != "ok" or bool(pair.tuning.failures)
+
+
+def _schema_version(pairs: list[PairResult]) -> str:
+    """2.2 marks an opt-in selection policy, 2.1 the failure fields, else 2.0."""
+    if any(p.tuning.selection_policy != LEGACY_POLICY for p in pairs):
+        return "2.2"
+    return "2.1" if any(map(_has_tuning_problem, pairs)) else "2.0"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -225,20 +294,33 @@ def _build_pair_report(
             row[key] = v.get("value") if isinstance(v, dict) else None
         per_seed.append(row)
 
+    ok = pair.tuning.status == "ok"
+    tuning: dict[str, Any] = {
+        "best_params": pair.tuning.best_params,
+        "best_score_hz": pair.tuning.best_score if ok else None,
+        "n_candidates": pair.tuning.n_candidates,
+        "n_eval_seeds": pair.tuning.n_eval_seeds,
+    }
+    # Added only on failure, so failure-free reports keep their previous shape.
+    if _has_tuning_problem(pair):
+        error = pair.tuning.error
+        tuning["status"] = pair.tuning.status
+        tuning["n_failed_trials"] = pair.tuning.n_failed_trials
+        tuning["failures"] = [asdict(f) for f in pair.tuning.failures]
+        tuning["error"] = asdict(error) if error else None
+    if pair.tuning.selection_policy != LEGACY_POLICY:
+        tuning["selection_policy"] = pair.tuning.selection_policy
+        tuning["best_coverage"] = pair.tuning.best_coverage
+
     return {
-        "schema_version": "2.0",
+        "schema_version": _schema_version([pair]),
         "timestamp": ts,
         "scenario_id": pair.scenario_id,
         "method_id": pair.method_id,
-        "n_runs": n_runs,
+        "n_runs": n_runs if ok else 0,
         "seed_start": seed_start,
         "estimator": pair.estimator_desc,
-        "tuning": {
-            "best_params": pair.tuning.best_params,
-            "best_score_hz": pair.tuning.best_score,
-            "n_candidates": pair.tuning.n_candidates,
-            "n_eval_seeds": pair.tuning.n_eval_seeds,
-        },
+        "tuning": tuning,
         "aggregated": pair.aggregated,
         "per_seed": per_seed,
     }
@@ -256,9 +338,14 @@ def _build_summary(
             "scenario_id": pair.scenario_id,
             "method_id": pair.method_id,
             "best_params": pair.best_params,
-            "tune_score_hz": pair.tune_score,
+            "tune_score_hz": pair.tune_score if pair.tuning.status == "ok" else None,
             "n_runs": pair.n_runs,
         }
+        if _has_tuning_problem(pair):
+            entry["tune_status"] = pair.tuning.status
+            entry["tune_failed_trials"] = pair.tuning.n_failed_trials
+        if pair.tuning.selection_policy != LEGACY_POLICY:
+            entry["tune_selection_policy"] = pair.tuning.selection_policy
         for metric in ("RMSE_HZ", "MAE_HZ", "FE_MAX_MHZ", "TIME_PER_SAMPLE_US"):
             block = agg.get(metric, {})
             entry[f"{metric}_mean"] = block.get("mean")
@@ -270,7 +357,7 @@ def _build_summary(
         pairs_summary.append(entry)
 
     return {
-        "schema_version": "2.0",
+        "schema_version": _schema_version(result.pairs),
         "name": result.name,
         "timestamp": ts,
         "scenarios": result.scenarios,
@@ -321,6 +408,18 @@ def _print_table(result: SmokeResult) -> None:
             _f(tps),
         )
     console.print(tbl)
+    for pair in result.pairs:
+        if _has_tuning_problem(pair):
+            note = ""
+            if pair.tuning.status != "ok":
+                note = f" - {pair.tuning.status}, pair not run"
+            if pair.tuning.error:
+                note += f": {pair.tuning.error.diagnostic}"
+            console.print(
+                f"[yellow]{pair.scenario_id} x {pair.method_id}: "
+                f"{pair.tuning.n_failed_trials}/{pair.tuning.n_candidates} "
+                f"tuning trials failed{note}[/yellow]",
+            )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -400,12 +499,15 @@ def _generate_smoke_plots(
             pair = result.get_pair(scen_id, est_id)
             if pair is None or scen_id not in scenario_waveforms:
                 continue
+            if pair.tuning.status != "ok":
+                continue
             wf = scenario_waveforms[scen_id]
             try:
                 est_obj = EstimatorRegistry.build(est_id, pair.best_params or None)
                 with contextlib.suppress(Exception):
                     est_obj._fs_hint = wf.state.fs_hz
-                f_hat_ref, _ = harness.timed_run(est_obj, wf.v)
+                v_in = estimator_voltage(est_obj, wf.v)
+                f_hat_ref, _ = harness.timed_run(est_obj, v_in)
                 f_hat_all = [tr.f_hat for tr in pair.traces]
                 agg = pair.aggregated
 

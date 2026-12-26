@@ -20,6 +20,7 @@ def test_cli_model_report_recovery_and_tampering(tmp_path):
     assert "PI_GRU unavailable" in result.output
     assert "missing_checkpoint" in result.output
     manifest = json.loads((destination / "manifest.json").read_text(encoding="utf8"))
+    assert manifest["schema"] == "ofb-model-audit-v2"
     assert not manifest["accuracy_evidence"]
     assert manifest["track"] == "streaming"
     assert len(manifest["models"]) == 10
@@ -41,6 +42,18 @@ def test_cli_model_report_recovery_and_tampering(tmp_path):
         if row["kind"] == "random_features":
             recovered = audit.read_fitted_arrays(destination, row)
             assert {"encoder.0", "intercept", "readout"} <= recovered.keys()
+        # No confirmation split is registered, so nothing is accuracy-qualified.
+        learned = row["provenance"]["learned"]
+        expected = "diagnostic_only" if learned else "not_applicable"
+        assert row["qualification"]["status"] == expected
+        assert row["qualification"]["reasons"]
+        assert row["memory"]["stream_peak_bytes"] > 0
+        assert set(row["heldout"]) == {"clean", "30dB"}
+    page = (destination / "index.html").read_text(encoding="utf8")
+    for title in ("Accuracy eligibility", "Memory", "Held-out tones"):
+        assert f"<h2>{title}</h2>" in page
+    assert "weights_unavailable: missing_checkpoint" in page
+    assert "confirmation_unregistered" in result.output
     row = next(item for item in manifest["models"] if item["name"] == "MLP_Window")
     row["weight_identity"]["sha256"] = "0" * 64
     with pytest.raises(ValueError, match="identity"):
@@ -49,6 +62,76 @@ def test_cli_model_report_recovery_and_tampering(tmp_path):
     with pytest.raises(ValueError, match="checksum"):
         audit.read_fitted_arrays(destination, row)
     assert runner.invoke(app, ["models", "-o", str(destination)]).exit_code == 1
+
+
+def test_failure_on_heldout_amplitude_keeps_the_report(tmp_path, monkeypatch):
+    """The unit-amplitude probes pass. Only the held-out amplitudes raise."""
+    cls = audit.EstimatorRegistry.get("Koopman_RKDPMU")
+    original = cls.update
+
+    def update(self, voltage, timestamp=0.0):
+        if abs(voltage) > 1.5:
+            raise RuntimeError("high amplitude")
+        return original(self, voltage, timestamp)
+
+    monkeypatch.setattr(cls, "update", update)
+    destination = tmp_path / "catalog"
+    result = runner.invoke(app, ["models", "-o", str(destination)])
+    assert result.exit_code == 0, result.output
+    manifest = json.loads((destination / "manifest.json").read_text(encoding="utf8"))
+    rows = {row["name"]: row for row in manifest["models"]}
+    assert len(rows) == 10
+    failed = rows.pop("Koopman_RKDPMU")
+    assert failed["status"] == "available"
+    expected = {"type": "RuntimeError", "message": "high amplitude"}
+    stages = [f.pop("stage") for f in failed["failures"]]
+    assert {"heldout/clean", "heldout/30dB"} <= set(stages)
+    assert all(f == expected for f in failed["failures"])
+    assert failed["heldout"] == {}
+    assert all(row["failures"] == [] for row in rows.values())
+    assert rows["MLP_Window"]["heldout"]["clean"]["valid"] == 64
+    line = "Failure Koopman_RKDPMU | heldout/clean | RuntimeError: high amplitude"
+    assert line in result.output
+    page = (destination / "index.html").read_text(encoding="utf8")
+    assert "<h2>Failures</h2>" in page and "heldout/clean" in page
+
+
+@pytest.mark.parametrize("name", ["_memory", "qualify", "provenance_record"])
+def test_failure_in_each_later_stage_is_recorded(tmp_path, monkeypatch, name):
+    original = getattr(audit, name)
+
+    def broken(*args):
+        model = args[2] if name == "qualify" else args[1]
+        if model is not None:
+            raise IndexError("broken stage")
+        return original(*args)
+
+    monkeypatch.setattr(audit, name, broken)
+    card = next(c for c in audit.inventory() if c["name"] == "MLP_Window")
+    row = audit._inspect(card, None, audit.SEED, tmp_path)
+    audit._assess(row, None, audit.heldout_tones())
+    stage = {"_memory": "memory", "qualify": "eligibility"}.get(name, "provenance")
+    assert row["failures"] == [
+        {"stage": stage, "type": "IndexError", "message": "broken stage"},
+    ]
+    assert row["provenance"]["name"] == "MLP_Window"
+    assert row["qualification"]["status"] == "diagnostic_only"
+    assert set(row["heldout"]) == {"clean", "30dB"}
+
+
+def test_failed_inspection_is_recorded(tmp_path, monkeypatch):
+    cls = audit.EstimatorRegistry.get("Koopman_RKDPMU")
+
+    def broken(*_):
+        raise TypeError
+
+    monkeypatch.setattr(cls, "update", broken)
+    card = next(c for c in audit.inventory() if c["kind"] == "numerical")
+    row = audit._inspect(card, None, audit.SEED, tmp_path)
+    assert (row["status"], row["reason"]) == ("unavailable", "TypeError")
+    assert row["failures"] == [
+        {"stage": "inspection", "type": "TypeError", "message": ""},
+    ]
 
 
 def test_static_catalog_does_not_construct_models(monkeypatch):

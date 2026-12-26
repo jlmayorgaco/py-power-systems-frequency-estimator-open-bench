@@ -23,6 +23,7 @@ from collections.abc import Callable
 import contextlib
 from dataclasses import dataclass, field
 import itertools
+import logging
 from typing import Any
 
 import numpy as np
@@ -30,10 +31,21 @@ import numpy as np
 from openfreqbench.core.config_models import EstimatorCfg, MCPerturbSpec, ScenarioCfg
 from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
 from openfreqbench.estimators._base import BaseEstimator
+from openfreqbench.estimators.common.base import estimator_voltage
 from openfreqbench.metrics.frequency import MetricConfig
 from openfreqbench.runners.trace_runner import TraceResult, TraceRunner
 from openfreqbench.scenarios._base import ScenarioBase
 from openfreqbench.stats.aggregate import aggregate_monte_carlo
+from openfreqbench.tuning.models import TuningFailure
+from openfreqbench.tuning.selection import (
+    LEGACY_POLICY,
+    require_coverage,
+    require_response,
+    trace_support,
+    uses_measured_support,
+)
+
+log = logging.getLogger("ofb.runners.smoke_benchmark")
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Result dataclasses
@@ -48,6 +60,18 @@ class TuningResult:
     best_score: float  # RMSE_HZ on tuning seeds
     n_candidates: int  # total grid combos evaluated
     n_eval_seeds: int
+    failures: tuple[TuningFailure, ...] = ()  # one per failed candidate
+    # "ok", or why the pair has no result: "no_result" (no candidate could be
+    # scored), "scenario_failed" or "no_window" (not the estimator's failure).
+    status: str = "ok"
+    error: TuningFailure | None = None  # pair-level reason, if any
+    selection_policy: str = LEGACY_POLICY
+    # Lowest coverage of the winner over the tuning seeds; None under legacy-v1.
+    best_coverage: float | None = None
+
+    @property
+    def n_failed_trials(self) -> int:
+        return len(self.failures)
 
 
 @dataclass
@@ -111,6 +135,7 @@ def _grid_search(
     seed_start: int,
     cfg: MetricConfig,
     perturb_specs: dict[str, MCPerturbSpec],
+    selection_policy: str = LEGACY_POLICY,
 ) -> TuningResult:
     """
     Cartesian grid search over estimator.tuning_ranges().
@@ -119,7 +144,20 @@ def _grid_search(
     perturbations), averages RMSE, returns TuningResult.
 
     The objective is estimator.suggested_objective() — defaults to RMSE_HZ.
+
+    A candidate that fails to configure, or fails on any seed, is recorded in
+    ``TuningResult.failures`` and cannot be selected. ``status`` is
+    ``no_result`` if no candidate can be selected, ``scenario_failed`` if
+    ``scenario.build()`` raises, and ``no_window`` if the record has no samples
+    to score after warm-up. In those cases ``best_params`` is empty, the score
+    is NaN and the estimator keeps its original parameters.
+
+    ``selection_policy`` "measured-support-v1" scores the supported samples of
+    ``update()``. It also fails a candidate that covers too little of the record
+    (stage ``support``) or ignores the input (stage ``probe``). See
+    ``tuning.selection``.
     """
+    measured = uses_measured_support(selection_policy)
     definitions = estimator.tuning_ranges()
     n_candidates = 0
 
@@ -129,6 +167,7 @@ def _grid_search(
             best_score=float("nan"),
             n_candidates=0,
             n_eval_seeds=n_eval_seeds,
+            selection_policy=selection_policy,
         )
 
     param_names = [p.name for p in definitions]
@@ -144,13 +183,74 @@ def _grid_search(
             nominal_vals[attr] = getattr(scenario, attr)
 
     best_score = float("inf")
-    best_cfg = estimator._params.copy()
+    original_cfg = estimator._params.copy()
+    best_cfg = original_cfg
+    best_coverage: float | None = None
+    failures: list[TuningFailure] = []
+    method_id = getattr(estimator, "NAME", type(estimator).__name__)
+
+    def _abandon(status: str, error: TuningFailure | None) -> TuningResult:
+        for attr, val in nominal_vals.items():
+            setattr(scenario, attr, val)
+        estimator.set_params(**original_cfg)
+        return TuningResult(
+            best_params={},
+            best_score=float("nan"),
+            n_candidates=n_candidates,
+            n_eval_seeds=n_eval_seeds,
+            failures=tuple(failures),
+            status=status,
+            error=error,
+            selection_policy=selection_policy,
+        )
+
+    def _pair_error(stage: str, exc: Exception, seed: int) -> TuningFailure:
+        log.warning(
+            "%s: pair abandoned at %s: %s: %s",
+            method_id,
+            stage,
+            type(exc).__name__,
+            exc,
+        )
+        log.debug("pair error traceback", exc_info=exc)
+        return TuningFailure.from_exception(method_id, {}, stage, exc, seed)
+
+    def _record(
+        params: dict[str, Any],
+        stage: str,
+        error: Exception,
+        seed: int | None = None,
+    ) -> None:
+        failures.append(
+            TuningFailure.from_exception(method_id, params, stage, error, seed),
+        )
+        log.warning(
+            "%s: trial failed at %s with params=%s: %s: %s",
+            method_id,
+            stage,
+            params,
+            type(error).__name__,
+            error,
+        )
+        log.debug("trial traceback", exc_info=error)
+
+    if not combos:
+        empty = ValueError("Tuning grid is empty")
+        return _abandon(
+            "no_result",
+            TuningFailure.from_exception(method_id, {}, "configure", empty),
+        )
 
     for vals in combos:
         cfg_candidate = dict(zip(param_names, vals))
-        estimator.set_params(**cfg_candidate)
+        try:
+            estimator.set_params(**cfg_candidate)
+        except Exception as exc:
+            _record(cfg_candidate, "configure", exc)
+            continue
         _inject_fs_hint(estimator, scenario)
         seed_scores = []
+        coverages: list[float] = []
         for i in range(n_eval_seeds):
             seed = seed_start + i
             for attr, val in nominal_vals.items():
@@ -163,22 +263,52 @@ def _grid_search(
             )
             try:
                 waveform = scenario.build()
+            except Exception as exc:
+                return _abandon("scenario_failed", _pair_error("build", exc, seed))
+            wu = int(max(0.0, cfg.warm_up_s) * waveform.state.fs_hz)
+            n_true = len(waveform.f_true)
+            if n_true <= wu + 2:
+                short = ValueError(
+                    f"No samples to score: {n_true} samples, {wu} of warm-up",
+                )
+                return _abandon("no_window", _pair_error("window", short, seed))
+            stage = "run"
+            try:
                 _inject_fs_hint(estimator, scenario)
-                f_hat = estimator.run(waveform.v)
-                wu = int(max(0.0, cfg.warm_up_s) * waveform.state.fs_hz)
-                n_sig = min(len(f_hat), len(waveform.f_true))
-                if n_sig > wu + 2:
-                    err = f_hat[wu:n_sig] - waveform.f_true[wu:n_sig]
-                    score = float(np.sqrt(np.mean(np.asarray(err, dtype=float) ** 2)))
-                    if np.isfinite(score):
-                        seed_scores.append(score)
-            except Exception:
-                continue
+                voltage = estimator_voltage(estimator, waveform.v)
+                if measured:
+                    trace = trace_support(estimator, voltage)
+                    f_hat = trace.f_hat
+                    stage = "support"
+                    coverages.append(require_coverage(trace, wu))
+                    if i == 0:
+                        stage = "probe"
+                        require_response(estimator, voltage, trace, wu)
+                else:
+                    f_hat = estimator.run(voltage)
+                stage = "metric"
+                n_sig = min(len(f_hat), n_true)
+                if n_sig <= wu + 2:
+                    raise ValueError("Too few samples after warm-up to score")
+                err = f_hat[wu:n_sig] - waveform.f_true[wu:n_sig]
+                if measured:
+                    err = err[trace.support[wu:n_sig]]
+                score = float(np.sqrt(np.mean(np.asarray(err, dtype=float) ** 2)))
+                if not np.isfinite(score):
+                    raise ValueError("Objective returned a nonfinite score")
+                seed_scores.append(score)
+            except Exception as exc:
+                _record(cfg_candidate, stage, exc, seed)
+                break
+        else:
+            mean_score = float(np.mean(seed_scores)) if seed_scores else float("inf")
+            if mean_score < best_score:
+                best_score = mean_score
+                best_cfg = cfg_candidate.copy()
+                best_coverage = min(coverages) if coverages else None
 
-        mean_score = float(np.mean(seed_scores)) if seed_scores else float("inf")
-        if mean_score < best_score:
-            best_score = mean_score
-            best_cfg = cfg_candidate.copy()
+    if len(failures) == n_candidates:
+        return _abandon("no_result", None)
 
     # Restore nominal scenario state
     for attr, val in nominal_vals.items():
@@ -190,6 +320,9 @@ def _grid_search(
         best_score=best_score,
         n_candidates=n_candidates,
         n_eval_seeds=n_eval_seeds,
+        failures=tuple(failures),
+        selection_policy=selection_policy,
+        best_coverage=best_coverage,
     )
 
 
@@ -259,12 +392,15 @@ class SmokeBenchmarkRunner:
         n_tune_eval: int = 5,
         cfg: MetricConfig | None = None,
         verbose: bool = False,
+        selection_policy: str = LEGACY_POLICY,
     ) -> None:
+        uses_measured_support(selection_policy)  # reject an unknown name early
         self.n_runs = n_runs
         self.seed_start = seed_start
         self.n_tune_eval = n_tune_eval
         self.cfg = cfg or MetricConfig(fs_hz=10_000.0)
         self.verbose = verbose
+        self.selection_policy = selection_policy
         self._trace_runner = TraceRunner(cfg=self.cfg)
 
     def run(
@@ -280,10 +416,17 @@ class SmokeBenchmarkRunner:
         Run the full NxM benchmark.
 
         progress_cb: optional callable(label: str) called before each pair.
+
+        A name that is not registered raises the registry's ``KeyError`` before
+        any pair runs.
         """
         pairs: list[PairResult] = []
         scenario_ids = [s.id for s in scenario_cfgs]
         estimator_ids = [e.id for e in estimator_cfgs]
+        for scenario_id in scenario_ids:
+            scenario_registry.get(scenario_id)
+        for estimator_id in estimator_ids:
+            estimator_registry.get(estimator_id)
 
         for scen_cfg in scenario_cfgs:
             for est_cfg in estimator_cfgs:
@@ -291,19 +434,14 @@ class SmokeBenchmarkRunner:
                 if progress_cb:
                     progress_cb(label)
 
-                try:
-                    scenario = scenario_registry.build(
-                        scen_cfg.id,
-                        scen_cfg.params or None,
-                    )
-                    estimator = estimator_registry.build(
-                        est_cfg.id,
-                        est_cfg.params or None,
-                    )
-                except KeyError as exc:
-                    if self.verbose:
-                        print(f"[WARN] Registry error for {label}: {exc}")
-                    continue
+                scenario = scenario_registry.build(
+                    scen_cfg.id,
+                    scen_cfg.params or None,
+                )
+                estimator = estimator_registry.build(
+                    est_cfg.id,
+                    est_cfg.params or None,
+                )
 
                 perturb_specs: dict[str, MCPerturbSpec] = dict(
                     scen_cfg.mc_perturbations,
@@ -318,7 +456,23 @@ class SmokeBenchmarkRunner:
                     seed_start=self.seed_start,
                     cfg=self.cfg,
                     perturb_specs=perturb_specs,
+                    selection_policy=self.selection_policy,
                 )
+
+                if tuning.status != "ok":
+                    # No configuration was selected, so there is nothing to run.
+                    pairs.append(
+                        PairResult(
+                            scenario_id=scen_cfg.id,
+                            method_id=est_cfg.id,
+                            n_runs=0,
+                            tuning=tuning,
+                            traces=[],
+                            aggregated={},
+                            estimator_desc=estimator.__class__.descriptor(),
+                        ),
+                    )
+                    continue
 
                 # ── Step 2: Reset scenario to nominal params ──────────────────
                 if scen_cfg.params:

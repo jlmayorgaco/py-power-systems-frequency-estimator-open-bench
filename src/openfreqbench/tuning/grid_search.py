@@ -7,12 +7,17 @@ from __future__ import annotations
 
 import itertools
 import logging
-import traceback
+import math
 from typing import Any
 
 import numpy as np
 
 from openfreqbench.estimators._base import BaseEstimator
+from openfreqbench.tuning.models import (
+    GridSearchOutcome,
+    NoValidTrialError,
+    TuningFailure,
+)
 
 log = logging.getLogger("ofb.tuning.grid_search")
 
@@ -31,7 +36,13 @@ class TuningRunner:
         metric: str = "RMSE_HZ",
         scenario_id: str | None = None,
         allow_test_scenarios: bool = False,
-    ) -> tuple[dict[str, Any], float]:
+    ) -> GridSearchOutcome:
+        """Return ``(best_params, best_score)`` with the failed trials attached.
+
+        A candidate that raises, or whose score is not finite, is recorded in
+        ``.failures`` and skipped. ``NoValidTrialError`` is raised when every
+        candidate fails; the estimator then keeps its original parameters.
+        """
         # OFB-029: enforce tuning/testing firewall before any computation
         if scenario_id is not None:
             from openfreqbench.scenarios.registry import ScenarioRegistry
@@ -46,55 +57,67 @@ class TuningRunner:
         definitions = estimator.tuning_ranges()
         if not definitions:
             log.debug("%s: no tuning params defined, returning defaults.", est_name)
-            return estimator._params.copy(), float("nan")
+            return GridSearchOutcome(estimator._params.copy(), float("nan"))
 
         param_names = [p.name for p in definitions]
         param_grids = [p.generate_grid() for p in definitions]
         combos = list(itertools.product(*param_grids))
 
+        # The first max(10, n // 10) samples are warm-up, so none are left to score.
+        if min(len(v), len(f_true)) <= 10:
+            raise ValueError("Record too short to score: need more than 10 samples")
+
         best_score = float("inf")
-        best_cfg = estimator._params.copy()
-        failed_trials = 0
+        original_cfg = estimator._params.copy()
+        best_cfg = original_cfg
+        failures: list[TuningFailure] = []
 
         log.debug("%s: grid search over %d combinations.", est_name, len(combos))
 
         for vals in combos:
             cfg = dict(zip(param_names, vals))
-            estimator.set_params(**cfg)
+            stage = "configure"
             try:
+                estimator.set_params(**cfg)
+                stage = "run"
                 f_est = estimator.run(v)
+                stage = "metric"
                 n = min(len(f_est), len(f_true))
                 wu = max(10, n // 10)
                 score = float(rmse(f_est[wu:n] - f_true[wu:n]))
-                if score < best_score:
-                    best_score = score
-                    best_cfg = cfg.copy()
+                if not math.isfinite(score):
+                    raise ValueError("Objective returned a nonfinite score")
             except Exception as exc:
-                failed_trials += 1
-                log.debug(
-                    "%s: trial failed with params=%s: %s\n%s",
-                    est_name,
-                    cfg,
-                    exc,
-                    traceback.format_exc(),
+                failures.append(
+                    TuningFailure.from_exception(est_name, cfg, stage, exc),
                 )
+                log.debug(
+                    "%s: trial failed at %s with params=%s",
+                    est_name,
+                    stage,
+                    cfg,
+                    exc_info=True,
+                )
+                continue
+            if score < best_score:
+                best_score = score
+                best_cfg = cfg.copy()
 
-        if failed_trials:
+        if failures:
             log.warning(
-                "%s: %d/%d tuning trials failed (invalid).",
+                "%s: %d/%d tuning trials failed; first at %s: %s: %s",
                 est_name,
-                failed_trials,
+                len(failures),
                 len(combos),
+                failures[0].stage,
+                failures[0].error_type,
+                failures[0].diagnostic,
             )
 
-        valid_trials = len(combos) - failed_trials
+        valid_trials = len(combos) - len(failures)
         if valid_trials == 0:
-            log.warning(
-                "%s: all tuning trials failed — returning default config.",
-                est_name,
-            )
-            estimator.set_params(**estimator.default_config())
-            return estimator._params.copy(), float("nan")
+            estimator.set_params(**original_cfg)
+            raise NoValidTrialError(est_name, tuple(failures))
 
         log.debug(
             "%s: best score=%.6f Hz from %d valid/%d total trials. Best params: %s",
@@ -105,4 +128,4 @@ class TuningRunner:
             best_cfg,
         )
         estimator.set_params(**best_cfg)
-        return best_cfg, best_score
+        return GridSearchOutcome(best_cfg, best_score, tuple(failures))

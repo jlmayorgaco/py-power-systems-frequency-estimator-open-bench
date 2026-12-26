@@ -64,8 +64,11 @@ class PIGRUEstimator(BaseEstimator):
                     name="hidden_dim",
                     default=128,
                     type="int",
-                    values=[32, 64, 128, 256],
-                    description="GRU hidden state dimension H.",
+                    values=[128],
+                    description=(
+                        "Fixed by the bundled checkpoint architecture; other dimensions "
+                        "cannot load these weights."
+                    ),
                 ),
             ],
             objective="RMSE_HZ",

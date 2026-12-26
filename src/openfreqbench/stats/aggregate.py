@@ -164,6 +164,15 @@ def aggregate_monte_carlo(
         "seed_hash": seed_hash,
         "stats_version": _STATS_PROVENANCE_VERSION,
     }
+    dynamic_rules = []
+    for run in runs:
+        dyn_rmse = run.get("DYN_RMSE_HZ")
+        dyn_meta = dyn_rmse.get("meta") if isinstance(dyn_rmse, dict) else None
+        rule = dyn_meta.get("window_rule") if isinstance(dyn_meta, dict) else None
+        if isinstance(rule, str):
+            dynamic_rules.append(rule)
+    if len(dynamic_rules) == n_total and len(set(dynamic_rules)) == 1:
+        agg["_provenance"]["dynamic_window_rule"] = dynamic_rules[0]
 
     return agg
 

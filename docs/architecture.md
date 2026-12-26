@@ -192,6 +192,10 @@ class MyEstimator(BaseEstimator):
         return EstimatorOutput(frequency_hz=f_est, valid=True)
 ```
 
+### Voltage input shape
+
+Scenarios store voltage as `(N, channels)`. A single-phase estimator (`SPEC.is_three_phase` false) receives one scalar per `update()` call and a 1-D `(N,)` record in `run()`. Runners that hold a scenario record pass it through `estimator_voltage()`, which selects the first channel. A three-phase estimator receives the record unchanged.
+
 ### Auto-derived class attributes (from `__init_subclass__`)
 
 When a subclass sets `SPEC`, the following class attributes are auto-derived:
@@ -309,7 +313,7 @@ Every result file has a globally unique, deterministic address:
 
 ```python
 ArtifactIdentity(
-    scenario_id   = "G1_E1_Pure_60Hz",
+    scenario_id   = "G1_E1_1_Pure_60Hz",
     method_id     = "ZeroCrossing",
     seed          = 42,
     scenario_params_hash = sha256(scenario_params)[:8],   # e.g. "a3f1c8d2"
@@ -317,8 +321,8 @@ ArtifactIdentity(
     schema_version       = "v1",
 )
 
-cache_key = "v1__G1_E1_Pure_60Hz__a3f1c8d2__ZeroCrossing__b9e4d071__42"
-file_path = "artifacts/G1_E1_Pure_60Hz/ZeroCrossing/ZeroCrossing_20260319_120000_report.json"
+cache_key = "v1__G1_E1_1_Pure_60Hz__a3f1c8d2__ZeroCrossing__b9e4d071__42"
+file_path = "artifacts/G1_E1_1_Pure_60Hz/ZeroCrossing/ZeroCrossing_20260319_120000_report.json"
 ```
 
 This enables:
@@ -371,7 +375,7 @@ benchmark:
   plots: false            # generate time-series diagnostic plots
 
 scenarios:
-  - id: G1_E1_Pure_60Hz
+  - id: G1_E1_1_Pure_60Hz
     params:
       fs_hz: 10000
       T_s: 5.0
@@ -489,7 +493,7 @@ src/openfreqbench/estimators/
     │   ├── srf_pll.py    ✅ SRF-PLL (Synchronous Reference Frame PLL)
     │   ├── anf.py        ⏳ ANF (Adaptive Notch Filter)
     │   ├── ddsrf_pll.py  ⏳ DDSRF-PLL (Decoupled Double SRF)
-    │   ├── dsogi_fll.py  ⏳ DSOGI-FLL (Dual SOGI)
+    │   ├── dsogi_fll.py  ⏳ DSOGI-FLL (estimate uses a single SOGI cell)
     │   └── epll.py       ⏳ EPLL (Enhanced PLL)
     │
     ├── f1_kalman/        State-space / Kalman filters

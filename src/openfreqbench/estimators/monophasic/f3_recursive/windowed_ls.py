@@ -1,25 +1,23 @@
 """
 estimators/monophasic/f3_recursive/windowed_ls.py
 
-Windowed Least-Squares (WLS) Sinusoidal Frequency Estimator
-============================================================
+Windowed periodogram-peak frequency estimator (registry ID ``WLS``)
+===================================================================
 
 Algorithm
 ---------
-At each update (or every ``hop_size`` samples), estimates the instantaneous
-frequency by maximising the squared projection of the current windowed signal
-onto a complex sinusoidal basis.
-
-The single-frequency signal model is:
-
-    x(t_n) = A cos(ω t_n) + B sin(ω t_n) + ε[n]
-
-The optimal least-squares frequency maximises the periodogram:
+Every ``hop_size`` samples, estimates the frequency by maximising the squared
+projection of the current window onto a complex sinusoid.  The window is
+rectangular: there are no weights.
 
     S(ω) = |Σ_{n=0}^{N-1} y[n] · exp(-j ω n / fs)|² / N
 
-This is the maximum-likelihood frequency estimate for a single sinusoid
-in white Gaussian noise (Schuster periodogram).
+This is the Schuster periodogram.  Its peak is the maximum-likelihood estimate
+for a single complex exponential in white Gaussian noise.  For a real sinusoid
+it only approximates the least-squares fit of
+``A cos(ω t) + B sin(ω t)``, which this code does not solve: the negative
+frequency image biases the peak, depending on the phase, when the window holds
+few cycles (512 samples at 10 kHz hold about three at 60 Hz).
 
 Search strategy
 ~~~~~~~~~~~~~~~
@@ -27,11 +25,27 @@ Search strategy
    frequency grid over [f_min, f_max].  Identify best bin f_coarse.
 
 2. **Golden-section fine search**: 1-D minimisation of -S(ω) over the
-   interval [f_coarse - Δ, f_coarse + Δ] where Δ = fs / N (one bin width).
-   Converges to the true maximum to machine precision in ≈30 evaluations.
+   interval [f_coarse - Δ, f_coarse + Δ] where Δ is the coarse grid step
+   (about 0.63 Hz for 40-80 Hz).  Stops at an interval below 1e-4 Hz.
 
-Computational cost per update: O(N · N_coarse + N · log(1/tol)).
-For N = 512, N_coarse = 64: ≈33 k multiply-add operations per hop.
+Computational cost
+~~~~~~~~~~~~~~~~~~
+One search evaluates the criterion 64 times on the grid, 2 times to open the
+golden section and once per golden-section iteration, at most 86 times in all
+with the default band and tolerance.  That number does not depend on the window
+length N.  Each evaluation computes N phases, N cosines, N sines and two dot
+products of length N (five with ``real-ls-v1``), so a search is O(N).
+
+``update()`` searches once every ``hop_size`` samples (H) and otherwise only
+appends to the buffer, which is O(N / H) amortised per sample.  ``run()`` uses
+H = N // 2, so its cost per input sample does not grow with N for large N.
+
+Classification
+~~~~~~~~~~~~~~
+The family is "Spectral" because the method locates a periodogram peak; it has
+no recursion.  ``family_path`` stays ``monophasic/f3_recursive``: it records
+where the file lives, not the algorithm.  Protocols frozen under ``docs/next``
+keep the labels they were registered with ("Recursive", O(N²)).
 
 Block mode (latency_type = "block")
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -49,17 +63,8 @@ References
        estimation from discrete-time observations." *IEEE Trans. Information
        Theory*, 20(5), 591-598. DOI: 10.1109/TIT.1974.1055282
 
-.. [3] Quinn, B. G. (1994). "Estimating frequency by interpolation using
-       Fourier coefficients." *IEEE Trans. Signal Processing*, 42(5),
-       1264-1268. DOI: 10.1109/78.295186
-
-.. [4] Stoica, P., & Moses, R. (2005). *Spectral Analysis of Signals*.
+.. [3] Stoica, P., & Moses, R. (2005). *Spectral Analysis of Signals*.
        Prentice Hall. Chapter 3 (nonparametric frequency estimation).
-
-.. [5] Agrez, D. (2002). "Weighted multipoint interpolated DFT to improve
-       amplitude estimation of multifrequency signals." *IEEE Trans.
-       Instrumentation and Measurement*, 51(2), 287-292.
-       DOI: 10.1109/19.997826
 """
 
 from __future__ import annotations
@@ -76,6 +81,7 @@ from openfreqbench.estimators.common.types import (
     TuningParam,
     TuningSpec,
 )
+from openfreqbench.estimators.common.validity import oscillates, requires_in_band
 
 _N_COARSE = 64  # coarse-grid evaluation points
 _GSS_TOLS = 1e-4  # golden-section stopping tolerance (Hz)
@@ -84,20 +90,32 @@ _GSS_MAX = 50  # maximum golden-section iterations
 
 class WindowedLeastSquaresEstimator(BaseEstimator):
     """
-    Windowed periodogram frequency estimator (Schuster / WLS).
+    Windowed periodogram-peak frequency estimator (Schuster), ID ``WLS``.
 
     Uses a coarse grid search followed by golden-section refinement to
     maximise the Schuster periodogram over [f_min, f_max].
 
-    Complexity: O(N · N_coarse) per hop (N_coarse = 64 by default).
+    Complexity: O(N) per search, at most 86 criterion evaluations of length N.
     Latency:    ``window_size`` samples.
+
+    The optional ``criterion_policy`` selects the objective that is maximised.
+    "periodogram-v1" (default) keeps the historical Schuster periodogram, which
+    approximates least squares for a real sinusoid over many cycles.
+    "real-ls-v1" uses the exact energy explained by the cosine and sine pair.
+
+    The optional ``validity_policy`` selects the mask of ``update()`` only, never
+    the frequency. "legacy-v1" (default) marks every sample once the buffer is
+    full, even before the first search. "in-band-v1" requires a completed search
+    on a non-constant window, with a criterion that is not flat over the grid and
+    has its maximum away from the band edges. It does not test whether a tone
+    explains the window, so ramps, decays and tones outside the band can pass.
     """
 
     SPEC = EstimatorSpec(
         name="WLS",
-        family="Recursive",
+        family="Spectral",
         family_path="monophasic/f3_recursive",
-        complexity="O(N²)",
+        complexity="O(N)",
         latency_type="block",
         nominal_freq_hz=60.0,
         min_valid_freq_hz=40.0,
@@ -129,7 +147,8 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
                     type="int",
                     values=[64, 128, 256, 512],
                     description=(
-                        "Samples between successive WLS solves. "
+                        "Samples between periodogram searches in update(); run() "
+                        "always uses window_size/2. "
                         "Smaller → lower output latency, higher CPU cost."
                     ),
                 ),
@@ -143,6 +162,16 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
         self._fs: float = float(self._config.get("fs", 10_000.0))
         self._N: int = max(4, int(self._config.get("window_size", 512)))
         self._hop: int = max(1, int(self._config.get("hop_size", 256)))
+        policy = self._config.get("criterion_policy", "periodogram-v1")
+        if policy not in ("periodogram-v1", "real-ls-v1"):
+            raise ValueError(f"Unknown WLS criterion_policy: {policy!r}")
+        self._criterion = (
+            self._explained_energy if policy == "real-ls-v1" else self._periodogram
+        )
+
+        self._requires_in_band = requires_in_band(self._config, "WLS")
+        self._has_estimate = False
+        self._flat_criterion = True
 
         self._buf: deque[float] = deque(maxlen=self._N)
         self._hop_cnt: int = 0
@@ -171,10 +200,23 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
             self._hop_cnt = 0
             y = np.array(self._buf, dtype=float)
             self._f_est = self._periodogram_search(y)
+            # The search is confined to the band. A maximum within its tolerance
+            # of an edge means that the criterion still grows outwards.
+            inside = (
+                self.MIN_VALID_FREQ_HZ + _GSS_TOLS
+                < self._f_est
+                < self.MAX_VALID_FREQ_HZ - _GSS_TOLS
+            )
+            self._has_estimate = (
+                self._requires_in_band
+                and inside
+                and not self._flat_criterion
+                and oscillates(y)
+            )
 
         return EstimatorOutput(
             frequency_hz=self._f_est,
-            valid=True,
+            valid=self._has_estimate or not self._requires_in_band,
         )
 
     def run(self, v_array: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
@@ -216,14 +258,28 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
         s = float(np.dot(y, np.sin(phase)))
         return (c * c + s * s) / len(y)
 
+    def _explained_energy(self, y: np.ndarray[Any, Any], f: float) -> float:
+        """Energy of y explained by A cos + B sin, with the exact 2x2 Gram matrix.
+
+        The periodogram replaces that matrix by (N/2)·I, which drops the
+        interference between the tone and its negative-frequency image.
+        """
+        phase = 2.0 * np.pi * f * self._n_vec[: len(y)]
+        cos, sin = np.cos(phase), np.sin(phase)
+        cc, ss, cs = float(cos @ cos), float(sin @ sin), float(cos @ sin)
+        c, s = float(y @ cos), float(y @ sin)
+        return (ss * c * c - 2.0 * cs * c * s + cc * s * s) / (cc * ss - cs * cs)
+
     def _periodogram_search(self, y: np.ndarray[Any, Any]) -> float:
-        """Coarse grid + golden-section maximisation of S(f)."""
+        """Coarse grid + golden-section maximisation of the selected criterion."""
         f_lo = self.MIN_VALID_FREQ_HZ
         f_hi = self.MAX_VALID_FREQ_HZ
 
         # Coarse search
         f_grid = np.linspace(f_lo, f_hi, _N_COARSE)
-        s_grid = np.array([self._periodogram(y, f) for f in f_grid])
+        s_grid = np.array([self._criterion(y, f) for f in f_grid])
+        # A flat grid has no maximum, as when the energies underflow to zero.
+        self._flat_criterion = not bool(np.max(s_grid) > np.min(s_grid))
         i_best = int(np.argmax(s_grid))
         f_best = float(f_grid[i_best])
 
@@ -236,8 +292,8 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
         gr = (np.sqrt(5.0) - 1.0) / 2.0  # ≈ 0.618
         c_gs = b - gr * (b - a)
         d_gs = a + gr * (b - a)
-        Sc = self._periodogram(y, c_gs)
-        Sd = self._periodogram(y, d_gs)
+        Sc = self._criterion(y, c_gs)
+        Sd = self._criterion(y, d_gs)
 
         for _ in range(_GSS_MAX):
             if abs(b - a) < _GSS_TOLS:
@@ -247,13 +303,13 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
                 d_gs = c_gs
                 Sd = Sc
                 c_gs = b - gr * (b - a)
-                Sc = self._periodogram(y, c_gs)
+                Sc = self._criterion(y, c_gs)
             else:
                 a = c_gs
                 c_gs = d_gs
                 Sc = Sd
                 d_gs = a + gr * (b - a)
-                Sd = self._periodogram(y, d_gs)
+                Sd = self._criterion(y, d_gs)
 
         f_opt = (a + b) / 2.0
         if not (self.MIN_VALID_FREQ_HZ < f_opt < self.MAX_VALID_FREQ_HZ):
