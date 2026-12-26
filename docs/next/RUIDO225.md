@@ -27,6 +27,14 @@ Las señales históricas F26–F30, F34, F35 y N01–N03 siguen disponibles medi
 
 Los pulsos bloqueados al evento son una prueba de estrés, sin interpretación de ocupación estacionaria. Los dos estimadores son demostrativos y las conclusiones se limitan a estas señales, ventanas y condiciones.
 
+## Cómo comparar exportaciones anteriores
+
+Hasta la revisión `79ed3fd`, `onset_active_fraction` y `onset_any` de `diagnostics.csv.gz` usaban [0, 20) ms. Ambos diagnósticos usan ahora la ventana (0, 20] ms, con índices de 3001 a 3200 inclusive. Las métricas de error de inicio siempre usaron esta ventana. En el bloque 20 de confirmación con ruido disperso se cuentan 2 de 200 muestras activas en lugar de 3. Un pulso que comienza a +20 ms aporta una muestra.
+
+En las filas `kind=locked` de `trials.csv.gz`, la huella `pairing` anterior usaba la fase general del bloque. Ahora usa la fase estratificada que ya se inyectaba en la prueba de estrés. Para cotejar estas entradas entre versiones, use `input_sha256`, bloque y desplazamiento. El estrés queda fuera del contraste emparejado con ruido gaussiano.
+
+Al repetir el cálculo frente a `79ed3fd` se conservaron las 3.960 huellas de entrada, las métricas de las 47.520 filas y las tablas `summary.csv` y `paired.csv` de cada partición. El protocolo `225-v1` y la evidencia archivada se conservan. Para regenerar los diagnósticos en otra carpeta, ejecute `python -m scripts.noise225_report --split confirmation --output artifacts/noise225/confirmation-corregida`.
+
 ## Resultado confirmatorio
 
 En el evento compuesto con ruido de registro completo a 40 dB, la diferencia media de RMSE frente al ruido gaussiano para demod20 fue +0,000130 Hz en ruido agrupado (intervalo del 95 % de −0,000714 a +0,000958 Hz) y −0,000546 Hz en AR(1) (de −0,001695 a +0,000589 Hz). Estos intervalos puntuales incluyen cero. Consulte las demás condiciones y las colas en las tablas generadas.
