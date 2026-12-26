@@ -68,6 +68,17 @@ class PhysicalRecord:
 
 def validate(record: PhysicalRecord) -> None:
     m = record.metadata
+    if any(
+        np.ma.isMaskedArray(a)
+        for a in (
+            record.time,
+            record.values,
+            record.reference,
+            record.valid,
+            record.reference_time,
+        )
+    ):
+        raise ValueError("Use the explicit physical validity mask")
     if not isinstance(m.domain, Domain) or not isinstance(
         m.reference_kind,
         ReferenceKind,
@@ -127,7 +138,12 @@ def validate(record: PhysicalRecord) -> None:
         raise ValueError("Timestamps must strictly increase")
     # Explicit gaps are allowed on the declared clock grid.
     ticks = dt / m.output_cadence_s
-    if not np.allclose(ticks, np.rint(ticks), atol=1e-4, rtol=0):
+    rounded = np.rint(ticks)
+    if (
+        not np.isfinite(ticks).all()
+        or np.any(rounded < 1)
+        or not np.allclose(ticks, rounded, atol=1e-4, rtol=0)
+    ):
         raise ValueError("Time axis is off the declared cadence")
     if not np.isfinite(m.event_times_s).all():
         raise ValueError("Invalid event times")
@@ -158,7 +174,8 @@ def validate(record: PhysicalRecord) -> None:
     else:
         ref = record.reference
         if (
-            not m.reference_source
+            not isinstance(m.reference_source, str)
+            or not m.reference_source.strip()
             or ref is None
             or ref.shape != t.shape
             or ref.dtype.kind not in "fi"
@@ -175,7 +192,8 @@ def validate(record: PhysicalRecord) -> None:
         if not np.isfinite(ref[valid]).all():
             raise ValueError("Valid reference samples must be finite")
         if m.reference_kind == ReferenceKind.INDEPENDENT and (
-            m.reference_from_estimated_phase or m.reference_source == m.source_sha256
+            m.reference_from_estimated_phase
+            or m.reference_source.strip().lower() == m.source_sha256
         ):
             raise ValueError(
                 "Input-derived phase cannot establish independent accuracy",
@@ -271,6 +289,8 @@ def score_frequency(
     allowed = comparison_kind(record)
     if comparison != allowed or allowed == "none":
         raise ValueError("Requested comparison is unsupported by reference provenance")
+    if np.ma.isMaskedArray(time) or np.ma.isMaskedArray(valid):
+        raise ValueError("Expected an unmasked clock and explicit validity bits")
     if not np.array_equal(time, record.time) or estimates.shape != record.time.shape:
         raise ValueError("Estimates must share the input clock")
     if estimates.dtype.kind not in "fi" or np.ma.isMaskedArray(estimates):
@@ -284,9 +304,69 @@ def score_frequency(
         mask &= record.valid
     if not mask.any() or record.reference is None:
         raise ValueError("No available reference comparisons")
-    error = estimates[mask] - record.reference[mask]
+    for values in (estimates, record.reference):
+        if values.dtype.kind == "i" and values.dtype.itemsize >= 8:
+            chosen = values[mask]
+            if np.any(chosen > 2**53) or np.any(chosen < -(2**53)):
+                raise ValueError("Integer frequency exceeds exact float64 range")
+    # Promote before subtraction. Integer squares can wrap even on 20 Hz
+    # differences. Scale by the peak to avoid overflow in the mean square.
+    with np.errstate(over="raise", invalid="raise"):
+        try:
+            error = estimates[mask].astype(np.float64) - record.reference[mask].astype(
+                np.float64,
+            )
+        except FloatingPointError as exc:
+            raise ValueError("Frequency difference outside float64 range") from exc
+    peak = float(np.max(np.abs(error)))
+    rmse = peak * float(np.sqrt(np.mean((error / peak) ** 2))) if peak else 0.0
     return dict(
         comparison=allowed,
         n=int(mask.sum()),
-        rmse_hz=float(np.sqrt(np.mean(error**2))),
+        rmse_hz=rmse,
     )
+
+
+def _numeric_scalar(value: Any) -> float | int:
+    if isinstance(value, np.floating):
+        return float(value)
+    if isinstance(value, np.integer):
+        return int(value)
+    raise TypeError("Unsupported physical metadata")
+
+
+def frequency_report(
+    record: PhysicalRecord,
+    time: NDArray[Any],
+    estimates: NDArray[Any],
+    *,
+    comparison: str,
+    valid: NDArray[Any] | None = None,
+    simulator_elapsed_s: float | None = None,
+    estimator_elapsed_s: float | None = None,
+) -> dict[str, Any]:
+    """Keep input provenance and separately measured wall times with a score."""
+    for elapsed in (simulator_elapsed_s, estimator_elapsed_s):
+        if elapsed is not None and (
+            isinstance(elapsed, bool)
+            or not isinstance(elapsed, int | float)
+            or elapsed > float(np.finfo(float).max)
+            or elapsed < 0
+            or not np.isfinite(float(elapsed))
+        ):
+            raise ValueError("Elapsed time must be finite and nonnegative")
+    score = score_frequency(record, time, estimates, comparison=comparison, valid=valid)
+    return {
+        "schema": "ofb-physical-score-v1",
+        "input": json.loads(
+            json.dumps(
+                asdict(record.metadata),
+                default=_numeric_scalar,
+                allow_nan=False,
+            ),
+        ),
+        "expected": int(record.time.size),
+        "score": score,
+        "simulator_elapsed_s": simulator_elapsed_s,
+        "estimator_elapsed_s": estimator_elapsed_s,
+    }
