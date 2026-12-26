@@ -75,6 +75,36 @@ def test_provenance_stats_version():
     assert agg["_provenance"]["stats_version"] != ""
 
 
+def test_dynamic_window_rule_is_preserved_in_aggregate_provenance():
+    runs = _make_runs(2)
+    for run in runs:
+        run["DYN_RMSE_HZ"] = {
+            "value": 1.0,
+            "meta": {"window_rule": "event-intersection-after-warmup-v1"},
+        }
+
+    agg = aggregate_monte_carlo(runs)
+
+    assert (
+        agg["_provenance"]["dynamic_window_rule"]
+        == "event-intersection-after-warmup-v1"
+    )
+
+
+def test_mixed_dynamic_window_rules_are_not_claimed_as_one_rule():
+    tagged = {
+        "DYN_RMSE_HZ": {
+            "value": 1.0,
+            "meta": {"window_rule": "event-intersection-after-warmup-v1"},
+        },
+    }
+    untagged = {"DYN_RMSE_HZ": {"value": 2.0}}
+
+    for runs in ([tagged, untagged], [untagged, tagged]):
+        agg = aggregate_monte_carlo(runs)
+        assert "dynamic_window_rule" not in agg["_provenance"]
+
+
 def test_provenance_with_seed_schedule():
     """SeedSchedule and aggregate_monte_carlo provenance integrate correctly."""
     schedule = SeedSchedule(master_seed=77, n=5)

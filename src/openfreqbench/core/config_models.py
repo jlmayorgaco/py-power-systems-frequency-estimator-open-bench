@@ -50,6 +50,8 @@ class MetricsCfg(BaseModel):
     fs_hz: float = 10_000.0
     f_nom: float = 60.0
     warm_up_s: float = 0.10
+    event_pre_s: float = Field(default=0.25, ge=0, allow_inf_nan=False)
+    event_post_s: float = Field(default=2.50, ge=0, allow_inf_nan=False)
     ieee_fe_limit_mhz: float = 5.0
     ieee_rfe_limit_hzs: float = 0.1
 
