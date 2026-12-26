@@ -54,17 +54,25 @@ A [separate Chromium probe](evidencia/panel233/browser.json) compared the raw 16
 
 ### Reproduction
 
-Use a trusted build environment with the numerical versions recorded in the machine card and the [verified #232 campaign](REVISION-PERFIL-05.md). The Git checkout of P03 must contain commit `1f0a249989574fd7be402192597ed5a9b46ab220`. Use new directories to time fresh runs and keep records from different backends separate. The commands below use Bash, Linux file names and the pinned Emscripten container. On Windows the measured native build used Zig 0.14.1 with `zig c++ -shared -O3 -ffp-contract=off -fno-fast-math -std=c++17 -DNDEBUG native/panel233.cpp -o panel233.dll`.
+Use a trusted build environment with the numerical versions recorded in the machine card and the [verified #232 campaign](REVISION-PERFIL-05.md). The Git checkout of P03 must contain commit `1f0a249989574fd7be402192597ed5a9b46ab220`. Use new directories to time fresh runs and keep records from different backends separate. The commands below use Bash and the pinned Emscripten container. The recorded digest requires the matching Windows runtime, BLAS builds, Python packages and reference adapter. On Linux first generate and independently verify a same-platform baseline with the #232 workflow. Set BASE and OFB_VERIFIED_PIN to its location and trusted digest. The replay rejects mismatched runtimes. On Windows the measured native build used Zig 0.14.1 with `zig c++ -shared -O3 -ffp-contract=off -fno-fast-math -std=c++17 -DNDEBUG native/panel233.cpp -o panel233.dll`.
 
 ~~~sh
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 NUMBA_NUM_THREADS=1
 export PYTHONPATH=src
 OUT=artifacts/233
 PAPER=../paper-P03-sgsma-frequency-estimators-benchmark
-BASE=artifacts/profile232-production-full/campaign
-PIN=9b89856538a282ca190115a915c001d53599fd276ee9befe3f0a1bf2dff3bb92
-python scripts/build_native.py --panel233 --compiler g++
-LIB=build/native/panel233.so
+BASE=${BASE:-artifacts/profile232-production-full/campaign}
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    PIN=9b89856538a282ca190115a915c001d53599fd276ee9befe3f0a1bf2dff3bb92
+    LIB=build/native/panel233.dll
+    python scripts/build_native.py --panel233 --compiler zig ;;
+  Linux*)
+    PIN=${OFB_VERIFIED_PIN:?Provide the independently verified Linux digest}
+    LIB=build/native/panel233.so
+    python scripts/build_native.py --panel233 --compiler g++ ;;
+  *) exit 1 ;;
+esac
 python -m scripts.build233 --docker -o "$OUT"
 python -m scripts.bench_panel233 --paper-repo "$PAPER" --baseline "$BASE" --expected-sha256 "$PIN" --library "$LIB" --output "$OUT/filters"
 node scripts/bench_panel233.cjs "$OUT/filters" "$OUT" chromium
@@ -74,7 +82,7 @@ python -m scripts.prony_prefix275 --paper-repo "$PAPER" --baseline "$BASE" --exp
 python -m scripts.report233 --reference "$OUT/fresh" --hybrid "$OUT/hybrid" --filters "$OUT/filters" --output "$OUT/comparison"
 ~~~
 
-The paired report verifies the complete primary inventory, input bytes, status, timestamps, masks and predictions. It compares onset, post-event and late RMSE by method and block. The two CPU wall times include all 2,700 records. The 300 supplemental controls are excluded from primary results. The browser kernel harness runs the two compiled methods on all 2,400 primary records. It does not rerun the other fourteen inside each browser.
+The summary additionally rejects filter runs whose largest absolute error exceeds 10⁻⁸ Hz, a stricter aggregate screen than the mixed tolerance used for individual samples. For the original #275 files the reducer checks worker and Prony timing sums and assignments. New runs also bind the timing CSV by SHA-256. The paired report verifies the complete primary inventory, input bytes, status, timestamps, masks and predictions. It compares onset, post-event and late RMSE by method and block. The two CPU wall times include all 2,700 records. The 300 supplemental controls are excluded from primary results. The browser kernel harness runs the two compiled methods on all 2,400 primary records. It does not rerun the other fourteen inside each browser.
 
 Use [the lab build instructions](LAB240.md) and Playwright to inspect the actual Pyodide bridge. Point the test-only raw capture at a local laboratory base URL, including its trailing slash.
 

@@ -200,6 +200,7 @@ def run(args):
             worker_planning_s=planning,
         )
         profiler.export_timings(out / "timings.csv", rows)
+        summary["timings_sha256"] = file_sha(out / "timings.csv")
         summary["prony_worker_s"] = sum(
             row["stages"]["prediction_prony"] for row in rows
         )

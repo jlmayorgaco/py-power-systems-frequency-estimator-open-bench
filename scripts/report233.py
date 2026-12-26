@@ -113,6 +113,34 @@ def filter_results(folder, browsers, output):
     }, reference
 
 
+def check_times(rows, summary, digest):
+    """Support original #275 reports while detecting an exchanged timing file."""
+    pids = set()
+    blocks = {}
+    for row in rows:
+        pid = int(row["pid"])
+        block = row["name"].rsplit("-", 1)[1]
+        if pid < 1 or pid != blocks.setdefault(block, pid):
+            raise ValueError("A grouped block must run on one process")
+        pids.add(pid)
+    if (
+        len(pids) != summary["workers"]
+        or summary.get("timings_sha256", digest) != digest
+    ):
+        raise ValueError("Timing fingerprint or worker count mismatch")
+    for field, total in (
+        ("seconds", "worker_s"),
+        ("prediction_prony", "prony_worker_s"),
+    ):
+        values = [float(r[field]) for r in rows]
+        if not all(math.isfinite(v) and v > 0 for v in values) or not math.isclose(
+            math.fsum(values),
+            summary[total],
+            rel_tol=1e-10,
+        ):
+            raise ValueError(f"Timing sum mismatch for {field}")
+
+
 def campaign(folder):
     root = folder / "campaign"
     check_inventory(root)
@@ -133,6 +161,9 @@ def campaign(folder):
         or summary["pool_wall_s"] <= 0
     ):
         raise ValueError("Incorrect timing schedule or campaign identity")
+    digest = file_sha(folder / "timings.csv")
+    check_times(rows, summary, digest)
+    summary["audited_timings_sha256"] = digest
     return root, profile, runtime, summary, timing
 
 

@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scripts.bench_panel233 import deviation
 from scripts.panel_backend233 import identity, initialize
-from scripts.report233 import keys, timing_value
+from scripts.report233 import check_times, keys, timing_value
 
 from openfreqbench.application.panel_protocol import checkpoint_id
 from openfreqbench.application.panel_signals import BLOCKS, PRIMARY
@@ -64,3 +64,23 @@ def test_filter_error_check_fails_closed():
     ):
         with pytest.raises(ValueError, match="Frequency or validity"):
             deviation(changed, x)
+
+
+def test_timing_identity_covers_legacy_and_hashed_totals():
+    rows = [
+        dict(name=f"{case}-00.npz", pid=45, seconds=3, prediction_prony=1)
+        for case in ("F01", "F02")
+    ]
+    summary = dict(workers=1, worker_s=6.0, prony_worker_s=2.0)
+    check_times(rows, summary, "abc")
+    check_times(rows, dict(summary, timings_sha256="abc"), "abc")
+    for fields in (
+        dict(timings_sha256="def"),
+        dict(workers=2),
+        dict(worker_s=7.0),
+        dict(prony_worker_s=3.0),
+    ):
+        with pytest.raises(ValueError, match="Timing"):
+            check_times(rows, {**summary, **fields}, "abc")
+    with pytest.raises(ValueError, match="grouped block"):
+        check_times([rows[0], dict(rows[1], pid=37)], summary, "abc")
