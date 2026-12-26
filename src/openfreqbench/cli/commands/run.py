@@ -122,6 +122,8 @@ def run_cmd(
         fs_hz=cfg.metrics.fs_hz,
         f_nom=cfg.metrics.f_nom,
         warm_up_s=cfg.metrics.warm_up_s,
+        event_pre_s=cfg.metrics.event_pre_s,
+        event_post_s=cfg.metrics.event_post_s,
         ieee_fe_limit_mhz=cfg.metrics.ieee_fe_limit_mhz,
         ieee_rfe_limit_hzs=cfg.metrics.ieee_rfe_limit_hzs,
     )
