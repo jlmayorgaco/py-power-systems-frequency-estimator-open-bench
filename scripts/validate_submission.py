@@ -141,10 +141,15 @@ def validate(data: dict[str, Any]) -> dict[str, Any]:
         isinstance(protocol, str) and protocol in PROTOCOLS,
         "unsupported protocol",
     )
+    if protocol == "registry-web-v1":
+        base.add("minimum_shared_fraction")
     expected_fields = set(data)
     _require(
         expected_fields == base
-        or (protocol == "241-v1" and expected_fields == base | {"candidate"}),
+        or (
+            protocol in {"241-v1", "panel-web-v1"}
+            and expected_fields == base | {"candidate"}
+        ),
         "unexpected or missing submission fields",
     )
     _require(data["scope"] == "one-condition", "unsupported scope")
@@ -249,16 +254,31 @@ def validate(data: dict[str, Any]) -> dict[str, Any]:
             "unique_inputs must be between 1 and blocks per condition",
         )
         _require(
-            tuple(compared) == PANEL_METHODS,
+            tuple(compared)
+            == PANEL_METHODS + (("Wasm-v1",) if "candidate" in data else ()),
             "panel method list differs from the fixed 16-method order",
         )
         _require(
             failures <= blocks * len(compared),
             "failed evaluations exceed panel work",
         )
-        _require(failures <= withheld * 16, "failed methods must withhold the block")
+        _require(
+            failures <= withheld * len(compared),
+            "failed methods must withhold the block",
+        )
+        if "candidate" in data:
+            _require(
+                isinstance(data["candidate"], str)
+                and HEX64.fullmatch(data["candidate"]) is not None,
+                "invalid candidate hash",
+            )
     else:
         _require(data["scenario"] in registry_scenarios(), "unknown registry scenario")
+        fraction = data["minimum_shared_fraction"]
+        _require(
+            _finite(fraction) and 0.95 <= fraction <= 1 and withheld == 0,
+            "registry reports require 95% shared support in every block",
+        )
         _require(
             type(data["unique_inputs"]) is int and 1 <= data["unique_inputs"] <= blocks,
             "unique_inputs must be between 1 and blocks per condition",

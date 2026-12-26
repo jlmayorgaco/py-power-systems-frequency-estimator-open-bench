@@ -142,7 +142,11 @@ def frontend(dest, manifest, dependencies=None):
         links = (PANEL / "navigation.html").read_text(encoding="utf8")
         html = html.replace("<!-- RESEARCH_LINKS -->", links)
         page = html.split("<!-- QUICK_START -->")[0]
-        page += (PANEL / "studies.html").read_text(encoding="utf8")
+        page += (
+            (PANEL / "studies.html")
+            .read_text(encoding="utf8")
+            .replace("TEMPLATE_FILE", template)
+        )
         page += html.split("<!-- QUICK_END -->")[1]
         page = page.replace(script, more[1]).replace(
             "Frequency lab ·",

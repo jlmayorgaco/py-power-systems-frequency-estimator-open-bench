@@ -43,6 +43,13 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           curl --retry 4 --retry-connrefused -fsS http://127.0.0.1:8913/laboratory/ >/dev/null
+          export TUTORIAL="$PWD/build/qa/tutorial.wasm"
+          mkdir -p build/qa
+          docker run --rm --network none -v "$PWD:/work" -w /work \
+            emscripten/emsdk:4.0.20@sha256:460fff8f8ac87e11b16447fbd66538a686eafa0e4fb977aa0989ed19fe2079f7 \
+            /emsdk/upstream/bin/clang++ --target=wasm32-unknown-unknown -O2 -nostdlib native/tutorial242.cpp \
+            '-Wl,--no-entry,--export=version,--export=reset,--export=step,--export-memory,--initial-memory=131072,--max-memory=131072' \
+            -o build/qa/tutorial.wasm
           node scripts/check_studies.cjs http://127.0.0.1:8913/laboratory/ build/qa chromium
           SKIP_LONG_PANEL=1 node scripts/check_studies.cjs http://127.0.0.1:8913/laboratory/ build/qa firefox
           for report in build/qa/*.md; do

@@ -545,3 +545,25 @@ progress {
     max-width: 100%;
     margin: 5px 0;
 }
+
+#add-method {
+    margin-top: 16px;
+    border-color: #395068;
+    font-size: 14px;
+}
+#add-method summary {
+    color: #deedf7;
+}
+#add-method input {
+    margin: 16px 0;
+    max-width: 100%;
+}
+#add-method button {
+    min-height: 32px;
+}
+#add-method p {
+    color: #d2e1ef;
+}
+#add-method a {
+    color: #a5f3ee;
+}

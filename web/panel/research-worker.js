@@ -18,9 +18,52 @@ async function setup(kind) {
     await python.loadPackage("numpy");
     python.unpackArchive(bytes, "zip");
     python.runPython(
-        kind === "panel" ? "import runtime" : "import registry_runtime, json",
+        kind === "panel"
+            ? "import runtime, json"
+            : "import registry_runtime, json",
     );
     mode = kind;
+}
+async function custom(file, expected) {
+    if (!file || file.size < 8 || file.size > 65536)
+        throw Error("Choose a Wasm v1 module up to 64 KiB");
+    const code = await file.arrayBuffer();
+    const sha = Array.from(
+        new Uint8Array(await crypto.subtle.digest("SHA-256", code)),
+        (b) => b.toString(16).padStart(2, "0"),
+    ).join("");
+    if (sha !== expected) throw Error("Candidate changed");
+    const inputs = python.runPython("runtime.observations(case_id,block_id)");
+    let voltage;
+    try {
+        voltage = Float64Array.from(inputs.toJs());
+    } finally {
+        inputs.destroy();
+    }
+    const w = new Worker("CANDIDATE_JOB");
+    let timer;
+    try {
+        return await new Promise((resolve, reject) => {
+            timer = setTimeout(
+                () => reject(Error("Candidate timed out after five seconds")),
+                5000,
+            );
+            w.onerror = () => reject(Error("Candidate worker failed"));
+            w.onmessage = ({ data }) => {
+                if (data.error) return reject(Error(data.error));
+                if (
+                    !(data.hz instanceof Float64Array) ||
+                    data.hz.length !== 8001
+                )
+                    return reject(Error("Invalid candidate result"));
+                resolve(JSON.stringify(Array.from(data.hz)));
+            };
+            w.postMessage({ voltage, code }, [voltage.buffer, code]);
+        });
+    } finally {
+        clearTimeout(timer);
+        w.terminate();
+    }
 }
 self.onmessage = async ({ data }) => {
     try {
@@ -51,9 +94,15 @@ self.onmessage = async ({ data }) => {
         python.globals.set("progress", (method) =>
             self.postMessage({ progress: method }),
         );
+        if (kind === "panel") {
+            const values = data.candidate
+                ? await custom(data.source, data.candidate)
+                : "null";
+            python.globals.set("custom_json", values);
+        }
         const raw = python.runPython(
             kind === "panel"
-                ? "runtime.run(case_id, block_id, progress, show_plot)"
+                ? "runtime.run(case_id, block_id, progress, show_plot, json.loads(custom_json))"
                 : "registry_runtime.run(case_id, block_id, json.loads(selected_json), playback_path)",
         );
         self.postMessage({ result: JSON.parse(raw) });

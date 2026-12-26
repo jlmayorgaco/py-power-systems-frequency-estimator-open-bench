@@ -84,7 +84,82 @@ def _json_number(value: Any) -> float | None:
     return number if np.isfinite(number) else None
 
 
-def run(case: str, block: int, progress: Any = None, include_plot: bool = True) -> str:
+def _validate_candidate(candidate: Any, length: int) -> np.ndarray[Any, Any]:
+    if np.ma.isMaskedArray(candidate):
+        raise ValueError("masked candidate output")
+    try:
+        source = np.asarray(candidate, dtype=object)
+    except Exception as exc:
+        raise ValueError(
+            "candidate must be a flat sequence of 8001 frequency samples",
+        ) from exc
+    if source.shape != (length,):
+        raise ValueError("candidate must be a flat sequence of 8001 frequency samples")
+    values = np.full(length, np.nan, dtype=np.float64)
+    for index, item in enumerate(source):
+        if item is None:
+            continue
+        if isinstance(item, bool | np.bool_) or not isinstance(
+            item,
+            int | float | np.integer | np.floating,
+        ):
+            raise ValueError("candidate samples must be real numbers, None or NaN")
+        try:
+            value = float(item)
+        except (OverflowError, ValueError) as exc:
+            raise ValueError(
+                "candidate sample is outside the supported numeric range",
+            ) from exc
+        if np.isinf(value) or abs(value) > 1e6:
+            raise ValueError("candidate samples must be finite or NaN and within 1e6")
+        if np.isfinite(value):
+            values[index] = value
+    return values
+
+
+def _candidate_scores(
+    predictions: np.ndarray[Any, Any],
+    reference: np.ndarray[Any, Any],
+    candidate: np.ndarray[Any, Any],
+) -> tuple[dict[str, np.ndarray[Any, Any]], np.ndarray[Any, Any]]:
+    """Score 17 rows on their shared support while retaining marginal metadata."""
+    combined = np.vstack((predictions, candidate))
+    shared = np.isfinite(reference) & np.isfinite(combined).all(axis=0)
+    common_reference = np.where(shared, reference, np.nan)
+    original = score(predictions, reference)
+    base_common = score(predictions, common_reference)
+    candidate_common = score(np.tile(candidate, (len(MODULES), 1)), common_reference)
+    gathered = {
+        key: np.append(values, candidate_common[key][0])
+        for key, values in base_common.items()
+    }
+    candidate_only = score(np.tile(candidate, (len(MODULES), 1)), reference)
+    for key in gathered:
+        if key.endswith("_coverage") or key == "acquisition_ms":
+            gathered[key][:-1] = original[key]
+            gathered[key][-1] = candidate_only[key][0]
+    return gathered, combined
+
+
+def observations(case: str, block: int) -> np.ndarray[Any, Any]:
+    """Return only the 8001 synthetic phase-A voltage samples for a case/block."""
+    if case not in CONDITIONS or not case.startswith("F"):
+        raise ValueError("case must be one of F01-F40")
+    if type(block) is not int or not 0 <= block < BLOCKS:
+        raise ValueError("block must be an integer from 0 through 59")
+    _, voltage, _, _ = generate(case, block)
+    if voltage.shape != (8001,):
+        raise ValueError("Expected 8001 voltage samples")
+    return voltage
+
+
+def run(
+    case: str,
+    block: int,
+    progress: Any = None,
+    include_plot: bool = True,
+    candidate: Any = None,
+) -> str:
     """Run all 16 pinned methods for one F01-F40 case and zero-based block."""
     if case not in CONDITIONS or not case.startswith("F"):
         raise ValueError("case must be one of F01-F40")
@@ -113,7 +188,20 @@ def run(case: str, block: int, progress: Any = None, include_plot: bool = True) 
             # A method failure is represented by an all-missing row.
             predictions[i] = np.nan
             failures.append(MODULES[i])
-    metrics = score(predictions, reference)
+    if candidate is None:
+        metrics = score(predictions, reference)
+        output_predictions = predictions
+        methods = list(MODULES)
+    else:
+        external = _validate_candidate(candidate, len(reference))
+        if not np.isfinite(external).any():
+            failures.append("Wasm-v1")
+        metrics, output_predictions = _candidate_scores(
+            predictions,
+            reference,
+            external,
+        )
+        methods = [*MODULES, "Wasm-v1"]
     score_data = {
         key: [_json_number(item) for item in values] for key, values in metrics.items()
     }
@@ -123,14 +211,14 @@ def run(case: str, block: int, progress: Any = None, include_plot: bool = True) 
         "v": [_json_number(voltage[i]) for i in indices],
         "ref": [_json_number(reference[i]) for i in indices],
         "series": [
-            [_json_number(predictions[m, i]) for i in indices]
-            for m in range(len(MODULES))
+            [_json_number(output_predictions[m, i]) for i in indices]
+            for m in range(len(methods))
         ],
     }
     result = {
         "case": case,
         "block": block,
-        "methods": list(MODULES),
+        "methods": methods,
         "input_sha256": array_hash(voltage),
         "scores": score_data,
         "failures": failures,

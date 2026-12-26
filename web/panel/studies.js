@@ -79,6 +79,11 @@ get("protocol").textContent = registry
     ? "Registry diagnostic · Seed 40124 plus the block number. Up to 8,001 samples per window. Deterministic repeats add no independent observations. Sparse and dense methods can have very little common support. Use ofb matrix for full recordings."
     : "Panel diagnostic · Seed 2091217 and zero-based block number. 10 kHz, 60 Hz, 300 ms initialization. Onset covers (0, 20] ms and post covers (0, 500] ms. The analytical reference excludes the jump impulse. Each eligible block has equal weight. The pinned Python implementations run without JIT. Floating-point differences can change input hashes relative to desktop runs. This is an extension of the conference study.";
 get("pick").hidden = !registry;
+get("add-method").hidden = registry;
+get("remove-custom").onclick = () => {
+    get("custom").value = "";
+    configure();
+};
 get("trace").replaceChildren(...controls.map((id) => option(id, id)));
 if (registry) {
     for (const name of build.catalog.methods) {
@@ -159,10 +164,10 @@ function valid(row, job) {
         );
     return (
         Array.isArray(row.failures) &&
-        row.failures.every((id) => controls.includes(id)) &&
+        row.failures.every((id) => plan.methods.includes(id)) &&
         ["post", "onset", "late", "post_shared", "post_coverage"].every(
             (key) =>
-                row.scores?.[key]?.length === 16 &&
+                row.scores?.[key]?.length === plan.methods.length &&
                 row.scores[key].every((v) => v === null || Number.isFinite(v)),
         ) &&
         row.scores.post_shared.every(
@@ -213,8 +218,44 @@ async function configure() {
     get("slots").disabled = external();
     const ids = get("case").value === "all" ? cases : [get("case").value];
     const blocks = +get("repeat").value,
-        methods = chosen();
+        methods = registry
+            ? chosen()
+            : get("custom").files.length
+              ? [...controls, "Wasm-v1"]
+              : controls;
+    const file = registry ? null : get("custom").files[0];
+    let candidate;
+    results.clear();
+    get("shown").replaceChildren();
+    get("done").hidden = true;
+    offer(null);
+    if (file) {
+        get("download").disabled = get("start").disabled = true;
+        get("view").hidden =
+            get("preview").hidden =
+            get("forget").hidden =
+                true;
+        get("plan").textContent = "";
+        if (file.size < 8 || file.size > 65536)
+            return announce("Choose a Wasm v1 module up to 64 KiB");
+        try {
+            const digest = await crypto.subtle.digest(
+                "SHA-256",
+                await file.arrayBuffer(),
+            );
+            if (token !== epoch) return;
+            candidate = Array.from(new Uint8Array(digest), (b) =>
+                b.toString(16).padStart(2, "0"),
+            ).join("");
+        } catch {
+            if (token === epoch) announce("Cannot read local module");
+            return;
+        }
+    }
+    const panelMethods = candidate ? [...controls, "Wasm-v1"] : controls;
+    get("trace").replaceChildren(...panelMethods.map((id) => option(id, id)));
     plan = {
+        ...(candidate ? { candidate } : {}),
         protocol,
         engine,
         pyodide: build.pyodide,
@@ -223,9 +264,6 @@ async function configure() {
         methods,
     };
     savedKey = JSON.stringify(plan);
-    results.clear();
-    get("shown").replaceChildren();
-    offer(null);
     get("chosen").textContent =
         methods.length <= 3
             ? "Methods · " + (methods.join(", ") || "Choose estimators")
@@ -314,7 +352,7 @@ function draw() {
     canvas.height = h * d;
     const ctx = canvas.getContext("2d");
     ctx.scale(d, d);
-    const k = controls.indexOf(get("trace").value),
+    const k = plan.methods.indexOf(get("trace").value),
         prediction = sample.series[k];
     const times = sample.t.map((v) => v * 1000);
     const values = [...prediction, ...sample.ref].filter(Number.isFinite);
@@ -458,6 +496,15 @@ function render() {
     });
     get("rows").replaceChildren(...rows);
     const validBlocks = eligible.length;
+    const minimumShared =
+        registry && validBlocks
+            ? Math.min(...eligible.map((r) => r.common_samples / r.samples))
+            : 0;
+    const canReport =
+        !registry ||
+        (validBlocks === plan.blocks &&
+            minimumShared >= 0.95 &&
+            minimumShared <= 1);
     get("support").textContent =
         list.length +
         " / " +
@@ -468,7 +515,15 @@ function render() {
         validBlocks +
         " with " +
         (registry
-            ? "common samples for all requested methods. Sparse overlap limits comparisons."
+            ? "common samples for all requested methods. " +
+              (validBlocks
+                  ? "Minimum shared coverage " +
+                    (100 * minimumShared).toFixed(2) +
+                    "%. "
+                  : "") +
+              (canReport
+                  ? ""
+                  : "Sharing requires at least 95% overlap in every block.")
             : "at least 95% shared post-event support. Window means use eligible blocks only.");
     if (external())
         get("support").textContent =
@@ -479,10 +534,12 @@ function render() {
             results.size === total() &&
             validBlocks &&
             !plan.methods.includes("PI_GRU") &&
-            (!registry || validBlocks === plan.blocks)
+            canReport
             ? {
                   protocol,
                   engine,
+                  candidate: plan.candidate,
+                  ...(registry ? { minimumShared } : {}),
                   scenario: id,
                   uniqueInputs,
                   conditions: plan.conditions.length,
@@ -545,6 +602,8 @@ function finish(label) {
         "all",
         "clear",
         "playback",
+        "custom",
+        "remove-custom",
         "weights",
     ])
         get(id).disabled = false;
@@ -578,6 +637,8 @@ function run() {
         "all",
         "clear",
         "playback",
+        "custom",
+        "remove-custom",
         "weights",
     ])
         get(id).disabled = true;
@@ -635,6 +696,8 @@ function run() {
             next(w);
         };
         w.postMessage({
+            candidate: plan.candidate,
+            source: plan.candidate ? get("custom").files[0] : null,
             playback: external() ? get("playback").files[0] : null,
             weights: plan.methods.includes("PI_GRU")
                 ? get("weights").files[0]
@@ -683,7 +746,7 @@ get("download").onclick = () => {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
-for (const id of ["case", "repeat", "methods", "playback"])
+for (const id of ["case", "repeat", "methods", "playback", "custom"])
     get(id).onchange = configure;
 get("weights").onchange = () => {
     const box = boxes().find((b) => b.value === "PI_GRU");

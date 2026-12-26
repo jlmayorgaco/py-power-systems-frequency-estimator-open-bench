@@ -28,6 +28,9 @@
             mean_block_rmse_hz: summary.scores[index],
             license: el("report-license").value,
             ...(candidate ? { candidate } : {}),
+            ...(summary.protocol === "registry-web-v1"
+                ? { minimum_shared_fraction: summary.minimumShared }
+                : {}),
         };
         el("summary").textContent = JSON.stringify(report, null, 2);
         consent.disabled =

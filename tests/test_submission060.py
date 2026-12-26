@@ -49,8 +49,9 @@ def web_summary(protocol="panel-web-v1") -> dict:
         "blocks_per_condition": 10,
         "method": methods[0],
         "compared": methods,
-        "eligible_blocks": 8,
-        "withheld_blocks": 2,
+        "eligible_blocks": 10 if protocol == "registry-web-v1" else 8,
+        "withheld_blocks": 0 if protocol == "registry-web-v1" else 2,
+        **({"minimum_shared_fraction": 0.95} if protocol == "registry-web-v1" else {}),
         "failed_evaluations": 0 if protocol == "registry-web-v1" else 1,
         "mean_block_rmse_hz": 0.01,
         "license": "CC-BY-4.0",
@@ -147,9 +148,20 @@ def test_panel_and_registry_method_allowlists_and_counts():
     with pytest.raises(ValueError, match="fixed 16-method order"):
         v.validate(panel)
     registry = web_summary("registry-web-v1")
+    for fraction in (0.94999, 1.01, False, float("nan")):
+        with pytest.raises(ValueError, match="95% shared support"):
+            v.validate({**registry, "minimum_shared_fraction": fraction})
+    with pytest.raises(ValueError, match="95% shared support"):
+        v.validate({**registry, "eligible_blocks": 9, "withheld_blocks": 1})
     registry["compared"][-1] = "unknown"
     with pytest.raises(ValueError, match="unknown registry method"):
         v.validate(registry)
+    extension = web_summary()
+    extension.update(method="Wasm-v1", candidate="2" * 64)
+    extension["compared"].append("Wasm-v1")
+    assert v.validate(extension)
+    with pytest.raises(ValueError, match="candidate hash"):
+        v.validate({**extension, "candidate": "not-a-digest"})
     bad_counts = web_summary()
     bad_counts["failed_evaluations"] = 161
     with pytest.raises(ValueError, match="exceed panel work"):

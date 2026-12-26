@@ -139,6 +139,47 @@ async function check(engine, executablePath) {
             await wait("Restored locally");
             await p.selectOption("#trace", "pll");
             await ctx.setOffline(false);
+            if (process.env.TUTORIAL) {
+                const attach = async () => {
+                    await p.click("#add-method summary");
+                    await p.setInputFiles("#custom", process.env.TUTORIAL);
+                    await p
+                        .locator("#plan")
+                        .filter({ hasText: "17 methods" })
+                        .waitFor();
+                };
+                await attach();
+                await wait("Ready");
+                await p.click("#start");
+                await wait(/Finished|Interrupted/, 895000);
+                assert.match(await p.textContent("#state"), /Finished/);
+                assert.equal(await p.locator("#rows tr").count(), 17);
+                await p.selectOption("#trace", "Wasm-v1");
+                await share("custom");
+                const summary = JSON.parse(await p.textContent("#summary"));
+                assert.equal(summary.method, "Wasm-v1");
+                assert.match(summary.candidate, /^[a-f0-9]{64}$/);
+                await p.reload();
+                await wait("Restored locally");
+                await attach();
+                await wait("Restored locally");
+                assert.equal(await p.locator("#rows tr").count(), 17);
+                await p.setInputFiles("#custom", {
+                    name: "oversize.wasm",
+                    mimeType: "application/wasm",
+                    buffer: Buffer.alloc(65537),
+                });
+                await wait("Choose a Wasm");
+                await p.evaluate(() =>
+                    window.dispatchEvent(new Event("resize")),
+                );
+                assert(await p.isHidden("#preview"));
+                assert(await p.isHidden("#share"));
+                assert(await p.isDisabled("#download"));
+                await p.click("#remove-custom");
+                await wait("Restored locally");
+                assert.equal(await p.locator("#rows tr").count(), 16);
+            }
         }
         assert.deepEqual(errors, []);
         assert(

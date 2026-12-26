@@ -108,6 +108,17 @@ def package(
         "PYODIDE_VERSION",
         PYODIDE,
     )
+    candidate_source = (
+        (ROOT / "web/lab/candidate.js").read_text(encoding="utf8").encode()
+    )
+    library = asset(dest, "candidate.js", candidate_source)
+    task = (
+        (PANEL / "candidate-job.js")
+        .read_text(encoding="utf8")
+        .replace("CANDIDATE_LIBRARY", library)
+    )
+    job = asset(dest, "candidate-job.js", task.encode())
+    worker = worker.replace("CANDIDATE_JOB", job)
     script = asset(dest, "research-worker.js", worker.encode())
     settings = dict(
         worker=script,
@@ -123,7 +134,7 @@ def package(
     )
     app = asset(dest, "studies.js", js.encode())
     return (
-        [script, app],
+        [script, app, job],
         lazy,
         {name + "-web-v1": row["sha256"] for name, row in modules.items()},
     )

@@ -27,6 +27,21 @@
         <button id="start">Run study</button
         ><button id="stop" hidden>Cancel</button>
     </div>
+    <details id="add-method" hidden>
+        <summary>Compare your own Wasm estimator</summary>
+        <label
+            >Local Wasm v1 file <input type="file" accept=".wasm" id="custom"
+        /></label>
+        <button type="button" id="remove-custom">Remove</button>
+        <p>
+            Use a trusted module up to 64 KiB. A fresh isolated worker calls
+            step(voltage, seconds) at 10 kHz, starting at time zero. Return NaN
+            when unavailable. Scores use support shared by all 17 methods. Allow
+            five seconds per candidate block. Choose the same file again to
+            resume.
+            <a href="TEMPLATE_FILE" download>Download the C++ template</a>.
+        </p>
+    </details>
     <div id="local-data" hidden>
         <label
             >Archived Case 7 CSV <input type="file" accept=".csv" id="playback"
