@@ -2,8 +2,8 @@ benchmark:
   name: "IEEE Q1 Journal Methodological Suite"
   n_runs: 3
   seed_start: 42
-  # Not results/q1_suite: it holds stored reports, status pending in #315. They
-  # were committed in 03fd584 under the old scenario and estimator names.
+  # Keep new runs separate from the historical reports in results/q1_suite
+  # committed in 03fd584 under the old scenario and estimator names.
   output_dir: "artifacts/q1_suite"
   plots: true
 
@@ -20,7 +20,8 @@ scenarios:
   - id: "G1_E1_1_Pure_60Hz"
   - id: "G1_E2_Gaussian_Noise"
     params:
-      snr_db: 40
+      # 40 dB SNR relative to the 1 pu peak sine's 0.7071 pu RMS.
+      noise_sigma: 0.007071067811865475
   - id: "IBR_Nightmare"
   - id: "IBR_MultiEvent"
   - id: "UnbalancedSag"
