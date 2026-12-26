@@ -1,0 +1,2170 @@
+{
+  "41000": {
+    "manifest_sha256": "33d1f2cd945451cb7a5fd3199fcc970a2a4666f501a3ef83fbcd20a95de2c9ae",
+    "raw_replay": {
+      "above_80": 21042,
+      "below_40": 270629,
+      "valid": 608329
+    },
+    "summary": {
+      "EKF_Freq": {
+        "mean_conditional_rmse_hz": 8.078491526525772,
+        "trials_with_any_estimate": 60,
+        "valid": 608329
+      },
+      "RAEKF": {
+        "mean_conditional_rmse_hz": 1.050042181374691,
+        "trials_with_any_estimate": 60,
+        "valid": 900000
+      },
+      "accuracy_contrast": "withheld",
+      "available_delta": 0.32407888888888886,
+      "ci95": [
+        0.30910105555555556,
+        0.33965888888888884
+      ],
+      "eligible": 0,
+      "expected": 900000,
+      "planned": 60
+    },
+    "trials": [
+      {
+        "EKF_Freq": 11881,
+        "EKF_Freq_conditional_rmse_hz": 7.895926998882375,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0383687468310534,
+        "common": 11881,
+        "ekf_replay": {
+          "above_80": 266,
+          "below_40": 2853,
+          "valid": 11881
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41000,
+        "signal_sha256": "7c4a9c317280ee503ce986e3d23285f08145dcec2de82b16e43543ae6ba54e05"
+      },
+      {
+        "EKF_Freq": 10351,
+        "EKF_Freq_conditional_rmse_hz": 8.118495236150078,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0071625822555614,
+        "common": 10351,
+        "ekf_replay": {
+          "above_80": 541,
+          "below_40": 4108,
+          "valid": 10351
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41001,
+        "signal_sha256": "a3cafb788e98aaa42b3eba6ab24f5562454f32bbe774000911463573f3ea9428"
+      },
+      {
+        "EKF_Freq": 10247,
+        "EKF_Freq_conditional_rmse_hz": 8.574376691021886,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0616947021636047,
+        "common": 10247,
+        "ekf_replay": {
+          "above_80": 280,
+          "below_40": 4473,
+          "valid": 10247
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41002,
+        "signal_sha256": "a369d6e4cf735e2ba2e7c2ffb0a9faf8f9b70489369db2f85fe32e36e7745861"
+      },
+      {
+        "EKF_Freq": 10551,
+        "EKF_Freq_conditional_rmse_hz": 7.857700529112368,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0182400113206003,
+        "common": 10551,
+        "ekf_replay": {
+          "above_80": 448,
+          "below_40": 4001,
+          "valid": 10551
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41003,
+        "signal_sha256": "893db08635c28a9ce7c6b259bf5780829a076ff3f2c4ee725ecc104d3eedaed8"
+      },
+      {
+        "EKF_Freq": 11326,
+        "EKF_Freq_conditional_rmse_hz": 8.063223929379072,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.038096186881476,
+        "common": 11326,
+        "ekf_replay": {
+          "above_80": 319,
+          "below_40": 3355,
+          "valid": 11326
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41004,
+        "signal_sha256": "86a4f26258db9aa5e51abf1ba187c94afa7b5952605f16bf8d5b87ce18842497"
+      },
+      {
+        "EKF_Freq": 9803,
+        "EKF_Freq_conditional_rmse_hz": 8.233108345108942,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0610207760475925,
+        "common": 9803,
+        "ekf_replay": {
+          "above_80": 323,
+          "below_40": 4874,
+          "valid": 9803
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41005,
+        "signal_sha256": "434f7a249883121a5b262a1430ad3527bfca43eea24fff8b7f586ffeaddb027e"
+      },
+      {
+        "EKF_Freq": 10070,
+        "EKF_Freq_conditional_rmse_hz": 7.69396585372025,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 0.9727735298349538,
+        "common": 10070,
+        "ekf_replay": {
+          "above_80": 358,
+          "below_40": 4572,
+          "valid": 10070
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41006,
+        "signal_sha256": "4627ed55d9c1f89e265ad7d444cd2eac84d89a6a7340ee3074d2fcee921f3047"
+      },
+      {
+        "EKF_Freq": 10140,
+        "EKF_Freq_conditional_rmse_hz": 7.703033956053147,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.05310546386635,
+        "common": 10140,
+        "ekf_replay": {
+          "above_80": 163,
+          "below_40": 4697,
+          "valid": 10140
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41007,
+        "signal_sha256": "c68ecbcc7992449be9e06050ec5b06023e626519245e4b0a9d657e03c51197b0"
+      },
+      {
+        "EKF_Freq": 10174,
+        "EKF_Freq_conditional_rmse_hz": 8.071818279128747,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0640445142678192,
+        "common": 10174,
+        "ekf_replay": {
+          "above_80": 349,
+          "below_40": 4477,
+          "valid": 10174
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41008,
+        "signal_sha256": "7f9fc13835e1c22e31feb31335149c5f4043f1d5ca89d932980c83b7235b3dce"
+      },
+      {
+        "EKF_Freq": 9112,
+        "EKF_Freq_conditional_rmse_hz": 8.332973850278071,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.015986749740576,
+        "common": 9112,
+        "ekf_replay": {
+          "above_80": 318,
+          "below_40": 5570,
+          "valid": 9112
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41009,
+        "signal_sha256": "c640c2099b3bab615db87246903a48f316072cdb826a920a1db3be3edc09aa7a"
+      },
+      {
+        "EKF_Freq": 11115,
+        "EKF_Freq_conditional_rmse_hz": 7.753688526212607,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.078031889866445,
+        "common": 11115,
+        "ekf_replay": {
+          "above_80": 454,
+          "below_40": 3431,
+          "valid": 11115
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41010,
+        "signal_sha256": "2a87a6459cef2ca4fc87ddd404fb44b7acc36711d43438a9fa637a27934c5ac3"
+      },
+      {
+        "EKF_Freq": 8965,
+        "EKF_Freq_conditional_rmse_hz": 8.208177081635185,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.030994048898475,
+        "common": 8965,
+        "ekf_replay": {
+          "above_80": 350,
+          "below_40": 5685,
+          "valid": 8965
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41011,
+        "signal_sha256": "c8ac868e5927a178845fd30857444191337632c49f238e56ac2db51327925746"
+      },
+      {
+        "EKF_Freq": 10620,
+        "EKF_Freq_conditional_rmse_hz": 7.660816492250917,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0423675024809242,
+        "common": 10620,
+        "ekf_replay": {
+          "above_80": 137,
+          "below_40": 4243,
+          "valid": 10620
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41012,
+        "signal_sha256": "e73a63e13e782436e2b6276fe126ad6ead0d65aed44bd13c4c765dc602feea49"
+      },
+      {
+        "EKF_Freq": 9482,
+        "EKF_Freq_conditional_rmse_hz": 8.440597763524403,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 0.9745802941180219,
+        "common": 9482,
+        "ekf_replay": {
+          "above_80": 241,
+          "below_40": 5277,
+          "valid": 9482
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41013,
+        "signal_sha256": "b292a94bf42fb91316c81da555f9bc70070328f28174bb2c0c4f9541e7169b81"
+      },
+      {
+        "EKF_Freq": 11034,
+        "EKF_Freq_conditional_rmse_hz": 8.27014244166364,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0059757122314295,
+        "common": 11034,
+        "ekf_replay": {
+          "above_80": 280,
+          "below_40": 3686,
+          "valid": 11034
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41014,
+        "signal_sha256": "7d7596680d73bf378b1288b1a4cc23f8d089caab46315890f1f5ee8ecaa98161"
+      },
+      {
+        "EKF_Freq": 9803,
+        "EKF_Freq_conditional_rmse_hz": 8.203390288774488,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0321427320094891,
+        "common": 9803,
+        "ekf_replay": {
+          "above_80": 201,
+          "below_40": 4996,
+          "valid": 9803
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41015,
+        "signal_sha256": "bf756d6baa21448c36c61460f1e87ff87ea0a8c7942604b2ca29fbb343b62e20"
+      },
+      {
+        "EKF_Freq": 10613,
+        "EKF_Freq_conditional_rmse_hz": 7.8396247976919815,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0569502441687988,
+        "common": 10613,
+        "ekf_replay": {
+          "above_80": 295,
+          "below_40": 4092,
+          "valid": 10613
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41016,
+        "signal_sha256": "6f766db6c2a94a1093760a1e9aac05309b49185cbee2474769f616adaefa3e74"
+      },
+      {
+        "EKF_Freq": 8847,
+        "EKF_Freq_conditional_rmse_hz": 8.557179395165784,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0792958742460428,
+        "common": 8847,
+        "ekf_replay": {
+          "above_80": 577,
+          "below_40": 5576,
+          "valid": 8847
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41017,
+        "signal_sha256": "51a7ee7dbecdf8a1d1fe19ad2ccde75acf917b4b176cd1c9755c502a02e93913"
+      },
+      {
+        "EKF_Freq": 8198,
+        "EKF_Freq_conditional_rmse_hz": 7.497212720613505,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0386188726554415,
+        "common": 8198,
+        "ekf_replay": {
+          "above_80": 385,
+          "below_40": 6417,
+          "valid": 8198
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41018,
+        "signal_sha256": "9b7cace9e5794c165417673955fb725fda1139f5c3b92ca1fdfa63d1aadf2c84"
+      },
+      {
+        "EKF_Freq": 9810,
+        "EKF_Freq_conditional_rmse_hz": 8.057527296692506,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0625681896095929,
+        "common": 9810,
+        "ekf_replay": {
+          "above_80": 362,
+          "below_40": 4828,
+          "valid": 9810
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41019,
+        "signal_sha256": "f34ee2855fceca27a37630f008c5666e0883fb54f9e8896d2f821118034d0c16"
+      },
+      {
+        "EKF_Freq": 8753,
+        "EKF_Freq_conditional_rmse_hz": 8.77912531109081,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.011118007562533,
+        "common": 8753,
+        "ekf_replay": {
+          "above_80": 281,
+          "below_40": 5966,
+          "valid": 8753
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41020,
+        "signal_sha256": "601cf50b790932ddd221c2a787762c77d0bfc6bf76bc467ee96118ac9fd364b5"
+      },
+      {
+        "EKF_Freq": 9850,
+        "EKF_Freq_conditional_rmse_hz": 8.182593467062365,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0703297607990545,
+        "common": 9850,
+        "ekf_replay": {
+          "above_80": 433,
+          "below_40": 4717,
+          "valid": 9850
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41021,
+        "signal_sha256": "b81966b633bdb7c7e034c0d161025af70dcdb1897b7fff93c75dd669c103ef04"
+      },
+      {
+        "EKF_Freq": 9673,
+        "EKF_Freq_conditional_rmse_hz": 8.895797216428829,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0093260535187771,
+        "common": 9673,
+        "ekf_replay": {
+          "above_80": 451,
+          "below_40": 4876,
+          "valid": 9673
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41022,
+        "signal_sha256": "b6c6abcc2e5b69bcdace6e6425a4fb1d96a7a9256e43a79ab64333faed139c1c"
+      },
+      {
+        "EKF_Freq": 10675,
+        "EKF_Freq_conditional_rmse_hz": 7.7772930055430445,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1145924240553824,
+        "common": 10675,
+        "ekf_replay": {
+          "above_80": 352,
+          "below_40": 3973,
+          "valid": 10675
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41023,
+        "signal_sha256": "cf33808c093daffec90cabd006168a3b7ec3878516f0b1868b0a7e5c310f4931"
+      },
+      {
+        "EKF_Freq": 9592,
+        "EKF_Freq_conditional_rmse_hz": 8.372343969534924,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.060300756027978,
+        "common": 9592,
+        "ekf_replay": {
+          "above_80": 393,
+          "below_40": 5015,
+          "valid": 9592
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41024,
+        "signal_sha256": "9312d886d6412d990446bc02ecf4cfbb643fa17814d6ec7863d5b4b84df29802"
+      },
+      {
+        "EKF_Freq": 12071,
+        "EKF_Freq_conditional_rmse_hz": 7.210902560750935,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0182947027573896,
+        "common": 12071,
+        "ekf_replay": {
+          "above_80": 541,
+          "below_40": 2388,
+          "valid": 12071
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41025,
+        "signal_sha256": "b0d6cbf99015780090412d6e3aef3e50b0ccc2efc1f92197e35bcc10a7b86b7f"
+      },
+      {
+        "EKF_Freq": 11827,
+        "EKF_Freq_conditional_rmse_hz": 7.296960122945484,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1001140843462245,
+        "common": 11827,
+        "ekf_replay": {
+          "above_80": 251,
+          "below_40": 2922,
+          "valid": 11827
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41026,
+        "signal_sha256": "0f85daa7b0429095d3be7704b824baf9c424932b6b317d45967a17c4408e68a4"
+      },
+      {
+        "EKF_Freq": 9913,
+        "EKF_Freq_conditional_rmse_hz": 8.643162382053173,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0222544920227323,
+        "common": 9913,
+        "ekf_replay": {
+          "above_80": 339,
+          "below_40": 4748,
+          "valid": 9913
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41027,
+        "signal_sha256": "7a3b7ed6c856b080b35f7df1eb74346a6edef31304050fbe77ba68eeab25f7db"
+      },
+      {
+        "EKF_Freq": 11338,
+        "EKF_Freq_conditional_rmse_hz": 7.292572207558206,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 0.9320226991358341,
+        "common": 11338,
+        "ekf_replay": {
+          "above_80": 290,
+          "below_40": 3372,
+          "valid": 11338
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41028,
+        "signal_sha256": "18bc52e61561bb5664014072a718f04e7a0f215e2209404cfafd8a7c2c6599ca"
+      },
+      {
+        "EKF_Freq": 10284,
+        "EKF_Freq_conditional_rmse_hz": 8.109567879786557,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 0.9629815325016307,
+        "common": 10284,
+        "ekf_replay": {
+          "above_80": 305,
+          "below_40": 4411,
+          "valid": 10284
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41029,
+        "signal_sha256": "91ca17fa2e215e325d6a741319741103aeaae97fccdda285a53d3e55f65ea045"
+      },
+      {
+        "EKF_Freq": 10056,
+        "EKF_Freq_conditional_rmse_hz": 7.9172057964500535,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0640481092007668,
+        "common": 10056,
+        "ekf_replay": {
+          "above_80": 492,
+          "below_40": 4452,
+          "valid": 10056
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41030,
+        "signal_sha256": "e13a488aa730e5bee526acc38f09798a1b09a929c6a81b15b2b91d56227df4c3"
+      },
+      {
+        "EKF_Freq": 11616,
+        "EKF_Freq_conditional_rmse_hz": 7.233334226287504,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0434022558665361,
+        "common": 11616,
+        "ekf_replay": {
+          "above_80": 283,
+          "below_40": 3101,
+          "valid": 11616
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41031,
+        "signal_sha256": "8b44a970f15acd3650ae27245f33f1f0bd9e1413006d7d5d2ca2aef0bf91b28c"
+      },
+      {
+        "EKF_Freq": 10186,
+        "EKF_Freq_conditional_rmse_hz": 8.031482522451201,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.018415099209284,
+        "common": 10186,
+        "ekf_replay": {
+          "above_80": 366,
+          "below_40": 4448,
+          "valid": 10186
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41032,
+        "signal_sha256": "514f14e3e68a09f087d62cbc5fe9882961443ff3d6cee1b10a31f86a39645a86"
+      },
+      {
+        "EKF_Freq": 10511,
+        "EKF_Freq_conditional_rmse_hz": 8.029447579666744,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1295269974090238,
+        "common": 10511,
+        "ekf_replay": {
+          "above_80": 269,
+          "below_40": 4220,
+          "valid": 10511
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41033,
+        "signal_sha256": "13afbd1e96238b684440fa08da1c4eb61fc382ac759cacc02030b096cd3bfd00"
+      },
+      {
+        "EKF_Freq": 8729,
+        "EKF_Freq_conditional_rmse_hz": 8.580130268908114,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.075229187317978,
+        "common": 8729,
+        "ekf_replay": {
+          "above_80": 488,
+          "below_40": 5783,
+          "valid": 8729
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41034,
+        "signal_sha256": "099553376645a738f50463d5b3d0ac7986a5b1a83856f42edcdea5c91b70bed8"
+      },
+      {
+        "EKF_Freq": 9415,
+        "EKF_Freq_conditional_rmse_hz": 8.56656159350755,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0812876617501503,
+        "common": 9415,
+        "ekf_replay": {
+          "above_80": 603,
+          "below_40": 4982,
+          "valid": 9415
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41035,
+        "signal_sha256": "9d538032ec1e6514039bd8f0b5dab677c1362f6514fac72d664164f074b14f9b"
+      },
+      {
+        "EKF_Freq": 7756,
+        "EKF_Freq_conditional_rmse_hz": 9.256600014216382,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 0.9834968899656518,
+        "common": 7756,
+        "ekf_replay": {
+          "above_80": 201,
+          "below_40": 7043,
+          "valid": 7756
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41036,
+        "signal_sha256": "520865a53e7bff48bd668558851189d9758a9848968e53ac3ee0036b0a97948d"
+      },
+      {
+        "EKF_Freq": 9876,
+        "EKF_Freq_conditional_rmse_hz": 8.043052646556172,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0793666177846692,
+        "common": 9876,
+        "ekf_replay": {
+          "above_80": 493,
+          "below_40": 4631,
+          "valid": 9876
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41037,
+        "signal_sha256": "627f6366a89398c143bd5618ebc12570f9730ecb5cdd40b8be6f01bdff4d37fd"
+      },
+      {
+        "EKF_Freq": 10361,
+        "EKF_Freq_conditional_rmse_hz": 8.1925348763895,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1098466293172136,
+        "common": 10361,
+        "ekf_replay": {
+          "above_80": 448,
+          "below_40": 4191,
+          "valid": 10361
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41038,
+        "signal_sha256": "13214591b6fa9b9f92ccfa609953a6c67cd272d0d9273138c193e78b2a3e354f"
+      },
+      {
+        "EKF_Freq": 9091,
+        "EKF_Freq_conditional_rmse_hz": 8.436643048174556,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1060809154294677,
+        "common": 9091,
+        "ekf_replay": {
+          "above_80": 318,
+          "below_40": 5591,
+          "valid": 9091
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41039,
+        "signal_sha256": "d0b7cef85c1dbfc5cbf93b9d048eedd19e5f9ed2b57f1dd200d6c8e12a7265e9"
+      },
+      {
+        "EKF_Freq": 7786,
+        "EKF_Freq_conditional_rmse_hz": 8.669406088722761,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1363455337382071,
+        "common": 7786,
+        "ekf_replay": {
+          "above_80": 328,
+          "below_40": 6886,
+          "valid": 7786
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41040,
+        "signal_sha256": "4914cd3d86fa1f0c46fd2fcdd594b6782705eb76891ae626ae136ad90a2e605f"
+      },
+      {
+        "EKF_Freq": 10649,
+        "EKF_Freq_conditional_rmse_hz": 7.679339346580221,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0087551445863958,
+        "common": 10649,
+        "ekf_replay": {
+          "above_80": 189,
+          "below_40": 4162,
+          "valid": 10649
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41041,
+        "signal_sha256": "f873bedd7094abb1f6fc37b44adc5f7ac77e0725bbb6540c44395e24cb3cfd83"
+      },
+      {
+        "EKF_Freq": 10461,
+        "EKF_Freq_conditional_rmse_hz": 8.594658695413806,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1365670331455053,
+        "common": 10461,
+        "ekf_replay": {
+          "above_80": 213,
+          "below_40": 4326,
+          "valid": 10461
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41042,
+        "signal_sha256": "28480408950109cf77710bbf397ef5eaaf828a8611f0e828e4ede334a933fd0e"
+      },
+      {
+        "EKF_Freq": 9740,
+        "EKF_Freq_conditional_rmse_hz": 8.257401688741606,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.019994746124195,
+        "common": 9740,
+        "ekf_replay": {
+          "above_80": 424,
+          "below_40": 4836,
+          "valid": 9740
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41043,
+        "signal_sha256": "ee07d32f27eecb495421c5b7ef5049206ecd1afe868c7781441447c60b61aa66"
+      },
+      {
+        "EKF_Freq": 10203,
+        "EKF_Freq_conditional_rmse_hz": 8.089515920950527,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.131917848008828,
+        "common": 10203,
+        "ekf_replay": {
+          "above_80": 522,
+          "below_40": 4275,
+          "valid": 10203
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41044,
+        "signal_sha256": "d968557a0b0a748181403ac95458e9cb8ee6490967ef87e6ee57af387970a18a"
+      },
+      {
+        "EKF_Freq": 10296,
+        "EKF_Freq_conditional_rmse_hz": 7.864666752569677,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.092185384784796,
+        "common": 10296,
+        "ekf_replay": {
+          "above_80": 327,
+          "below_40": 4377,
+          "valid": 10296
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41045,
+        "signal_sha256": "96b3374a91f7cac69b3b60ca5efd5303cc5e7664d8961bc692f66322b2129f6d"
+      },
+      {
+        "EKF_Freq": 10377,
+        "EKF_Freq_conditional_rmse_hz": 7.9413176973522575,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0860348768441703,
+        "common": 10377,
+        "ekf_replay": {
+          "above_80": 320,
+          "below_40": 4303,
+          "valid": 10377
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41046,
+        "signal_sha256": "52b397b13ab9db6a308e56a26fa2684f04e9db43d2acdf22378b5c9254861727"
+      },
+      {
+        "EKF_Freq": 11632,
+        "EKF_Freq_conditional_rmse_hz": 7.6810643836252614,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0636471197120845,
+        "common": 11632,
+        "ekf_replay": {
+          "above_80": 293,
+          "below_40": 3075,
+          "valid": 11632
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41047,
+        "signal_sha256": "2f2d051df0b22a1c7a7fd72dc0e1aa1c964700faf8901353682af47b1b9d2b53"
+      },
+      {
+        "EKF_Freq": 9852,
+        "EKF_Freq_conditional_rmse_hz": 8.003585179604105,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.042979517778639,
+        "common": 9852,
+        "ekf_replay": {
+          "above_80": 444,
+          "below_40": 4704,
+          "valid": 9852
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41048,
+        "signal_sha256": "6cd905ee712e01cabac4c9a8f272f9ddc8fb4f2283c5a80286572ee7b45f8290"
+      },
+      {
+        "EKF_Freq": 9984,
+        "EKF_Freq_conditional_rmse_hz": 7.672715547333693,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.100139775514599,
+        "common": 9984,
+        "ekf_replay": {
+          "above_80": 364,
+          "below_40": 4652,
+          "valid": 9984
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41049,
+        "signal_sha256": "391dba57a15208929d1cd9920563c7997853188bc61b7ac1aae7d9bf4296f103"
+      },
+      {
+        "EKF_Freq": 9413,
+        "EKF_Freq_conditional_rmse_hz": 7.978620168584757,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 0.9609477288025432,
+        "common": 9413,
+        "ekf_replay": {
+          "above_80": 316,
+          "below_40": 5271,
+          "valid": 9413
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41050,
+        "signal_sha256": "a3207c2853ec9caa3a4b40f1a07b4efd38da9b632e1a4fced23035c6b0d7010d"
+      },
+      {
+        "EKF_Freq": 10263,
+        "EKF_Freq_conditional_rmse_hz": 8.262084712319792,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1309368004822715,
+        "common": 10263,
+        "ekf_replay": {
+          "above_80": 538,
+          "below_40": 4199,
+          "valid": 10263
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41051,
+        "signal_sha256": "1753636939deac6c3a55cebfa3a5dcb9c3c67bd4051a53d92cc6e6fe73157184"
+      },
+      {
+        "EKF_Freq": 10269,
+        "EKF_Freq_conditional_rmse_hz": 8.001560056239969,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.041740572631577,
+        "common": 10269,
+        "ekf_replay": {
+          "above_80": 273,
+          "below_40": 4458,
+          "valid": 10269
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41052,
+        "signal_sha256": "787a9071ce4679afcc715dfe02063a1298ae4e78e905237ae0aa4380378d9ce3"
+      },
+      {
+        "EKF_Freq": 10727,
+        "EKF_Freq_conditional_rmse_hz": 7.579393149595134,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.068467459226711,
+        "common": 10727,
+        "ekf_replay": {
+          "above_80": 328,
+          "below_40": 3945,
+          "valid": 10727
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41053,
+        "signal_sha256": "6ff0082d9c60a22a2631baf02266db3ef159e448c595207b6ad63819a100b4f8"
+      },
+      {
+        "EKF_Freq": 10015,
+        "EKF_Freq_conditional_rmse_hz": 8.268789517133209,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 0.980665954120077,
+        "common": 10015,
+        "ekf_replay": {
+          "above_80": 586,
+          "below_40": 4399,
+          "valid": 10015
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41054,
+        "signal_sha256": "88d3d73733ce4523f1218e9470e09c7a7d44bd744adda3d72663a01b9ecda0b1"
+      },
+      {
+        "EKF_Freq": 10825,
+        "EKF_Freq_conditional_rmse_hz": 7.914455691327616,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0252926768465516,
+        "common": 10825,
+        "ekf_replay": {
+          "above_80": 141,
+          "below_40": 4034,
+          "valid": 10825
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41055,
+        "signal_sha256": "1fc49752fc83831bdae1620089e7231aa6ef305dbda747715ce7914df41a56d3"
+      },
+      {
+        "EKF_Freq": 11274,
+        "EKF_Freq_conditional_rmse_hz": 7.547921518628675,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0541872158229015,
+        "common": 11274,
+        "ekf_replay": {
+          "above_80": 162,
+          "below_40": 3564,
+          "valid": 11274
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41056,
+        "signal_sha256": "3e365cd82afe2406e29658d17ee09ef110876e0d5e71af33b043206285551ed5"
+      },
+      {
+        "EKF_Freq": 10489,
+        "EKF_Freq_conditional_rmse_hz": 8.238594485304285,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 0.9811696504506799,
+        "common": 10489,
+        "ekf_replay": {
+          "above_80": 393,
+          "below_40": 4118,
+          "valid": 10489
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41057,
+        "signal_sha256": "e2f66e859300a1c1645552ee78d91a7371f27fafa6b37aab4744109a1e28fd59"
+      },
+      {
+        "EKF_Freq": 10516,
+        "EKF_Freq_conditional_rmse_hz": 7.988375899547969,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1239698524476411,
+        "common": 10516,
+        "ekf_replay": {
+          "above_80": 285,
+          "below_40": 4199,
+          "valid": 10516
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41058,
+        "signal_sha256": "cf4fde6ccf469a0d158c3ef5b83f70b473e65b7b4bdccca4d37d9c8bc18297b7"
+      },
+      {
+        "EKF_Freq": 9843,
+        "EKF_Freq_conditional_rmse_hz": 8.595733923548968,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0925324919405492,
+        "common": 9843,
+        "ekf_replay": {
+          "above_80": 352,
+          "below_40": 4805,
+          "valid": 9843
+        },
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 41059,
+        "signal_sha256": "5166e1d4d3c1893089c0aa2f7a81ef1227e87ca14b21d146b272804a62f81db4"
+      }
+    ]
+  },
+  "8123700": {
+    "manifest_sha256": "4531433372841c614741105d2bc8024349d8c8a59135a2b2db682444d5a1b8ab",
+    "raw_replay": null,
+    "summary": {
+      "EKF_Freq": {
+        "mean_conditional_rmse_hz": 8.133833066343959,
+        "trials_with_any_estimate": 60,
+        "valid": 606808
+      },
+      "RAEKF": {
+        "mean_conditional_rmse_hz": 1.0525054800166498,
+        "trials_with_any_estimate": 59,
+        "valid": 885000
+      },
+      "accuracy_contrast": "withheld",
+      "available_delta": 0.3091022222222222,
+      "ci95": [
+        0.269561,
+        0.33625472222222214
+      ],
+      "eligible": 0,
+      "expected": 900000,
+      "planned": 60
+    },
+    "trials": [
+      {
+        "EKF_Freq": 10777,
+        "EKF_Freq_conditional_rmse_hz": 8.19246025406328,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 0.9807982889753802,
+        "common": 10777,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123700,
+        "signal_sha256": "87e7cfa924ffc701990ea35499ffdeb0e657554ab0e1bfc438edba217191f239"
+      },
+      {
+        "EKF_Freq": 10492,
+        "EKF_Freq_conditional_rmse_hz": 8.186517013322,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1148068832864895,
+        "common": 10492,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123701,
+        "signal_sha256": "4b903fe0215466d62f79e5b151e7a6aceed692501a9788e4e3b572f7a8e83416"
+      },
+      {
+        "EKF_Freq": 9890,
+        "EKF_Freq_conditional_rmse_hz": 8.044534265240438,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0835638331141235,
+        "common": 9890,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123702,
+        "signal_sha256": "dacc790f841fdce4ff432ec3713a2f33429fd886a82090c005f6f8f047395420"
+      },
+      {
+        "EKF_Freq": 10399,
+        "EKF_Freq_conditional_rmse_hz": 8.136723242663097,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1301833632698615,
+        "common": 10399,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123703,
+        "signal_sha256": "e55ca728637eb54765efc37d73dab208a7a478cdba650883be0902be86706817"
+      },
+      {
+        "EKF_Freq": 10607,
+        "EKF_Freq_conditional_rmse_hz": 7.75224979613721,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1235666014951582,
+        "common": 10607,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123704,
+        "signal_sha256": "a7cd39fb3bc93582cf462b505bb9f5ea777cbc7689d0b67b887114fab6934d68"
+      },
+      {
+        "EKF_Freq": 10949,
+        "EKF_Freq_conditional_rmse_hz": 7.971598115604771,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1121153771536332,
+        "common": 10949,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123705,
+        "signal_sha256": "56b75f560f19d7dc5a854366a773b576a553efadd6d9a4a316a445c4a2ba4f98"
+      },
+      {
+        "EKF_Freq": 10466,
+        "EKF_Freq_conditional_rmse_hz": 8.503428785458052,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1167127400797114,
+        "common": 10466,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123706,
+        "signal_sha256": "ea1a448efa6b0760b605babd5003c7ed62c41a9770b4174dc885a5cfcb30bff8"
+      },
+      {
+        "EKF_Freq": 11288,
+        "EKF_Freq_conditional_rmse_hz": 8.239853301300927,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0645269425151849,
+        "common": 11288,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123707,
+        "signal_sha256": "e0c042c0a4e0267909d90e252e551a6807fbd72a5d6792a59fd2f063fbf1c131"
+      },
+      {
+        "EKF_Freq": 11039,
+        "EKF_Freq_conditional_rmse_hz": 7.902171840001493,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1388890546451995,
+        "common": 11039,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123708,
+        "signal_sha256": "4d6f7e59ea8f010c855eb6792ca03d8a2c6e799fa261aa0204851fd2195eb521"
+      },
+      {
+        "EKF_Freq": 8946,
+        "EKF_Freq_conditional_rmse_hz": 8.557221176427177,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1127463575409935,
+        "common": 8946,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123709,
+        "signal_sha256": "5cd8c436e0bdf7b129c140d52d7a842d7bb6631fdc387ec0a7af44c00fe707d4"
+      },
+      {
+        "EKF_Freq": 10942,
+        "EKF_Freq_conditional_rmse_hz": 7.68682002617156,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1099155607487017,
+        "common": 10942,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123710,
+        "signal_sha256": "f70f9872c3a6d50faf5fdc2e40f3489c45674cae86006a0b5317c9cfa44c16aa"
+      },
+      {
+        "EKF_Freq": 8991,
+        "EKF_Freq_conditional_rmse_hz": 8.485909676383834,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.134165255741754,
+        "common": 8991,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123711,
+        "signal_sha256": "a941bba6578aeac829f9468d91049cca5b13f37fde96f8f340dcf1395c1ee9f5"
+      },
+      {
+        "EKF_Freq": 10040,
+        "EKF_Freq_conditional_rmse_hz": 7.746326883902447,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.008780225914735,
+        "common": 10040,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123712,
+        "signal_sha256": "d6a0670c5c65aa51a395e244121fdd6cb6cbd24bec9857324b4bab79ff47ba0e"
+      },
+      {
+        "EKF_Freq": 9625,
+        "EKF_Freq_conditional_rmse_hz": 8.120026798921886,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.20323911384563,
+        "common": 9625,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123713,
+        "signal_sha256": "93d9051ddc26a1fba82441931e103d1bebf8c23b20f1b4e8da0e662675c71465"
+      },
+      {
+        "EKF_Freq": 10121,
+        "EKF_Freq_conditional_rmse_hz": 8.094107530062558,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0348536369222878,
+        "common": 10121,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123714,
+        "signal_sha256": "8b4c902ae8930af3c54c482c3bfff7fb4c0c926cecfc6606ece64493e78ec42a"
+      },
+      {
+        "EKF_Freq": 9171,
+        "EKF_Freq_conditional_rmse_hz": 8.605453663908987,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.049790468832473,
+        "common": 9171,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123715,
+        "signal_sha256": "42b522c2a90f2e34f8168efa35ac9def8cc9010c44c8b9ff27d444dd5f161fc1"
+      },
+      {
+        "EKF_Freq": 10540,
+        "EKF_Freq_conditional_rmse_hz": 8.080397763839672,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.042584001810309,
+        "common": 10540,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123716,
+        "signal_sha256": "109880c455e7d46105cc459f48b9cdec2842e729ba6148c0e6d614b41528f4b2"
+      },
+      {
+        "EKF_Freq": 8665,
+        "EKF_Freq_conditional_rmse_hz": 8.524340134080935,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0247277533995245,
+        "common": 8665,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123717,
+        "signal_sha256": "8e1eb62bb8c95224709c112873e7783243b5777327d21c61dda41b293002cdc8"
+      },
+      {
+        "EKF_Freq": 9633,
+        "EKF_Freq_conditional_rmse_hz": 7.7294235631940085,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.067347391047049,
+        "common": 9633,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123718,
+        "signal_sha256": "703b490a0fc788c38dee7223e632d7ccc3b97c017f2337a1dd7bbf9927d7596a"
+      },
+      {
+        "EKF_Freq": 10197,
+        "EKF_Freq_conditional_rmse_hz": 8.311722560145208,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.011991359748039,
+        "common": 10197,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123719,
+        "signal_sha256": "c27fe678e7b90bba9b85c2a1caeb56f0821c709d934ebf53a83237df41c6dd3f"
+      },
+      {
+        "EKF_Freq": 9390,
+        "EKF_Freq_conditional_rmse_hz": 8.011051467107608,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 0.9930061408949813,
+        "common": 9390,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123720,
+        "signal_sha256": "2724b40fa0171325b89f1922aa205a4e62ec12885eac86311fc8f24f6ef5e1c9"
+      },
+      {
+        "EKF_Freq": 9877,
+        "EKF_Freq_conditional_rmse_hz": 7.913187134967852,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0604939618451832,
+        "common": 9877,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123721,
+        "signal_sha256": "518c4e72c8673e1a008783a15009cdaea320940508313d44c66d261b005c9fa8"
+      },
+      {
+        "EKF_Freq": 9972,
+        "EKF_Freq_conditional_rmse_hz": 8.105450509452869,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0525840982117443,
+        "common": 9972,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123722,
+        "signal_sha256": "853c6f46e950395c3569ab415338c0cd5139636f1d435979e91e725033346a99"
+      },
+      {
+        "EKF_Freq": 10804,
+        "EKF_Freq_conditional_rmse_hz": 7.971602448890681,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.003040346017304,
+        "common": 10804,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123723,
+        "signal_sha256": "44f7f3db5ab264c8343c9722fd8889c0066da17724e72cf22d282c6fb899ca68"
+      },
+      {
+        "EKF_Freq": 8291,
+        "EKF_Freq_conditional_rmse_hz": 8.63688435337082,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 0.9857662121994746,
+        "common": 8291,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123724,
+        "signal_sha256": "b331de6b4b3886c6c74c364e8dfbc07358521f00addf5bd80bf8e0d90f89edcf"
+      },
+      {
+        "EKF_Freq": 11943,
+        "EKF_Freq_conditional_rmse_hz": 7.716438176994688,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0713048055107373,
+        "common": 11943,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123725,
+        "signal_sha256": "9c9d21770bb972a1cac8cb8a61bf85590d057cf9a844138b392e282af8442892"
+      },
+      {
+        "EKF_Freq": 9602,
+        "EKF_Freq_conditional_rmse_hz": 8.049475787670888,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.011317433186966,
+        "common": 9602,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123726,
+        "signal_sha256": "b9608ccda0dbb200754d7b4e7e48519dcf3a51c64d65493ff247b145f3079377"
+      },
+      {
+        "EKF_Freq": 10627,
+        "EKF_Freq_conditional_rmse_hz": 8.06512851597416,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0125571681862828,
+        "common": 10627,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123727,
+        "signal_sha256": "2a9784c09d067844ca291f90df83ebd220ba5eb4863217e27eecd12f173096ca"
+      },
+      {
+        "EKF_Freq": 9691,
+        "EKF_Freq_conditional_rmse_hz": 7.571650652758347,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.020767934382942,
+        "common": 9691,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123728,
+        "signal_sha256": "07aa1e815f234d7ebf14a2313cef7c8a351e68048a2c54f452801d31ef0fddca"
+      },
+      {
+        "EKF_Freq": 11019,
+        "EKF_Freq_conditional_rmse_hz": 7.559379592100132,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 0.9855969089078522,
+        "common": 11019,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123729,
+        "signal_sha256": "94ae2452ca69d6e8b519ef5dbe677b997ee64b00d1b04a9a1977d050c8d82030"
+      },
+      {
+        "EKF_Freq": 9100,
+        "EKF_Freq_conditional_rmse_hz": 8.234035552682126,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1485601961506948,
+        "common": 9100,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123730,
+        "signal_sha256": "79aec4c47b95198d4bbc24e4ad480d7859b035b3f94014f60841561872ca15c8"
+      },
+      {
+        "EKF_Freq": 8078,
+        "EKF_Freq_conditional_rmse_hz": 8.796275794556628,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1036128257696862,
+        "common": 8078,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123731,
+        "signal_sha256": "4b528b3e2f429178c6cf91cb8b707f502f3400309059c95056c625efce956af6"
+      },
+      {
+        "EKF_Freq": 9187,
+        "EKF_Freq_conditional_rmse_hz": 8.456073397042033,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0136853864850148,
+        "common": 9187,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123732,
+        "signal_sha256": "3a7fe42cc27bd8c4b5bc2c7e6ea81643b4d555bea4ed73c6346ea8e1d8b33da5"
+      },
+      {
+        "EKF_Freq": 10472,
+        "EKF_Freq_conditional_rmse_hz": 7.866058496803592,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0195302143295595,
+        "common": 10472,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123733,
+        "signal_sha256": "16291178017f6ab0bf0260075e9ec06787219270f9f55930a240b0db5cd59492"
+      },
+      {
+        "EKF_Freq": 10576,
+        "EKF_Freq_conditional_rmse_hz": 7.580264205904746,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.059285622543836,
+        "common": 10576,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123734,
+        "signal_sha256": "b0772f65d1a75cde694349871bb86b7f5a4c2fc9ccd0873a0d9a226252543fbd"
+      },
+      {
+        "EKF_Freq": 9993,
+        "EKF_Freq_conditional_rmse_hz": 8.523972030122149,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0603943380150487,
+        "common": 9993,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123735,
+        "signal_sha256": "ab282a3eecd701c12da5968cae7c6308c7b8e41fcb21131639478664b431ab48"
+      },
+      {
+        "EKF_Freq": 9991,
+        "EKF_Freq_conditional_rmse_hz": 8.075865885692505,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 0.9978677555313697,
+        "common": 9991,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123736,
+        "signal_sha256": "7fa4a8c686cec7f124c39b39ab65a74690ad58898dd0bdf62c5dbe8c10378a93"
+      },
+      {
+        "EKF_Freq": 9185,
+        "EKF_Freq_conditional_rmse_hz": 8.354084397275036,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0630892992400924,
+        "common": 9185,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123737,
+        "signal_sha256": "ccbcbdd6c98f287f859d00e7671cb10ddd36059f1abaf5983c2d9067b35e2cb7"
+      },
+      {
+        "EKF_Freq": 9745,
+        "EKF_Freq_conditional_rmse_hz": 8.06714785927718,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0382160903437174,
+        "common": 9745,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123738,
+        "signal_sha256": "d64b43d563c0f3b3a898bf810911185a62dec735e74c587c0c204702292977b8"
+      },
+      {
+        "EKF_Freq": 9667,
+        "EKF_Freq_conditional_rmse_hz": 8.995634315486573,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0978516383566062,
+        "common": 9667,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123739,
+        "signal_sha256": "7145d4674edef462ab49736f16ec95f6293989453d5f344ee53e9cf13f1b89ef"
+      },
+      {
+        "EKF_Freq": 10531,
+        "EKF_Freq_conditional_rmse_hz": 8.093578205704933,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 0.9906110026967292,
+        "common": 10531,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123740,
+        "signal_sha256": "72195ae718f81b8eaa9e3b52ea794ac63c256916bf3773e2b95fc4467da95614"
+      },
+      {
+        "EKF_Freq": 11697,
+        "EKF_Freq_conditional_rmse_hz": 7.234273195248946,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 0.9341265666424108,
+        "common": 11697,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123741,
+        "signal_sha256": "032d4b4eb5e0d37473722f748e6153d2a3519711ad4c902a80ff1a9591840369"
+      },
+      {
+        "EKF_Freq": 9400,
+        "EKF_Freq_conditional_rmse_hz": 8.423689744800246,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0938014168635195,
+        "common": 9400,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123742,
+        "signal_sha256": "61d840eb5d27330343b272176782a7b3d5df21f4c93737c9d1f000b94782ac23"
+      },
+      {
+        "EKF_Freq": 10952,
+        "EKF_Freq_conditional_rmse_hz": 8.230624539106897,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0430114438358649,
+        "common": 10952,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123743,
+        "signal_sha256": "a8a21ac9cca494d270a73c7c8b37a959d22a1e9bd7447eae4fa4f550668c978e"
+      },
+      {
+        "EKF_Freq": 10003,
+        "EKF_Freq_conditional_rmse_hz": 7.559965419099009,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0741560735734943,
+        "common": 10003,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123744,
+        "signal_sha256": "4cb4f8c552728ed69117b8a264ec7de4eeb2ca3e5a74267fea0ca7c51cb009a6"
+      },
+      {
+        "EKF_Freq": 9622,
+        "EKF_Freq_conditional_rmse_hz": 8.917187295634132,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.096474713011838,
+        "common": 9622,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123745,
+        "signal_sha256": "6c18fe00d2b274910c76295ea15f2e240bf06b2f85bc61bf8f0fc64895161ce1"
+      },
+      {
+        "EKF_Freq": 10688,
+        "EKF_Freq_conditional_rmse_hz": 7.8486637199930485,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 0.955084159425678,
+        "common": 10688,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123746,
+        "signal_sha256": "464c280d44bbb04395cf3e71a142488a486e0e95b3b2e340c78a3adf6a864b8c"
+      },
+      {
+        "EKF_Freq": 10905,
+        "EKF_Freq_conditional_rmse_hz": 8.059468845099223,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0096647163077483,
+        "common": 10905,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123747,
+        "signal_sha256": "757bfed7ccb5356f2b7130dc06a3162440876453babf4a099e44087a3fd6ba6f"
+      },
+      {
+        "EKF_Freq": 10357,
+        "EKF_Freq_conditional_rmse_hz": 8.197962536271989,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1467211464774796,
+        "common": 10357,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123748,
+        "signal_sha256": "00f0294c9e338f4be2e7222471cc78068459cf0287d8d55667e34229d9abd1e4"
+      },
+      {
+        "EKF_Freq": 9262,
+        "EKF_Freq_conditional_rmse_hz": 8.590435630453026,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.1450015914661953,
+        "common": 9262,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123749,
+        "signal_sha256": "5334a57abebf9435d8da9dc94c3f01a5ec43fedbb73f2f1aadfba94c4ddf55ff"
+      },
+      {
+        "EKF_Freq": 9562,
+        "EKF_Freq_conditional_rmse_hz": 8.268950626715078,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0466551608091224,
+        "common": 9562,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123750,
+        "signal_sha256": "18cee0f7e98d02f804e4e382d3aed533402207ea48bc84b9ff4d07f9853b2b27"
+      },
+      {
+        "EKF_Freq": 11542,
+        "EKF_Freq_conditional_rmse_hz": 7.79794749896721,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0241212189902489,
+        "common": 11542,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123751,
+        "signal_sha256": "b749a9f8baa3dad86976d0e6e86465113405f7e859f2973919fdd07a11639ae8"
+      },
+      {
+        "EKF_Freq": 9737,
+        "EKF_Freq_conditional_rmse_hz": 7.873960348918792,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.0858699757317898,
+        "common": 9737,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123752,
+        "signal_sha256": "9c86ac2a48cad4df225cf6cb8e5b56e845629bed85240f8ef515d492798c56cc"
+      },
+      {
+        "EKF_Freq": 9946,
+        "EKF_Freq_conditional_rmse_hz": 8.700587843164403,
+        "RAEKF": 0,
+        "RAEKF_conditional_rmse_hz": null,
+        "common": 0,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123753,
+        "signal_sha256": "a270f6c279c3664fb17e30bbf29b64f9e1506146b0c6c9e5dd206944e62b42bc"
+      },
+      {
+        "EKF_Freq": 10325,
+        "EKF_Freq_conditional_rmse_hz": 7.875301895676011,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.003403263786142,
+        "common": 10325,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123754,
+        "signal_sha256": "ae78a163046edc98cb48db45d0768116eb82ac5b707efa09bee5f3f984ab5b76"
+      },
+      {
+        "EKF_Freq": 10773,
+        "EKF_Freq_conditional_rmse_hz": 8.199083838361018,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 0.9737534904120886,
+        "common": 10773,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123755,
+        "signal_sha256": "448509c3ffe0ed4adae8ca0b6234246cb09dad8813eb699cee966f98bdd47263"
+      },
+      {
+        "EKF_Freq": 9945,
+        "EKF_Freq_conditional_rmse_hz": 8.666276202595487,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.00461259314092,
+        "common": 9945,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123756,
+        "signal_sha256": "d01614a61172b49f31fffa3a8a8e8d599f4f7ff75088830650e8a431986df722"
+      },
+      {
+        "EKF_Freq": 11290,
+        "EKF_Freq_conditional_rmse_hz": 7.727191871425887,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.001503670046074,
+        "common": 11290,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123757,
+        "signal_sha256": "17ec7fc9235daccb2bf5735bad0c027f0388d70b38dd315137f879975c2f71b1"
+      },
+      {
+        "EKF_Freq": 11058,
+        "EKF_Freq_conditional_rmse_hz": 7.879867380769858,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 1.036286360553444,
+        "common": 11058,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123758,
+        "signal_sha256": "79482164cd50e6a0d280420a61c278985cea42c251dcad2e443c263397faafbd"
+      },
+      {
+        "EKF_Freq": 9225,
+        "EKF_Freq_conditional_rmse_hz": 8.464020377672126,
+        "RAEKF": 15000,
+        "RAEKF_conditional_rmse_hz": 0.9691321710162167,
+        "common": 9225,
+        "expected": 15000,
+        "failures": [
+          null,
+          null,
+          null
+        ],
+        "seed": 8123759,
+        "signal_sha256": "bc93e1034d86f92c5146f05cfa14b49a684ca06307798a4383a691a45be9c276"
+      }
+    ]
+  },
+  "RAEKF_defaults": {
+    "forget_factor": 0.98,
+    "fs": 10000.0,
+    "huber_delta": 1.345,
+    "q_omega": 1.0,
+    "r": 0.01
+  },
+  "archive_sha256": "ec417b1e028a7509e1344b91409eaa01125b63fee5e9f2b17d4dd1da5d0a0eea",
+  "method_sha256": "136ff936204968ff3bfd19fe3d630ee7b9f12564746664320bd3d06b0852b7bd",
+  "scope": "G3_E13, steady [0.5,2) seconds"
+}
