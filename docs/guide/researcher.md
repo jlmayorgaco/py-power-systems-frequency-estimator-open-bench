@@ -6,12 +6,13 @@ For a larger comparison, [reuse the full paired study](panel.md) to score the sa
 
 ## Run a first comparison
 
-The following workflow applies to the signed 0.4.0 distribution. The additional checks below require the development checkout with research diagnostics.
+Use OpenFreqBench 0.5.0 for the diagnostics and contract checks in this guide. The [0.4.0 guide](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/v0.4.0/) covers the earlier workflow. Verify archived reports with the distribution that produced them.
 
-[Install the signed 0.4.0 package](getting-started.md) in a virtual environment and choose a new directory for each run.
+[Install the package](getting-started.md) in a virtual environment and choose a new directory for each run.
 
 ```sh
 ofb new-method method.py
+ofb check-method method.py
 ofb benchmark method.py --trials 2 -o preview
 ```
 
