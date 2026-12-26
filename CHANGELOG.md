@@ -34,6 +34,7 @@
 - A smoke pair with no selectable candidate (`no_result`) or a scenario that fails to build (`scenario_failed`) is not run.
 - A smoke record with no samples left after warm-up is reported as `no_window` and the pair is not run. Before, the search returned the default parameters.
 - `ofb list`, estimator descriptors and the catalog now label `WLS` as family `Spectral` with complexity O(N), in place of `Recursive` and O(N²). Its outputs, `family_path` and the frozen protocol records are unchanged.
+- Removed PI_GRU hidden dimensions incompatible with its bundled checkpoint from the public tuning grid; the checkpoint and default configuration remain at 128 units.
 
 ## [0.4.0] - 2026-12-19
 
