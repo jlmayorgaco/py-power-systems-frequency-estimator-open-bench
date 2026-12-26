@@ -18,6 +18,11 @@ def main() -> None:
         default=os.getenv("CXX", "c++"),
         help="g++, clang++, cl or zig",
     )
+    parser.add_argument(
+        "--panel233",
+        action="store_true",
+        help="build the standalone frozen P03 IPDFT/TFT batch library",
+    )
     args = parser.parse_args()
     compiler = shutil.which(args.compiler)
     if not compiler:
@@ -26,8 +31,9 @@ def main() -> None:
     dst = ROOT / "build" / "native"
     dst.mkdir(parents=True, exist_ok=True)
     ext = {"win32": ".dll", "darwin": ".dylib"}.get(sys.platform, ".so")
-    library = dst / ("ofb_kernels" + ext)
-    source = ROOT / "native" / "ofb_kernels.cpp"
+    stem = "panel233" if args.panel233 else "ofb_kernels"
+    library = dst / (stem + ext)
+    source = ROOT / "native" / ("panel233.cpp" if args.panel233 else "ofb_kernels.cpp")
     if compiler.stem.lower() == "cl":
         cmd = [
             str(compiler),
@@ -42,7 +48,7 @@ def main() -> None:
         cmd = [str(compiler)]
         if compiler.stem.lower() == "zig":
             # No C++ runtime is needed for these allocation-free kernels.
-            cmd += ["cc", "-x", "c++"]
+            cmd += ["c++"] if args.panel233 else ["cc", "-x", "c++"]
         cmd += [
             "-std=c++17",
             "-O3",

@@ -139,6 +139,46 @@ async function check(engine, executablePath) {
             await wait("Restored locally");
             await p.selectOption("#trace", "pll");
             await ctx.setOffline(false);
+            await p.check("#accelerate");
+            await wait("Ready");
+            assert(await p.isHidden("#share"));
+            await p.click("#start");
+            await wait(/Finished|Interrupted/, 895000);
+            assert.match(await p.textContent("#state"), /Finished/);
+            assert(await p.isHidden("#share"));
+            const download = p.waitForEvent("download");
+            await p.click("#download");
+            const accelerated = path.join(folder, name + "-fast.json");
+            await (await download).saveAs(accelerated);
+            const comparison = JSON.parse(fs.readFileSync(accelerated));
+            assert.match(comparison.kernel, /^[0-9a-f]{64}$/);
+            assert(comparison.complete);
+            const row = comparison.records[0],
+                reference = result.records[0];
+            assert.equal(row.input_sha256, reference.input_sha256);
+            assert.deepEqual(row.failures, []);
+            for (const key of [
+                "onset",
+                "post",
+                "late",
+                "post_shared",
+                "post_coverage",
+            ]) {
+                assert.equal(row.scores[key].length, 16);
+                row.scores[key].forEach((x, i) => {
+                    const y = reference.scores[key][i];
+                    if (key.includes("_") || x === null || y === null)
+                        assert.equal(x, y);
+                    else
+                        assert(
+                            Math.abs(x - y) <= 1e-5 + 1e-10 * Math.abs(y),
+                            key + " " + i,
+                        );
+                });
+            }
+            await p.uncheck("#accelerate");
+            await wait("Restored locally");
+            assert(await p.isVisible("#share"));
             if (process.env.TUTORIAL) {
                 const attach = async () => {
                     await p.click("#add-method summary");

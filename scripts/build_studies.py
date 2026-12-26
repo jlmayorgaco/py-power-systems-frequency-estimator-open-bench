@@ -28,6 +28,8 @@ def panel_zip(target: Path) -> None:
         "panel_signals.py": SOURCE / "application/panel_signals.py",
         "panel_metrics.py": SOURCE / "metrics/panel.py",
         "runtime.py": PANEL / "runtime.py",
+        "hot233.py": PANEL / "hot233.py",
+        "coefficients233.py": PANEL / "coefficients233.py",
     }.items():
         files[name] = path.read_text(encoding="utf8").encode()
     with ZipFile(target, "w") as output:
@@ -103,7 +105,19 @@ def package(
         file = asset(dest, path.name, data)
         modules[name] = {"file": file, "sha256": sha256(data).hexdigest()}
         lazy.append(file)
+    accelerator = None
+    compiled = dest / "panel233.wasm"
+    if compiled.is_file():
+        raw = compiled.read_bytes()
+        name = asset(dest, compiled.name, raw)
+        accelerator = {"file": name, "sha256": sha256(raw).hexdigest()}
+        lazy.append(name)
+        compiled.unlink()
     worker = (PANEL / "research-worker.js").read_text(encoding="utf8")
+    worker = worker.replace("PANEL_ACCELERATOR", json.dumps(accelerator)).replace(
+        "/* BLOCK_WRAPPER */",
+        (PANEL / "wasm233.js").read_text(encoding="utf8"),
+    )
     worker = worker.replace("RESEARCH_MODULES", json.dumps(modules)).replace(
         "PYODIDE_VERSION",
         PYODIDE,
@@ -124,6 +138,7 @@ def package(
         worker=script,
         catalog=catalog,
         engines=modules,
+        accelerator=accelerator,
         pyodide=PYODIDE,
         bytes=sum((dest / name).stat().st_size for name in lazy),
     )

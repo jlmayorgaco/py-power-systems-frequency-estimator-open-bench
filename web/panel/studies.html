@@ -27,6 +27,18 @@
         <button id="start">Run study</button
         ><button id="stop" hidden>Cancel</button>
     </div>
+    <div id="acceleration" hidden>
+        <label
+            ><input type="checkbox" id="accelerate" /> Use accelerated kernels
+            (experimental)</label
+        >
+        <p>
+            C++ in WebAssembly SIMD runs IpDFT and TFT. Prony, ESPRIT and
+            Koopman reuse identical observation histories. Uses separate saved
+            results. Export locally for comparison. Public submissions require
+            the reference engine.
+        </p>
+    </div>
     <details id="add-method" hidden>
         <summary>Compare your own Wasm estimator</summary>
         <label

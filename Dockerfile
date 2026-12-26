@@ -18,6 +18,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     python -m pip wheel --wheel-dir /wheels ".${EXTRAS:+[$EXTRAS]}"
 
 FROM builder AS dev
+RUN python scripts/build_native.py --panel233 --compiler g++
 COPY CITATION.cff CHANGELOG.md ./
 COPY legacy_sgsma/chamorro_case7_3ph.csv legacy_sgsma/
 COPY scripts/ scripts/

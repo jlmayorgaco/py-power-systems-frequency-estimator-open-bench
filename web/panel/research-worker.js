@@ -1,10 +1,10 @@
 /* Dedicated worker. Only distributor-pinned Python packages may be unpacked. */
+/* BLOCK_WRAPPER */
 const engines = RESEARCH_MODULES;
+const accelerator = PANEL_ACCELERATOR;
 const root = new URL("pyodide-PYODIDE_VERSION/", self.location.href).href;
-let python, mode;
-async function setup(kind) {
-    if (!Object.hasOwn(engines, kind)) throw Error("Unknown protocol");
-    const source = engines[kind];
+let python, mode, kernelId;
+async function verified(source) {
     const response = await fetch(source.file);
     if (!response.ok) throw Error("Study package unavailable");
     const bytes = await response.arrayBuffer();
@@ -13,6 +13,16 @@ async function setup(kind) {
         (v) => v.toString(16).padStart(2, "0"),
     ).join("");
     if (actual !== source.sha256) throw Error("Mismatched study package");
+    return bytes;
+}
+async function setup(kind, requested) {
+    if (!Object.hasOwn(engines, kind)) throw Error("Unknown protocol");
+    if (
+        requested &&
+        (kind !== "panel" || !accelerator || requested !== accelerator.sha256)
+    )
+        throw Error("Unexpected kernel identity");
+    const bytes = await verified(engines[kind]);
     importScripts(root + "pyodide.js");
     python = await loadPyodide({ indexURL: root });
     await python.loadPackage("numpy");
@@ -22,6 +32,16 @@ async function setup(kind) {
             ? "import runtime, json"
             : "import registry_runtime, json",
     );
+    if (requested) {
+        const run = await createPanel233(await verified(accelerator));
+        python.globals.set("block_kernel", (method, voltage, config) =>
+            run(method, voltage.toJs(), config.toJs()),
+        );
+        python.runPython("filters=runtime.compiled_filters(block_kernel)");
+    } else {
+        python.runPython("filters=None");
+    }
+    kernelId = requested;
     mode = kind;
 }
 async function custom(file, expected) {
@@ -68,8 +88,9 @@ async function custom(file, expected) {
 self.onmessage = async ({ data }) => {
     try {
         const { kind, id, block, methods, plot } = data;
-        if (!python) await setup(kind);
-        if (mode !== kind) throw Error("Protocol changed");
+        if (!python) await setup(kind, data.kernel);
+        if (mode !== kind || data.kernel !== kernelId)
+            throw Error("Protocol changed");
         for (const [key, path, max] of [
             ["playback", "/tmp/case7.csv", 45_000_000],
             ["weights", "/tmp/pi-gru.npz", 1_000_000],
@@ -102,7 +123,7 @@ self.onmessage = async ({ data }) => {
         }
         const raw = python.runPython(
             kind === "panel"
-                ? "runtime.run(case_id, block_id, progress, show_plot, json.loads(custom_json))"
+                ? "runtime.run(case_id, block_id, progress, show_plot, json.loads(custom_json), filters)"
                 : "registry_runtime.run(case_id, block_id, json.loads(selected_json), playback_path)",
         );
         self.postMessage({ result: JSON.parse(raw) });
