@@ -9,8 +9,10 @@ from openfreqbench.io.physical import (
     PhysicalRecord,
     ReferenceKind,
     comparison_kind,
+    frequency_report,
     load_record,
     save_record,
+    score_frequency,
     validate,
 )
 
@@ -107,3 +109,119 @@ def test_digest_detects_tamper(tmp_path):
     np.savez(p, **arrays)
     with pytest.raises(ValueError, match="digest"):
         load_record(p)
+
+
+@pytest.mark.parametrize(
+    ("dtype", "value", "target", "expected"),
+    [
+        (np.int8, 80, 60, 20),
+        (np.int8, 120, -120, 240),
+        (np.float16, 1000, 60, 940),
+        (np.float32, 1e25, 0, 1e25),
+        (np.float64, 1e308, 0, 1e308),
+        (np.float64, 60, 60, 0),
+    ],
+)
+def test_rmse_does_not_wrap_before_averaging(dtype, value, target, expected):
+    r = replace(fixture(Domain.ABC), reference=np.full(5, target, dtype=dtype))
+    result = score_frequency(
+        r,
+        r.time,
+        np.full(5, value, dtype=dtype),
+        comparison="target_error",
+    )
+    assert result["n"] == 5
+    assert result["rmse_hz"] == pytest.approx(expected)
+
+
+def test_nonrepresentable_difference_fails_explicitly():
+    r = replace(fixture(Domain.ABC), reference=np.full(5, -1e308))
+    with pytest.raises(ValueError, match="float64"):
+        score_frequency(r, r.time, np.full(5, 1e308), comparison="target_error")
+
+
+def test_provenance_round_trip_and_joint_mask(tmp_path):
+    import json
+
+    r = replace(
+        fixture(Domain.RECONSTRUCTED),
+        valid=np.array([False, True, True, True, True]),
+    )
+    save_record(tmp_path / "record.npz", r)
+    r = load_record(tmp_path / "record.npz")
+    y = np.array([0, 63, 56, np.nan, 0])
+    mask = np.array([True, True, True, True, False])
+    report = frequency_report(
+        r,
+        r.time,
+        y,
+        comparison="target_error",
+        valid=mask,
+        simulator_elapsed_s=0.7,
+        estimator_elapsed_s=0.03,
+    )
+    saved = json.loads(json.dumps(report, allow_nan=False))
+    assert saved["input"]["transformations"] == ["phasor reconstruction"]
+    assert saved["input"]["domain"] == "reconstructed"
+    assert saved["simulator_elapsed_s"] == 0.7
+    assert saved["estimator_elapsed_s"] == 0.03
+    assert saved["expected"] == 5 and saved["score"]["n"] == 2
+    assert saved["score"]["rmse_hz"] == pytest.approx(np.sqrt(12.5))
+    with pytest.raises(ValueError, match="unsupported"):
+        frequency_report(r, r.time, y, comparison="accuracy")
+    with pytest.raises(ValueError, match="mask"):
+        score_frequency(
+            r,
+            r.time,
+            y,
+            comparison="target_error",
+            valid=np.ma.array(mask),
+        )
+    with pytest.raises(ValueError, match="mask"):
+        validate(replace(r, reference=np.ma.array(r.reference)))
+
+
+@pytest.mark.parametrize("elapsed", [-1, True, np.nan, np.inf, 10**400, -(10**400)])
+def test_physical_report_rejects_invalid_wall_time(elapsed):
+    r = fixture(Domain.ABC)
+    with pytest.raises(ValueError, match="Elapsed"):
+        frequency_report(
+            r,
+            r.time,
+            r.reference,
+            comparison="target_error",
+            simulator_elapsed_s=elapsed,
+        )
+
+
+@pytest.mark.parametrize("source", ["  ", "A" * 64, "a" * 64 + " "])
+def test_independent_reference_requires_distinct_source(source):
+    r = fixture(Domain.ABC)
+    meta = replace(
+        r.metadata,
+        reference_kind=ReferenceKind.INDEPENDENT,
+        reference_source=source,
+    )
+    with pytest.raises(ValueError):
+        comparison_kind(replace(r, metadata=meta))
+
+
+def test_fractions_of_one_tick_do_not_round_to_a_valid_clock():
+    r = fixture(Domain.ABC)
+    axis = np.arange(5) * 1e-8
+    with pytest.raises(ValueError, match="cadence"):
+        validate(replace(r, time=axis, reference_time=axis))
+
+
+def test_lossy_integer_cast_cannot_turn_error_into_zero():
+    r = replace(fixture(Domain.ABC), reference=np.full(5, 2**53))
+    with pytest.raises(ValueError, match="exact"):
+        score_frequency(r, r.time, np.full(5, 2**53 + 1), comparison="target_error")
+
+
+def test_report_encodes_numpy_metadata_as_native_scalars():
+    r = fixture(Domain.ABC)
+    r = replace(r, metadata=replace(r.metadata, nominal_hz=np.float32(60.0)))
+    result = frequency_report(r, r.time, r.reference, comparison="target_error")
+    assert type(result["input"]["nominal_hz"]) is float
+    assert result["estimator_elapsed_s"] is None
