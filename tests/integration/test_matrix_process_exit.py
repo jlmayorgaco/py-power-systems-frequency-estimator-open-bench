@@ -37,7 +37,10 @@ matrix.evaluate_matrix(plan, checkpoint=root, weights=root.parent/"missing.pt")
 """
 
 
-def test_process_exit_during_checkpoint_does_not_publish_partial_group(tmp_path: Path):
+def test_process_exit_during_checkpoint_does_not_publish_partial_group(
+    tmp_path: Path,
+    monkeypatch,
+):
     """Exercise real on-disk residue without unwinding Python context managers."""
     root = tmp_path / "restart"
     missing = tmp_path / "missing.pt"
@@ -62,7 +65,16 @@ def test_process_exit_during_checkpoint_does_not_publish_partial_group(tmp_path:
         3,
     )
     expected = matrix.evaluate_matrix(plan, weights=missing)
+    submitted = []
+    real_submit = matrix.ProcessPoolExecutor.submit
+
+    def record_task(pool, fn, task):
+        submitted.append(task.seed)
+        return real_submit(pool, fn, task)
+
+    monkeypatch.setattr(matrix.ProcessPoolExecutor, "submit", record_task)
     resumed = matrix.evaluate_matrix(plan, workers=2, checkpoint=root, weights=missing)
+    assert submitted == [434, 435]
     assert len(resumed) == 6
     assert resumed == expected
     assert published[0].read_bytes() == initial
