@@ -128,3 +128,35 @@ def test_committed_recipe_names_are_registered(path):
     cfg = load_config(path)
     assert cfg.scenarios and cfg.estimators
     assert unknown_names(cfg) == []
+
+
+@pytest.mark.parametrize("path", RECIPES, ids=lambda p: p.name)
+def test_committed_recipe_scenarios_build(path):
+    """Validate declared scenario parameters through the real scenario builders."""
+    cfg = load_config(path)
+    for scenario in cfg.scenarios:
+        built = ScenarioRegistry.get(scenario.id)(**scenario.params).build()
+        assert built.state.v.ndim == 2
+        assert built.state.v.shape[0] == built.state.t.size
+
+
+def test_q1_recipe_smokes_all_scenarios(tmp_path):
+    """Exercise the repaired Q1 parameters through the actual smoke runner."""
+    cfg = load_config(EXAMPLES / "q1_benchmark.yaml")
+    noise = next(s for s in cfg.scenarios if s.id == "G1_E2_Gaussian_Noise")
+    assert noise.params["noise_sigma"] == pytest.approx(10 ** (-40 / 20) / 2**0.5)
+    cfg.benchmark.name = "q1_recipe_smoke"
+    cfg.benchmark.n_runs = 1
+    cfg.benchmark.n_tune_eval = 1
+    cfg.benchmark.plots = False
+    cfg.estimators = [EstimatorCfg(id="ZeroCrossing")]
+    recipe = tmp_path / "q1-smoke.yaml"
+    recipe.write_text(cfg.model_dump_json(indent=2), encoding="utf-8")
+    out = tmp_path / "q1-output"
+
+    result = _smoke(recipe, out)
+
+    assert result.exit_code == 0, result.output
+    assert len(list(out.glob("q1_recipe_smoke/*/reports/*/*/report.json"))) == len(
+        cfg.scenarios,
+    )
