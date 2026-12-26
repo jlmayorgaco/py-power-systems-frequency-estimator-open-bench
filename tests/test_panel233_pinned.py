@@ -11,6 +11,7 @@ from scripts.build_studies import panel_zip
 
 ROOT = Path(__file__).resolve().parents[1]
 
+
 def _isolated(tmp_path: Path, body: str, timeout: int = 110) -> str:
     archive = tmp_path / "panel.zip"
     panel_zip(archive)
@@ -30,6 +31,14 @@ def _isolated(tmp_path: Path, body: str, timeout: int = 110) -> str:
     result = subprocess.run(
         [sys.executable, "-c", script, str(archive)],
         cwd=ROOT,
+        env={
+            **os.environ,
+            "OMP_NUM_THREADS": "1",
+            "OPENBLAS_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1",
+            "VECLIB_MAXIMUM_THREADS": "1",
+            "BLIS_NUM_THREADS": "1",
+        },
         capture_output=True,
         text=True,
         timeout=timeout,
