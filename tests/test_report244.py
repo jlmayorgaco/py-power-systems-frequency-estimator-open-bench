@@ -1,13 +1,14 @@
 """Negative controls for the paired #244 timing and scientific gate."""
 
 from copy import deepcopy
+from importlib import import_module
 
 import numpy as np
 import pytest
 
 pytest.importorskip("numba")
-from scripts import report244  # noqa: E402
-from scripts.subspace_pairs244 import check  # noqa: E402
+report244 = import_module("scripts.report244")
+check = import_module("scripts.subspace_pairs244").check
 
 
 def test_same_timing_inventory_cannot_stand_in_for_a_backend():

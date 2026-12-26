@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from importlib import import_module
 
 import numpy as np
 import pytest
@@ -10,10 +11,8 @@ import pytest
 from openfreqbench.application.panel_signals import generate
 
 pytest.importorskip("numba")
-from scripts import (  # noqa: E402
-    subspace244 as fast,
-    subspace_backend244 as engine,
-)
+fast = import_module("scripts.subspace244")
+engine = import_module("scripts.subspace_backend244")
 
 
 @pytest.mark.parametrize("carrier", [200, 1000])
