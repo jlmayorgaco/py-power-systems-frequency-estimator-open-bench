@@ -3,16 +3,13 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import subprocess
+import sys
 import textwrap
 
 import pytest
 from scripts.build_studies import panel_zip
 
 ROOT = Path(__file__).resolve().parents[1]
-PYTHON = Path(
-    r"C:/Users/walla/.codex/worktrees/ofb-relaunch/py-power-systems-frequency-estimator-open-bench/.venv-ofb/Scripts/python.exe",
-)
-
 
 def _isolated(tmp_path: Path, body: str, timeout: int = 110) -> str:
     archive = tmp_path / "panel.zip"
@@ -31,7 +28,7 @@ def _isolated(tmp_path: Path, body: str, timeout: int = 110) -> str:
         + textwrap.dedent(body)
     )
     result = subprocess.run(
-        [str(PYTHON), "-c", script, str(archive)],
+        [sys.executable, "-c", script, str(archive)],
         cwd=ROOT,
         capture_output=True,
         text=True,
