@@ -413,7 +413,16 @@ def test_reports_name_the_policy(
 def test_saved_tables_match_the_code() -> None:
     """Recompute three fast methods. Winners there do not depend on rounding."""
     rows = study.evaluate(["FFTPeak", "Goertzel", "IpDFT"], jobs=1, both=True)
-    assert study.check(EVIDENCE, study.tables(rows)) == 0
+    assert study.check(EVIDENCE, study.tables(rows, historical_windows=True)) == 0
+
+
+def test_current_selection_report_does_not_score_startup():
+    params = {"window_size": 1024}
+    current = study._reported("tone", "FFTPeak", params)
+    archived = study._reported("tone", "FFTPeak", params, historical_windows=True)
+    assert current[0] == archived[0]
+    assert current[1] is None
+    assert archived[1] is not None and archived[1] > 0
 
 
 def test_saved_tables_cover_every_method_with_a_grid() -> None:

@@ -1,5 +1,7 @@
 # Selección de candidatos en `ofb smoke` · #314
 
+> **Lectura histórica.** Esta página conserva las tablas anteriores a #332. Sus columnas de RMSE dinámico incluían el arranque, incluso sin evento. La opción `--historical-windows` reconstruye esas columnas desde las trazas solo para verificar las tablas guardadas. Los informes nuevos excluyen el arranque. En un tono sin evento la métrica dinámica queda sin valor. Para reproducir la rejilla y todos los resultados originales, incluida la arquitectura de PI_GRU, se necesita la revisión `2a195e6`.
+
 La sintonía ordena los candidatos por RMSE sobre todo el registro, midan o no. En un tono nominal, un candidato que devuelve la frecuencia nominal obtiene 0,0 y gana ([#308](SMOKE308.md)). La política opcional `measured-support-v1` descarta a los dos candidatos que ganaban así, `FFTPeak` de 64 muestras y `DynamicPhasor` de orden 0. No impide todas las sustituciones ([huecos](#lo-que-no-detecta)). El valor predeterminado `legacy-v1` conserva la selección anterior.
 
 ```yaml
@@ -168,7 +170,7 @@ Por eso `Baseline_Passthrough` obtiene `RMSE_HZ` 0 en el escalón y la rampa de 
 
 ```sh
 python -m scripts.selection314 run CARPETA --jobs 18
-python -m scripts.selection314 run docs/next/evidencia --check --methods FFTPeak Goertzel IpDFT
+python -m scripts.selection314 run docs/next/evidencia --check --historical-windows --methods FFTPeak Goertzel IpDFT
 python -m pytest tests/unit/tuning/test_selection_policy.py
 ```
 

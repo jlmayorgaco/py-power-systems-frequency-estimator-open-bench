@@ -180,12 +180,42 @@ def _nominal_share(case: str, method: str, params: Row) -> float:
     return float(np.mean(f_hat[WARM_UP:] == 60.0))
 
 
-def _reported(case: str, method: str, params: Row) -> tuple[Any, Any]:
+def _reported(
+    case: str,
+    method: str,
+    params: Row,
+    *,
+    historical_windows: bool = False,
+) -> tuple[Any, Any]:
     """RMSE_HZ and DYN_RMSE_HZ of the trial that follows tuning."""
     scenario, estimator = _build(case, method)
     estimator.set_params(**params)
     metrics = TraceRunner(MetricConfig(fs_hz=CASES["fs_hz"])).run(scenario, estimator)
-    return tuple(metrics.metrics[k]["value"] for k in ("RMSE_HZ", "DYN_RMSE_HZ"))
+    steady = metrics.metrics["RMSE_HZ"]["value"]
+    if not historical_windows:
+        return steady, metrics.metrics["DYN_RMSE_HZ"]["value"]
+    # Only the archived #314 table included startup in the dynamic window.
+    # Reconstruct it directly from the trace, without changing the scorer.
+    latency = max(0, int(metrics.latency_samples))
+    n = min(len(metrics.f_hat), len(metrics.f_true))
+    if n - latency <= WARM_UP + 2:
+        return steady, None
+    error = metrics.f_hat[latency:n] - metrics.f_true[: n - latency]
+    selected = np.arange(len(error)) < WARM_UP
+    if case == "step":
+        # The pinned 1 s record steps at 0.5 s. Pre-roll is 250 ms.
+        changes = np.flatnonzero(np.abs(metrics.f_true - metrics.f_true[0]) > 0.005)
+        if (
+            not changes.size
+            or changes[0] != CASES["fs_hz"] // 2
+            or len(metrics.f_true) != CASES["fs_hz"]
+        ):
+            raise ValueError("Unexpected selection-314 step")
+        selected[int(0.25 * CASES["fs_hz"]) :] = True
+    elif case not in ("tone", "long_tone"):
+        raise ValueError("No historical window registered for this case")
+    finite = error[selected & np.isfinite(error)]
+    return steady, float(np.sqrt(np.mean(finite**2))) if finite.size else None
 
 
 def _cell(value: Any) -> str:
@@ -198,7 +228,11 @@ def _cell(value: Any) -> str:
     return str(value)
 
 
-def tables(rows: list[Row]) -> dict[str, list[dict[str, str]]]:
+def tables(
+    rows: list[Row],
+    *,
+    historical_windows: bool = False,
+) -> dict[str, list[dict[str, str]]]:
     summary, times, rejected = [], [], []
     for (case, method), found in itertools.groupby(
         rows,
@@ -224,7 +258,12 @@ def tables(rows: list[Row]) -> dict[str, list[dict[str, str]]]:
             )
             reported: tuple[Any, Any] = (None, None)
             if winner:
-                reported = _reported(case, method, winner["params"])
+                reported = _reported(
+                    case,
+                    method,
+                    winner["params"],
+                    historical_windows=historical_windows,
+                )
             line[f"{label}_rmse_hz"], line[f"{label}_dyn_rmse_hz"] = reported
         legacy, measured = winners["legacy"], winners["measured"]
         if measured is None:
@@ -432,6 +471,11 @@ def main() -> None:
     run_parser = sub.add_parser("run")
     run_parser.add_argument("out", type=Path)
     run_parser.add_argument("--check", action="store_true")
+    run_parser.add_argument(
+        "--historical-windows",
+        action="store_true",
+        help="Reconstruct pre-332 dynamic RMSE only for the stored selection-314 tables.",
+    )
     legacy_parser = sub.add_parser("legacy")
     legacy_parser.add_argument("out", type=Path)
     for item in (run_parser, legacy_parser):
@@ -455,6 +499,8 @@ def main() -> None:
     if args.mode == "recipe":
         recipe(args.out)
         return
+    if args.mode == "run" and args.historical_windows and not args.check:
+        parser.error("--historical-windows requires --check")
     rows = evaluate(args.methods, args.jobs, both=args.mode == "run")
     if args.mode == "legacy":
         for row in rows:
@@ -463,7 +509,7 @@ def main() -> None:
         args.out.write_text(json.dumps(rows, indent=0), encoding="utf-8")
         print(f"{len(rows)} candidates")
         return
-    new = tables(rows)
+    new = tables(rows, historical_windows=args.historical_windows)
     if args.check:
         different = check(args.out, new)
         print(f"{different} rows differ")
