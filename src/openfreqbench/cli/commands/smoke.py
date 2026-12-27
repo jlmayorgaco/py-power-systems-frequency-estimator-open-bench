@@ -66,7 +66,7 @@ from openfreqbench.runners.smoke_benchmark import (
     SmokeBenchmarkRunner,
     SmokeResult,
 )
-from openfreqbench.tuning.selection import LEGACY_POLICY
+from openfreqbench.tuning.selection import BOUNDED_POLICY, LEGACY_POLICY
 
 console = Console()
 
@@ -133,6 +133,13 @@ def smoke_cmd(
     no_plots: Annotated[
         bool,
         typer.Option("--no-plots", help="Skip figure generation."),
+    ] = False,
+    dynamic: Annotated[
+        bool,
+        typer.Option(
+            "--dynamic",
+            help="Also show DYN_RMSE_HZ, the error in the event window.",
+        ),
     ] = False,
 ) -> None:
     """Run a smoke benchmark: grid-search tuning + Monte Carlo per pair."""
@@ -270,7 +277,7 @@ def smoke_cmd(
     )
 
     # ── Rich summary table ─────────────────────────────────────────────────────
-    _print_table(result)
+    _print_table(result, dynamic=dynamic)
 
     # ── Figures ───────────────────────────────────────────────────────────────
     do_plots = not no_plots and (cfg.benchmark.plots or True)
@@ -305,7 +312,13 @@ def _has_tuning_problem(pair: PairResult) -> bool:
 
 
 def _schema_version(pairs: list[PairResult]) -> str:
-    """2.3 marks a repeated scenario, 2.2 a selection policy, 2.1 failures."""
+    """Highest version that applies to any pair; the lower fields are kept.
+
+    2.4 marks "measured-support-v2", 2.3 a repeated scenario, 2.2
+    "measured-support-v1", 2.1 the failure fields, and 2.0 none of these.
+    """
+    if any(p.tuning.selection_policy == BOUNDED_POLICY for p in pairs):
+        return "2.4"
     if any(p.scenario_entry != p.scenario_id for p in pairs):
         return "2.3"
     if any(p.tuning.selection_policy != LEGACY_POLICY for p in pairs):
@@ -349,6 +362,8 @@ def _build_pair_report(
     if pair.tuning.selection_policy != LEGACY_POLICY:
         tuning["selection_policy"] = pair.tuning.selection_policy
         tuning["best_coverage"] = pair.tuning.best_coverage
+    if pair.tuning.selection_policy == BOUNDED_POLICY:
+        tuning["warm_up_samples"] = pair.tuning.warm_up_samples
 
     report = {
         "schema_version": _schema_version([pair]),
@@ -420,7 +435,7 @@ def _build_summary(
     }
 
 
-def _print_table(result: SmokeResult) -> None:
+def _print_table(result: SmokeResult, *, dynamic: bool = False) -> None:
     tbl = Table(
         "Scenario",
         "Estimator",
@@ -430,6 +445,8 @@ def _print_table(result: SmokeResult) -> None:
         "CoV",
         "Time/samp [us]",
     )
+    if dynamic:
+        tbl.add_column("DYN RMSE [mHz]\nmean/median/max")
     for pair in result.pairs:
         agg = pair.aggregated
         rmse_blk = agg.get("RMSE_HZ", {})
@@ -450,6 +467,13 @@ def _print_table(result: SmokeResult) -> None:
         cov = _blk(rmse_blk, "cov")
         tps = _blk(tps_blk, "mean")
 
+        extra = []
+        if dynamic:
+            block = agg.get("DYN_RMSE_HZ", {})
+            values = [_blk(block, k) * 1e3 for k in ("mean", "median", "max")]
+            missing = all(v != v for v in values)
+            extra = ["no value" if missing else "/".join(map(_f, values))]
+
         tbl.add_row(
             pair.scenario_entry,
             pair.method_id,
@@ -458,6 +482,7 @@ def _print_table(result: SmokeResult) -> None:
             f"[{_f(lo_mhz)}, {_f(hi_mhz)}]",
             _f(cov, ".4f"),
             _f(tps),
+            *extra,
         )
     console.print(tbl)
     for pair in result.pairs:

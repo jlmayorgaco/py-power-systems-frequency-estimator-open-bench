@@ -24,7 +24,11 @@ class BenchmarkMeta(BaseModel):
     plots: bool = False
     n_tune_eval: int = Field(default=5, ge=1)  # seeds used during grid-search
     # How `ofb smoke` ranks tuning candidates; see tuning.selection.
-    selection_policy: Literal["legacy-v1", "measured-support-v1"] = "legacy-v1"
+    selection_policy: Literal[
+        "legacy-v1",
+        "measured-support-v1",
+        "measured-support-v2",
+    ] = "legacy-v1"
 
 
 class MCPerturbSpec(BaseModel):

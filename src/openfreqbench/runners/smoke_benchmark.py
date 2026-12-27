@@ -43,7 +43,11 @@ from openfreqbench.scenarios._base import ScenarioBase
 from openfreqbench.stats.aggregate import aggregate_monte_carlo
 from openfreqbench.tuning.models import TuningFailure
 from openfreqbench.tuning.selection import (
+    BOUNDED_POLICY,
     LEGACY_POLICY,
+    MAXIMUM_HOLD_S,
+    MINIMUM_SCORED_S,
+    longest_window,
     require_coverage,
     require_response,
     trace_support,
@@ -73,6 +77,9 @@ class TuningResult:
     selection_policy: str = LEGACY_POLICY
     # Lowest coverage of the winner over the tuning seeds; None under legacy-v1.
     best_coverage: float | None = None
+    # Warm-up shared by every candidate, in samples; None unless the policy is
+    # "measured-support-v2" and a record was built.
+    warm_up_samples: int | None = None
 
     @property
     def n_failed_trials(self) -> int:
@@ -166,10 +173,14 @@ def _grid_search(
 
     ``selection_policy`` "measured-support-v1" scores the supported samples of
     ``update()``. It also fails a candidate that covers too little of the record
-    (stage ``support``) or ignores the input (stage ``probe``). See
+    (stage ``support``) or ignores the input (stage ``probe``).
+    "measured-support-v2" also limits how long a held value counts, and starts
+    every candidate after the longest window of the grid. ``no_window`` then also
+    covers a record with less than ``MINIMUM_SCORED_S`` left. See
     ``tuning.selection``.
     """
     measured = uses_measured_support(selection_policy)
+    bounded = selection_policy == BOUNDED_POLICY
     definitions = estimator.tuning_ranges()
     n_candidates = 0
 
@@ -198,6 +209,8 @@ def _grid_search(
     original_cfg = estimator._params.copy()
     best_cfg = original_cfg
     best_coverage: float | None = None
+    warm_up_samples: int | None = None
+    max_hold: int | None = None
     failures: list[TuningFailure] = []
     method_id = getattr(estimator, "NAME", type(estimator).__name__)
 
@@ -214,6 +227,7 @@ def _grid_search(
             status=status,
             error=error,
             selection_policy=selection_policy,
+            warm_up_samples=warm_up_samples,
         )
 
     def _pair_error(stage: str, exc: Exception, seed: int) -> TuningFailure:
@@ -253,10 +267,21 @@ def _grid_search(
             TuningFailure.from_exception(method_id, {}, "configure", empty),
         )
 
+    longest = 0
+    if bounded:
+        longest = longest_window(
+            estimator,
+            (dict(zip(param_names, vals)) for vals in combos),
+            lambda: _inject_fs_hint(estimator, scenario),
+        )
+
     for vals in combos:
         cfg_candidate = dict(zip(param_names, vals))
         try:
             estimator.set_params(**cfg_candidate)
+            if bounded:  # fail here if the declared window cannot be read
+                _inject_fs_hint(estimator, scenario)
+                int(estimator.latency_samples)
         except Exception as exc:
             _record(cfg_candidate, "configure", exc)
             continue
@@ -279,23 +304,33 @@ def _grid_search(
                 return _abandon("scenario_failed", _pair_error("build", exc, seed))
             wu = int(max(0.0, cfg.warm_up_s) * waveform.state.fs_hz)
             n_true = len(waveform.f_true)
-            if n_true <= wu + 2:
-                short = ValueError(
-                    f"No samples to score: {n_true} samples, {wu} of warm-up",
-                )
+            minimum = 3
+            if bounded:
+                fs_hz = waveform.state.fs_hz
+                wu = warm_up_samples = max(wu, longest)
+                max_hold = round(MAXIMUM_HOLD_S * fs_hz)
+                minimum = max(minimum, round(MINIMUM_SCORED_S * fs_hz))
+            if n_true < wu + minimum:
+                message = f"No samples to score: {n_true} samples, {wu} of warm-up"
+                if bounded:
+                    message += (
+                        f", at least {minimum} needed after the longest window of "
+                        "the grid. Use a longer record"
+                    )
+                short = ValueError(message)
                 return _abandon("no_window", _pair_error("window", short, seed))
             stage = "run"
             try:
                 _inject_fs_hint(estimator, scenario)
                 voltage = estimator_voltage(estimator, waveform.v)
                 if measured:
-                    trace = trace_support(estimator, voltage)
+                    trace = trace_support(estimator, voltage, max_hold)
                     f_hat = trace.f_hat
                     stage = "support"
-                    coverages.append(require_coverage(trace, wu))
+                    coverages.append(require_coverage(trace, wu, max_hold))
                     if i == 0:
                         stage = "probe"
-                        require_response(estimator, voltage, trace, wu)
+                        require_response(estimator, voltage, trace, wu, max_hold)
                 else:
                     f_hat = estimator.run(voltage)
                 stage = "metric"
@@ -335,6 +370,7 @@ def _grid_search(
         failures=tuple(failures),
         selection_policy=selection_policy,
         best_coverage=best_coverage,
+        warm_up_samples=warm_up_samples,
     )
 
 
