@@ -1,11 +1,16 @@
-"""Every opt-in policy must enter the artifact identity and the reports (#346).
+"""Where each opt-in policy shows up: identity hash and reports (#346).
 
-``ofb run`` is the path with an artifact identity. ``ofb smoke`` writes reports
-without one, which the expected failure at the end records.
+``ofb run`` hashes the recipe's ``params`` text, so these tests show that a
+policy written in a recipe is hashed and reported. They do not show that a
+policy is a distinct identity: any key changes that hash, resume ignores it and
+``ofb smoke`` has no identity. Tests named ``..._today`` characterize those
+gaps.
 """
 
 from __future__ import annotations
 
+import ast
+import inspect
 import json
 from pathlib import Path
 import re
@@ -22,6 +27,7 @@ from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
 from openfreqbench.estimators.common.types import TuningParam, TuningSpec
 from openfreqbench.io.artifact_store import ArtifactStore
 from openfreqbench.metrics.frequency import MetricConfig
+from openfreqbench.runners.policy_defaults import ESTIMATOR_POLICY_DEFAULTS
 from openfreqbench.runners.smoke_benchmark import SmokeBenchmarkRunner
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "openfreqbench"
@@ -53,15 +59,165 @@ ESTIMATOR_POLICIES = [
 IDS = [f"{name}-{key}-{value}" for name, key, value, _ in ESTIMATOR_POLICIES]
 
 
-def test_the_table_lists_every_policy_in_the_source() -> None:
-    """A new policy key or versioned value must be added to the table above.
+def _policy_reads(tree: ast.AST, constants: dict, helpers: dict) -> dict:
+    """``{key: (defaults, values)}`` for the ``*_policy`` settings ``tree`` uses.
 
-    ``selection_policy`` belongs to the recipe's benchmark block and is tested
-    separately. ``output-freshness-v1`` is not listed: it is the schema of a
-    separate collector (``adapters.freshness``), no recipe can select it and no
-    runner writes it to an artifact.
+    A key is read with ``.get``, a subscript, ``in``, or a module-level helper.
+    A value is a literal or string constant compared with the read, or with a
+    name it was assigned to. It does not follow other forms, such as a lookup
+    table.
     """
-    folders = ("estimators", "tuning", "core", "runners", "application", "cli")
+    reads: dict[str, tuple[set, set]] = {}
+    named: dict[str, str] = {}
+
+    def entry(key: str) -> tuple[set, set]:
+        return reads.setdefault(key, (set(), set()))
+
+    def text(node: ast.AST) -> str | None:
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            return node.value
+        return constants.get(node.id) if isinstance(node, ast.Name) else None
+
+    def name_of(node: ast.AST) -> str | None:
+        return getattr(node, "attr", None) or getattr(node, "id", None)
+
+    def key_of(node: ast.AST) -> str | None:
+        if isinstance(node, ast.Subscript):
+            key = text(node.slice)
+        elif isinstance(node, ast.Call) and name_of(node.func) in helpers:
+            for key, (defaults, values) in helpers[name_of(node.func)].items():
+                entry(key)[0].update(defaults)
+                entry(key)[1].update(values)
+            return key
+        elif isinstance(node, ast.Call) and name_of(node.func) == "str" and node.args:
+            return key_of(node.args[0])
+        elif isinstance(node, ast.Call) and name_of(node.func) == "get" and node.args:
+            key = text(node.args[0])
+            if key and key.endswith("_policy") and len(node.args) > 1:
+                entry(key)[0].add(text(node.args[1]))
+        else:
+            return None
+        if key and key.endswith("_policy"):
+            entry(key)
+            return key
+        return None
+
+    nodes = sorted(
+        (n for n in ast.walk(tree) if hasattr(n, "lineno")),
+        key=lambda n: (n.lineno, n.col_offset),
+    )
+    for node in nodes:
+        key_of(node)
+    for node in nodes:
+        if isinstance(node, ast.Assign) and (key := key_of(node.value)):
+            named.update({name_of(t): key for t in node.targets if name_of(t)})
+        if not isinstance(node, ast.Compare):
+            continue
+        left, right = node.left, node.comparators[0]
+        if (literal := text(left)) and literal.endswith("_policy"):
+            entry(literal)
+            continue
+        name = name_of(left) or ""
+        key = key_of(left) or named.get(name)
+        if key is None and "policy" in name:
+            assert len(reads) == 1, f"cannot tell which policy {name!r} holds"
+            key = next(iter(reads))
+        if key:
+            items = right.elts if isinstance(right, ast.Tuple) else [right]
+            entry(key)[1].update(v for v in map(text, items) if v)
+    return reads
+
+
+def _scan(extra: dict[str, str] | None = None) -> dict:
+    """``{(estimator, key): (default, values)}`` from each estimator's modules.
+
+    ``extra`` appends source to an estimator's module, to test the scanner.
+    """
+    trees = [
+        ast.parse(path.read_text(encoding="utf-8"))
+        for path in (SRC / "estimators").rglob("*.py")
+    ]
+    constants = {
+        node.targets[0].id: node.value.value
+        for tree in trees
+        for node in tree.body
+        if isinstance(node, ast.Assign)
+        and isinstance(node.targets[0], ast.Name)
+        and isinstance(node.value, ast.Constant)
+        and isinstance(node.value.value, str)
+    }
+    helpers = {
+        node.name: found
+        for tree in trees
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef)
+        and (found := _policy_reads(node, constants, {}))
+    }
+    result = {}
+    for name in EstimatorRegistry.list_names():
+        modules = dict.fromkeys(
+            inspect.getmodule(cls)
+            for cls in EstimatorRegistry.get(name).__mro__
+            if cls.__module__.startswith("openfreqbench.estimators.")
+            and not cls.__module__.endswith(".base")
+        )
+        source = "\n".join(inspect.getsource(module) for module in modules)
+        source += (extra or {}).get(name, "")
+        for key, (defaults, values) in _policy_reads(
+            ast.parse(source),
+            constants,
+            helpers,
+        ).items():
+            default = next(iter(defaults), None)
+            result[name, key] = (default, frozenset(values | defaults))
+    return result
+
+
+def _listed() -> dict:
+    """The table above in the shape of ``_scan``."""
+    rows: dict[tuple[str, str], tuple[str, set]] = {}
+    for name, key, value, default in ESTIMATOR_POLICIES:
+        rows.setdefault((name, key), (default, {default}))[1].add(value)
+    return {pair: (d, frozenset(v)) for pair, (d, v) in rows.items()}
+
+
+def test_the_table_lists_every_estimator_policy_in_the_source() -> None:
+    """A new estimator, key or value must be added to the table above."""
+    assert _scan() == _listed()
+    defaults = {pair: default for pair, (default, _) in _listed().items()}
+    assert defaults == ESTIMATOR_POLICY_DEFAULTS
+
+
+@pytest.mark.parametrize(
+    ("name", "addition"),
+    [
+        pytest.param(
+            "Hilbert_IF",
+            "\ndef f(c):\n    return c.get('validity_policy', 'legacy-v1') == 'in-band-v1'\n",
+            id="existing key on another estimator",
+        ),
+        pytest.param(
+            "Hilbert_IF",
+            "\ndef f(self):\n    return self._robust_policy == 'median9'\n",
+            id="new unversioned value",
+        ),
+        pytest.param(
+            "Hilbert_IF",
+            "\ndef f(c):\n    return c['gate_policy']\n",
+            id="new key read by subscript",
+        ),
+    ],
+)
+def test_the_scan_sees_an_unlisted_policy(name: str, addition: str) -> None:
+    assert _scan({name: addition}) != _listed()
+
+
+def test_the_only_other_policy_is_the_smoke_selection_rule() -> None:
+    """``output-freshness-v1`` is not listed: it is the schema of a separate
+    collector (``adapters.freshness``), no recipe can select it and no runner
+    writes it to an artifact.
+    """
+    folders = ("tuning", "core", "application", "cli")
     text = "\n".join(
         path.read_text(encoding="utf-8")
         for folder in folders
@@ -69,17 +225,7 @@ def test_the_table_lists_every_policy_in_the_source() -> None:
     )
     keys = set(re.findall(r"""get\(\s*["'](\w+_policy)["']""", text))
     keys |= set(re.findall(r"^\s*(\w+_policy): Literal", text, re.MULTILINE))
-    assert keys == {key for _, key, _, _ in ESTIMATOR_POLICIES} | {"selection_policy"}
-
-    models = "\n".join(
-        path.read_text(encoding="utf-8")
-        for folder in ("estimators", "tuning")
-        for path in (SRC / folder).rglob("*.py")
-    )
-    values = set(re.findall(r"""["']([a-z0-9]+(?:-[a-z0-9]+)*-v\d+)["']""", models))
-    listed = {v for row in ESTIMATOR_POLICIES for v in row[2:] if "-v" in v}
-    other = {"measured-support-v1", "tuning-protocol-v1"}
-    assert values == listed | other
+    assert keys == {"selection_policy"}
 
 
 def _run(tmp_path: Path, name: str, params: dict[str, Any]) -> dict[str, Any]:
@@ -126,7 +272,7 @@ def default_runs(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     ESTIMATOR_POLICIES,
     ids=IDS,
 )
-def test_run_identity_and_report_carry_the_policy(
+def test_run_hashes_the_recipe_text_and_reports_the_policy(
     tmp_path: Path,
     default_runs: dict[str, Any],
     name: str,
@@ -142,11 +288,94 @@ def test_run_identity_and_report_carry_the_policy(
     assert base["params"].get(key, default) == default
 
 
+def test_run_hashes_a_misspelt_key_too_today(
+    tmp_path: Path,
+    default_runs: dict[str, Any],
+) -> None:
+    """Characterization: the hash covers recipe text the estimator ignores."""
+    opted = _run(tmp_path / "run", "IpDFT", {"interpolation_polcy": "hann-v1"})
+    assert opted["cache_key"] != default_runs["IpDFT"]["cache_key"]
+    assert opted["params"]["interpolation_polcy"] == "hann-v1"
+
+
+def test_resume_keeps_the_result_of_the_earlier_policy_today(tmp_path: Path) -> None:
+    """Characterization of a known gap: resume matches names, not parameters."""
+    out = tmp_path / "out"
+    recipe = tmp_path / "recipe.yaml"
+    outputs = []
+    for params, flags in (
+        ({}, []),
+        ({"interpolation_policy": "hann-v1"}, ["--resume"]),
+    ):
+        config = {
+            "benchmark": {"name": "resume", "n_runs": 1},
+            "scenarios": [{"id": SCENARIO, "params": {"T_s": 0.3}}],
+            "estimators": [{"id": "IpDFT", "params": params}],
+            "metrics": {"fs_hz": 10_000, "f_nom": 60},
+        }
+        recipe.write_text(yaml.safe_dump(config), encoding="utf-8")
+        args = ["run", str(recipe), "-o", str(out), *flags]
+        result = CliRunner().invoke(app, args)
+        assert result.exit_code == 0, result.output
+        outputs.append(result.output)
+    assert "Skipping (checkpoint)" in outputs[1]
+    (report,) = out.glob("*/*/*_report.json")
+    assert (
+        "interpolation_policy"
+        not in json.loads(report.read_text("utf-8"))["method_params"]
+    )
+
+
+@pytest.mark.parametrize("command", ["run", "smoke"])
+def test_an_estimator_listed_twice_keeps_one_result_today(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    command: str,
+) -> None:
+    """Characterization of a known gap: the paths and keys omit the policy."""
+    _one_point_grid(monkeypatch, "Hilbert_IF")
+    out = tmp_path / "out"
+    config = {
+        "benchmark": {
+            "name": "twice",
+            "n_runs": 1,
+            "n_tune_eval": 1,
+            "output_dir": str(out),
+        },
+        "scenarios": [{"id": SCENARIO, "params": {"T_s": 0.6}}],
+        "estimators": [
+            {"id": "Hilbert_IF", "params": {}},
+            {"id": "Hilbert_IF", "params": {"robust_policy": "median5"}},
+        ],
+        "metrics": {"fs_hz": 10_000, "f_nom": 60},
+    }
+    recipe = tmp_path / "recipe.yaml"
+    recipe.write_text(yaml.safe_dump(config), encoding="utf-8")
+    flags = ["--no-plots"] if command == "smoke" else []
+    result = CliRunner().invoke(app, [command, str(recipe), *flags])
+    assert result.exit_code == 0, result.output
+    if command == "smoke":
+        (report,) = out.rglob("report.json")
+        policies = json.loads(report.read_text("utf-8"))["estimator_policies"]
+        assert policies == {"robust_policy": "median5"}
+    else:
+        checkpoint = json.loads((out / ".ofb_checkpoint.json").read_text("utf-8"))
+        assert len(checkpoint["completed"]) == 1
+
+
 def test_default_run_identity_is_unchanged(default_runs: dict[str, Any]) -> None:
     """Keys computed with main at 91e2018; 44136fa3 is the hash of an empty block."""
     scenario = "f19f3cb4"
     for name, run in default_runs.items():
         assert run["cache_key"] == f"v1__{SCENARIO}__{scenario}__{name}__44136fa3__0"
+
+
+def _one_point_grid(patch: pytest.MonkeyPatch, name: str) -> None:
+    grid = TuningSpec(
+        params=[TuningParam(name="fs", default=10_000.0, type="float", values=[1e4])],
+    )
+    cls = EstimatorRegistry.get(name)
+    patch.setattr(cls, "tuning_spec", classmethod(lambda _: grid))
 
 
 def _smoke(
@@ -162,12 +391,8 @@ def _smoke(
             "estimators": [{"id": name, "params": params}],
         },
     )
-    cls = EstimatorRegistry.get(name)
-    grid = TuningSpec(
-        params=[TuningParam(name="fs", default=10_000.0, type="float", values=[1e4])],
-    )
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(cls, "tuning_spec", classmethod(lambda _: grid))
+        _one_point_grid(patch, name)
         result = SmokeBenchmarkRunner(
             n_runs=1,
             n_tune_eval=1,
@@ -194,6 +419,36 @@ def test_smoke_reports_carry_the_policy(
     assert key not in report["tuning"]["best_params"]
     assert report["estimator_policies"] == {key: value}
     assert summary["estimator_policies"] == {key: value}
+
+
+@pytest.mark.parametrize("name", sorted({row[0] for row in ESTIMATOR_POLICIES}))
+def test_writing_the_defaults_out_leaves_smoke_reports_alone(name: str) -> None:
+    params = {key: default for n, key, _, default in ESTIMATOR_POLICIES if n == name}
+    report, summary, _ = _smoke(name, params)
+    assert "estimator_policies" not in report
+    assert "estimator_policies" not in summary
+
+
+def test_an_unknown_policy_key_is_not_reported_as_a_policy() -> None:
+    report, _, _ = _smoke("IpDFT", {"nonsense_policy": "x"})
+    assert "estimator_policies" not in report
+
+
+def test_example_recipes_name_only_listed_non_default_values() -> None:
+    """These are the recipes whose smoke reports gain ``estimator_policies``."""
+    named = {}
+    for path in sorted((SRC.parents[1] / "examples").rglob("*.yaml")):
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        for item in data.get("estimators") or [] if isinstance(data, dict) else []:
+            if not isinstance(item, dict):
+                continue
+            for key, value in (item.get("params") or {}).items():
+                if key.endswith("_policy"):
+                    named[path.name, item["id"], key] = value
+    assert named == {
+        ("hilbert-impulses.yaml", "Hilbert_IF", "robust_policy"): "median5",
+    }
+    assert ESTIMATOR_POLICY_DEFAULTS["Hilbert_IF", "robust_policy"] == "legacy"
 
 
 def test_default_smoke_reports_keep_their_fields() -> None:
@@ -236,6 +491,7 @@ def test_selection_policy_enters_the_smoke_reports() -> None:
 
 @pytest.mark.xfail(
     strict=True,
+    raises=AssertionError,
     reason="#346 gap: ofb smoke writes no artifact identity for any configuration",
 )
 def test_smoke_reports_carry_an_artifact_identity() -> None:

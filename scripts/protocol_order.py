@@ -5,16 +5,30 @@ Usage, from the repository root::
     python scripts/protocol_order.py PROTOCOL EVIDENCE [EVIDENCE ...]
         [--ref REF] [--branch BRANCH] [--repo OWNER/NAME]
 
-Commit order comes from the history of ``REF``: the commit that added the
-protocol must be a strict ancestor of every commit that added a file under an
-evidence path. With ``--branch`` the GitHub repository activity API also shows
-whether the protocol reached GitHub in an earlier push than the evidence.
+Three checks, from the history of ``REF`` and, with ``--branch``, from GitHub:
 
-Neither check shows when a program ran. Someone can measure first and commit
-the protocol before the results, and Git cannot tell. Commit dates are not
-used.
+commit order
+    The commit that added the protocol is a strict ancestor of every commit
+    that added a file under an evidence path.
+protocol text
+    The protocol at each of those commits and at ``REF`` is the one first
+    committed. An evidence commit that also edits it is a violation. Any other
+    change cannot be judged from history.
+separate push
+    Only with ``--branch``: on that branch, at the paths given, the repository
+    activity API shows the protocol in an earlier push than the evidence.
+    Without ``--branch`` GitHub is not consulted, and exit 0 says nothing about
+    what reached it.
 
-Exit code: 0 every requested check is established, 1 one is violated, 2 one
+Not seen: when a program ran or what was tried before the protocol; evidence
+pushed on another branch or kept at another path; history that was rewritten
+or squashed before ``REF``; a file moved and so heavily rewritten in one commit
+that Git reports no rename (it is dated at the move, and a note says that the
+commit also removed files); a change to an evidence file after it was added (a
+note lists those commits). A push record that no longer reaches back to the
+branch's creation can show two pushes as one. Commit dates are not used.
+
+Exit code: 0 every check that ran is established, 1 one is violated, 2 one
 cannot be established.
 """
 
@@ -41,12 +55,13 @@ class Verdict:
 @dataclass(frozen=True)
 class Report:
     order: Verdict
+    text: Verdict
     push: Verdict
     notes: tuple[str, ...] = ()
 
     @property
     def exit_code(self) -> int:
-        found = {self.order.status, self.push.status}
+        found = {self.order.status, self.text.status, self.push.status}
         return 1 if VIOLATED in found else 2 if UNKNOWN in found else 0
 
 
@@ -67,24 +82,139 @@ def _is_ancestor(root: Path, first: str, second: str) -> bool:
     return subprocess.run(command, capture_output=True).returncode == 0
 
 
-def _adding_commits(root: Path, ref: str, path: str) -> list[str]:
-    """Commits that added a file at or under ``path``, newest first."""
-    log = ("log", "--topo-order", "--no-renames", "--diff-filter=A", "--format=%H")
-    return _git(root, *log, ref, "--", path).split()
+def _additions(root: Path, ref: str, path: str) -> list[tuple[str, str]]:
+    """``(commit, file)`` for each file added at or under ``path``, newest first.
 
-
-def _evidence_commits(root: Path, ref: str, path: str) -> list[str]:
-    """Additions under ``path``, following each present file through renames.
-
-    A moved file is dated where it was first written, not where it was moved.
+    A merge counts only for files that none of its parents had.
     """
-    commits = _adding_commits(root, ref, path)
-    for name in _git(root, "ls-tree", "-r", "--name-only", ref, "--", path).split("\n"):
-        if not name:
+    out = _git(
+        root,
+        "-c",
+        "core.quotepath=off",
+        "log",
+        "--topo-order",
+        "--no-renames",
+        "--diff-merges=combined",
+        "--diff-filter=A",
+        "--name-only",
+        "--format=%x01%H",
+        ref,
+        "--",
+        path,
+    )
+    found = []
+    for block in out.split("\x01"):
+        lines = [line for line in block.split("\n") if line]
+        found += [(lines[0], name) for name in lines[1:]]
+    return found
+
+
+def _changes(root: Path, commit: str, kind: str) -> list[list[str]]:
+    """Changed paths of one ``kind`` (R, D, M) against the first parent."""
+    if not _git(root, "rev-parse", "--verify", "-q", f"{commit}^1", check=False):
+        return []
+    out = _git(
+        root,
+        "diff-tree",
+        "-r",
+        "-M",
+        "-z",
+        "--name-status",
+        f"--diff-filter={kind}",
+        f"{commit}^1",
+        commit,
+    )
+    fields = iter(out.split("\0"))
+    size = 2 if kind == "R" else 1
+    return [[next(fields) for _ in range(size)] for status in fields if status]
+
+
+def _origins(root: Path, commit: str, name: str) -> list[tuple[str, str]]:
+    """Where a file added by ``commit`` was first written, as ``(commit, name)``.
+
+    Only true renames are followed: the old path is removed by the commit that
+    adds the new one. A new file that resembles another one is not traced.
+    """
+    for old, new in _changes(root, commit, "R"):
+        if new == name:
+            earlier = _additions(root, f"{commit}^1", old)
+            found = [o for c, n in earlier for o in _origins(root, c, n)]
+            return found or [(commit, name)]
+    return [(commit, name)]
+
+
+def _names(root: Path, ref: str, path: str) -> list[str]:
+    """``path`` and every name it had before a true rename."""
+    names = [path]
+    for name in names:
+        for commit, _ in _additions(root, ref, name):
+            names += [
+                old
+                for old, new in _changes(root, commit, "R")
+                if new == name and old not in names
+            ]
+    return names
+
+
+def _earliest(root: Path, commits: list[str]) -> str:
+    """The commit with the fewest ancestors."""
+    return min(commits, key=lambda c: int(_git(root, "rev-list", "--count", c)))
+
+
+def _blob(root: Path, commit: str, names: list[str]) -> str:
+    """The protocol blob at ``commit`` under any of its names, or ""."""
+    for name in names:
+        blob = _git(
+            root,
+            "rev-parse",
+            "-q",
+            "--verify",
+            f"{commit}:{name}",
+            check=False,
+        )
+        if blob:
+            return blob
+    return ""
+
+
+def _text_verdict(
+    root: Path,
+    ref: str,
+    registered: str,
+    blob: str,
+    names: list[str],
+    evidence: list[str],
+) -> Verdict:
+    """Compare the protocol in force at each evidence commit and after it."""
+    for commit in evidence:
+        if not _is_ancestor(root, registered, commit):
+            continue  # the commit order check covers evidence without it
+        if _blob(root, commit, names) in (blob, ""):
             continue
-        history = _git(root, "log", "--follow", "--format=%H", ref, "--", name)
-        commits += history.split()[-1:]
-    return list(dict.fromkeys(commits))
+        touched = _git(root, "diff-tree", "-r", "--name-only", f"{commit}^1", commit)
+        if set(names) & set(touched.split("\n")):
+            return Verdict(
+                VIOLATED,
+                f"evidence commit {commit[:10]} also changes the protocol",
+            )
+        return Verdict(
+            UNKNOWN,
+            f"the protocol at evidence commit {commit[:10]} is not the one committed "
+            f"at {registered[:10]}; history cannot say whether the amendment is valid",
+        )
+    log = _git(root, "log", "--format=%H", f"{registered}..{ref}", "--", *names)
+    changed = [c[:10] for c in log.split() if _blob(root, c, names) not in (blob, "")]
+    if changed:
+        return Verdict(
+            UNKNOWN,
+            "the protocol text was changed after it was first committed: "
+            + ", ".join(changed),
+        )
+    return Verdict(
+        ESTABLISHED,
+        f"the text committed at {registered[:10]} is unchanged at the evidence "
+        f"commits and at {ref}",
+    )
 
 
 def _commit_order(root: Path, protocol: str, evidence: list[str]) -> Verdict:
@@ -144,7 +274,8 @@ def push_events(root: Path, repo: str | None, branch: str) -> list[tuple[str, st
 def _push_order(
     root: Path,
     events: list[tuple[str, str]],
-    protocol_path: str,
+    branch: str,
+    protocol_names: list[str],
     protocol_blob: str,
     evidence_paths: list[str],
     evidence_commits: list[str],
@@ -164,8 +295,7 @@ def _push_order(
                 f"the head {head[:10]} pushed at {time} is not in this clone; run "
                 f"`git fetch origin {head}` and repeat",
             )
-        blob = _git(root, "rev-parse", f"{head}:{protocol_path}", check=False)
-        if protocol_at is None and blob == protocol_blob:
+        if protocol_at is None and _blob(root, head, protocol_names) == protocol_blob:
             protocol_at = index, time
         if evidence_at is None and (
             _git(root, "ls-tree", "-r", "--name-only", head, "--", *evidence_paths)
@@ -174,25 +304,27 @@ def _push_order(
             evidence_at = index, time
         if protocol_at and evidence_at:
             break
+    where = f"on branch {branch}, at the paths given"
     if protocol_at and evidence_at:
         if protocol_at[0] < evidence_at[0]:
             return Verdict(
                 ESTABLISHED,
-                f"GitHub received the protocol at {protocol_at[1]} and evidence "
-                f"later, at {evidence_at[1]}",
+                f"{where}, GitHub received the protocol at {protocol_at[1]} and "
+                f"evidence later, at {evidence_at[1]}",
             )
         if protocol_at[0] == evidence_at[0]:
             return Verdict(
                 VIOLATED,
-                f"the protocol and evidence arrived in one push, at {protocol_at[1]}",
+                f"{where}, the protocol and evidence arrived in one push, at "
+                f"{protocol_at[1]}",
             )
         return Verdict(
             VIOLATED,
-            f"evidence reached GitHub at {evidence_at[1]}, before this version of "
-            f"the protocol at {protocol_at[1]}",
+            f"{where}, evidence reached GitHub at {evidence_at[1]}, before this "
+            f"version of the protocol at {protocol_at[1]}",
         )
     missing = "the protocol" if not protocol_at else "the evidence"
-    return Verdict(UNKNOWN, f"no recorded push of this branch contains {missing}")
+    return Verdict(UNKNOWN, f"{where}, no recorded push contains {missing}")
 
 
 def check(
@@ -205,55 +337,73 @@ def check(
     repo: str | None = None,
 ) -> Report:
     """Check one study. Paths are relative to the repository root."""
-    unchecked = Verdict(NOT_CHECKED, "pass --branch to compare push times")
+    unchecked = Verdict(
+        NOT_CHECKED,
+        "GitHub was not consulted, so this says nothing about pushes; pass --branch",
+    )
     try:
         if _git(root, "rev-parse", "--is-shallow-repository") == "true":
             raise ValueError("this is a shallow clone; run `git fetch --unshallow`")
-        added = _adding_commits(root, ref, protocol)
+        added = _additions(root, ref, protocol)
         if not added:
             raise ValueError(f"no commit in {ref} adds {protocol}")
         found: list[str] = []
+        rewritten = []
         for path in evidence:
-            commits = _evidence_commits(root, ref, path)
-            if not commits:
+            files = _additions(root, ref, path)
+            if not files:
                 raise ValueError(f"no commit in {ref} adds anything at {path}")
-            found += commits
+            for commit, name in files:
+                for origin, first_name in _origins(root, commit, name):
+                    found.append(origin)
+                    if _changes(root, origin, "D"):
+                        rewritten.append(f"{origin[:10]} ({first_name})")
+        origins = [o for c, n in added for o, _ in _origins(root, c, n)]
     except (OSError, ValueError) as error:
         verdict = Verdict(UNKNOWN, str(error))
-        return Report(verdict, verdict if branch else unchecked)
+        return Report(verdict, verdict, verdict if branch else unchecked)
 
-    first_protocol = added[-1]
+    registered = _earliest(root, origins)
+    names = _names(root, ref, protocol)
     found = list(dict.fromkeys(found))
-    order = _commit_order(root, first_protocol, found)
-    # The earliest evidence commit: the one with the fewest ancestors.
-    earliest = min(found, key=lambda c: int(_git(root, "rev-list", "--count", c)))
-    # The version in force at the earliest evidence, else the first version.
-    blob = _git(root, "rev-parse", f"{earliest}:{protocol}", check=False) or _git(
-        root,
-        "rev-parse",
-        f"{first_protocol}:{protocol}",
-    )
+    order = _commit_order(root, registered, found)
+    blob = _blob(root, registered, names)
+    text = _text_verdict(root, ref, registered, blob, names, found)
 
     notes = []
-    log = _git(root, "log", "--format=%h", f"{earliest}..{ref}", "--", protocol)
-    changed = [c for c in log.split() if not first_protocol.startswith(c)]
-    if changed:
+    if rewritten:
         notes.append(
-            "the protocol file changed after the first evidence: " + ", ".join(changed),
+            "evidence is dated at commits that also removed files; a file moved "
+            "and rewritten would be older: " + ", ".join(dict.fromkeys(rewritten)),
         )
-    files = _git(
+    modified = _git(
+        root,
+        "log",
+        "--format=%h",
+        "--no-renames",
+        "--diff-filter=M",
+        ref,
+        "--",
+        *evidence,
+    ).split()
+    if modified:
+        notes.append(
+            "evidence files were modified after they were added, by: "
+            + ", ".join(modified),
+        )
+    held = _git(
         root,
         "diff-tree",
         "--root",
         "--no-commit-id",
         "--name-only",
         "-r",
-        first_protocol,
+        registered,
     ).split("\n")
-    others = [name for name in files if "/protocols/" not in f"/{name}"]
+    others = [name for name in held if "/protocols/" not in f"/{name}"]
     if others:
         notes.append(
-            f"the protocol commit {first_protocol[:10]} also holds {len(others)} "
+            f"the protocol commit {registered[:10]} also holds {len(others)} "
             f"file(s) outside a protocols folder, such as {others[0]}",
         )
 
@@ -267,8 +417,16 @@ def check(
             if not events:
                 push = Verdict(UNKNOWN, f"GitHub records no push of {branch}")
             else:
-                push = _push_order(root, events, protocol, blob, evidence, found)
-    return Report(order, push, tuple(notes))
+                push = _push_order(
+                    root,
+                    events,
+                    branch,
+                    names,
+                    blob,
+                    evidence,
+                    found,
+                )
+    return Report(order, text, push, tuple(notes))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -288,6 +446,7 @@ def main(argv: list[str] | None = None) -> int:
         repo=args.repo,
     )
     print(f"commit order : {report.order.status}: {report.order.reason}")
+    print(f"protocol text: {report.text.status}: {report.text.reason}")
     print(f"separate push: {report.push.status}: {report.push.reason}")
     for note in report.notes:
         print(f"note         : {note}")

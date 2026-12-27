@@ -38,6 +38,7 @@ from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
 from openfreqbench.estimators._base import BaseEstimator
 from openfreqbench.estimators.common.base import estimator_voltage
 from openfreqbench.metrics.frequency import MetricConfig
+from openfreqbench.runners.policy_defaults import ESTIMATOR_POLICY_DEFAULTS
 from openfreqbench.runners.trace_runner import TraceResult, TraceRunner
 from openfreqbench.scenarios._base import ScenarioBase
 from openfreqbench.stats.aggregate import aggregate_monte_carlo
@@ -94,7 +95,7 @@ class PairResult:
     scenario_entry: str = ""
     scenario_params: dict[str, Any] = field(default_factory=dict)
     scenario_perturbations: dict[str, Any] = field(default_factory=dict)
-    # Named ``*_policy`` settings that differ from the estimator's defaults.
+    # Known ``*_policy`` settings whose value differs from the estimator's default.
     estimator_policies: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -469,11 +470,11 @@ class SmokeBenchmarkRunner:
                 )
                 _inject_fs_hint(estimator, scenario)
                 # Read before tuning: best_params holds only the grid values.
-                defaults = estimator.default_config()
                 policies = {
                     key: value
-                    for key, value in estimator._params.items()
-                    if key.endswith("_policy") and value != defaults.get(key)
+                    for (name, key), default in ESTIMATOR_POLICY_DEFAULTS.items()
+                    if name == estimator.NAME
+                    and (value := estimator._params.get(key, default)) != default
                 }
 
                 # ── Step 1: Grid search ───────────────────────────────────────

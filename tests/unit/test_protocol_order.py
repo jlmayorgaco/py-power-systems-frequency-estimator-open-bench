@@ -73,7 +73,6 @@ def test_evidence_first_is_violated(repo: Path) -> None:
     report = run(repo)
     assert report.order.status == order.VIOLATED
     assert report.exit_code == 1
-    assert not report.notes[:-1]
 
 
 def test_one_early_file_violates_the_folder_but_not_a_later_file(repo: Path) -> None:
@@ -131,11 +130,89 @@ def test_missing_paths_and_shallow_clones_cannot_be_established(
     assert "shallow" in report.order.reason
 
 
-def test_a_protocol_changed_after_the_evidence_is_noted(repo: Path) -> None:
+ROWS = "".join(f"case{i},1.0,2.0\n" for i in range(30))
+
+
+def test_a_protocol_edited_in_the_evidence_commit_is_violated(repo: Path) -> None:
+    commit(repo, {PROTOCOL: "threshold 1"})
+    commit(repo, {PROTOCOL: "threshold 2", f"{EVIDENCE}/a.csv": ROWS})
+    report = run(repo)
+    assert report.order.status == order.ESTABLISHED
+    assert report.text.status == order.VIOLATED
+    assert report.exit_code == 1
+
+
+@pytest.mark.parametrize("when", ["before the evidence", "after it", "and reverted"])
+def test_any_other_change_of_the_protocol_cannot_be_established(
+    repo: Path,
+    when: str,
+) -> None:
+    commit(repo, {PROTOCOL: "threshold 1"})
+    if when == "before the evidence":
+        commit(repo, {PROTOCOL: "threshold 2"})
+    commit(repo, {f"{EVIDENCE}/a.csv": ROWS})
+    if when != "before the evidence":
+        commit(repo, {PROTOCOL: "threshold 2"})
+    if when == "and reverted":
+        commit(repo, {PROTOCOL: "threshold 1"})
+    report = run(repo)
+    assert report.text.status == order.UNKNOWN
+    assert report.exit_code == 2
+
+
+def test_a_new_file_that_resembles_an_older_one_is_not_traced_to_it(
+    repo: Path,
+) -> None:
+    commit(repo, {"evidence/other/summary.csv": ROWS})
     commit(repo, {PROTOCOL: "rule"})
-    commit(repo, {f"{EVIDENCE}/a.csv": "1\n"})
-    commit(repo, {PROTOCOL: "another rule"})
-    assert any("changed after" in note for note in run(repo).notes)
+    commit(repo, {f"{EVIDENCE}/a.csv": ROWS.replace("case3,1.0", "case3,9.0")})
+    assert run(repo).exit_code == 0
+
+
+def test_a_protocol_renamed_after_the_evidence_keeps_its_first_date(
+    repo: Path,
+) -> None:
+    commit(repo, {"protocols/draft.json": "p\nq\nr\n"})
+    commit(repo, {f"{EVIDENCE}/a.csv": ROWS})
+    git(repo, "mv", "protocols/draft.json", PROTOCOL)
+    git(repo, "commit", "-q", "-m", "rename")
+    report = run(repo)
+    assert report.order.status == order.ESTABLISHED
+    assert report.text.status == order.ESTABLISHED
+    assert report.exit_code == 0
+
+
+def test_evidence_that_a_merge_commit_introduces_is_seen(repo: Path) -> None:
+    git(repo, "switch", "-q", "-c", "side")
+    commit(repo, {"side": "1"})
+    git(repo, "switch", "-q", "main")
+    commit(repo, {"other": "1"})
+    git(repo, "merge", "-q", "--no-ff", "--no-commit", "side")
+    commit(repo, {f"{EVIDENCE}/early.csv": ROWS}, "merge")
+    commit(repo, {PROTOCOL: "rule"})
+    commit(repo, {f"{EVIDENCE}/late.csv": "zz\nyy\n"})
+    assert run(repo).order.status == order.VIOLATED
+
+
+def test_a_rewritten_move_and_a_later_edit_are_noted(repo: Path) -> None:
+    commit(repo, {"scratch/old.csv": ROWS})
+    commit(repo, {PROTOCOL: "rule"})
+    git(repo, "rm", "-q", "scratch/old.csv")
+    commit(repo, {f"{EVIDENCE}/a.csv": "id;v\n1;2\n"})
+    commit(repo, {f"{EVIDENCE}/a.csv": "id;v\n1;3\n"})
+    notes = " | ".join(run(repo).notes)
+    assert "also removed files" in notes
+    assert "modified after" in notes
+
+
+def test_without_a_branch_the_report_says_github_was_not_consulted(
+    repo: Path,
+) -> None:
+    commit(repo, {PROTOCOL: "rule"})
+    commit(repo, {f"{EVIDENCE}/a.csv": ROWS})
+    report = run(repo)
+    assert report.push.status == order.NOT_CHECKED
+    assert "says nothing about pushes" in report.push.reason
 
 
 def test_separate_pushes_are_established(
@@ -147,6 +224,7 @@ def test_separate_pushes_are_established(
     pushes(monkeypatch, first, second)
     report = run(repo, branch="study")
     assert report.push.status == order.ESTABLISHED
+    assert "on branch study, at the paths given" in report.push.reason
     assert report.exit_code == 0
 
 
