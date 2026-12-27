@@ -156,6 +156,7 @@ class InterpolatedZeroCrossingEstimator(BaseEstimator):
     # ── Lifecycle ─────────────────────────────────────────────────────────────
 
     def reset(self) -> None:
+        self._apply_nominal()
         self._fs: float = float(self._config.get("fs", 10_000.0))
         self._win_len: int = max(1, int(self._config.get("filter_win", 5)))
         self._mode: str = str(self._config.get("interpolation", "linear"))

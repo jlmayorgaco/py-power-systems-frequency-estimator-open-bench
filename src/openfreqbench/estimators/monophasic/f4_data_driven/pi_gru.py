@@ -75,6 +75,7 @@ class PIGRUEstimator(BaseEstimator):
         )
 
     def reset(self) -> None:
+        self._apply_nominal()
         self._f_est: float = self.NOMINAL_FREQ_HZ
         self.window_size = int(self._config.get("window_size", 100))
         self.buffer: deque[float] = deque(maxlen=self.window_size)
@@ -139,6 +140,7 @@ class PIGRUEstimator(BaseEstimator):
                     out, _ = self.gru(feat)
                     context, _ = self.attn(out)
                     delta_freq = self.fc_freq(context).squeeze(-1)
+                    # Fixed by the checkpoint, so nominal_hz does not move it.
                     return delta_freq + 60.0
 
             import os

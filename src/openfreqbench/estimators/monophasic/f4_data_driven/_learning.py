@@ -171,7 +171,8 @@ class RandomFeatureEstimator(CausalWindowEstimator, BaseMLEstimator):
         return _Model(weights, readout, intercept)
 
     def _configure(self) -> int:
-        unknown = self._config.keys() - self.default_config().keys()
+        # nominal_hz only replaces the value delivered without an estimate.
+        unknown = self._config.keys() - self.default_config().keys() - {"nominal_hz"}
         if unknown:
             raise ValueError(
                 f"{self.NAME} has a fixed encoder. Unsupported parameters: {sorted(unknown)}",

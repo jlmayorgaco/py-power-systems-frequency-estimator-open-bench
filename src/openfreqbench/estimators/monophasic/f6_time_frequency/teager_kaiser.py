@@ -58,6 +58,7 @@ class TeagerKaiserEstimator(BaseEstimator):
         )
 
     def reset(self) -> None:
+        self._apply_nominal()
         fs = float(self._config.get("fs", 10_000.0))
         self._dt = 1.0 / fs
         self.win = int(self._config.get("smooth_win", 167))

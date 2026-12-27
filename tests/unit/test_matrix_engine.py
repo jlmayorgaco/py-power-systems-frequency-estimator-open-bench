@@ -27,7 +27,9 @@ def test_causal_tone_and_reset(name: str, tolerance: float, frequency: float) ->
     assert row["valid"] > 8000
     assert np.mean(y[6000:]) == pytest.approx(frequency, abs=tolerance)
     assert row["first_valid_sample"] >= row["latency_samples"]
-    estimator = EstimatorRegistry.build(name, config={"nominal_hz": nominal})
+    # The matrix gives the nominal only to RDFT here. ANF reads the key since #340.
+    config = {"nominal_hz": nominal} if name == "RDFT" else {}
+    estimator = EstimatorRegistry.build(name, config=config)
     for _ in range(2):
         outputs = [
             estimator.update(float(v), float(t))

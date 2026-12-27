@@ -83,6 +83,17 @@ left after it. The metrics of the runs after tuning still use
 2.4 and carries the 2.3 fields too: the version is the highest that applies.
 `ofb smoke --dynamic` changes only the console table. See [the bounded-hold rule](next/SELECCION345.md).
 
+A recipe that sets a known estimator `*_policy` to a value other than that
+estimator's default adds `estimator_policies` (names and values) to that pair in
+both files. Writing the default out adds nothing, and neither does an unknown or
+misspelt key. `best_params` lists only the tuned values.
+
+A named policy is not a distinct identity for smoke paths or for resume today.
+Smoke documents carry no identity hash, and listing one estimator twice with
+different policies writes one report, the last. `ofb run --resume` matches
+completed pairs by estimator and scenario names, so it keeps the earlier result
+after a policy change.
+
 A candidate that fails on any tuning seed is not selectable. A pair whose status
 is not `ok` is not run: `n_runs` is 0, `best_params` and `aggregated` are `{}`,
 `per_seed` is `[]`, `best_score_hz` / `tune_score_hz` are null and the summary
