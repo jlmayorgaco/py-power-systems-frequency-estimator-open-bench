@@ -1,0 +1,108 @@
+{
+  "version": "acquisition-282-v2",
+  "issue": 344,
+  "status": "Registered and pushed alone, before the v2 code exists and before any record with the v2 seeds is generated. Synthetic software evidence. Jitter and clock offset magnitudes are PROVISIONAL and wait for a cited source. No field, device or conformance claim and no method ranking.",
+  "extends": "acquisition-282-v1. Its protocol and evidence stay frozen. Everything not restated here follows v1: waveform, chain, ADC, repair, estimators, windows, support rule and score.",
+  "seen_before_registration": {
+    "v1": "All published v1 tables, including the post-hoc relocation of the event sample: hann3c, composite, clean, 60 Hz, 1 us jitter goes from 4.40 to 0.28 mHz. H1, H2, H4 and H5 are derived from it and are expected to hold. H3, H6 and H7 are at risk.",
+    "v2": "Nothing. No v2 record, no calibration run.",
+    "block_6": "The cause of the v1 baseline RMSE of 14.03 Hz in block 6 has not been examined. The candidate below is an argument from the detector source."
+  },
+  "calibration_seed": 344100,
+  "confirmation_seed": 344200,
+  "blocks": 60,
+  "fs": 10000,
+  "nominal_hz": [50, 60],
+  "severities": ["tone", "ramp", "composite"],
+  "event_positions": {
+    "grid": "Event exactly at sample 3000, as in v1.",
+    "mid": "Event at 3000.5 samples in every block. PRIMARY off-grid position. A sample must move 50 us to change side.",
+    "random": "Event at 3000 + u samples, u uniform in [0, 1) from SeedSequence([split_seed, block, 3]). Secondary."
+  },
+  "tone_position": "The tone has no event and is run once, under grid.",
+  "event_shift": "Only the event moves. The carrier keeps its phase at the labelled time zero. Ramp, phase jump, amplitude change and decaying DC start at the shifted instant. The reference is evaluated on the labelled grid with the ramp starting at the shifted instant.",
+  "noise": [
+    {"kind": "clean", "snr_db": null},
+    {"kind": "gaussian", "snr_db": 40},
+    {"kind": "gaussian", "snr_db": 30},
+    {"kind": "ar1", "snr_db": 40},
+    {"kind": "ar1", "snr_db": 30},
+    {"kind": "clustered", "snr_db": 40},
+    {"kind": "clustered", "snr_db": 30}
+  ],
+  "snr_basis": "40 dB repeats v1. 30 dB is an engineering choice without a cited requirement. Both levels scale the same draws.",
+  "acquisition_streams": "Jitter 1, independent loss 2, event position 3, burst chain 4, appended to [split_seed, block]. Phase and noise as in v1. All positions, nominals, severities, noises and conditions of a block share these draws. The block is the only independent unit.",
+  "burst": "Two-state Markov chain per sample, started in its stationary law. Leave probability 1/burst_mean_samples. Enter probability loss_prob/(burst_mean_samples*(1-loss_prob)). The expected loss equals loss_prob. The realized loss of one record varies.",
+  "linear_delay_samples": 10,
+  "adc_range_pu": 2.0,
+  "conditions": {
+    "baseline": {},
+    "jitter_1us": {"jitter_us": 1},
+    "jitter_10us": {"jitter_us": 10},
+    "drift_10ppm": {"drift_ppm": 10},
+    "drift_100ppm": {"drift_ppm": 100},
+    "drift_-100ppm": {"drift_ppm": -100},
+    "clip_0.9pu": {"clip_pu": 0.9},
+    "clip_0.7pu": {"clip_pu": 0.7},
+    "adc_12bit": {"adc_bits": 12},
+    "adc_8bit": {"adc_bits": 8},
+    "repair_linear_only": {"repair": "linear"},
+    "loss_1pct_hold": {"loss_prob": 0.01, "repair": "hold"},
+    "loss_1pct_linear": {"loss_prob": 0.01, "repair": "linear"},
+    "burst_1ms_hold": {"loss_prob": 0.01, "burst_mean_samples": 10, "repair": "hold"},
+    "burst_1ms_linear": {"loss_prob": 0.01, "burst_mean_samples": 10, "repair": "linear"},
+    "burst_5ms_hold": {"loss_prob": 0.01, "burst_mean_samples": 50, "repair": "hold"},
+    "burst_5ms_linear": {"loss_prob": 0.01, "burst_mean_samples": 50, "repair": "linear"},
+    "combined": {"jitter_us": 10, "drift_ppm": 100, "clip_pu": 0.9, "adc_bits": 12, "loss_prob": 0.01, "repair": "hold"},
+    "combined_burst": {"jitter_us": 10, "drift_ppm": 100, "clip_pu": 0.9, "adc_bits": 12, "loss_prob": 0.01, "burst_mean_samples": 10, "repair": "hold"}
+  },
+  "dropped_from_v1": "The fixed gaps, the dead channel and the unrepaired losses. v1 already answers them.",
+  "min_support": 0.95,
+  "endpoint": "change_rms in the primary window (0, 500] ms: RMS of the estimate minus the estimate of the unperturbed record of the same block, position, nominal, severity, noise and SNR. It measures sensitivity, not accuracy.",
+  "headline": {
+    "cell": "composite, 60 Hz, gaussian, 40 dB, unless a hypothesis states otherwise",
+    "statistic": "Ratio of the means over the 60 blocks, numerator over denominator, paired by block",
+    "interval": "Percentile bootstrap of whole blocks, 10000 resamples, seed 3442026, two-sided level 1 - 0.05/7 for each of the seven hypotheses (Bonferroni)",
+    "verdict": "SUPPORTED when the whole interval lies inside the claimed region. REFUTED when the whole interval lies outside it. Otherwise INCONCLUSIVE. A cell with a block below min_support is NOT EVALUABLE. No hypothesis is reworded, replaced or repeated with other seeds.",
+    "always_shown": "Mean, median and maximum over blocks of numerator and denominator, and the block of the maximum",
+    "hypotheses": {
+      "H1": {"method": "hann3c", "numerator": {"position": "mid", "condition": "jitter_1us"}, "denominator": {"position": "grid", "condition": "jitter_1us"}, "region": [0, 0.25], "expected": "Off-grid sensitivity is a small part of the on-grid figure, near 0.06.", "refuted_if": "At least a quarter of the on-grid figure remains off-grid, so v1 was not dominated by the event sample."},
+      "H2": {"method": "ipdft", "numerator": {"position": "mid", "condition": "jitter_1us"}, "denominator": {"position": "grid", "condition": "jitter_1us"}, "region": [0, 0.5], "expected": "Lower off-grid, near 0.17.", "refuted_if": "At least half remains."},
+      "H3": {"method": "crossing", "numerator": {"position": "mid", "condition": "jitter_1us"}, "denominator": {"position": "grid", "condition": "jitter_1us"}, "region": [0, 1], "expected": "Lower off-grid. At risk: only blocks with a crossing next to the event can react.", "refuted_if": "The off-grid figure is as large or larger."},
+      "H4": {"method": "hann3c", "numerator": {"position": "mid", "condition": "jitter_10us"}, "denominator": {"position": "mid", "condition": "jitter_1us"}, "region": [9, 11], "expected": "Off-grid the change is proportional to the jitter, ratio 10. On-grid in v1 the ratio was 1.36.", "refuted_if": "The response is not proportional within 10 percent."},
+      "H5": {"method": "hann3c", "numerator": {"position": "mid", "condition": "drift_-100ppm"}, "denominator": {"position": "mid", "condition": "drift_100ppm"}, "region": [0.95, 1.05], "expected": "Off-grid both signs of the clock offset cost the same. On-grid in v1 the ratio was 1.61.", "refuted_if": "The signs differ by 5 percent or more, so the event sample does not explain the asymmetry."},
+      "H6": {"method": "hann3c", "numerator": {"position": "mid", "condition": "burst_1ms_hold"}, "denominator": {"position": "mid", "condition": "loss_1pct_hold"}, "region": [5, null], "expected": "At equal expected loss, bursts of mean length L held at the last value cost about L^1.5/2 times more, near 16 for L = 10. At risk: this is a rough argument.", "refuted_if": "Bursts cost less than five times the independent loss."},
+      "H7": {"method": "hann3c", "numerator": {"position": "mid", "condition": "jitter_10us", "snr_db": 30}, "denominator": {"position": "mid", "condition": "jitter_10us", "snr_db": 40}, "region": [0.9, 1.1], "expected": "The paired sensitivity to jitter does not depend on the SNR.", "refuted_if": "It changes by 10 percent or more."}
+    }
+  },
+  "secondary": {
+    "label": "Every other cell is exploratory, with pointwise 95 percent intervals from the bootstrap of v1 (2000 resamples, seed 2822026). No verdict.",
+    "grid_comparison": "For the four clock conditions jitter_1us, jitter_10us, drift_100ppm and drift_-100ppm, both nominals and the three methods, composite: v1 on-grid (registered in v1), v1 with the event sample relocated (post hoc in v1), v2 grid, v2 mid and v2 random. The v1 and v2 columns use different seeds and are not paired. The v2 columns are paired. Mean, median and maximum for v2 and wherever v1 published them.",
+    "side_changes": "Number of samples whose true instant and labelled instant lie on different sides of the event, per block. With a uniform position the expected number per block is E|jitter| times fs: 0.008 at 1 us and 0.080 at 10 us, 4.8 over 60 blocks."
+  },
+  "bootstrap_seed": 2822026,
+  "bootstrap_reps": 2000,
+  "headline_seed": 3442026,
+  "headline_reps": 10000,
+  "outliers": {
+    "definition": "A block whose baseline RMSE in the primary window exceeds ten times the median over blocks of the same method, position, nominal, severity, noise and SNR.",
+    "ratio": 10,
+    "policy": "Kept in every mean. Listed with mean, median, maximum and the mean without it.",
+    "candidate_cause": "For the crossing detector: additive noise carries the voltage below the arming level of -0.25 pu and back through zero within one half cycle, so the detector emits a crossing that the noise-free record does not have and holds a wrong period.",
+    "extra_crossing": "A detection of the noisy record with no detection of the noise-free record within 2 ms.",
+    "tests": {
+      "local": "Set the noise to zero within 2 ms of every extra crossing. The candidate predicts that the block stops being an outlier.",
+      "elsewhere": "Set the noise to zero over the same number of samples, in the same pattern moved half a nominal cycle later. The candidate predicts that it remains an outlier.",
+      "event": "Alternative cause: the event. Repeat with the same noise and phase and no event (tone). If the outlier disappears the event takes part."
+    },
+    "verdict": "ATTRIBUTED when local removes the outlier and elsewhere does not. Otherwise UNKNOWN. Outliers of other methods are UNKNOWN unless a labelled post-hoc analysis tests a cause.",
+    "threshold": "The registered median of the cell, not recomputed after an intervention."
+  },
+  "v1_block_6": "The same tests are applied to v1 confirmation block 6 (ramp, clustered, 60 Hz, crossing). POST HOC, written to a separate folder. No v1 file changes.",
+  "run_policy": {
+    "before": "The code may be exercised on at most two blocks of the calibration seed and on v1 seeds. No condition, cell, region or statistic may change afterwards.",
+    "once": "The confirmation runs once. A repetition for any reason is disclosed with its cause.",
+    "deviations": "Listed in the note."
+  },
+  "limits": "Synthetic, single phase, 10 kHz, three estimators with one configuration each. Constant drift and white jitter: correlated jitter is out of scope. Provisional magnitudes. Seeds are public. Hypotheses were chosen after seeing v1. The mid position isolates smooth sensitivity by construction and is not a typical event, which the random position approximates."
+}

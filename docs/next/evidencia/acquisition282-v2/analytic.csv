@@ -1,0 +1,37 @@
+check,nominal_hz,measured,expected,passed
+jitter_1us input rms pu,50,0.00022171,0.000222144,True
+jitter_10us input rms pu,50,0.00221709,0.00222144,True
+drift_10ppm crossing bias Hz,50,0.000500001,0.0005,True
+drift_10ppm hann3c bias Hz,50,0.0005,0.0005,True
+drift_10ppm ipdft bias Hz,50,0.000498697,0.0005,True
+drift_100ppm crossing bias Hz,50,0.00499999,0.005,True
+drift_100ppm hann3c bias Hz,50,0.005,0.005,True
+drift_100ppm ipdft bias Hz,50,0.00498703,0.005,True
+drift_-100ppm crossing bias Hz,50,-0.005,-0.005,True
+drift_-100ppm hann3c bias Hz,50,-0.005,-0.005,True
+drift_-100ppm ipdft bias Hz,50,-0.0049869,-0.005,True
+clip_0.9pu fraction,50,0.287841,0.287133,True
+clip_0.7pu fraction,50,0.506674,0.506367,True
+adc_12bit input rms pu,50,0.000282818,0.000281909,True
+adc_8bit input rms pu,50,0.00444955,0.00451055,True
+repair_linear_only hann3c ramp bias Hz,50,0.0019886,0.002,True
+loss_1pct_hold fraction,50,0.00995917,0.01,True
+loss_1pct_linear fraction,50,0.00995917,0.01,True
+jitter_1us input rms pu,60,0.000265881,0.000266573,True
+jitter_10us input rms pu,60,0.00265881,0.00266573,True
+drift_10ppm crossing bias Hz,60,0.000599998,0.0006,True
+drift_10ppm hann3c bias Hz,60,0.0006,0.0006,True
+drift_10ppm ipdft bias Hz,60,0.000599129,0.0006,True
+drift_100ppm crossing bias Hz,60,0.006,0.006,True
+drift_100ppm hann3c bias Hz,60,0.006,0.006,True
+drift_100ppm ipdft bias Hz,60,0.00599132,0.006,True
+drift_-100ppm crossing bias Hz,60,-0.00600007,-0.006,True
+drift_-100ppm hann3c bias Hz,60,-0.006,-0.006,True
+drift_-100ppm ipdft bias Hz,60,-0.00599125,-0.006,True
+clip_0.9pu fraction,60,0.287141,0.287133,True
+clip_0.7pu fraction,60,0.506741,0.506367,True
+adc_12bit input rms pu,60,0.00028065,0.000281909,True
+adc_8bit input rms pu,60,0.00444018,0.00451055,True
+repair_linear_only hann3c ramp bias Hz,60,0.00199038,0.002,True
+loss_1pct_hold fraction,60,0.00995917,0.01,True
+loss_1pct_linear fraction,60,0.00995917,0.01,True

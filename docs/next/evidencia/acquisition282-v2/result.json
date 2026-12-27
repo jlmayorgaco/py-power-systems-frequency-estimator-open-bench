@@ -1,0 +1,11 @@
+{
+  "id": "acquisition-282-v2",
+  "protocol_sha256": "0c83b11089d349c6b68fbca832033b38d1a03c0c560dfc91ce134bed7bb36b69",
+  "split": "confirmation",
+  "blocks": 60,
+  "reduced": false,
+  "records": 111720,
+  "checks": 36,
+  "checks_passed": true,
+  "withheld_cells": 0
+}
