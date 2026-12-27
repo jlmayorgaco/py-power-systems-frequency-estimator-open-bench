@@ -36,6 +36,7 @@ from scripts.acquisition282 import (
     waveform,
 )
 from scripts.acquisition282_report import METHODS, analytic_checks, score
+from scripts.acquisition282_supplement import SHORT, TABLE_ROWS, spanish
 from scripts.noise225 import noise_record, phase_draw
 from scripts.noise225_report import WINDOWS, validate_seeds
 from scripts.tracking271 import crossing
@@ -457,6 +458,66 @@ def grid_comparison(primary: pd.DataFrame) -> pd.DataFrame:
                         }
                     rows.append(row)
     return pd.DataFrame(rows)
+
+
+def ratio_text(x: float) -> str:
+    return f"{x:.3f}".replace(".", ",") if x < 2 else f"{x:.2f}".replace(".", ",")
+
+
+def triple(row: pd.Series, prefix: str) -> str:
+    """Mean, median and maximum in mHz."""
+    return " / ".join(spanish(row[f"{prefix}_{k}"]) for k in ("mean", "median", "max"))
+
+
+def headline_markdown(table: pd.DataFrame) -> str:
+    words = {
+        "SUPPORTED": "Se sostiene",
+        "REFUTED": "Refutada",
+        "INCONCLUSIVE": "No concluyente",
+        "NOT EVALUABLE": "No evaluable",
+    }
+    lines = [
+        "| | Método | Cociente | Intervalo | Región registrada | Numerador, mHz "
+        "| Denominador, mHz | Resultado |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |",
+    ]
+    for _, r in table.iterrows():
+        top = np.isfinite(r.region_hi)
+        low, high = (f"{x:g}".replace(".", ",") for x in (r.region_lo, r.region_hi))
+        region = f"{low} a {high}" if top else f"más de {low}"
+        lines.append(
+            f"| {r.hypothesis} | {SHORT[r.method]} | {ratio_text(r.ratio)} "
+            f"| {ratio_text(r.lo)} a {ratio_text(r.hi)} | {region} "
+            f"| {triple(r, 'numerator')} | {triple(r, 'denominator')} "
+            f"| {words[r.verdict]} |",
+        )
+    return "\n".join(lines)
+
+
+def comparison_markdown(table: pd.DataFrame) -> str:
+    """Composite with Gaussian noise at 40 dB, both nominals."""
+    lines = [
+        "| Condición | Método | v1 rejilla | v1 recolocada | v2 rejilla | v2 mitad "
+        "| v2 aleatoria |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    part = table[table.noise == "gaussian"]
+    for name in CLOCK:
+        for method in METHODS:
+            for _, r in part[
+                (part.condition == name) & (part.method == method)
+            ].iterrows():
+                cells = [
+                    triple(r, "v1_grid"),
+                    spanish(r.v1_relocated_mean),
+                    *(triple(r, f"v2_{k}") for k in ("grid", "mid", "random")),
+                ]
+                lines.append(
+                    f"| {TABLE_ROWS[name]} | {SHORT[method]} {r.nominal_hz} | "
+                    + " | ".join(cells)
+                    + " |",
+                )
+    return "\n".join(lines)
 
 
 def key_table(p: Row) -> pd.DataFrame:

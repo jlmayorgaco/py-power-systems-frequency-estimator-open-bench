@@ -1,0 +1,40 @@
+{
+  "status": "post hoc, not registered, v1 files unchanged",
+  "source": "acquisition-282-v1 confirmation, ramp, clustered 40 dB, 60 Hz, crossing",
+  "block": 6,
+  "registered_v2_tests": {
+    "extra_crossings": 1,
+    "first_extra_ms": 251.7,
+    "limit_hz": 0.5079560000000001,
+    "rmse_hz": 14.031655154481973,
+    "rmse_noise_free_hz": 0.03448719923118635,
+    "rmse_local_hz": 0.15982682630750847,
+    "rmse_elsewhere_hz": 14.025022558089718,
+    "rmse_no_event_hz": 0.051046465238530396,
+    "verdict": "ATTRIBUTED"
+  },
+  "burst_active_at_extra": true,
+  "clean_pu": [
+    -0.16113717055589796,
+    -0.19791035853598615
+  ],
+  "noisy_pu": [
+    -0.2609505547164209,
+    0.002929700795337914
+  ],
+  "wrong_readings": [
+    {
+      "ms": 251.7,
+      "hz": 111.87049276106934
+    },
+    {
+      "ms": 259.6,
+      "hz": 127.05644143692577
+    }
+  ],
+  "rmse_burst_samples_noise_free_hz": 0.04820016951516982,
+  "ramp_phase_lag_deg": 22.807040399999998,
+  "rmse_tone_same_phase_at_burst_hz": 14.079818812022005,
+  "phases": 360,
+  "phases_with_outlier": 1
+}
