@@ -56,7 +56,7 @@ def schedule(block, cases, generator=generate):
     return [name for group in groups.values() for name in group]
 
 
-def execute_block(job):
+def execute_block(job, before_case=None):
     folder, block, identity, cases = job
     panel._prefix.clear()
     start = time.perf_counter()
@@ -64,6 +64,8 @@ def execute_block(job):
     planning = time.perf_counter() - start
     results = []
     for name in ordered:
+        if before_case is not None:
+            before_case(name)
         results.append(profiler.execute((folder, block, name, identity)))
     return block, planning, results
 
@@ -135,12 +137,20 @@ def run(args):
     library = getattr(args, "panel_library", None)
     initializer = profiler.initialize
     backend_args = ()
+    worker = execute_block
+    subspace = getattr(args, "subspace", False)
+    if subspace and library is None:
+        raise ValueError("The #244 comparison requires the #233 panel library")
     if library is not None:
-        from scripts import panel_backend233
+        from scripts import panel_backend233 as adapter
 
-        backend = panel_backend233.identity(library)
+        if subspace:
+            from scripts import subspace_backend244 as adapter
+
+            worker = adapter.execute_block
+        backend = adapter.identity(library)
         runtime["optional_backend"] = backend
-        initializer = panel_backend233.initialize
+        initializer = adapter.initialize
         backend_args = (str(library.resolve()), backend)
     result_id = checkpoint_id(fingerprint(profile), runtime)
     blocks = list(range(BLOCKS)) if args.full else [0]
@@ -176,7 +186,7 @@ def run(args):
             initializer=initializer,
             initargs=(folder, specs, *backend_args),
         ) as pool:
-            futures = [pool.submit(execute_block, job) for job in jobs]
+            futures = [pool.submit(worker, job) for job in jobs]
             with (out / "progress.jsonl").open("x", encoding="utf8") as progress:
                 for future in as_completed(futures):
                     b, overhead, part = future.result()
@@ -205,8 +215,13 @@ def run(args):
             row["stages"]["prediction_prony"] for row in rows
         )
         summary["worker_s"] = sum(row["seconds"] for row in rows)
+    if subspace:
+        summary["update_files"] = {
+            str(b): file_sha(out / f"updates-{b:02}.json") for b in blocks
+        }
     begin = time.perf_counter()
     audits = []
+    compared = {}
     for block in blocks:
         for case in cases:
             key = f"{case}-{block:02}"
@@ -214,10 +229,16 @@ def run(args):
             if before.trace_sha256 != hashes[key]:
                 raise ValueError(f"Changed checkpoint {key}")
             after = read_record(target, case, block, result_id)
-            audits.append({"name": key, **validate_pair(before, after)})
+            compared[key] = after.trace_sha256
+            try:
+                audits.append({"name": key, **validate_pair(before, after)})
+            except ValueError as exc:
+                raise ValueError(f"{key} failed parity: {exc}") from exc
     write(out / "audit.json", audits)
     if args.full:
-        result, new_failures, _ = verified_inventory(target)
+        result, new_failures, current = verified_inventory(target)
+        if current != compared:
+            raise ValueError("Candidate changed after comparison")
         if new_failures != failures:
             raise ValueError("Different failure count")
         summary["result_sha256"] = result
@@ -244,5 +265,10 @@ if __name__ == "__main__":
         "--panel-library",
         type=Path,
         help="Opt in to trusted C++ IpDFT and TFT kernels (#233)",
+    )
+    parser.add_argument(
+        "--subspace",
+        action="store_true",
+        help="Use guarded Prony, ESPRIT and Koopman solvers with --panel-library (#244)",
     )
     run(parser.parse_args())
