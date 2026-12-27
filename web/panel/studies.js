@@ -81,6 +81,9 @@ get("protocol").textContent = registry
 get("pick").hidden = !registry;
 get("add-method").hidden = registry;
 get("acceleration").hidden = registry || !build.accelerator;
+if (build.subspace)
+    get("acceleration-detail").textContent =
+        "WebAssembly runs the C++ implementations of IpDFT, TFT, Prony, ESPRIT and Koopman.";
 get("remove-custom").onclick = () => {
     get("custom").value = "";
     configure();
@@ -142,6 +145,7 @@ function valid(row, job) {
         !row ||
         row.case !== job.id ||
         row.block !== job.block ||
+        row.subspace !== plan.subspace ||
         !same(row.methods, plan.methods) ||
         !/^[a-f0-9]{64}$/.test(row.input_sha256)
     )
@@ -258,7 +262,11 @@ async function configure() {
     plan = {
         ...(candidate ? { candidate } : {}),
         ...(!registry && build.accelerator && get("accelerate").checked
-            ? { kernel: build.accelerator.sha256, worker: build.worker }
+            ? {
+                  kernel: build.accelerator.sha256,
+                  subspace: build.subspace?.sha256,
+                  worker: build.worker,
+              }
             : {}),
         protocol,
         engine,
@@ -634,9 +642,8 @@ function run() {
             Array.from({ length: plan.blocks }, (_, block) => ({ id, block })),
         )
         .filter((job) => !results.has(job.id + "." + job.block));
-    // With several conditions per block, keep exact observation histories
-    // together. A worker can only reuse a prefix it has itself verified.
-    if (plan.kernel) jobs.sort((a, b) => a.block - b.block);
+    // Only the legacy Python path reuses identical observation prefixes.
+    if (plan.kernel && !plan.subspace) jobs.sort((a, b) => a.block - b.block);
     running = true;
     offer(null);
     for (const id of [
@@ -708,6 +715,7 @@ function run() {
         w.postMessage({
             candidate: plan.candidate,
             kernel: plan.kernel,
+            subspace: plan.subspace,
             source: plan.candidate ? get("custom").files[0] : null,
             playback: external() ? get("playback").files[0] : null,
             weights: plan.methods.includes("PI_GRU")
