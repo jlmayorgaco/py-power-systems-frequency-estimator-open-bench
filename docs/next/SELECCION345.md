@@ -2,7 +2,7 @@
 
 La política opcional `measured-support-v2` cambia dos puntos de [`measured-support-v1`](SELECCION314.md). Todos los candidatos de una rejilla se puntúan después de la ventana más larga, y un valor retenido solo cuenta durante 0,25 s. El valor predeterminado sigue siendo `legacy-v1`, y `measured-support-v1` no cambia.
 
-**Solo el calentamiento tiene un efecto medido.** El límite de retención no ha cambiado ningún resultado de un método registrado a 10 kHz: solo actúa sobre estimadores de prueba. Por debajo de unos 8,2 kHz perjudica a `Goertzel` ([detalle](#el-límite-de-retención-depende-de-la-frecuencia-de-muestreo)).
+**Solo el calentamiento tiene un efecto medido.** A 10 kHz, el límite de retención no cambió ningún ganador, ni ningún candidato de los nueve pares comparados uno a uno, ni ninguna de las 92 combinaciones de `retencion.csv`. Su efecto solo se ha visto en estimadores de prueba. Por debajo de unos 8,2 kHz perjudica a `Goertzel` ([detalle](#el-límite-de-retención-depende-de-la-frecuencia-de-muestreo)).
 
 ```yaml
 benchmark:
