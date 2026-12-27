@@ -38,6 +38,7 @@ from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
 from openfreqbench.estimators._base import BaseEstimator
 from openfreqbench.estimators.common.base import estimator_voltage
 from openfreqbench.metrics.frequency import MetricConfig
+from openfreqbench.runners.policy_defaults import ESTIMATOR_POLICY_DEFAULTS
 from openfreqbench.runners.trace_runner import TraceResult, TraceRunner
 from openfreqbench.scenarios._base import ScenarioBase
 from openfreqbench.stats.aggregate import aggregate_monte_carlo
@@ -94,6 +95,8 @@ class PairResult:
     scenario_entry: str = ""
     scenario_params: dict[str, Any] = field(default_factory=dict)
     scenario_perturbations: dict[str, Any] = field(default_factory=dict)
+    # Known ``*_policy`` settings whose value differs from the estimator's default.
+    estimator_policies: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         self.scenario_entry = self.scenario_entry or self.scenario_id
@@ -466,6 +469,13 @@ class SmokeBenchmarkRunner:
                     scen_cfg.mc_perturbations,
                 )
                 _inject_fs_hint(estimator, scenario)
+                # Read before tuning: best_params holds only the grid values.
+                policies = {
+                    key: value
+                    for (name, key), default in ESTIMATOR_POLICY_DEFAULTS.items()
+                    if name == estimator.NAME
+                    and (value := estimator._params.get(key, default)) != default
+                }
 
                 # ── Step 1: Grid search ───────────────────────────────────────
                 tuning = _grid_search(
@@ -492,6 +502,7 @@ class SmokeBenchmarkRunner:
                             traces=[],
                             aggregated={},
                             estimator_desc=estimator.__class__.descriptor(),
+                            estimator_policies=policies,
                         ),
                     )
                     continue
@@ -529,6 +540,7 @@ class SmokeBenchmarkRunner:
                         traces=traces,
                         aggregated=agg,
                         estimator_desc=estimator.__class__.descriptor(),
+                        estimator_policies=policies,
                     ),
                 )
 
