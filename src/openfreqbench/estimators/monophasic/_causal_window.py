@@ -36,6 +36,7 @@ class CausalWindowEstimator(BaseEstimator):
         """Return the frequency in Hz or NaN for an unresolved frame."""
 
     def reset(self) -> None:
+        self._apply_nominal()
         fs = self._config["fs"]
         if (
             not isinstance(fs, Real)

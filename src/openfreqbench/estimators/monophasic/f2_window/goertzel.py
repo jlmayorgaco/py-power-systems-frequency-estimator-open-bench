@@ -139,6 +139,7 @@ class GoertzelEstimator(BaseEstimator):
     # ── Lifecycle ─────────────────────────────────────────────────────────────
 
     def reset(self) -> None:
+        self._apply_nominal()
         self._fs: float = float(self._config.get("fs", 10_000.0))
         self._N: int = max(16, int(self._config.get("window_size", 512)))
         self._buf: deque[float] = deque(maxlen=self._N)

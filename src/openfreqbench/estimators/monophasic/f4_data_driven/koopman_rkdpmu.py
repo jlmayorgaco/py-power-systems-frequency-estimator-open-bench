@@ -77,6 +77,7 @@ class KoopmanRKDPMUEstimator(BaseEstimator):
         )
 
     def reset(self) -> None:
+        self._apply_nominal()
         config = self._config
         self._n = int(config["window_size"])
         self._rank = int(config["rank"])

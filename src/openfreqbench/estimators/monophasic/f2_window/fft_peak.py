@@ -94,6 +94,7 @@ class FFTPeakEstimator(BaseEstimator):
         )
 
     def reset(self) -> None:
+        self._apply_nominal()
         self._window_size: int = int(self._config.get("window_size", 512))
         if self._window_size < 4:
             raise ValueError("FFTPeak requires at least four samples")

@@ -195,6 +195,7 @@ class RLSEstimator(BaseEstimator):
     # ── Lifecycle ─────────────────────────────────────────────────────────────
 
     def reset(self) -> None:
+        self._apply_nominal()
         fs: float = float(self._config.get("fs", 10_000.0))
         self._lam: float = float(self._config.get("lam", 0.99))
         self._decim: int = max(1, int(self._config.get("decim", 50)))

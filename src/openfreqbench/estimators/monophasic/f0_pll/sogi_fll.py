@@ -83,6 +83,7 @@ from typing import Any
 import numpy as np
 
 from openfreqbench.estimators.common.base import BaseEstimator
+from openfreqbench.estimators.common.nominal import nominal_frequency
 from openfreqbench.estimators.common.types import (
     EstimatorOutput,
     EstimatorSpec,
@@ -168,11 +169,13 @@ class SOGIFLLEstimator(BaseEstimator):
     # ── lifecycle ──────────────────────────────────────────────────────────────
 
     def reconfigure(self, config: dict[str, Any]) -> None:
-        # Reject an unknown policy before BaseEstimator updates the live config.
+        # Reject invalid options before BaseEstimator updates the live config.
         adaptation_policy({**self._config, **config})
+        nominal_frequency({**self._config, **config}, self.SPEC)
         super().reconfigure(config)
 
     def reset(self) -> None:
+        self._apply_nominal()
         self._policy = adaptation_policy(self._config)
         self._previous: float = 0.0  # last input, read only by normalized-v1
         fs = float(self._config.get("fs", 10_000.0))

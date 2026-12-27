@@ -138,6 +138,7 @@ class ANFEstimator(BaseEstimator):
     # ── lifecycle ──────────────────────────────────────────────────────────────
 
     def reset(self) -> None:
+        self._apply_nominal()
         fs = float(self._config.get("fs", 10_000.0))
         self._fs = fs
         self._mu = float(self._config.get("mu", 0.05))
