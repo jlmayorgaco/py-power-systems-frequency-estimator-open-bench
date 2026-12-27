@@ -108,7 +108,7 @@ def test_two_older_methods_accept_a_nominal_outside_the_band(name: str) -> None:
 
 @pytest.mark.parametrize("name", ["TFT", "DynamicPhasor"])
 def test_the_other_older_methods_reject_it(name: str) -> None:
-    with pytest.raises(ValueError, match="[Nn]ominal"):
+    with pytest.raises(ValueError, match="Nominal frequency"):
         build(name, nominal_hz=30.0)
 
 
