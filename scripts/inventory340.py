@@ -32,7 +32,7 @@ from openfreqbench.estimators.registry import EstimatorRegistry
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "docs/next/evidencia/nominal340/inventory.csv"
-BASELINE = "bce7d37b669d2fe50094a85a69b953c8976b7863"
+BASELINE = "0552b7bc17b1484b141764065cb0cb2ae83d924e"
 FS = 10_000
 KALMAN = "Kalman family, out of scope here (#341)"
 BAND = "band 40-80 Hz"

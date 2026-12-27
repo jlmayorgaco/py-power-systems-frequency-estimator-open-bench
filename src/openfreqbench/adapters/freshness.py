@@ -138,7 +138,7 @@ def find_declaration(
     if isinstance(estimator, ZeroCrossingEstimator):
         return "adapter", lambda: zero_crossing_declaration(estimator)
     if isinstance(estimator, GoertzelEstimator):
-        return "adapter", goertzel_declaration
+        return "adapter", lambda: goertzel_declaration(estimator.NOMINAL_FREQ_HZ)
     if (
         isinstance(estimator, RDFTEstimator)
         and estimator._config.get("validity_policy") == "in-band-v1"

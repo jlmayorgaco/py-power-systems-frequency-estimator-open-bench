@@ -19,7 +19,7 @@ python -m scripts.nominal340_posthoc        # comprobaciones posteriores
 
 ## Inventario
 
-[inventory.csv](evidencia/nominal340/inventory.csv) recoge los 40 métodos: si aceptaban la nominal en `bce7d37`, dónde aparece en el código y qué queda fijo. Las columnas de código y de efecto se miden. `role` y `stays_fixed` están escritas a mano tras leer el código.
+[inventory.csv](evidencia/nominal340/inventory.csv) recoge los 40 métodos: si aceptaban la nominal en `0552b7b`, dónde aparece en el código y qué queda fijo. Las columnas de código y de efecto se miden. `role` y `stays_fixed` están escritas a mano tras leer el código.
 
 | Antes de este cambio | Métodos |
 | --- | --- |
@@ -56,7 +56,7 @@ El nombre es el que ya usaban cuatro métodos y el que propone la rama de #341. 
 
 ## Las salidas predeterminadas no cambian
 
-`--identity` ejecuta el paquete de `bce7d37` y el actual en el mismo equipo. Compara bit a bit los cinco campos de `update()`, `run()`, la latencia, los valores predeterminados y las rejillas. Usa seis registros: rampa con ruido, tonos de 50, 47 y 95 Hz, ceros y un tramo con NaN. **Coinciden los 40 métodos y 16 configuraciones opcionales.** `PI_GRU` se ejecutó sin PyTorch, así que solo se comparó su modo sustituto. La misma comparación es una prueba de la suite, que se omite si falta el historial de Git.
+`--identity` ejecuta el paquete de `0552b7b` y el actual en el mismo equipo. Compara bit a bit los cinco campos de `update()`, `run()`, la latencia, los valores predeterminados y las rejillas. Usa seis registros: rampa con ruido, tonos de 50, 47 y 95 Hz, ceros y un tramo con NaN. **Coinciden los 40 métodos y 16 configuraciones opcionales.** `PI_GRU` se ejecutó sin PyTorch, así que solo se comparó su modo sustituto. La misma comparación es una prueba de la suite, que se omite si falta el historial de Git.
 
 ## Comprobación a 50 Hz
 
@@ -164,4 +164,4 @@ Los atrapados quedan cerca de 10,4 Hz de error, lo que corresponde al tope de 40
 - No se ha probado con registros reales, otras frecuencias de muestreo, otras nominales, parámetros sintonizados ni las políticas opcionales combinadas con `nominal_hz`.
 - La rampa, el salto, los armónicos y el escalón no llevan ruido.
 - `PI_GRU` no se midió. Los métodos Kalman tampoco. #341 cubre cinco de los seis y **`LKF` queda sin la opción**.
-- La declaración de frescura de `Goertzel` acepta la nominal como argumento. Quien use otra debe pasarla.
+- La declaración de frescura de `Goertzel` acepta la nominal como argumento. `find_declaration` la toma del estimador; quien llame directamente a `goertzel_declaration` debe pasarla.

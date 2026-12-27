@@ -8,7 +8,7 @@ import warnings
 import numpy as np
 import pytest
 
-from openfreqbench.adapters.freshness import collect_stream, goertzel_declaration
+from openfreqbench.adapters.freshness import collect_stream, find_declaration
 from openfreqbench.estimators.common.types import EstimatorOutput
 from openfreqbench.estimators.registry import EstimatorRegistry
 
@@ -149,10 +149,7 @@ def test_baseline_prefers_the_shared_name() -> None:
 def test_goertzel_freshness_uses_the_given_nominal() -> None:
     estimator = build("Goertzel", nominal_hz=50.0)
     record, times = np.zeros(1100), np.arange(1100) / FS
-    found = collect_stream(
-        estimator,
-        record,
-        times,
-        lambda: goertzel_declaration(estimator.NOMINAL_FREQ_HZ),
-    )
+    kind, declaration = find_declaration(estimator)
+    assert kind == "adapter" and declaration is not None
+    found = collect_stream(estimator, record, times, declaration)
     assert "updated" not in set(found.trace.state)
