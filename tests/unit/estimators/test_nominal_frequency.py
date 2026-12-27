@@ -98,6 +98,20 @@ def test_a_nominal_outside_the_band_is_rejected(name: str, value: float) -> None
         build(name, nominal_hz=value)
 
 
+@pytest.mark.parametrize("name", ["SOGI_PLL", "RDFT"])
+def test_two_older_methods_accept_a_nominal_outside_the_band(name: str) -> None:
+    """Existing behaviour, not an endorsement: the answer is wrong and marked valid."""
+    found = outputs(build(name, nominal_hz=30.0), tone(50.4, samples=5000))
+    assert found[-1, 1] == 1
+    assert abs(found[-1, 0] - 50.4) > 3
+
+
+@pytest.mark.parametrize("name", ["TFT", "DynamicPhasor"])
+def test_the_other_older_methods_reject_it(name: str) -> None:
+    with pytest.raises(ValueError, match="[Nn]ominal"):
+        build(name, nominal_hz=30.0)
+
+
 @pytest.mark.parametrize("name", ["SOGI_FLL", "DSOGI_FLL", "ZeroCrossing"])
 def test_rejected_reconfiguration_keeps_the_live_config(name: str) -> None:
     estimator = build(name)

@@ -3,6 +3,8 @@
 ``epll.csv`` asks why EPLL ends worse from a start near the tone: it crosses the
 starting frequency with the initial phase of a clean 50.5 Hz tone during 3 s.
 ``static.csv`` compares each method with the error of a constant 50 Hz answer.
+``filler.csv`` counts valid outputs equal to the nominal on records without a
+frequency in the band. ``goertzel.csv`` crosses the nominal with the window.
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from scripts import nominal340 as study
+from scripts.inventory340 import tone, trace
 
 from openfreqbench.estimators.registry import EstimatorRegistry
 
@@ -76,12 +79,60 @@ def static() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def filler() -> pd.DataFrame:
+    """Valid outputs bit-equal to the nominal when there is nothing to measure."""
+    t = np.arange(3000) / FS
+    waves = {
+        "noise": np.random.default_rng([340100, 2]).normal(0, 1, t.size),
+        "zeros": np.zeros(t.size),
+        "tone_200_hz": np.sin(2 * np.pi * 200 * t + 0.7),
+    }
+    rows = []
+    for method in study.methods():
+        for record, wave in waves.items():
+            for config in ({}, {"nominal_hz": 50.0}):
+                found, _ = trace(method, wave, config)
+                valid = found[:, 1] == 1
+                nominal = config.get("nominal_hz", 60.0)
+                rows.append(
+                    {
+                        "method": method,
+                        "record": record,
+                        "nominal_hz": nominal,
+                        "valid": int(valid.sum()),
+                        "valid_at_nominal": int((found[valid, 0] == nominal).sum()),
+                    },
+                )
+    return pd.DataFrame(rows)
+
+
+def goertzel() -> pd.DataFrame:
+    """Last valid output of Goertzel on a clean 50.4 Hz tone per window."""
+    rows = []
+    for window in (512, 1024, 2048):
+        row: dict[str, float] = {"window_size": window}
+        for arm, config in (("omitted", {}), ("given", {"nominal_hz": 50.0})):
+            found, _ = trace(
+                "Goertzel",
+                tone(50.4, samples=FS),
+                {"window_size": window, **config},
+            )
+            row[f"{arm}_hz"] = found[found[:, 1] == 1, 0][-1]
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=OUTPUT)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    for name, table in (("epll", epll()), ("static", static())):
+    for name, table in (
+        ("epll", epll()),
+        ("static", static()),
+        ("filler", filler()),
+        ("goertzel", goertzel()),
+    ):
         path = args.output / f"{name}.csv"
         table.to_csv(path, index=False, float_format="%.9g", lineterminator="\n")
     summary = pd.read_csv(args.output / "epll.csv").groupby("start_hz")[list(WINDOWS_S)]

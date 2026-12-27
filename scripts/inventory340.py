@@ -39,12 +39,16 @@ BAND = "band 40-80 Hz"
 SAMPLES = f"{BAND}; windows in samples"
 PLL = f"{BAND} as clamp; loop gains"
 ANSWER = "only the value delivered without an estimate"
+VALID = "can be marked valid"  # measured in nominal340-posterior/filler.csv
 Row = dict[str, Any]
 
 # method: (what the nominal does, what stays fixed when nominal_hz is given)
 NOTES: dict[str, tuple[str, str]] = {
     "Baseline_Passthrough": ("the output itself", "nothing"),
-    "SOGI_PLL": ("start, feed-forward, startup mask, clamp at +-10 Hz", "loop gains"),
+    "SOGI_PLL": (
+        "start, feed-forward, startup mask, clamp at +-10 Hz",
+        "loop gains; accepts nominal_hz outside 40-80 Hz",
+    ),
     "SRF_PLL": (
         "start, feed-forward, startup mask",
         f"{PLL}; integrator limited to nominal +-20 Hz",
@@ -59,25 +63,26 @@ NOTES: dict[str, tuple[str, str]] = {
     "ANF": ("start, startup mask, amplitude time constant", PLL),
     "TFT": ("model frequency, value without an estimate", SAMPLES),
     "DynamicPhasor": ("model frequency, value without an estimate", SAMPLES),
-    "Goertzel": ("centre bin, value without an estimate", SAMPLES),
+    "Goertzel": (f"centre bin, value without an estimate, which {VALID}", SAMPLES),
     "RDFT": (
         "bin, and window under nominal-cycles-v1",
-        f"{SAMPLES}; 60 Hz before the first estimate, marked invalid",
+        f"{SAMPLES}; 60 Hz before the first estimate, marked invalid; "
+        "accepts nominal_hz outside the band",
     ),
     "Hilbert_IF": (
         "filter centre, value without an estimate",
         f"{SAMPLES}; filter half-width 40 Hz",
     ),
     "TKEO_DESA2": (
-        "start of the held value and of the 5 Hz jump gate",
+        f"start of the held value, which {VALID}, and of the 5 Hz jump gate",
         f"{BAND}; smooth_win of 167 samples, one cycle of 60 Hz",
     ),
     "ZeroCrossing": ("start, startup mask", SAMPLES),
     "IZC": ("start, startup mask", SAMPLES),
     "RLS": ("starting coefficients, value without an estimate", SAMPLES),
     "RLS_VFF": ("starting coefficients, value without an estimate", SAMPLES),
-    "FFTPeak": (ANSWER, SAMPLES),
-    "IpDFT": (ANSWER, SAMPLES),
+    "FFTPeak": (f"{ANSWER}, which {VALID}", SAMPLES),
+    "IpDFT": (f"{ANSWER}, which {VALID}", SAMPLES),
     "WLS": (ANSWER, SAMPLES),
     "Prony": (ANSWER, SAMPLES),
     "MUSIC": (ANSWER, f"{SAMPLES}; search grid 40-80 Hz"),
@@ -179,6 +184,34 @@ def probe(name: str) -> Row:
     return result
 
 
+def outside_band(name: str) -> str:
+    """What a nominal of 30 or 90 Hz does: raises, accepted or ignored."""
+    if probe(name)["nominal_hz"] == "ignored":
+        return "ignored"
+    accepted = []
+    for nominal in (30.0, 90.0):
+        try:
+            trace(name, tone(samples=1), {"nominal_hz": nominal})
+        except ValueError:
+            continue
+        accepted.append(f"{nominal:.0f} Hz")
+    return f"accepted: {' '.join(accepted)}" if accepted else "raises"
+
+
+def current(name: str) -> Row:
+    """Columns that describe the working tree and need no stored revision."""
+    role, fixed = NOTES[name]
+    effect = probe(name)["nominal_hz"]
+    if (role == KALMAN) != (effect == "ignored"):
+        raise RuntimeError(f"Update NOTES for {name}: nominal_hz is now {effect}")
+    return {
+        "nominal_hz_after": effect,
+        "outside_band_after": outside_band(name),
+        "role": role,
+        "stays_fixed": fixed,
+    }
+
+
 def records() -> list[np.ndarray]:
     rng = np.random.default_rng([340100, 1])
     t = np.arange(2500) / FS
@@ -269,14 +302,13 @@ def differences(revision: str = BASELINE) -> list[str]:
 
 def build() -> str:
     """The inventory as CSV text."""
-    before, after = at_baseline("measured"), measured()
-    if NOTES.keys() != after.keys() or before.keys() != after.keys():
+    before, names = at_baseline("measured"), EstimatorRegistry.list_names()
+    if NOTES.keys() != set(names) or before.keys() != set(names):
         raise RuntimeError("The inventory does not cover the registry")
     target = io.StringIO()
     rows = []
-    for name in EstimatorRegistry.list_names():
-        old, new = before[name], after[name]
-        role, fixed = NOTES[name]
+    for name in names:
+        old = before[name]
         rows.append(
             {
                 "method": name,
@@ -284,9 +316,7 @@ def build() -> str:
                 "in_defaults": old["in_defaults"],
                 "nominal_hz_before": old["nominal_hz"],
                 "f_nom_before": old["f_nom"],
-                "nominal_hz_after": new["nominal_hz"],
-                "role": role,
-                "stays_fixed": fixed,
+                **current(name),
                 "code_nominal_before": old["nominal"],
                 "code_literal_60_before": old["literal_60"],
                 "code_band_before": old["band"],

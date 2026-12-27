@@ -9,7 +9,7 @@ import subprocess
 import numpy as np
 import pandas as pd
 import pytest
-from scripts import inventory340, nominal340
+from scripts import inventory340, nominal340, nominal340_posthoc
 
 from openfreqbench.estimators.registry import EstimatorRegistry
 
@@ -43,6 +43,24 @@ def test_the_inventory_covers_the_registry() -> None:
     assert {row["nominal_hz_after"] for row in rows.values()} & {"rejected"} == set()
     for name in rows.keys() - kalman:
         assert rows[name]["nominal_hz_after"] != "ignored", name
+
+
+@pytest.mark.parametrize("name", EstimatorRegistry.list_names())
+def test_the_inventory_is_not_stale(name: str) -> None:
+    """Runs without Git, so CI fails if an estimator starts or stops reading the key.
+
+    Describe the method in NOTES, then run python -m scripts.inventory340 --build.
+    """
+    with inventory340.OUTPUT.open(encoding="utf8", newline="") as source:
+        rows = {row["method"]: row for row in csv.DictReader(source)}
+    expected = inventory340.current(name)
+    assert {key: rows[name][key] for key in expected} == expected
+
+
+def test_a_filler_equal_to_the_nominal_can_be_valid() -> None:
+    table = nominal340_posthoc.filler()
+    given = table[table.nominal_hz == 50].groupby("method").valid_at_nominal.max()
+    assert (given[["FFTPeak", "IpDFT", "Goertzel", "TKEO_DESA2"]] > 0).all()
 
 
 def cell(change: list[float], **extra: object) -> pd.DataFrame:

@@ -6,7 +6,7 @@ Los métodos que fijaban 60 Hz aceptan ahora `nominal_hz` en su configuración. 
 EstimatorRegistry.build("DSOGI_FLL", {"fs": 10_000.0, "nominal_hz": 50.0})
 ```
 
-**Dar la nominal no siempre ayuda.** En `EPLL` mejora los primeros 200 ms y después empeora: sobre un tono cercano a 50 Hz, el RMSE medio entre 0,8 y 1 s pasa de 0,016 a 4,34 Hz. En 16 de los 32 métodos medidos no cambia ninguna salida válida.
+**Dar la nominal no siempre ayuda.** En `EPLL` mejora los primeros 200 ms y después empeora: sobre un tono cercano a 50 Hz, el RMSE medio entre 0,8 y 1 s pasa de 0,016 a 4,34 Hz. En 16 de los 32 métodos medidos, con su configuración predeterminada, no cambia ninguna salida válida.
 
 Toda la evidencia es sintética, a 10 kHz y con parámetros predeterminados. No ordena métodos ni acredita conformidad.
 
@@ -40,11 +40,11 @@ El nombre es el que ya usaban cuatro métodos y el que propone la rama de #341. 
 | Solo el punto de partida | `RLS`, `RLS_VFF`, `TKEO_DESA2` |
 | Centro del filtro | `Hilbert_IF` |
 | Bin central | `Goertzel` |
-| Solo el valor que entregan cuando no tienen estimación | `FFTPeak`, `IpDFT`, `WLS`, `Prony`, `MUSIC`, `ESPRIT`, `Koopman_RKDPMU`, `PI_GRU` y los 8 regresores |
+| Solo el valor que entregan cuando no tienen estimación, que `FFTPeak` e `IpDFT` pueden [marcar válido](#un-relleno-válido-puede-parecer-un-acierto) | `FFTPeak`, `IpDFT`, `WLS`, `Prony`, `MUSIC`, `ESPRIT`, `Koopman_RKDPMU`, `PI_GRU` y los 8 regresores |
 
 ### Qué no cubre
 
-- **La banda de validez y los topes de 40 a 80 Hz.** Con 50 Hz quedan asimétricos: 10 Hz por debajo y 30 por encima. Una nominal fuera de esa banda da un error.
+- **La banda de validez y los topes de 40 a 80 Hz.** Con 50 Hz quedan asimétricos: 10 Hz por debajo y 30 por encima. Una nominal fuera de esa banda da un error, **salvo en `SOGI_PLL` y `RDFT`**. Esos dos ya aceptaban la clave sin límite y se han dejado igual: con `nominal_hz=30` y un tono de 50,4 Hz responden una frecuencia equivocada con `valid=True`. La frase del protocolo «Other values raise ValueError» no es cierta para ellos.
 - Las ventanas en muestras. `smooth_win` de `TKEO_DESA2` vale 167, un ciclo de 60 Hz, y es un parámetro aparte.
 - Las ganancias y las rejillas de sintonía. La nominal no entra en ninguna rejilla.
 - La semianchura de 40 Hz de `Hilbert_IF`. Su banda pasa de 20–100 a 10–90 Hz.
@@ -133,7 +133,7 @@ RMSE en mHz sobre el tono de 40 dB, sin la clave / con 50 Hz. [cells.csv](eviden
 | P1. Los seis lazos mejoran al arrancar | **No.** Mejoran cuatro. `SRF_PLL` y `DDSRF_PLL` quedan sin decidir |
 | P2. Al final, `SRF_PLL`, `EPLL` y `ANF` no cambian más de 1 mHz en la mediana y los FLL sí | **No**, por `EPLL` (+1938 mHz). El resto se cumple |
 | P3. 12 métodos son idénticos en todas las celdas | Sí. También `FFTPeak`, `IpDFT`, `WLS` y `Goertzel` |
-| P4. `Goertzel` no cambia en el tono | Sí. 50 y 60 Hz caen en el mismo bin de 512 muestras |
+| P4. `Goertzel` no cambia en el tono | Sí. 50 y 60 Hz caen en el mismo bin con la ventana predeterminada de 512 muestras |
 | P5. `Hilbert_IF` empeora con continua y mejora con armónicos | **A medias.** Con armónicos queda sin decidir |
 | P6. `TKEO_DESA2` no mide en el tono débil | **No.** Entrega valores distintos de la nominal, con 13 a 17 Hz de error medio al final en las dos ramas |
 | P7. Los seis lazos empeoran al arrancar con la nominal equivocada | **No**, por `SRF_PLL`, sin decidir |
@@ -158,10 +158,39 @@ Los atrapados quedan cerca de 10,4 Hz de error, lo que corresponde al tope de 40
 
 [static.csv](evidencia/nominal340-posterior/static.csv) compara cada método con responder siempre 50 Hz en el tono. `ANF`, `TFT` y `DynamicPhasor` son mejores en los 20 bloques, `DSOGI_FLL` en 17, `SOGI_FLL` en 15 y `EPLL` en 7.
 
+### Un relleno válido puede parecer un acierto
+
+[filler.csv](evidencia/nominal340-posterior/filler.csv) usa registros de 0,3 s sin nada que medir en la banda: ruido, ceros y un tono de 200 Hz. Cuenta las muestras con `valid=True` iguales bit a bit a 50 Hz al dar `nominal_hz=50`, con las políticas predeterminadas.
+
+| Método | Registro | Válidas iguales a 50 Hz |
+| --- | --- | ---: |
+| `FFTPeak` | Ruido | 768 de 2489 |
+| `IpDFT` | Tono de 200 Hz | 1977 de 1977 |
+| `Goertzel` | Ceros / ruido | 5 de 5 / 1 de 5 |
+| `TKEO_DESA2` | Los tres | 2830 de 2830 |
+| `ZeroCrossing` | Ruido y 200 Hz | 2944 de 2944 |
+| `IZC` | Ruido y 200 Hz | 2798 de 2798 |
+| `ANF`, `SOGI_FLL`, `DSOGI_FLL`, `SRF_PLL`, `DDSRF_PLL`, `RLS`, `RLS_VFF` | Ceros | Todas |
+
+Sin la clave, los métodos de las seis primeras filas entregan 60 Hz, también con `valid=True`. En un registro de 50 Hz eso es un error visible de 10 Hz. **La clave lo convierte en un acierto aparente.** Los recuentos con ruido dependen de la semilla.
+
+### El bin de `Goertzel` depende de la ventana
+
+Última salida válida sobre un tono limpio de 50,4 Hz, en [goertzel.csv](evidencia/nominal340-posterior/goertzel.csv). Solo con 512 muestras da igual declarar 50 o 60 Hz.
+
+| `window_size` | Sin la clave | Con 50 Hz |
+| ---: | ---: | ---: |
+| 512 | 50,3364 | 50,3364 |
+| 1024 | 50,4176 | 50,3853 |
+| 2048 | 53,7109 | 50,4034 |
+
 ## Límites
 
-- Con una nominal igual a la del registro, **un valor de relleno puede parecer un acierto**. Hay que mirar la cobertura y usar frecuencias desviadas. La columna `echo` cuenta las respuestas iguales bit a bit a la nominal, pero no detecta un lazo lento que casi no se mueve.
+- Con una nominal igual a la del registro, **un valor de relleno puede parecer un acierto, incluso con `valid=True`**. Les ocurre a los 13 métodos de [esa tabla](#un-relleno-válido-puede-parecer-un-acierto). Hay que mirar la cobertura y usar frecuencias desviadas. La columna `echo` cuenta las respuestas iguales bit a bit a la nominal, pero no detecta un lazo lento que casi no se mueve.
 - No se ha probado con registros reales, otras frecuencias de muestreo, otras nominales, parámetros sintonizados ni las políticas opcionales combinadas con `nominal_hz`.
+- **Una configuración que ya llevara la clave cambia de resultado.** 22 métodos la ignoraban, contando `Baseline_Passthrough`, y ahora la usan o dan un error fuera de 40 a 80 Hz. Los 8 regresores la rechazaban y ahora la aceptan.
+- Un `reconfigure()` rechazado deja la instancia inservible: guarda el valor inválido y el siguiente `reset()` falla. `SOGI_FLL`, `DSOGI_FLL` y `ZeroCrossing` conservan la configuración anterior. La clase base ya se comportaba así con otras opciones y no se ha cambiado.
+- El inventario caduca cuando se integre [#356](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/pull/356), que añade la clave a cinco filtros Kalman. El segundo de los dos PR en integrarse debe describir esos filtros en `NOTES` y ejecutar `python -m scripts.inventory340 --build`. Una prueba falla si no se hace.
 - La rampa, el salto, los armónicos y el escalón no llevan ruido.
 - `PI_GRU` no se midió. Los métodos Kalman tampoco. #341 cubre cinco de los seis y **`LKF` queda sin la opción**.
 - La declaración de frescura de `Goertzel` acepta la nominal como argumento. `find_declaration` la toma del estimador; quien llame directamente a `goertzel_declaration` debe pasarla.
