@@ -48,7 +48,7 @@ from openfreqbench.estimators.common.types import (
     TuningParam,
     TuningSpec,
 )
-from openfreqbench.estimators.monophasic.f1_kalman._start import StartOptions
+from openfreqbench.estimators.monophasic.f1_kalman._start import start_options
 
 
 class EKFFreqEstimator(BaseEstimator):
@@ -109,7 +109,7 @@ class EKFFreqEstimator(BaseEstimator):
         fs = float(self._config.get("fs", 10_000.0))
         self._fs = fs
         self._Ts = 1.0 / fs
-        self._start = StartOptions(self._config, type(self))
+        self._start = start_options(self._config, type(self))
         self._q_w = float(self._config.get("q_omega", 1.0))
         self._r = float(self._config.get("r", 0.01))
 

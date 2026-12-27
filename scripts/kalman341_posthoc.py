@@ -175,7 +175,7 @@ def band_job(job: tuple[str, str, str, float]) -> list[Row]:
         config = {"nominal_hz": 80.0, **(study.TUNED if pair == "tuned" else {})}
         config |= study.RMS if amplitude == "rms" else {}
         est: Any = EstimatorRegistry.build(method, config)
-        est._start.floor_hz = floor
+        est._start = est._start._replace(floor_hz=floor)
         v = np.sin(2 * np.pi * tone * np.arange(6_000) / study.FS + 0.3)
         valid = [est.update(float(x)).valid for x in v][3_000:]
         out.append(
@@ -213,7 +213,7 @@ def lock_job(job: tuple[float, int]) -> list[Row]:
     v = peak * np.sin(angle) + rng.normal(0, peak / 141.4, LONG)
     v[:1_000] = 0.0
     est: Any = EstimatorRegistry.build("UKF", {"nominal_hz": 80.0, **study.RMS})
-    est._start.floor_hz = floor
+    est._start = est._start._replace(floor_hz=floor)
     outputs = [est.update(float(x)) for x in v]
     valid = np.array([o.valid for o in outputs])
     wrong = np.abs([o.frequency_hz - 78 for o in outputs]) > base279.CAPTURE_HZ

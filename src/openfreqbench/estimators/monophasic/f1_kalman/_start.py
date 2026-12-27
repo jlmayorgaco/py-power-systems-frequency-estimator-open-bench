@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from collections import deque
 import math
-from typing import Any
+from typing import Any, NamedTuple
 
 from openfreqbench.estimators.common.base import BaseEstimator
 
@@ -55,34 +55,39 @@ class CycleRMS:
         return peak
 
 
-class StartOptions:
-    """Validated start options of one filter, with a fresh amplitude window."""
+class StartOptions(NamedTuple):
+    """Start options of one filter, with a fresh amplitude window."""
 
-    def __init__(self, config: dict[str, Any], cls: type[BaseEstimator]) -> None:
-        low, high = cls.MIN_VALID_FREQ_HZ, cls.MAX_VALID_FREQ_HZ
-        self.nominal_hz = float(config.get("nominal_hz", cls.NOMINAL_FREQ_HZ))
-        self.initial_hz = float(config.get("initial_hz", self.nominal_hz))
-        for name in ("nominal_hz", "initial_hz"):
-            if not low <= getattr(self, name) <= high:
-                raise ValueError(
-                    f"{cls.NAME} needs {name} between {low} and {high} Hz",
-                )
-        floor = config.get("floor_policy", LEGACY)
-        if floor not in (LEGACY, SCALED_FLOOR):
-            raise ValueError(f"Unknown {cls.NAME} floor_policy: {floor!r}")
-        self.floor_hz = low * 0.5
-        if floor == SCALED_FLOOR:
-            self.floor_hz = min(FLOOR_RATIO * self.nominal_hz, low - FLOOR_GAP_HZ)
-        amplitude = config.get("amplitude_policy", LEGACY)
-        if amplitude not in (LEGACY, RMS_START):
-            raise ValueError(f"Unknown {cls.NAME} amplitude_policy: {amplitude!r}")
-        self.cycle: CycleRMS | None = None
-        if amplitude == RMS_START:
-            fs = float(config.get("fs", 10_000.0))
-            length = round(fs / self.nominal_hz)
-            if length < MIN_CYCLE_SAMPLES:
-                raise ValueError(
-                    f"{cls.NAME} needs {MIN_CYCLE_SAMPLES} samples per nominal "
-                    f"cycle for {RMS_START}, got {length}",
-                )
-            self.cycle = CycleRMS(length)
+    nominal_hz: float
+    initial_hz: float
+    floor_hz: float
+    cycle: CycleRMS | None
+
+
+def start_options(config: dict[str, Any], cls: type[BaseEstimator]) -> StartOptions:
+    """Read and validate the opt-in keys. Called by ``reset()``."""
+    low, high = cls.MIN_VALID_FREQ_HZ, cls.MAX_VALID_FREQ_HZ
+    nominal_hz = float(config.get("nominal_hz", cls.NOMINAL_FREQ_HZ))
+    initial_hz = float(config.get("initial_hz", nominal_hz))
+    for name, value in (("nominal_hz", nominal_hz), ("initial_hz", initial_hz)):
+        if not low <= value <= high:
+            raise ValueError(f"{cls.NAME} needs {name} between {low} and {high} Hz")
+    floor = config.get("floor_policy", LEGACY)
+    if floor not in (LEGACY, SCALED_FLOOR):
+        raise ValueError(f"Unknown {cls.NAME} floor_policy: {floor!r}")
+    floor_hz = low * 0.5
+    if floor == SCALED_FLOOR:
+        floor_hz = min(FLOOR_RATIO * nominal_hz, low - FLOOR_GAP_HZ)
+    amplitude = config.get("amplitude_policy", LEGACY)
+    if amplitude not in (LEGACY, RMS_START):
+        raise ValueError(f"Unknown {cls.NAME} amplitude_policy: {amplitude!r}")
+    cycle = None
+    if amplitude == RMS_START:
+        length = round(float(config.get("fs", 10_000.0)) / nominal_hz)
+        if length < MIN_CYCLE_SAMPLES:
+            raise ValueError(
+                f"{cls.NAME} needs {MIN_CYCLE_SAMPLES} samples per nominal "
+                f"cycle for {RMS_START}, got {length}",
+            )
+        cycle = CycleRMS(length)
+    return StartOptions(nominal_hz, initial_hz, floor_hz, cycle)

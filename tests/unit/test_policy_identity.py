@@ -57,6 +57,16 @@ ESTIMATOR_POLICIES = [
     ("ZeroCrossing", "validity_policy", "measured-v1", "legacy-v1"),
     ("ZeroCrossing", "validity_policy", "fresh-v1", "legacy-v1"),
     ("Hilbert_IF", "robust_policy", "median5", "legacy"),
+    ("Adaptive_EKF", "floor_policy", "nominal-scaled-v1", "legacy-v1"),
+    ("Adaptive_EKF", "amplitude_policy", "rms-start-v1", "legacy-v1"),
+    ("CKF", "floor_policy", "nominal-scaled-v1", "legacy-v1"),
+    ("CKF", "amplitude_policy", "rms-start-v1", "legacy-v1"),
+    ("EKF_Freq", "floor_policy", "nominal-scaled-v1", "legacy-v1"),
+    ("EKF_Freq", "amplitude_policy", "rms-start-v1", "legacy-v1"),
+    ("RAEKF", "floor_policy", "nominal-scaled-v1", "legacy-v1"),
+    ("RAEKF", "amplitude_policy", "rms-start-v1", "legacy-v1"),
+    ("UKF", "floor_policy", "nominal-scaled-v1", "legacy-v1"),
+    ("UKF", "amplitude_policy", "rms-start-v1", "legacy-v1"),
 ]
 IDS = [f"{name}-{key}-{value}" for name, key, value, _ in ESTIMATOR_POLICIES]
 
