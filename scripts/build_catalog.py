@@ -32,10 +32,11 @@ LIMITATIONS = {
         "reset, so response time grows with the time since reset (#295)."
     ),
     "RLS": (
-        "The default can keep a large error that is marked valid. On synthetic "
-        "60 Hz tones at 50 dB, 300 to 800 ms after the start, the median q99 "
-        "error was 6.98 to 20.0 Hz when the record started at least 30 degrees "
-        "from a zero crossing (#342)."
+        "The default has a long start-up error that is marked valid. On synthetic "
+        "60 Hz tones at 50 dB it stayed above 0.5 Hz for 2.17 to 7.85 s, or 0.16 "
+        "to 0.43 s if the record started at a zero crossing. The default 0.10 s "
+        "warm-up of the metrics does not exclude it. startup_policy=measured-v1 "
+        "left at most 0.14 Hz between 300 and 800 ms (#342)."
     ),
 }
 EVIDENCE = {
