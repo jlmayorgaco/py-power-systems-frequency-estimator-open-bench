@@ -31,6 +31,16 @@ LIMITATIONS = {
         "After a frequency step the output follows the mean frequency since "
         "reset, so response time grows with the time since reset (#295)."
     ),
+    "RLS": (
+        "The default can keep a large error that is marked valid. On synthetic "
+        "60 Hz tones at 50 dB, 300 to 800 ms after the start, the median q99 "
+        "error was 6.98 to 20.0 Hz when the record started at least 30 degrees "
+        "from a zero crossing (#342)."
+    ),
+}
+EVIDENCE = {
+    "EKF_Freq": "docs/next/validation/ekf_freq.md",
+    "RLS": "docs/next/PUNTO342.md",
 }
 REPO = "https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/"
 
@@ -73,9 +83,7 @@ def build_catalog() -> dict:
                     if name == "PI_GRU"
                     else "Python package dependencies"
                 ),
-                "evidence": (
-                    "docs/next/validation/ekf_freq.md" if name == "EKF_Freq" else None
-                ),
+                "evidence": EVIDENCE.get(name),
                 "limitation": (
                     "Default variant in the 60 Hz IBR paired study."
                     if paired
@@ -155,8 +163,9 @@ def render_entries(catalog: dict) -> str:
         detail = escape(entry["input"])
         family = escape(entry.get("family", "field"))
         evidence = entry.get("evidence")
+        label = "Validation" if "/validation/" in (evidence or "") else "Evidence"
         evidence_link = (
-            f' <a href="{escape(REPO + evidence, quote=True)}">Validation</a>'
+            f' <a href="{escape(REPO + evidence, quote=True)}">{label}</a>'
             if evidence
             else ""
         )

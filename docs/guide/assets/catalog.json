@@ -362,8 +362,8 @@
       "latency": "causal",
       "nominal_hz": 60.0,
       "dependencies": "Python package dependencies",
-      "evidence": null,
-      "limitation": "Check coverage before comparing scores across methods."
+      "evidence": "docs/next/PUNTO342.md",
+      "limitation": "The default can keep a large error that is marked valid. On synthetic 60 Hz tones at 50 dB, 300 to 800 ms after the start, the median q99 error was 6.98 to 20.0 Hz when the record started at least 30 degrees from a zero crossing (#342)."
     },
     {
       "id": "RLS_VFF",

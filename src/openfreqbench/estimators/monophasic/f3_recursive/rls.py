@@ -94,6 +94,15 @@ class RLSEstimator(BaseEstimator):
     Complexity: O(1) per decimated sample (4-element matrix algebra).
     Latency:    ``(win_smooth + startup_lags) * decim`` samples through first valid output.
 
+    Warning: tail errors of the default configuration (#342). On synthetic
+    60 Hz tones at 10 kHz and 50 dB, scored 300 to 800 ms after the start, the
+    median q99 error was 6.98 to 20.0 Hz when the record started at least
+    30 degrees from a zero crossing and 0.49 to 3.79 Hz within 15 degrees.
+    Every sample was marked valid. The output is limited to 40-80 Hz, so
+    20 Hz is the largest error possible there. With ``measured-v1`` and
+    ``joseph-v1`` together, q99 was at most 0.0095 Hz on the same records.
+    Evidence and limits: docs/next/PUNTO342.md.
+
     Parameters
     ----------
     fs : float
