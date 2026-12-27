@@ -49,6 +49,16 @@ NEW_ZCD = "ZeroCrossing.measured-v1"
 CROSSING = ("zcd", NEW_ZCD)
 FULL = ("rls", "RLS.default", "RLS.measured-joseph", *CROSSING)
 SHIFTED_METHODS = tuple(SPEC["methods"]["shifted_history_methods"])
+# SHA-256 of the uncompressed tables as pushed in 6e0103f, right after the run.
+# The manifest could be edited together with the tables, so it is not enough.
+RUN = {
+    "records.csv.gz": "9fb753eb782cc6ad4ad02071605383df9053eaed37f20b1fc0ccda5a9fc962d0",
+    "primary.csv": "7887fe84c5769452cb4408cb5560ae6a6fbf9ff993bc618e66c2927a401b718d",
+    "paired.csv": "0cde2286bf42dcdada380ce51f7c9e6429776fc2d768c3a20d2c1b5a28c36a77",
+    "phases.csv": "ccca5fcc8f8f26b660f5ec7b610575532d29d45c93b6eb6c08270392bbb4999e",
+    "shares.csv": "67cb7fac104ea9a3595e288b9714f4d04e99c373fe0ffbfdf8f48062a20a8fc4",
+    "starts.csv": "22a39e1b7eee75e8e720ffeadc8e95ab0f2d083b2ec1d2609ba12d41072b8063",
+}
 CONFIDENCE = 1 - 0.05 / len(HYPOTHESES)
 
 
@@ -518,21 +528,44 @@ def same_rows(fresh: str, stored: list[dict[str, str]], p03: bool) -> bool:
     return ex.close(body(new), body(stored), 1e-5, 1e-5)
 
 
-def check(folder: Path, p03: Path | None) -> bool:
+def table_digest(path: Path) -> str:
+    """Digest of the uncompressed text with LF line ends."""
+    body = path.read_bytes()
+    if path.suffix == ".gz":
+        body = gzip.decompress(body)
+    return hashlib.sha256(body.replace(b"\r\n", b"\n")).hexdigest()
+
+
+def audit(folder: Path) -> dict[str, bool]:
+    """Compare the stored files with the run, the manifest and the records."""
     stored = read(folder)
+    data = Records(stored, BLOCKS)
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     results = {
         "protocol": digest(PROTOCOL.read_text(encoding="utf-8"))
         == manifest["protocol_sha256"],
-        "records.csv.gz": hashlib.sha256(
-            gzip.decompress((folder / "records.csv.gz").read_bytes()),
-        ).hexdigest()
-        == manifest["sha256_of_uncompressed_text"]["records.csv.gz"],
+        "manifest counts": (
+            manifest["seed"],
+            manifest["blocks"],
+            manifest["rows"],
+            manifest["failures"],
+        )
+        == (SEED, BLOCKS, len(stored), data.failures()),
+        "manifest digests": manifest["sha256_of_uncompressed_text"] == RUN,
     }
+    for name, expected in RUN.items():
+        results[f"{name}, as pushed after the run"] = (
+            table_digest(folder / name) == expected
+        )
     for name, body in reduce(stored, BLOCKS).items():
         published = (folder / name).read_text(encoding="utf-8")
-        results[name] = ex.close(body, published, 1e-9, 1e-9)
-    first = [r for r in stored if r["block"] == "0"]
+        results[f"{name}, from the records"] = ex.close(body, published, 1e-9, 1e-9)
+    return results
+
+
+def check(folder: Path, p03: Path | None) -> bool:
+    results = audit(folder)
+    first = [r for r in read(folder) if r["block"] == "0"]
     fresh = simulate(SEED, 1, p03, 1)
     results["block 0 repeated"] = same_rows(fresh, first, p03 is not None)
     for name, ok in results.items():
