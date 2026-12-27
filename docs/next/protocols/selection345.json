@@ -1,0 +1,59 @@
+{
+  "id": "selection345-v1",
+  "issue": 345,
+  "registered": "Pushed alone, before writing the rule, the study code or running any candidate under it.",
+  "seen_before_registration": "The published #314 note and tables, the code of the estimators, and the declared latency of every candidate in every grid (read by building the estimators, without a signal). The #314 winners and scores are known, so E3 and E4 are expected to hold.",
+  "policy": "measured-support-v2",
+  "default_policy": "legacy-v1",
+  "scope": "Grid search of SmokeBenchmarkRunner (ofb smoke). legacy-v1 and measured-support-v1 stay bit for bit. Estimators, metrics, metric windows and the Monte Carlo runs after tuning do not change.",
+  "constants": {
+    "minimum_coverage": 0.95,
+    "probe_time_scale": 0.95,
+    "probe_tolerance_hz": 1e-9,
+    "maximum_hold_s": 0.25,
+    "minimum_scored_s": 0.1
+  },
+  "rule": {
+    "base": "measured-support-v1 (selection314.json) with the two changes below. Path, coverage limit, probe, score and tie rule are the same.",
+    "hold": "A sample is supported when update() returns valid=True with a finite frequency, or when the previous sample is supported, the frequency is bitwise equal to it and the last valid sample is at most round(maximum_hold_s * fs) samples old. A repetition never renews the hold. After it expires only a new valid sample restores support.",
+    "warm_up": "One warm-up for all candidates of a pair: the larger of metrics.warm_up_s and the largest structural_latency_samples() declared by any candidate of the grid that can be configured, whether or not that candidate later passes. It replaces the warm-up in coverage, probe and score.",
+    "short_record": "If fewer than round(minimum_scored_s * fs) samples remain after that warm-up on any tuning seed, the pair ends as no_window. No candidate is blamed.",
+    "report": "The report names the policy and the effective warm-up."
+  },
+  "reasons": {
+    "maximum_hold_s": "The longest refresh interval declared by a registered block method is 2048 samples at 10 kHz (Goertzel), 0.2048 s, rounded up to 0.25 s. A shorter limit would reject a method for its block length. It is one fixed duration and not the declared window of each candidate, because a plugin can declare any window and a method that is valid once per cycle can hold for longer than its declared latency. The price is that a short withdrawal is still counted as held.",
+    "warm_up": "With one start for all candidates a long window is neither rejected for filling late nor scored on a different part of the record.",
+    "minimum_scored_s": "Six cycles at 60 Hz. Below this a record cannot support a selection."
+  },
+  "cases": {
+    "fs_hz": 10000,
+    "warm_up_s": 0.1,
+    "tuning_seeds": [0],
+    "methods": "all registered, default configuration, full tuning grid",
+    "tone": {"scenario": "G1_E1_1_Pure_60Hz", "params": {"T_s": 1.0}},
+    "step": {"scenario": "G2_E1_FreqStep", "params": {}},
+    "long_tone": {"scenario": "G1_E1_1_Pure_60Hz", "params": {}, "methods": ["DynamicPhasor", "Goertzel", "IpDFT", "TFT", "WLS", "FFTPeak"]},
+    "recipe": "examples/quick_smoke_3x3.yaml under the three policies, FFTPeak and ZeroCrossing tuned with its 5 seeds and 30 runs",
+    "held": "The 92 combinations of the #314 table (FFTPeak, IpDFT, RDFT and WLS with in-band-v1), support under v1 and v2 from the same start",
+    "identity": {"scenario": "G2_E1_FreqStep", "params": {"T_s": 0.3}, "text": "Every candidate of every method under legacy-v1 and measured-support-v1, on this branch and on origin/main at 91e2018. Score bits, stage, error type and message. A shorter record than the study cases, to bound the time."}
+  },
+  "comparison": {
+    "baseline_winners": "legacy-v1 and measured-support-v1 winners on tone, step and long_tone are taken from the frozen docs/next/evidencia/seleccion-314.csv, except PI_GRU, whose grid changed on main and is recomputed. The identity check covers the rest.",
+    "per_winner": "RMSE_HZ and DYN_RMSE_HZ of the trial after tuning with the metric windows of #332, and RMSE, median and maximum absolute error of run() on the common samples from the v2 warm-up to the end. Tuning scores of different policies use different samples and are not compared.",
+    "summary": "Every winner that changes is listed. Over the changed pairs, the mean, median and maximum of the change in DYN_RMSE_HZ and in the common RMSE.",
+    "cause": "For every method whose winner differs between v1 and v2, a third search uses measured-support-v1 with metrics.warm_up_s raised to the v2 warm-up. If it returns the same winner and score as v2, the change comes from the warm-up. If not, the hold limit takes part.",
+    "cost": "Processor time of the v2 search, and the fraction of the record and of the pre-event samples that the new warm-up leaves out of the score."
+  },
+  "expected": {
+    "E1": "A test estimator that measures once and repeats with valid=False fails at support on the 1 s tone.",
+    "E2": "No Goertzel candidate fails on tone or step.",
+    "E3": "No candidate that v1 rejected at support for filling its window late (IpDFT, FFTPeak, Goertzel, RLS, RLS_VFF, Hilbert_IF) is rejected by v2. Rejections for estimates out of band (UKF, CKF, EKF_Freq, Adaptive_EKF) and without a measurement (FFTPeak 64, DynamicPhasor order 0, PI_GRU stub) remain, in numbers that may change.",
+    "E4": "On the step, DYN_RMSE_HZ of the v2 winner of IpDFT is below that of the v1 winner.",
+    "E5": "With default validity the hold limit changes no winner. All changes come from the warm-up.",
+    "E6": "The eight RDFT combinations of #314 keep a support of 1.000, because each withdrawal is shorter than 0.25 s. This gap is not closed.",
+    "E7": "Still selected on the nominal tone: an estimator that repeats one estimate with valid=True, one that refreshes every 0.25 s, a weak response, NaN during the probe and a 2 Hz dead band.",
+    "E8": "RLS and RLS_VFF get a warm-up of 0.5 s, so on the 1 s step they are scored only after the event."
+  },
+  "report": "Failed expectations are listed as such. Constants will not change after seeing results; a change needs a new policy name. Anything added later is labelled post hoc.",
+  "limits": "Synthetic deterministic records, one sampling rate, one tuning seed except in the recipe. The warm-up trusts the declared latency. It says nothing about real recordings."
+}

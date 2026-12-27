@@ -1,0 +1,10 @@
+case,method,v1_long_warm_up_params,v1_long_warm_up_score_hz,same_as_v2,candidates_that_differ
+tone,FFTPeak,"{""window_size"": 2048}",0.255908,True,0
+tone,Goertzel,"{""window_size"": 2048}",0.00167848,True,0
+tone,IpDFT,"{""window_size"": 4096}",0.123729,True,0
+tone,RLS,"{""lam"": 0.98, ""win_smooth"": 5, ""decim"": 10}",0.0966382,True,0
+tone,RLS_VFF,"{""lambda_min"": 0.8, ""sigma_ref"": 0.01, ""win_smooth"": 5, ""decim"": 50}",0.0160229,True,0
+step,FFTPeak,"{""window_size"": 2048}",0.538138,True,0
+step,IpDFT,"{""window_size"": 2048}",0.305786,True,0
+step,RLS,"{""lam"": 0.98, ""win_smooth"": 5, ""decim"": 10}",0.435846,True,0
+long_tone,IpDFT,"{""window_size"": 4096}",0.123729,True,0
