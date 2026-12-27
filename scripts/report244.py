@@ -47,7 +47,7 @@ def paired(left, right):
         raise ValueError("Campaigns do not isolate the #244 backend")
 
 
-def updates(root, summary):
+def updates(root, summary, reasons=REASONS):
     files = summary["update_files"]
     if set(files) != {str(b) for b in range(BLOCKS)}:
         raise ValueError("Incomplete update manifest")
@@ -66,17 +66,26 @@ def updates(root, summary):
                 raise ValueError("Missing method counts")
             for method, v in counts.items():
                 if (
-                    len(v) != len(REASONS)
+                    len(v) != len(reasons)
                     or any(type(c) is not int or c < 0 for c in v)
                     or not 0 < sum(v) <= 801
                 ):
                     raise ValueError("Invalid solve counts")
+                extra = {}
+                if reasons != REASONS:
+                    attempts = detail["native_counts"][method]
+                    if type(attempts) is not int or not sum(v) <= attempts <= 1602:
+                        raise ValueError("Invalid speculative work count")
+                    if case in PRIMARY and (any(v[2:]) or attempts != sum(v)):
+                        raise ValueError("Historical recheck in the primary panel")
+                    extra["native_attempts"] = attempts
                 rows.append(
                     dict(
+                        **extra,
                         case=case,
                         block=b,
                         method=method,
-                        **dict(zip(REASONS, v, strict=True)),
+                        **dict(zip(reasons, v, strict=True)),
                     ),
                 )
     return rows
@@ -106,10 +115,17 @@ def summarize(scores, method):
     return record
 
 
-def compare(reference, optimized, output):
+def compare(reference, optimized, output, *, portable=False):
     a, b = campaign(reference), campaign(optimized)
-    paired(a[3], b[3])
-    counts = updates(optimized, b[3])
+    if portable:
+        from scripts.report339 import check_portable
+        from scripts.subspace337 import REASONS as reasons
+
+        check_portable(a[3], b[3])
+    else:
+        paired(a[3], b[3])
+        reasons = REASONS
+    counts = updates(optimized, b[3], reasons)
     ids = [checkpoint_id(run[1], run[2]) for run in (a, b)]
     hashes = [{}, {}]
     seen = set()
@@ -188,15 +204,15 @@ def compare(reference, optimized, output):
         c = Counter()
         for r in counts:
             if r["method"] == name and r["case"] in PRIMARY:
-                c.update({key: r[key] for key in REASONS})
-        if not c["accepted"]:
+                c.update({key: r[key] for key in reasons})
+        if not c[reasons[0]]:
             raise ValueError("No accelerated updates")
         totals[name] = dict(c)
     output.mkdir(parents=True, exist_ok=False)
     for name, data in (("methods", methods), ("scores", rows), ("updates", counts)):
         write_csv(output / (name + ".csv"), data)
     result = dict(
-        protocol="244-paired-v1",
+        protocol="339-paired-v1" if portable else "244-paired-v1",
         campaigns=[a[3], b[3]],
         methods=methods,
         compared_samples=len(rows) * 8001,

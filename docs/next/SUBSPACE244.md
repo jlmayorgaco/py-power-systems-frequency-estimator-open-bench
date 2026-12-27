@@ -1,5 +1,7 @@
 # P03 subspace acceleration
 
+For full C++ and WebAssembly estimation see [the portable implementation](SUBSPACE337.md).
+
 [Experiment #244](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/244) · [Measurement plan](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/244#issuecomment-8106545203) · [Grouped replay](PRONY275.md) · [CPU control](NATIVO233.md)
 
 The experimental `--subspace` switch changes only the frozen Prony, ESPRIT and Koopman predictions in a grouped #233 replay. It leaves the CLI, browser defaults, paper sources and reference archives alone. Every full candidate run must pass the per-sample checks before producing a summary. Keep this switch opt-in. An acceptable result on the fixed P03 inputs does not qualify other signals or machines.

@@ -1,7 +1,9 @@
 /* Dedicated worker. Only distributor-pinned Python packages may be unpacked. */
 /* BLOCK_WRAPPER */
+/* SUBSPACE_WRAPPER */
 const engines = RESEARCH_MODULES;
 const accelerator = PANEL_ACCELERATOR;
+const subspace = SUBSPACE_ACCELERATOR;
 const root = new URL("pyodide-PYODIDE_VERSION/", self.location.href).href;
 let python, mode, kernelId;
 async function verified(source) {
@@ -40,6 +42,14 @@ async function setup(kind, requested) {
         python.runPython("filters=runtime.compiled_filters(block_kernel)");
     } else {
         python.runPython("filters=None");
+    }
+    if (requested && subspace) {
+        const run = await createSubspace338(await verified(subspace));
+        python.globals.set("subspace_kernel", (method, voltage) =>
+            run(method, voltage.toJs()),
+        );
+    } else {
+        python.runPython("subspace_kernel=None");
     }
     kernelId = requested;
     mode = kind;
@@ -88,6 +98,8 @@ async function custom(file, expected) {
 self.onmessage = async ({ data }) => {
     try {
         const { kind, id, block, methods, plot } = data;
+        if (data.subspace !== (data.kernel ? subspace?.sha256 : undefined))
+            throw Error("Unexpected subspace kernel identity");
         if (!python) await setup(kind, data.kernel);
         if (mode !== kind || data.kernel !== kernelId)
             throw Error("Protocol changed");
@@ -123,10 +135,12 @@ self.onmessage = async ({ data }) => {
         }
         const raw = python.runPython(
             kind === "panel"
-                ? "runtime.run(case_id, block_id, progress, show_plot, json.loads(custom_json), filters)"
+                ? "runtime.run(case_id, block_id, progress, show_plot, json.loads(custom_json), filters, subspace_kernel)"
                 : "registry_runtime.run(case_id, block_id, json.loads(selected_json), playback_path)",
         );
-        self.postMessage({ result: JSON.parse(raw) });
+        const result = JSON.parse(raw);
+        if (kernelId && subspace) result.subspace = subspace.sha256;
+        self.postMessage({ result });
     } catch (error) {
         self.postMessage({ error: String(error).slice(-420) });
     }

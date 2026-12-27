@@ -139,6 +139,9 @@ def run(args):
     backend_args = ()
     worker = execute_block
     subspace = getattr(args, "subspace", False)
+    portable = getattr(args, "portable_subspace", None)
+    if portable and (library is None or subspace):
+        raise ValueError("Use --portable-subspace with --panel-library only")
     if subspace and library is None:
         raise ValueError("The #244 comparison requires the #233 panel library")
     if library is not None:
@@ -148,10 +151,18 @@ def run(args):
             from scripts import subspace_backend244 as adapter
 
             worker = adapter.execute_block
-        backend = adapter.identity(library)
+        if portable:
+            from scripts import subspace337 as adapter
+
+            worker = adapter.execute_block
+            backend = adapter.identity(library, portable)
+        else:
+            backend = adapter.identity(library)
         runtime["optional_backend"] = backend
         initializer = adapter.initialize
         backend_args = (str(library.resolve()), backend)
+        if portable:
+            backend_args += (str(portable.resolve()),)
     result_id = checkpoint_id(fingerprint(profile), runtime)
     blocks = list(range(BLOCKS)) if args.full else [0]
     cases = list(CONDITIONS)
@@ -215,7 +226,7 @@ def run(args):
             row["stages"]["prediction_prony"] for row in rows
         )
         summary["worker_s"] = sum(row["seconds"] for row in rows)
-    if subspace:
+    if subspace or portable:
         summary["update_files"] = {
             str(b): file_sha(out / f"updates-{b:02}.json") for b in blocks
         }
@@ -270,5 +281,10 @@ if __name__ == "__main__":
         "--subspace",
         action="store_true",
         help="Use guarded Prony, ESPRIT and Koopman solvers with --panel-library (#244)",
+    )
+    parser.add_argument(
+        "--portable-subspace",
+        type=Path,
+        help="Trusted C++ library for the three P03 subspace estimators (#337)",
     )
     run(parser.parse_args())

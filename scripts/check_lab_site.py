@@ -40,6 +40,11 @@ def verify(site: Path, url: str | None = None) -> None:
         raise ValueError("Missing panel accelerator")
     block = f"panel233.{kernel[:16]}.wasm"
     hashes[block] = kernel
+    solver = manifest.get("subspace_kernel_sha256", "")
+    if not re.fullmatch(r"[a-f0-9]{64}", solver):
+        raise ValueError("Missing subspace accelerator")
+    subspace = f"subspace338.{solver[:16]}.wasm"
+    hashes[subspace] = solver
     hashes["studies.html"] = manifest["studies_page_sha256"]
     for name, value in manifest["studies"].items():
         hashes[f"{name.split('-')[0]}.{value[:16]}.zip"] = value
@@ -69,6 +74,7 @@ def verify(site: Path, url: str | None = None) -> None:
         "sw.js",
         manifest["modules"]["portable"]["file"],
         block,
+        subspace,
     ]:
         expected = (site / (name or "index.html")).read_bytes()
         for retry in range(6):

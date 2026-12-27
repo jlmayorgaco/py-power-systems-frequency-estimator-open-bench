@@ -152,6 +152,7 @@ async function check(engine, executablePath) {
             await (await download).saveAs(accelerated);
             const comparison = JSON.parse(fs.readFileSync(accelerated));
             assert.match(comparison.kernel, /^[0-9a-f]{64}$/);
+            assert.match(comparison.subspace, /^[0-9a-f]{64}$/);
             assert(comparison.complete);
             const row = comparison.records[0],
                 reference = result.records[0];

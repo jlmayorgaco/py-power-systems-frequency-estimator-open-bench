@@ -105,18 +105,29 @@ def package(
         file = asset(dest, path.name, data)
         modules[name] = {"file": file, "sha256": sha256(data).hexdigest()}
         lazy.append(file)
-    accelerator = None
-    compiled = dest / "panel233.wasm"
-    if compiled.is_file():
+
+    def kernel(filename: str) -> dict[str, str] | None:
+        compiled = dest / filename
+        if not compiled.is_file():
+            return None
         raw = compiled.read_bytes()
         name = asset(dest, compiled.name, raw)
-        accelerator = {"file": name, "sha256": sha256(raw).hexdigest()}
         lazy.append(name)
         compiled.unlink()
+        return {"file": name, "sha256": sha256(raw).hexdigest()}
+
+    accelerator = kernel("panel233.wasm")
+    subspace = kernel("subspace338.wasm")
+    if subspace and not accelerator:
+        raise ValueError("The subspace module requires the panel filters")
     worker = (PANEL / "research-worker.js").read_text(encoding="utf8")
     worker = worker.replace("PANEL_ACCELERATOR", json.dumps(accelerator)).replace(
         "/* BLOCK_WRAPPER */",
         (PANEL / "wasm233.js").read_text(encoding="utf8"),
+    )
+    worker = worker.replace("SUBSPACE_ACCELERATOR", json.dumps(subspace)).replace(
+        "/* SUBSPACE_WRAPPER */",
+        (PANEL / "wasm338.js").read_text(encoding="utf8") if subspace else "",
     )
     worker = worker.replace("RESEARCH_MODULES", json.dumps(modules)).replace(
         "PYODIDE_VERSION",
@@ -139,6 +150,7 @@ def package(
         catalog=catalog,
         engines=modules,
         accelerator=accelerator,
+        subspace=subspace,
         pyodide=PYODIDE,
         bytes=sum((dest / name).stat().st_size for name in lazy),
     )
