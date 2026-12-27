@@ -888,7 +888,11 @@ def identity(revision: str) -> int:
         package = Path(folder) / "src"
         # The new modules do not exist in the old revision. Give them to it as
         # files, so that this script can be imported next to the old estimators.
-        for name in ("metrics/freshness.py", "adapters/freshness.py"):
+        for name in (
+            "metrics/freshness.py",
+            "estimators/common/freshness.py",
+            "adapters/freshness.py",
+        ):
             target = package / "openfreqbench" / name
             if target.exists():
                 raise RuntimeError(f"{revision} already has {name}")

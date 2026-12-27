@@ -1,0 +1,47 @@
+{
+  "id": "freshness343-v1",
+  "issue": 343,
+  "registered": "Written after reading the code of IpDFT, FFTPeak, WLS, the matrix runner, the #278 contract, collector and study, before implementing anything and before running any case. The expectations come from reading code.",
+  "scope": "Native, additive freshness declarations of three methods and an opt-in record of output-freshness-v1 in the matrix runner. No frequency, mask, default, score, publication runner, v1 rule or earlier evidence changes. Synthetic software evidence without a method ranking.",
+  "baseline": "91e20189",
+  "declaration": {
+    "new": "A frame was evaluated at this sample and gave an estimate of its own.",
+    "same": "The value of the last evaluated frame, delivered again, when that frame was new.",
+    "default": "No frame yet, or the frame gave a value that no sample determines: the 60 Hz fallback (IpDFT, FFTPeak), a frame that is constant or not finite over its support, a zero spectrum or flat criterion, or a WLS maximum at an edge of the search band. It lasts until the next evaluated frame.",
+    "withdrawn": "The frame gave an estimate of its own and validity_policy in-band-v1 rejected it. It lasts until the next evaluated frame.",
+    "FFTPeak_silence": "FFTPeak does not evaluate a constant frame and keeps the earlier value, so the earlier event continues. A non-finite sample resets it.",
+    "support": "IpDFT and FFTPeak: lag 1 and window_size - 2 samples, because np.hanning is exactly 0 at both ends and the sample that completes the frame has no weight. WLS: lag 0 and window_size samples.",
+    "meaning": "New states that the value depends on those samples. It does not state that the value is accurate, in band or centred there."
+  },
+  "variants": {
+    "IpDFT": "interpolation_policy legacy-v1 and hann-v1, each with validity_policy legacy-v1 and in-band-v1, window 1024. Default policies with window 512.",
+    "FFTPeak": "interpolation_policy parabolic-magnitude-v1 and hann-three-point-v1, each with both validity policies, window 512. Default policies with window 1024.",
+    "WLS": "criterion_policy periodogram-v1 and real-ls-v1, each with both validity policies, window 512 and hop 256. Default policies with window 512 and hop 64, and with window 256 and hop 512."
+  },
+  "signals": "ramp, burst and dead-channel records, nominals, seeds, sampling rate and budgets of freshness278-v1, unchanged. Cases intact, burst_hold, burst_nan (without a reset) and dead_hold. The budgets remain provisional.",
+  "audit": {
+    "newest": "For every updated output at i with physical index p, on intact, seed 1, both nominals: adding a step to the samples from p on changes output i for a step of 0.1 or 1.0, and adding it from p + 1 on does not change output i for either.",
+    "support": "For the same outputs, replacing every sample outside the declared support by other finite noise leaves output i bit-identical, for frames that the replacement does not move.",
+    "probe": "The #278 probe first_response, minimum over the last three samples of a frame, equals the declared lag.",
+    "nan": "One NaN at each position of a grid that covers a frame and its hop, without a source clock: no updated output has the NaN in its frame, and updates return afterwards.",
+    "reset": "An explicit reset inside a frame gives the same outputs, events and lags as a new instance fed from that sample."
+  },
+  "expected": {
+    "N1": "The newest, support, probe, nan and reset audits hold for every variant.",
+    "N2": "On intact with the legacy validity policies, every evaluated frame is one update, except frames with a fallback or band-edge value.",
+    "N3": "Every sample before the first evaluated frame is substitute without a data time, including the WLS variant with hop 512, whose historical mask is already valid there.",
+    "N4": "burst_hold and dead_hold: no output declares a data time inside a gap. dead_hold: at most one update from sample 5000 on, while the historical availability of the legacy variants of IpDFT and WLS there is 1.",
+    "N5": "burst_nan: no update inside a gap or from a frame that contains a NaN. IpDFT and WLS with legacy validity keep a historical availability of 1 from 0.4 s on although their frames contain NaN.",
+    "N6": "Silence, constant input and a 100 Hz tone in WLS give no update.",
+    "N7": "Frequencies and masks of the 40 registered methods, and of the variants, are bit-identical to the baseline.",
+    "N8": "Matrix runner without the option: the five files of a run are byte-identical to those of the baseline on the same machine. With the option, every earlier column is equal and only freshness columns are added.",
+    "N9": "Four mutations are each caught by at least one audit for each method to which they apply: every output new; lag 0 in IpDFT and FFTPeak; a fallback or non-finite frame declared new with a support of one sample; no declaration reset."
+  },
+  "reported": "For each case and method: updates, historical availability, acquisition, longest hold and age. Mean, median and maximum over the six records when they differ. No accuracy comparison between methods.",
+  "failure": "An expectation that does not hold is reported as failed with its values. Expectations, cases and seeds are not edited afterwards.",
+  "limits": [
+    "The step audit tests dependence of bits and not measurement quality.",
+    "A finite repair cannot be recognised without the source clock.",
+    "The matrix runner rejects non-finite voltages and has no observation mask, so its data clock is the clock of the delivered samples."
+  ]
+}

@@ -146,6 +146,8 @@ Las declaraciones se apoyan en la lectura del código y en las pruebas con seña
 
 Solo `collect_stream`, `offline_result` y `scripts/freshness278.py`. Las rutas `ofb smoke`, `ofb run`, la matriz, los ensayos pareados, el panel, el informe de candidatos y las herramientas de publicación siguen con sus máscaras y su definición de disponibilidad. La política de selección de [#314](SELECCION314.md) sigue contando las repeticiones como soporte.
 
+*Nota del 27 de diciembre de 2026.* Desde [#343](FRESCURA343.md), `IpDFT`, `FFTPeak` y `WLS` declaran su frescura y la matriz puede registrar el contrato con `--freshness`. Sin esa opción sigue como se describe aquí.
+
 ## Decisiones pendientes
 
 1. **Presupuestos.** Los registrados son provisionales: 100 ms de adquisición, 40 ms de retención, 100 ms de recuperación, 20, 40 y 80 ms de edad, 0,1 Hz de tolerancia y 95 % de soporte.
