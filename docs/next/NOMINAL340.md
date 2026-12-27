@@ -122,7 +122,7 @@ RMSE en mHz sobre el tono de 40 dB, sin la clave / con 50 Hz. [cells.csv](eviden
 - **`Hilbert_IF`** gana 2,5 mHz en el tono y pierde 573 mHz con una continua de 0,05 pu, porque el filtro se acerca a 0 Hz.
 - **`DDSRF_PLL`** pierde 2,2 mHz de media al final del tono con ruido y gana 4,3 mHz en la rampa, que no lleva ruido. Tras el salto de fase pierde 414 mHz.
 - **`SOGI_PLL`** pierde 853 mHz de media en los 200 ms tras el salto de fase.
-- **`RLS`** sigue con más de 10 Hz de error medio con o sin la clave. Su [error de arranque](PUNTO342.md) no depende de la nominal.
+- **`RLS`** sigue con más de 10 Hz de error medio con o sin la clave. Su [error de arranque](PUNTO342.md) apenas depende de la nominal.
 - **`SRF_PLL` y `ANF`** no cambian al final del tono: ya habían convergido.
 - **Declarar mal la nominal cuesta.** En un registro de 60 Hz declarado como 50, ningún método mejora en ninguna ventana.
 
