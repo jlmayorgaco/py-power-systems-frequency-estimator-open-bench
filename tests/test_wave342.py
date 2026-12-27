@@ -7,14 +7,21 @@ import gzip
 import hashlib
 import json
 import math
+import shutil
 
 import numpy as np
 import pytest
-from scripts import excursions280 as ex, tail280 as tail, wave342 as study
+from scripts import (
+    excursions280 as ex,
+    posthoc342 as posthoc,
+    tail280 as tail,
+    wave342 as study,
+)
 from scripts.posthoc280 import record
 
 from openfreqbench.application import panel_signals as frozen
 from openfreqbench.estimators.monophasic.f3_recursive.rls import RLSEstimator
+from openfreqbench.metrics.frequency import MetricConfig
 
 # The protocol as pushed in 593872c, before the study code.
 PROTOCOL = "33cb64385530b04da2f72ee1aebea01ab4c295eb7c090ded9054180a5e6530dc"
@@ -53,7 +60,7 @@ def test_the_protocol_and_the_tables_of_the_run_are_unchanged():
         (study.EVIDENCE / "manifest.json").read_text(encoding="utf-8"),
     )
     assert manifest["protocol_sha256"] == PROTOCOL
-    assert manifest["sha256_of_uncompressed_text"] == RUN
+    assert manifest["sha256_of_uncompressed_text"] == RUN == study.RUN
     for name, expected in RUN.items():
         body = (study.EVIDENCE / name).read_bytes()
         if name.endswith(".gz"):
@@ -88,6 +95,59 @@ def test_a_part_of_the_run_is_repeatable(stored):
     assert study.same_rows(ex.text(study.block_rows(job)), old, p03=False)
     old[0]["q99_hz"] = str(1.01 * float(old[0]["q99_hz"]))
     assert not study.same_rows(ex.text(study.block_rows(job)), old, p03=False)
+
+
+@pytest.fixture
+def copied(tmp_path):
+    folder = tmp_path / "wave342"
+    shutil.copytree(study.EVIDENCE, folder)
+    return folder
+
+
+def failed(folder) -> set[str]:
+    return {name for name, ok in study.audit(folder).items() if not ok}
+
+
+def test_the_audit_accepts_the_published_files(copied):
+    assert failed(copied) == set()
+
+
+def test_the_audit_rejects_an_edited_manifest(copied):
+    path = copied / "manifest.json"
+    original = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps({**original, "failures": 7}), encoding="utf-8")
+    assert failed(copied) == {"manifest counts"}
+    digests = {**original["sha256_of_uncompressed_text"], "primary.csv": "0" * 64}
+    changed = {**original, "sha256_of_uncompressed_text": digests}
+    path.write_text(json.dumps(changed), encoding="utf-8")
+    assert failed(copied) == {"manifest digests"}
+
+
+def test_the_audit_rejects_a_consistent_forgery(copied, stored):
+    """Records, tables and manifest agree with each other but not with the run."""
+    rows = [dict(r) for r in stored]
+    target = next(
+        r
+        for r in rows
+        if (r["stratum"], r["method"], r["block"], r["phase_deg"])
+        == ("F34", study.NEW_ZCD, "7", "-15")
+    )
+    target["update_tail_hz"] = "9.5"
+    body = ex.text(rows)
+    (copied / "records.csv.gz").write_bytes(tail.packed(body))
+    digests = {
+        "records.csv.gz": study.digest(body),
+        **study.write_reduction(copied, study.BLOCKS),
+    }
+    path = copied / "manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    manifest["sha256_of_uncompressed_text"] = digests
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    names = failed(copied)
+    assert "manifest digests" in names
+    assert "records.csv.gz, as pushed after the run" in names
+    assert "primary.csv, as pushed after the run" in names
+    assert not any(name.endswith("from the records") for name in names)
 
 
 # ── Design ───────────────────────────────────────────────────────────────────
@@ -188,7 +248,13 @@ def test_the_note_shows_the_published_tables():
         assert body in note
 
 
-def test_the_warning_uses_the_measured_numbers(data):
+def catalog_entry() -> dict[str, str]:
+    path = study.ROOT / "docs/guide/assets/catalog.json"
+    catalog = json.loads(path.read_text(encoding="utf-8"))
+    return next(m for m in catalog["methods"] if m["id"] == "RLS")
+
+
+def test_the_warning_uses_the_registered_numbers(data):
     median = np.median(data("F32", "RLS.default"), axis=0)
     far = np.array([30 <= abs(p) <= 150 for p in study.PHASES])
     text = " ".join((RLSEstimator.__doc__ or "").split())
@@ -196,11 +262,86 @@ def test_the_warning_uses_the_measured_numbers(data):
     assert f"{median[~far].min():.2f} to {median[~far].max():.2f} Hz" in text
     largest = data("F32", "RLS.measured-joseph").max()
     assert f"at most {largest:.4f} Hz" in text
-    catalog = json.loads(
-        (study.ROOT / "docs/guide/assets/catalog.json").read_text(encoding="utf-8"),
+
+
+# ── Post hoc ─────────────────────────────────────────────────────────────────
+
+
+@pytest.fixture(scope="module")
+def later():
+    return posthoc.read(posthoc.EVIDENCE)
+
+
+def test_the_post_hoc_tables_follow_from_the_seeds(later):
+    for name, body in posthoc.reduce(later).items():
+        published = (posthoc.EVIDENCE / name).read_text(encoding="utf-8")
+        assert ex.close(body, published, 1e-7, 1e-7), name
+        assert {r["role"] for r in study.parse(published)} == {"post hoc"}
+        assert not (study.EVIDENCE / name).exists()
+
+
+def test_the_warning_uses_the_post_hoc_numbers(later):
+    default = [r for r in later["duration"] if r["method"] == "default"]
+    assert {r["first_valid_sample"] for r in default} == {"999"}
+    assert {r["invalid_after_first"] for r in default} == {"0"}
+    zero, other = (
+        [
+            float(r["last_above_half_hz_s"])
+            for r in default
+            if (r["phase_deg"] in ("0", "-180")) is at_zero
+        ]
+        for at_zero in (True, False)
     )
-    entry = next(m for m in catalog["methods"] if m["id"] == "RLS")
-    assert (
-        f"{median[far].min():.2f} to {median[far].max():.1f} Hz" in entry["limitation"]
+    text = " ".join((RLSEstimator.__doc__ or "").split())
+    entry = catalog_entry()
+    for numbers in (zero, other):
+        span = f"{min(numbers):.2f} to {max(numbers):.2f} s"
+        assert span in text
+        assert span in entry["limitation"]
+    measured = max(
+        float(r["max_hz"])
+        for r in later["mechanism"]
+        if r["variant"] == "measured-v1 only"
     )
+    assert f"at most {measured:.2f} Hz" in text
+    assert f"at most {measured:.2f} Hz" in entry["limitation"]
+    rows = posthoc.grouped("mechanism", later["mechanism"])
+    joseph = [r for r in rows if r["variant"] == "joseph-v1 only"]
+    assert sum(r["max_hz_max"] == 20 for r in joseph) == 2
+    rows = posthoc.grouped("decimation", later["decimation"])
+    for decim in ("10", "100"):
+        x = [
+            r["q99_hz_median"]
+            for r in rows
+            if r["decim"] == decim and r["phase_deg"] in ("0", "-180")
+        ]
+        span = f"{min(x):.1f} to {max(x):.1f} Hz with ``decim = {decim}``"
+        assert span in text
     assert (study.ROOT / entry["evidence"]).is_file()
+
+
+def test_the_default_error_outlives_the_metric_warm_up():
+    """Repeats one post hoc record up to 2 s. The mask does not remove it."""
+    hz, valid = posthoc.deliver(posthoc.tone(75, posthoc.noise(0, 20_000)), {})
+    assert int(np.flatnonzero(valid)[0]) == 999
+    assert (
+        int(MetricConfig(fs_hz=frozen.FS).warm_up_s * frozen.FS)
+        == posthoc.WARM_UP
+        == 1000
+    )
+    assert np.abs(hz[-1] - 60) > 0.5
+    fixed, valid = posthoc.deliver(
+        posthoc.tone(75, posthoc.noise(0, 20_000)),
+        posthoc.CORRECTED,
+    )
+    assert np.abs(fixed[valid] - 60).max() < 0.5
+
+
+def test_r6_holds_when_the_decimation_grid_does_not_move(later):
+    rows = {(r["method"], r["removed"]): r for r in posthoc.distances(later["shift"])}
+    for removed in (50, 100, 150, 200):
+        r = rows["RLS.default", removed]
+        assert r["same_decimation_grid"]
+        assert r["equal_start_distance"] < 0.01 < 0.4 < r["equal_event_distance"]
+        assert rows["RLS.measured-joseph", removed]["equal_event_distance"] < 0.03
+    assert rows["RLS.measured-joseph", 125]["equal_event_distance"] > 0.4
