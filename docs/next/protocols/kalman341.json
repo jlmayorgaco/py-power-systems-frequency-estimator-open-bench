@@ -1,0 +1,96 @@
+{
+  "id": "kalman341-v1",
+  "issue": 341,
+  "attempt": 1,
+  "registered": "Written after reading the filters, the capture279 protocol, note, scripts and post-hoc tables. No code of this study existed, no filter was run and no input of this study was drawn before this file was pushed.",
+  "known_before": "From the #279 records: at 60 Hz the tuned UKF with cycle RMS lost 35 of 720 (start 60 Hz), 96 (start 50 Hz) and 0 (start 69.5 Hz), and none with a floor of 23 to 30 Hz (start 60) or 23 to 25 Hz (start 50). At 50 Hz it lost none with a floor of 18 to 20 Hz and 79 with 16.67 Hz. The true peak in the first cycle recovered all 96 and lost 20 others (start 50 Hz). The default noise pair lost none. These facts chose the options below. They are exploratory and are not reused as evidence.",
+  "scope": "Synthetic single-phase study. No default, registry identity, published control or frozen evidence changes. The tuned UKF noise pair is used because its losses are known and it stays unadopted.",
+  "options": {
+    "filters": ["UKF", "CKF", "EKF_Freq", "Adaptive_EKF", "RAEKF"],
+    "nominal_hz": "Default 60. Sets the two-cycle startup mask, the RMS window, the scaled floor and, unless initial_hz is given, the initial frequency.",
+    "initial_hz": "Default nominal_hz. Sets only the initial frequency.",
+    "floor_policy": {
+      "legacy-v1": "Default. The internal frequency is clipped at 20 Hz.",
+      "nominal-scaled-v1": "It is clipped at 0.5*nominal_hz: 25 Hz at 50 Hz and 30 Hz at 60 Hz. One half is a round value above the largest ratio that still lost records in #279 (22/60) and gives a floor other than 20 Hz at both nominals. It is not searched. One third would reproduce 20 Hz at 60 Hz and lost records at 50 Hz."
+    },
+    "amplitude_policy": {
+      "legacy-v1": "Default. The amplitude rule of each filter.",
+      "rms-start-v1": "L=round(fs/nominal_hz). The first L samples are stored and leave phase, frequency and covariance at their initial values. The output is the initial frequency with valid=false. From sample L+1 the amplitude is max(0.001, sqrt(2*mean of the previous L squared samples)). It uses past samples only."
+    },
+    "unchanged": "Initial phase 0, initial covariance, 40 to 80 Hz validity band, 160 Hz ceiling and noise parameters."
+  },
+  "input": {
+    "fs_hz": 10000,
+    "samples": 5000,
+    "nominal_hz": [50, 60],
+    "strata": "The 12 of capture279: phase quadrant p by peak tercile a of 0.65 to 1.25 pu, stratum = 3*p + a.",
+    "draws": "numpy default_rng([341200, stratum, block]): uniforms for phase, peak and offset d in [-2, 2) Hz, then 5000 standard normals. Shared across nominals, starts, methods and arms. v = peak*sin(phase + 2*pi*(nominal+d)*n/fs) + peak/(100*sqrt(2))*normal (40 dB).",
+    "blocks_per_stratum": 60,
+    "development": "default_rng([341100, stratum, block]) only, for tests of the code. No option, ratio or threshold is chosen from them.",
+    "stress_draws": "default_rng([341300, stratum, block]), 10 blocks per stratum, same order of draws.",
+    "seed_check": "No earlier protocol uses 341100, 341200 or 341300. #279 used 279100 and 279200. The inputs must have distinct sha256 values, none in the #279 inputs table."
+  },
+  "start": "Initial frequency nominal-10 (below), nominal and nominal+10 Hz (above). The signal is always more than 7.9 Hz from the below and above starts.",
+  "primary": {
+    "method": "UKF with q_omega=0.25, r=0.01",
+    "arms": {
+      "base": "20 Hz floor. Amplitude of the #279 RMS arm: 1 pu during the first cycle, then RMS of the previous cycle. Written from outside the filter as in #279.",
+      "floor": "base with nominal-scaled-v1",
+      "rms": "rms-start-v1 with the 20 Hz floor",
+      "both": "rms-start-v1 with nominal-scaled-v1"
+    },
+    "cells": "4 arms by 3 starts by 2 nominals, 720 blocks each"
+  },
+  "default_pair": {
+    "methods": "The five filters with their default noise parameters and nominal_hz equal to the signal nominal",
+    "arms": "shipped (both legacy policies), floor, rms and both. Here floor keeps the legacy amplitude.",
+    "blocks": "The first 10 blocks of each stratum of the confirmation draws: 120 per cell",
+    "cells": "5 methods by 4 arms by 3 starts by 2 nominals"
+  },
+  "stress": {
+    "role": "Descriptive, no hypothesis. All cells are reported, also those that hurt.",
+    "method": "UKF, start at the nominal",
+    "arms": "The four primary arms, plus shipped and both with the default pair",
+    "conditions": {
+      "snr20": "noise ten times larger",
+      "dc": "constant 0.1 pu added",
+      "harmonic": "third harmonic, 10 % of the peak, in phase",
+      "sag": "peak halved from sample 1000",
+      "onset": "exact zeros during the first 300 samples, then the tone",
+      "low": "frequency nominal - 7 + d/2 Hz"
+    }
+  },
+  "definitions": {
+    "capture": "As capture279: every output in [2000, 5000) is valid with absolute error at most 5 Hz.",
+    "first_usable": "As capture279: start of the first 200 consecutive valid outputs with absolute error at most 0.1 Hz.",
+    "newly_lost": "Captured by the reference arm and not by the option, on the same record and start. Gained is the opposite.",
+    "error_cost": "RMSE on [2000, 5000) of the option minus the reference, over records captured by both.",
+    "provisional": "The 5 Hz, 0.1 Hz and 200-sample thresholds are provisional.",
+    "reference": "base in the primary cells, shipped with the default pair"
+  },
+  "statistics": {
+    "unit": "Block. Cells share draws and are never added as independent.",
+    "proportions": "95 % Wilson interval. Contrasts: both discordant counts and the 95 % Bonett-Price interval for paired proportions.",
+    "paired_values": "Mean, median, minimum and maximum. 95 % percentile interval of the mean from 2000 bootstrap draws of blocks within stratum, default_rng(3412026) anew per contrast.",
+    "multiplicity": "Pointwise intervals without correction."
+  },
+  "hypotheses": {
+    "H1_floor_gain": "At 60 Hz, floor captures more than base from the below and nominal starts. Supported if both intervals are above 0.",
+    "H2_rms_gain": "Same for rms minus base.",
+    "H3_lost_captures": "The option does not trade captures. For floor, rms and both apart: supported if the upper Wilson limit of newly lost is at most 1 % in each of the 6 cells, which allows one record of 720.",
+    "H4_error_cost": "The option does not change the error of records already captured. For floor, rms and both apart: supported if the interval of the mean error cost lies within 1 mHz of 0 in each of the 6 cells.",
+    "H5_startup_cost": "rms delays the first usable result by at most one nominal cycle. rms minus base, nominal start, each nominal. Supported if the upper limit of the mean is at most 1000/nominal ms.",
+    "H6_start_frequency": "The nominal start is not the best start. base at 60 Hz, above minus nominal, capture. Supported if the interval is above 0.",
+    "H7_cause": "Which option removes more losses. floor minus rms at 60 Hz, below start, capture. Two-sided: above 0 favours the floor, below 0 favours the amplitude, otherwise undecided.",
+    "H8_default_pair": "With the default noise pair no option loses a record that the shipped policies capture. Supported if newly lost is 0 for the five filters in every cell.",
+    "not_testable": "#279 lost no record at 50 Hz with the 20 Hz floor. If base loses none here either, a gain at 50 Hz cannot be shown and only costs are judged there."
+  },
+  "decision": {
+    "gain_with_costs": "An option is called supported if its gain hypothesis holds and H3 and H4 hold for it. If the gain holds and H3 or H4 fails, it is called a trade and its losses are stated beside its gains.",
+    "rms": "rms-start-v1 stays in the package only if H2 holds and no primary cell has a capture interval of rms minus base wholly below 0. Otherwise it is removed.",
+    "floor": "The issue asks for the floor policy, so it stays opt-in with the label that the result gives it.",
+    "defaults": "No result changes a default or recommends an initial frequency."
+  },
+  "confirmation": "One run. Every trial stays in the tables. A crash that yields no table may be repeated and is disclosed. Any other repetition or change needs a new id. Later analyses are labelled post hoc and kept in a separate folder.",
+  "untested": ["Detection of a stuck filter with restart", "Other floor ratios", "CKF and EKF with their tuned pairs", "Real records", "Other sampling rates", "Nominal frequency given wrongly", "Computing cost"]
+}
