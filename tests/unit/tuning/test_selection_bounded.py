@@ -489,7 +489,11 @@ def test_v1_report_keeps_its_shape(tmp_path: Path) -> None:
     assert all("warm_up_samples" not in r["tuning"] for r in reports)
 
 
-def _table(monkeypatch: pytest.MonkeyPatch, **options: bool) -> list[list[str]]:
+def _table(
+    monkeypatch: pytest.MonkeyPatch,
+    legacy_windows: bool,
+    **options: bool,
+) -> list[list[str]]:
     def block(mean: float) -> dict[str, Any]:
         keys = ("mean", "median", "ci95_lo", "std", "cov")
         low = {k: mean for k in keys}
@@ -503,9 +507,15 @@ def _table(monkeypatch: pytest.MonkeyPatch, **options: bool) -> list[list[str]]:
         PairResult("Tone", "A", 1, tuning, [], tone),
     ]
     stream = io.StringIO()
-    monkeypatch.setattr(smoke, "console", Console(file=stream, width=200))
+    monkeypatch.setattr(
+        smoke,
+        "console",
+        Console(file=stream, width=200, legacy_windows=legacy_windows),
+    )
     smoke._print_table(SmokeResult("t", pairs, ["Step", "Tone"], ["A"]), **options)
-    lines = [line for line in stream.getvalue().splitlines() if "│" in line]
+    # Rich draws the header with heavy borders, except on legacy Windows consoles.
+    text = stream.getvalue().replace("┃", "│")
+    lines = [line for line in text.splitlines() if "│" in line]
     return [[cell.strip() for cell in line.strip("│").split("│")] for line in lines]
 
 
@@ -518,11 +528,13 @@ DEFAULT_TABLE = [
 ]
 
 
+@pytest.mark.parametrize("legacy_windows", [True, False])
 def test_dynamic_column_is_shown_only_on_request(
     monkeypatch: pytest.MonkeyPatch,
+    legacy_windows: bool,
 ) -> None:
-    assert _table(monkeypatch) == DEFAULT_TABLE
-    shown = _table(monkeypatch, dynamic=True)
+    assert _table(monkeypatch, legacy_windows) == DEFAULT_TABLE
+    shown = _table(monkeypatch, legacy_windows, dynamic=True)
     assert [row[:-1] for row in shown] == DEFAULT_TABLE
     assert [row[-1] for row in shown] == [
         "DYN RMSE [mHz]",
