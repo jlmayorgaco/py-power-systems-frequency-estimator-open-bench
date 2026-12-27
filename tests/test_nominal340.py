@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import shutil
 import subprocess
 
 import numpy as np
@@ -14,6 +15,8 @@ from openfreqbench.estimators.registry import EstimatorRegistry
 
 
 def stored_revision() -> bool:
+    if shutil.which("git") is None:
+        return False
     found = subprocess.run(
         ["git", "cat-file", "-e", f"{inventory340.BASELINE}^{{commit}}"],
         cwd=inventory340.ROOT,
