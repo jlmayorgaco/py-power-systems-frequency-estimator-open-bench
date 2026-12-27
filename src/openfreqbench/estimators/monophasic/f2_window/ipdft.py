@@ -47,6 +47,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from openfreqbench.estimators.common.base import BaseEstimator
+from openfreqbench.estimators.common.freshness import Declared, FrameFreshness
 from openfreqbench.estimators.common.types import (
     EstimatorOutput,
     EstimatorSpec,
@@ -124,12 +125,18 @@ class IpDFTEstimator(BaseEstimator):
         self._hann_interpolation: bool = policy == "hann-v1"
         self._requires_in_band = requires_in_band(self._config, "IpDFT")
         self._frame_in_band = False
+        self._freshness = FrameFreshness(self._window_size, zero_ends=True)
         self._hop: int = max(1, self._window_size // 2)
         self._samples: deque[float] = deque(maxlen=self._window_size)
         self._sample_count: int = 0
         self._next_frame_end: int = self._window_size - 1
         self._f_est: float = self.NOMINAL_FREQ_HZ
         self._has_estimate: bool = False
+
+    @property
+    def freshness(self) -> Declared:
+        """What the last output is, and which samples formed it (#343)."""
+        return self._freshness.declared
 
     def structural_latency_samples(self) -> int:
         return int(self._config.get("window_size", 1024)) - 1
@@ -140,6 +147,7 @@ class IpDFTEstimator(BaseEstimator):
         self._samples.append(float(voltage))
         index = self._sample_count
         self._sample_count += 1
+        self._freshness.hold()
         if index == self._next_frame_end:
             frame = np.asarray(self._samples, dtype=float)
             self._f_est = self._ipdft_frame(
@@ -149,6 +157,7 @@ class IpDFTEstimator(BaseEstimator):
             self._has_estimate = not self._requires_in_band or (
                 self._frame_in_band and oscillates(self._samples)
             )
+            self._freshness.frame(self._samples, self._frame_own, self._has_estimate)
             self._next_frame_end += self._hop
         return EstimatorOutput(frequency_hz=self._f_est, valid=self._has_estimate)
 
@@ -191,7 +200,7 @@ class IpDFTEstimator(BaseEstimator):
         peak lies within one bin of k. The floor is the one already used by the
         interpolation.
         """
-        self._frame_in_band = False
+        self._frame_in_band = self._frame_own = False
         spectrum = np.abs(np.fft.rfft(frame))
         n = len(frame)
         freq_bins = np.fft.rfftfreq(n, d=1.0 / fs)
@@ -224,6 +233,7 @@ class IpDFTEstimator(BaseEstimator):
         f_hat = (k_max + delta) * fs / n
         if not (self.MIN_VALID_FREQ_HZ < f_hat < self.MAX_VALID_FREQ_HZ):
             return self.NOMINAL_FREQ_HZ
+        self._frame_own = bool(spectrum[k_max] > 0.0)
         self._frame_in_band = bool(curvature < -1e-12)
         return float(f_hat)
 

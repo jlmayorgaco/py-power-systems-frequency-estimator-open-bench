@@ -1,8 +1,8 @@
 """Collect ``output-freshness-v1`` traces without modifying an estimator.
 
 An estimator without a declaration is consumed with unknown freshness. The
-declarations below are opt-in. They read what a method already exposes, never
-see a reference, and never change the delivered value.
+declarations below are opt-in. They read what a method already exposes, or its
+native ``freshness``, never see a reference, and never change the delivered value.
 
 A non-finite input sample never supports an ``updated`` value. The collector
 reports a new value whose declared support contains one as ``substitute``, and
@@ -14,12 +14,14 @@ from __future__ import annotations
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
 import math
-from typing import Literal, Protocol
+from typing import Protocol
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from openfreqbench.estimators.common.freshness import Declared, Event
 from openfreqbench.estimators.common.types import EstimatorOutput
+from openfreqbench.estimators.monophasic.f2_window.goertzel import GoertzelEstimator
 from openfreqbench.estimators.monophasic.f3_recursive.rdft import RDFTEstimator
 from openfreqbench.estimators.monophasic.f3_recursive.zero_crossing import (
     ZeroCrossingEstimator,
@@ -31,8 +33,6 @@ from openfreqbench.metrics.freshness import (
     same_bits,
 )
 
-Event = Literal["new", "same", "default", "withdrawn"]
-
 
 class StreamingMethod(Protocol):
     """The part of ``BaseEstimator`` that the collector uses."""
@@ -40,20 +40,6 @@ class StreamingMethod(Protocol):
     def reset(self) -> None: ...
 
     def update(self, voltage: float, timestamp: float = 0.0) -> EstimatorOutput: ...
-
-
-@dataclass(frozen=True)
-class Declared:
-    """What an output is, and which samples formed it.
-
-    ``same`` repeats the last new value. ``default`` depends on no sample.
-    A new value was formed ``lag_samples`` ago from the last
-    ``support_samples`` samples at that time.
-    """
-
-    event: Event
-    lag_samples: int = 0
-    support_samples: int = 1
 
 
 Declaration = Callable[[EstimatorOutput], Declared]
@@ -125,6 +111,40 @@ def rdft_declaration(estimator: RDFTEstimator) -> Declaration:
     if estimator._config.get("validity_policy") != "in-band-v1":
         raise ValueError("RDFT freshness needs validity_policy in-band-v1")
     return valid_marks_new(estimator.NOMINAL_FREQ_HZ)
+
+
+def native_declaration(estimator: object) -> Declaration:
+    """Read the ``freshness`` that IpDFT, FFTPeak and WLS declare (#343)."""
+    if not isinstance(getattr(estimator, "freshness", None), Declared):
+        raise TypeError("Expected an estimator with a native freshness")
+
+    def classify(output: EstimatorOutput) -> Declared:
+        declared: Declared = estimator.freshness  # type: ignore[attr-defined]
+        return declared
+
+    return classify
+
+
+def find_declaration(
+    estimator: object,
+) -> tuple[str, Callable[[], Declaration] | None]:
+    """Return ``native``, ``adapter`` or ``none`` with the declaration, if any.
+
+    RDFT without ``in-band-v1`` has none, because its mask does not mark new
+    values.
+    """
+    if isinstance(getattr(estimator, "freshness", None), Declared):
+        return "native", lambda: native_declaration(estimator)
+    if isinstance(estimator, ZeroCrossingEstimator):
+        return "adapter", lambda: zero_crossing_declaration(estimator)
+    if isinstance(estimator, GoertzelEstimator):
+        return "adapter", goertzel_declaration
+    if (
+        isinstance(estimator, RDFTEstimator)
+        and estimator._config.get("validity_policy") == "in-band-v1"
+    ):
+        return "adapter", lambda: rdft_declaration(estimator)
+    return "none", None
 
 
 def newest_observed(

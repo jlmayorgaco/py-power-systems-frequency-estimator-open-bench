@@ -30,6 +30,7 @@ from typing import Any
 import numpy as np
 
 from openfreqbench.estimators.common.base import BaseEstimator
+from openfreqbench.estimators.common.freshness import Declared, FrameFreshness
 from openfreqbench.estimators.common.types import (
     EstimatorOutput,
     EstimatorSpec,
@@ -103,11 +104,17 @@ class FFTPeakEstimator(BaseEstimator):
         self._hann_inverse = policy == "hann-three-point-v1"
         self._requires_in_band = requires_in_band(self._config, "FFTPeak")
         self._frame_in_band = False
+        self._freshness = FrameFreshness(self._window_size, zero_ends=True)
         self._f_est: float = self.NOMINAL_FREQ_HZ
         self._samples: deque[float] = deque(maxlen=self._window_size)
         self._hann = np.hanning(self._window_size)
         self._count = 0
         self._available = False
+
+    @property
+    def freshness(self) -> Declared:
+        """What the last output is, and which samples formed it (#343)."""
+        return self._freshness.declared
 
     def structural_latency_samples(self) -> int:
         return int(self._config.get("window_size", 512)) - 1
@@ -119,6 +126,7 @@ class FFTPeakEstimator(BaseEstimator):
             return EstimatorOutput(frequency_hz=self._f_est, valid=False)
         self._samples.append(voltage)
         self._count += 1
+        self._freshness.hold()
         n = self._window_size
         if self._count >= n and (self._count - n) % (n // 2) == 0:
             frame = np.asarray(self._samples) * self._hann
@@ -132,6 +140,7 @@ class FFTPeakEstimator(BaseEstimator):
                 self._f_est = self._fft_peak(frame, fs)
                 if self._requires_in_band:
                     self._available = self._frame_in_band and oscillates(self._samples)
+                self._freshness.frame(self._samples, self._frame_own, self._available)
         return EstimatorOutput(frequency_hz=self._f_est, valid=bool(self._available))
 
     def run(self, v_array: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
@@ -206,7 +215,7 @@ class FFTPeakEstimator(BaseEstimator):
         peak lies within one bin of k. The floor is the one already used by the
         interpolation.
         """
-        self._frame_in_band = False
+        self._frame_in_band = self._frame_own = False
         spectrum = np.abs(np.fft.rfft(frame))
         n = len(frame)
         freq_bins = np.fft.rfftfreq(n, d=1.0 / fs)
@@ -232,6 +241,7 @@ class FFTPeakEstimator(BaseEstimator):
         f_hat = (peak_bin + delta) * fs / n
         if not (self.MIN_VALID_FREQ_HZ < f_hat < self.MAX_VALID_FREQ_HZ):
             return self.NOMINAL_FREQ_HZ
+        self._frame_own = bool(spectrum[peak_bin] > 0.0)
         self._frame_in_band = curvature < -1e-12
         return float(f_hat)
 

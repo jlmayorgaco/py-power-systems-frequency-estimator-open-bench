@@ -36,6 +36,12 @@ Set `OMP_NUM_THREADS`, `MKL_NUM_THREADS` and `OPENBLAS_NUM_THREADS` to 1 before 
 
 Our one-trial run produced 1,080 scored cells and 40 observations without a reference. Only 1–96 instants per synthetic case were common to all methods. Goertzel, for example, emits once per completed block. In the impulsive outlier case the intersection contained just one instant. **This is an execution test. It cannot establish a winner.** Choose compatible reporting schedules and a repeated, paired protocol for research comparisons.
 
+## Record which outputs are new
+
+A finite output can be a new estimate, a held value or a default. Add `--freshness` to `plan` and `run` to record the `output-freshness-v1` states and data ages of each cell. IpDFT, FFTPeak and WLS declare their own updates. ZeroCrossing and Goertzel use an adapter. Every other method is reported with unknown freshness. Predictions and scores do not change, and a run without the option produces the same files as before. An `updated` output depends on recent samples, but it can still be wrong. With the default FFTPeak, a 150 Hz tone reads as an updated value near 60 Hz.
+
+`freshness_retained` includes samples that the method marked invalid. In silence, FFTPeak is `retained` with `valid=False`, while IpDFT and WLS are `substitute`. Compare these counts with the valid fraction. The plan and the manifest keep their v1 schema names. Only the `freshness` key of the plan tells the two kinds of run apart. See the [states of the contract](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/docs/next/FRESCURA278.md). The columns and their limits are in `docs/next/FRESCURA343.md`.
+
 ## Signal and model choices
 
 The 27 synthetic cases use 10 kHz sampling. Each sweep has one declared representative setting. The single-phase view uses phase A, so a sag restricted to phases B and C is invisible in that view. See [case definitions](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/docs/next/validation/scenarios-040.md).
