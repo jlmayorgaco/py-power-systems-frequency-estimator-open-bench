@@ -38,7 +38,7 @@ Our one-trial run produced 1,080 scored cells and 40 observations without a refe
 
 ## Record which outputs are new
 
-A finite output can be a new estimate, a held value or a default. Add `--freshness` to `plan` and `run` to record the `output-freshness-v1` states and data ages of each cell. IpDFT, FFTPeak and WLS declare their own updates. ZeroCrossing and Goertzel use an adapter. Every other method is reported with unknown freshness. Predictions and scores do not change, and a run without the option produces the same files as before. An `updated` output depends on recent samples, but it can still be wrong. See the [columns and limits](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/docs/next/FRESCURA343.md).
+A finite output can be a new estimate, a held value or a default. Add `--freshness` to `plan` and `run` to record the `output-freshness-v1` states and data ages of each cell. IpDFT, FFTPeak and WLS declare their own updates. ZeroCrossing and Goertzel use an adapter. Every other method is reported with unknown freshness. Predictions and scores do not change, and a run without the option produces the same files as before. An `updated` output depends on recent samples, but it can still be wrong. See the [states of the contract](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/docs/next/FRESCURA278.md). The columns and their limits are in `docs/next/FRESCURA343.md`.
 
 ## Signal and model choices
 
