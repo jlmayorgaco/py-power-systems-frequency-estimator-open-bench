@@ -9,13 +9,21 @@ python -m scripts.acquisition282_v2_posthoc --check
 python -m pytest tests/test_acquisition282_v2.py
 ```
 
-El primer `--check` comprueba las huellas, recalcula las tablas principales y repite un bloque de la confirmación (`--rerun` admite más). El segundo repite los análisis posteriores.
+Los dos `--check` tardan entre uno y pocos minutos. El segundo repite los análisis posteriores. El primero exige la lista exacta de archivos y la huella fija del manifiesto. Además:
+
+- **Recalcula desde las semillas** los 254 atípicos con sus intervenciones y, en `applied.csv`, los cambios de lado y las pérdidas de los 60 bloques. Repite un bloque completo (`--rerun` admite más) y lo compara con los valores por bloque, con la lista de atípicos y con los máximos de `primary.csv.gz`.
+- **Reconstruye desde otras tablas** `headline.csv`, `grid_comparison.csv`, la media, la mediana y el máximo de las celdas con valores por bloque, y esas tres columnas de `outlier_effects.csv`.
+- **Comprueba solo por su huella** el resto: las demás medias e intervalos de `primary.csv.gz`, el recorte y el cambio de entrada de `applied.csv`, `mean_without` en `outlier_effects.csv`, `analytic.csv` y `result.json`.
+
+`summary.csv.gz` contiene todas las ventanas y no se publica. Su huella solo puede comprobarse repitiendo la confirmación completa, y cubre los bytes comprimidos, que pueden depender de la versión de zlib. La huella del CSV sin comprimir, calculada del archivo de esa misma ejecución, está en [summary_hash.json](evidencia/acquisition282-v2-posterior/summary_hash.json).
 
 ## Registro
 
-- El protocolo llegó solo a GitHub a las 05:12:58 UTC del 27 de diciembre de 2026 (commit `296b51d`). El código se envió después (`fbff2d1`) y la confirmación se ejecutó a continuación, una sola vez.
+- El protocolo llegó solo a GitHub a las 05:12:58 UTC del 27 de diciembre de 2026 (commit `296b51d`). El código llegó a las 05:17:25 (`fbff2d1`) y la confirmación se ejecutó a continuación, una sola vez.
+- GitHub acredita el orden de los envíos, no el de redacción. El programa, de 635 líneas, llegó cuatro minutos y medio después del protocolo, y nada en el repositorio demuestra que no estuviera escrito antes.
 - La confirmación usa la semilla nueva 344200 y procesa 111 720 registros en 60 bloques. Tardó 779 s con 12 procesos en un equipo compartido. Ninguna celda quedó retirada y se cumplieron las 36 comprobaciones analíticas heredadas de v1.
 - Antes solo se probaron dos bloques de calibración y registros de v1. Nada se ajustó con ellos.
+- Las pruebas automáticas se escribieron mientras corría la confirmación y se ejecutaron por primera vez después de ella. Su primera versión usaba 20 y 150 bloques de la semilla de calibración para comprobar los cambios de lado y las ráfagas, más de los dos que el protocolo permite antes de la confirmación. Ahora usan una semilla ajena al estudio.
 - Los protocolos, programas y evidencia de v1 no cambian. En la rejilla, la cadena de v2 coincide bit a bit con la de v1.
 - No hubo desviaciones del protocolo. Las funciones que imprimen las tablas de esta nota se añadieron después de la ejecución.
 
@@ -45,9 +53,20 @@ Todas las celdas son del evento compuesto a 60 Hz con ruido gaussiano a 40 dB, s
 | H6 | Ráfagas de 1 ms / pérdida independiente | Cerca de 16 | 31,6, el doble de lo previsto |
 | H7 | 10 µs, 30 dB / 40 dB en `mid` | 1 | 1,000 |
 
-H3 no queda demostrada. El [análisis posterior](evidencia/acquisition282-v2-posterior/h3.csv) muestra que la diferencia procede de tres bloques (0, 57 y 10), con cambios de 90 a 103 mHz en la rejilla. Sin ellos el cociente es 0,99. Solo 28 de los 60 bloques bajan fuera de la rejilla. En los cruces, la muestra del evento importa en pocos bloques, pero cuando importa domina la media.
+**H4, H5 y H7 son casi identidades.** H4 multiplica por diez los mismos sorteos de fluctuación, H5 cambia el signo de la misma deriva y en H7 el mismo ruido se cancela al restar. Los cocientes de cada bloque van de 9,990 a 10,009, de 0,998 a 1,002 y de 0,998 a 1,002 ([tabla](evidencia/acquisition282-v2-posterior/block_ratios.csv)). Comprueban que la respuesta es lineal en primer orden y que ninguna muestra cambia de lado. Sus intervalos estrechos no indican precisión empírica. Solo H1, H2, H3 y H6 tienen incertidumbre de muestreo apreciable.
 
-H6 se sostiene, pero el argumento registrado (L^1,5/2) se queda corto. No considera que la longitud de las ráfagas varía.
+H1 y H2 son cocientes de medias. La mediana de los cocientes por bloque es 1,00 en ambas, porque en la mitad de los bloques la muestra del evento no cambia de lado.
+
+H3 no queda demostrada. El [análisis posterior](evidencia/acquisition282-v2-posterior/h3.csv) muestra que la diferencia procede de tres bloques (0, 57 y 10), con cambios de 90 a 103 mHz en la rejilla. Sin ellos el cociente es 0,99. Solo 28 de los 60 bloques bajan fuera de la rejilla. Los tres son casos de la muestra del evento. Al colocarla después del salto, sus cambios bajan a entre 3 y 10 mHz.
+
+H6 se sostiene, pero el argumento registrado (L^1,5/2, cerca de 16) se queda corto. Supone ráfagas de longitud fija. Una comprobación **posterior** con ráfagas de exactamente 10 muestras y la misma pérdida esperada da lo previsto ([tabla](evidencia/acquisition282-v2-posterior/burst_lengths.csv), intervalos puntuales del 95 %):
+
+| Bloques | Longitud fija | Longitud geométrica |
+| --- | ---: | ---: |
+| Los 60 de la confirmación | 14,4 (12,9 a 15,9) | 31,6 (23,2 a 40,9) |
+| 300 nuevos, semilla 344300 | 15,2 (14,2 a 16,1) | 43,4 (37,4 a 49,9) |
+
+La diferencia procede, por tanto, de la variación de la longitud. La media con longitudes geométricas depende de pocas ráfagas largas y varía entre poblaciones.
 
 ## Sensibilidad en la rejilla y fuera de ella
 
@@ -88,9 +107,24 @@ Evento compuesto, ruido gaussiano a 40 dB, en mHz, media / mediana / máximo. El
 Las celdas limpias están en la [tabla completa](evidencia/acquisition282-v2/grid_comparison.csv).
 
 - La rejilla de v2 repite el patrón de v1. En Hann a 60 Hz, 1 µs da 3,57 mHz de media y 0,35 de mediana (4,40 y 0,37 en v1). La media depende de los bloques en los que la muestra del evento cambia de lado, 29 de 60.
-- En `mid` ninguna muestra cambia de lado con estas cuatro condiciones, y la media coincide casi con la mediana. La recolocación posterior de v1 (0,28 mHz) y el evento fuera de la rejilla (0,29 mHz) dan la misma respuesta en Hann. Esa es la sensibilidad a 1 µs, y es proporcional a la fluctuación.
-- `mid` elimina los cambios de lado por construcción y no representa un evento cualquiera. En `random` siguen apareciendo. Con 10 µs hubo 8 en 60 bloques (4,8 esperados), con +100 ppm 15 y con −100 ppm 24. Por eso Hann a 60 Hz sube de 2,87 a 3,98 mHz con 10 µs, y de 6,35 a 7,99 con −100 ppm. El efecto de la muestra del evento es real. En v1 estaba sobrerrepresentado por la posición.
+- En `mid` ninguna muestra cambia de lado con estas cuatro condiciones. En Hann e `IpDFT` la media coincide casi con la mediana. En los cruces no ocurre (4,33, 2,91 y 75,4 mHz de media, mediana y máximo a 50 Hz con 1 µs), por las causas del [apartado siguiente](#cambios-grandes-en-los-cruces). La recolocación posterior de v1 (0,28 mHz) y el evento fuera de la rejilla (0,29 mHz) dan la misma respuesta en Hann. Esa es la sensibilidad a 1 µs, y es proporcional a la fluctuación.
+- `mid` elimina los cambios de lado por construcción y no representa un evento cualquiera. En `random` siguen apareciendo. Con 10 µs hubo 8 en 60 bloques (4,8 esperados), con +100 ppm 15 y con −100 ppm 24 (18 esperados en cada caso). Lo esperado con deriva depende de la duración del registro. El error del reloj en el evento es de 30 µs solo porque el registro empieza 0,3 s antes, y con un inicio más temprano habría más cambios. Por eso Hann a 60 Hz sube de 2,87 a 3,98 mHz con 10 µs, y de 6,35 a 7,99 con −100 ppm. El efecto de la muestra del evento es real. En v1 estaba sobrerrepresentado por la posición.
 - Con 1 µs y posición aleatoria no hubo ningún cambio de lado (0,48 esperados). Esa columna no mide el caso raro.
+
+### Cambios grandes en los cruces
+
+Análisis **posterior** de la fluctuación de 1 µs con ruido gaussiano a 40 dB ([tabla](evidencia/acquisition282-v2-posterior/moved_detections.csv)). De los 360 registros, 11 superan 20 mHz. Cuatro de ellos no tienen ninguna muestra que cambie de lado. Hay tres mecanismos:
+
+| Mecanismo | Registros | Cambio, mHz | Contraste |
+| --- | --- | ---: | --- |
+| Muestra del evento | Bloques 0, 10 y 57 en `grid`, a 50 y 60 Hz | 63 a 103 | Al recolocarla queda entre 2,6 y 9,7 |
+| Entrega una muestra más tarde | Bloque 48 en `random`, 60 Hz | 150 | Sin esa muestra queda 4,3 |
+| Otro cruce por cero | Bloque 36 en las tres posiciones y bloque 8 en `random`, 50 Hz | 75 a 79 | Sin las muestras desplazadas queda 75 a 79 |
+
+- **Entrega.** En el bloque 48, una muestra a 10⁻⁵ pu de cero cambia de signo y la detección pasa de la muestra 3010 a la 3011. El cruce interpolado se mueve 2 µs. La lectura salta ahí de 60,1 a 70,7 Hz por el salto de fase, y una sola muestra con la lectura anterior basta para dar 150 mHz. Este bloque explica que la media de `random` a 60 Hz sea 6,97 mHz y no los 4,46 de `mid`.
+- **Otro cruce.** En los bloques 36 y 8, el ruido hace que la tensión pase por cero más de una vez en pocas muestras. Con 1 µs cambia el signo de una muestra casi nula y el detector toma un cruce anterior. La detección se adelanta dos muestras y el cruce interpolado se mueve 109 a 115 µs, cien veces la fluctuación. El período medido cambia y la lectura errónea se retiene uno o dos ciclos. No depende del evento.
+
+En los demás registros el cruce interpolado se mueve 18 µs como máximo.
 
 ## Ráfagas de pérdidas
 
@@ -146,11 +180,11 @@ Las dos últimas filas separan la causa alternativa. Quitar la rampa elimina el 
 
 ### Atípicos de v2
 
-Hay 254 filas ([tabla registrada](evidencia/acquisition282-v2/outliers.csv)), todas del detector de cruces con ruido agrupado. 253 son a 30 dB y una a 40 dB. No son independientes, porque las posiciones comparten ruido (110 filas corresponden a `grid`). Hann e `IpDFT` no tienen ninguna. Las celdas principales, con ruido gaussiano, tampoco.
+Hay 254 filas ([tabla registrada](evidencia/acquisition282-v2/outliers.csv)), todas del detector de cruces con ruido agrupado. 253 son a 30 dB y una a 40 dB. No son independientes. Proceden de solo 31 bloques distintos ([recuento](evidencia/acquisition282-v2-posterior/outlier_counts.json)), porque nominales, señales y posiciones comparten ruido. Hann e `IpDFT` no tienen ninguna. Las celdas principales, con ruido gaussiano, tampoco.
 
 - **Causa registrada.** Atribuye 79 filas y deja 175 como desconocidas. La definición solo cuenta detecciones a más de 2 ms de un cruce verdadero.
 - **Análisis posterior.** El detector también puede dispararse varias veces junto a un cruce correcto, con lecturas de miles de Hz. Se silenció el ruido a menos de 4 ms de toda detección falsa o repetida, y como control el mismo tramo medio ciclo después. Con esa regla el valor atípico desaparece, y no en el control, en las 79 filas anteriores y en 165 de las 175 ([tabla](evidencia/acquisition282-v2-posterior/outliers.csv)). La hipótesis se formuló después de ver los datos y la intervención es más amplia que la registrada.
-- **Sin explicar.** Quedan 10 filas. En las 9 de 30 dB el control también elimina el atípico, de modo que la prueba no distingue. En la de 40 dB (tono, 50 Hz, bloque 44) no hay detecciones falsas. Su RMSE es 0,301 Hz, apenas por encima del límite de 0,299, y su causa es desconocida.
+- **Sin explicar.** Quedan 10 filas. Las 9 de 30 dB proceden de dos bloques, el 4 y el 17. En ellas el control también elimina el atípico, de modo que la prueba no distingue. En la de 40 dB (tono, 50 Hz, bloque 44) no hay detecciones falsas. Su RMSE es 0,301 Hz, apenas por encima del límite de 0,299, y su causa es desconocida.
 
 La [tabla de efectos](evidencia/acquisition282-v2/outlier_effects.csv) da cada media con y sin esos bloques. A 30 dB con ruido agrupado, las medias de los cruces no describen un bloque típico.
 

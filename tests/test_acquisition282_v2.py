@@ -16,7 +16,9 @@ from scripts import (
 )
 
 P = v2.load_protocol()
-IDENTITY = [P["calibration_seed"], 1]
+# Unrelated to both splits, so no test touches a study population.
+TEST_SEED = 9344
+IDENTITY = [TEST_SEED, 1]
 CLEAN = np.zeros(v1.N)
 
 
@@ -63,8 +65,8 @@ def test_only_the_grid_position_lets_one_microsecond_change_the_side():
                 60,
                 CLEAN,
                 v2.condition(P, "jitter_1us"),
-                v2.event_fraction(position, [P["calibration_seed"], b]),
-                [P["calibration_seed"], b],
+                v2.event_fraction(position, [TEST_SEED, b]),
+                [TEST_SEED, b],
             ).side_changes
             for b in range(20)
         ]
@@ -77,7 +79,7 @@ def test_only_the_grid_position_lets_one_microsecond_change_the_side():
 def test_bursts_have_the_registered_loss_and_length():
     runs, lost = [], []
     for b in range(150):
-        missing = ~v2.burst_mask(0.01, 10, [P["calibration_seed"], b])
+        missing = ~v2.burst_mask(0.01, 10, [TEST_SEED, b])
         lost.append(missing.mean())
         edge = np.diff(np.r_[0, missing.astype(int), 0])
         runs += list(np.flatnonzero(edge == -1) - np.flatnonzero(edge == 1))
@@ -155,16 +157,106 @@ def test_irregular_detections():
 
 
 def test_recorded_confirmation_is_reproduced():
-    assert v2.check(rerun=0)["checked"] >= 9
+    # The command line also repeats every outlier and one whole block.
+    v2.check_files(v2.EVIDENCE)
+    v2.check_tables(v2.EVIDENCE, P)
+    v2.check_applied(v2.EVIDENCE, P)
+    v2.check_outliers(v2.EVIDENCE, P, rows=6)
 
 
-def test_check_detects_an_edited_file(tmp_path):
+@pytest.fixture
+def tampered(tmp_path, monkeypatch):
+    """Copy the evidence and refresh every hash after an edit."""
     for f in v2.EVIDENCE.iterdir():
         (tmp_path / f.name).write_bytes(f.read_bytes())
-    path = tmp_path / "headline.csv"
-    path.write_bytes(path.read_bytes().replace(b"SUPPORTED", b"REFUTED", 1))
+
+    def edit(name, change):
+        frame = pd.read_csv(tmp_path / name)
+        change(frame)
+        v2.write_csv(frame, tmp_path / name, 10)
+        path = tmp_path / "manifest.json"
+        manifest = json.loads(path.read_text(encoding="utf8"))
+        manifest[name] = v2.file_hash(tmp_path / name)
+        path.write_text(json.dumps(manifest), encoding="utf8")
+        monkeypatch.setattr(v2, "MANIFEST_SHA256", v2.file_hash(path))
+        v2.check_files(tmp_path)
+        return tmp_path
+
+    return edit
+
+
+@pytest.mark.parametrize("change", ["edit", "drop"])
+def test_check_rejects_a_changed_summary_hash(tmp_path, change):
+    for f in v2.EVIDENCE.iterdir():
+        (tmp_path / f.name).write_bytes(f.read_bytes())
+    path = tmp_path / "manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf8"))
+    if change == "edit":
+        manifest["summary.csv.gz"] = "0" * 64
+    else:
+        del manifest["summary.csv.gz"]
+    path.write_text(json.dumps(manifest), encoding="utf8")
     with pytest.raises(ValueError, match="manifest"):
         v2.check(tmp_path, rerun=0)
+
+
+@pytest.mark.parametrize("name", v2.COMMITTED)
+def test_check_rejects_a_missing_or_edited_file(tmp_path, name):
+    for f in v2.EVIDENCE.iterdir():
+        (tmp_path / f.name).write_bytes(f.read_bytes())
+    path = tmp_path / name
+    path.write_bytes(path.read_bytes() + b" ")
+    with pytest.raises(ValueError, match="differs from the manifest"):
+        v2.check(tmp_path, rerun=0)
+    path.unlink()
+    with pytest.raises(ValueError, match="missing"):
+        v2.check(tmp_path, rerun=0)
+
+
+def test_check_recomputes_an_outlier_verdict(tampered):
+    def flip(frame):
+        assert frame.verdict[0] == "UNKNOWN"
+        frame.loc[0, "verdict"] = "ATTRIBUTED"
+
+    with pytest.raises(ValueError, match="outliers is not reproduced"):
+        v2.check_outliers(tampered("outliers.csv", flip), P, rows=1)
+
+
+def test_check_notices_a_dropped_outlier_cell(tampered):
+    def drop(frame):
+        frame.drop(index=0, inplace=True)
+
+    with pytest.raises(ValueError, match="omits"):
+        v2.check_outliers(tampered("outliers.csv", drop), P, rows=0)
+
+
+def test_check_recomputes_side_changes(tampered):
+    def edit(frame):
+        frame["side_changes_total"] = 99
+
+    with pytest.raises(ValueError, match="applied is not reproduced"):
+        v2.check_applied(tampered("applied.csv", edit), P)
+
+
+def test_check_rebuilds_primary_from_the_block_values(tampered):
+    def edit(frame):
+        frame.loc[frame.condition == "burst_5ms_hold", "change_rms"] *= 2
+
+    with pytest.raises(ValueError, match="primary change_rms"):
+        v2.check_tables(tampered("primary.csv.gz", edit), P)
+
+
+def test_fixed_bursts_keep_the_length_and_the_loss():
+    runs, lost = set(), []
+    for b in range(150):
+        missing = ~posthoc.fixed_burst_mask(0.01, 10, [TEST_SEED, b])
+        lost.append(missing.mean())
+        edge = np.diff(np.r_[0, missing.astype(int), 0])
+        starts, ends = np.flatnonzero(edge == 1), np.flatnonzero(edge == -1)
+        runs |= {e - s for s, e in zip(starts, ends, strict=True) if s > 0 and e < v1.N}
+    # Two bursts may touch, which gives a multiple of ten.
+    assert {r % 10 for r in runs} == {0}
+    assert np.mean(lost) == pytest.approx(0.01, rel=0.2)
 
 
 def test_note_quotes_the_recorded_headline():
@@ -175,3 +267,20 @@ def test_note_quotes_the_recorded_headline():
     result = json.loads((v2.EVIDENCE / "result.json").read_text(encoding="utf8"))
     assert result["checks_passed"]
     assert result["withheld_cells"] == 0
+
+
+def test_recorded_post_hoc_counts():
+    folder = posthoc.EVIDENCE
+    counts = json.loads((folder / "outlier_counts.json").read_text(encoding="utf8"))
+    assert counts == posthoc.outlier_counts(pd.read_csv(folder / "outliers.csv"))
+    hashes = json.loads((folder / "summary_hash.json").read_text(encoding="utf8"))
+    manifest = json.loads((v2.EVIDENCE / "manifest.json").read_text(encoding="utf8"))
+    assert hashes["summary.csv.gz"] == manifest["summary.csv.gz"]
+    moved = pd.read_csv(folder / "moved_detections.csv")
+    large = moved[moved.change_hz > 0.02]
+    assert (len(moved), len(large)) == (360, 11)
+    assert (large.side_changes == 0).sum() == 4
+    # Leaving out the moved samples explains one record. Relocation explains six.
+    assert (large.excluded_hz < 0.01).sum() == 1
+    assert (large.relocated_hz < 0.01).sum() == 6
+    assert (large.root_shift_us > 100).sum() == 4

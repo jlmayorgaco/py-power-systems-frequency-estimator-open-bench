@@ -47,6 +47,20 @@ DOCS = Path(__file__).resolve().parents[1] / "docs/next"
 PROTOCOL = DOCS / "protocols/acquisition282-v2.json"
 PROTOCOL_SHA256 = "0c83b11089d349c6b68fbca832033b38d1a03c0c560dfc91ce134bed7bb36b69"
 EVIDENCE = DOCS / "evidencia/acquisition282-v2"
+MANIFEST_SHA256 = "f540ecd7ea0bb9af4598303a4d6312eaf6a1795e587277303a9f2e71e03eb1b4"
+COMMITTED = (
+    "analytic.csv",
+    "applied.csv",
+    "blocks.csv.gz",
+    "grid_comparison.csv",
+    "headline.csv",
+    "outlier_effects.csv",
+    "outliers.csv",
+    "primary.csv.gz",
+    "result.json",
+)
+# Every window of every cell. Too large to commit, so only its hash is recorded.
+UNCOMMITTED = "summary.csv.gz"
 V1 = DOCS / "evidencia/acquisition282"
 V1_SUPPLEMENT = DOCS / "evidencia/acquisition282-suplemento"
 POSITION_STREAM, BURST_STREAM = 3, 4
@@ -642,34 +656,181 @@ def run(split: str, output: Path, workers: int = 1, blocks: int | None = None) -
     return result | dict(seconds=round(time.perf_counter() - started, 1))
 
 
-def check(folder: Path = EVIDENCE, rerun: int = 1) -> Row:
-    """Verify the committed evidence and recompute the first ``rerun`` blocks."""
-    p = load_protocol()
-    result = json.loads((folder / "result.json").read_text(encoding="utf8"))
-    if (result["split"], result["blocks"]) != ("confirmation", p["blocks"]):
-        raise ValueError("The evidence is not the registered confirmation")
-    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf8"))
-    present = [f for f in folder.iterdir() if f.name != "manifest.json"]
-    for f in present:
-        if file_hash(f) != manifest.get(f.name):
-            raise ValueError(f"{f.name} differs from the manifest")
-    # The full summary of every window is large and stays out of the repository.
-    if set(manifest) - {f.name for f in present} - {"summary.csv.gz"}:
-        raise ValueError("Evidence files are missing")
+def same(found: pd.DataFrame, stored: pd.DataFrame, name: str) -> None:
+    """Compare two tables within the precision of the stored text."""
+    try:
+        pd.testing.assert_frame_equal(
+            found.reset_index(drop=True),
+            stored.reset_index(drop=True),
+            rtol=1e-5,
+            check_dtype=False,
+        )
+    except AssertionError as error:
+        raise ValueError(f"{name} is not reproduced: {error}") from error
+
+
+def check_files(folder: Path) -> None:
+    """Require exactly the registered files, with the hashes of the single run."""
+    path = folder / "manifest.json"
+    if {f.name for f in folder.iterdir()} != {*COMMITTED, path.name}:
+        raise ValueError("Evidence files are missing or unexpected")
+    manifest = json.loads(path.read_text(encoding="utf8"))
+    if set(manifest) != {*COMMITTED, UNCOMMITTED}:
+        raise ValueError("The manifest lists other files")
+    if file_hash(path) != MANIFEST_SHA256:
+        raise ValueError("The manifest changed")
+    for name in COMMITTED:
+        if file_hash(folder / name) != manifest[name]:
+            raise ValueError(f"{name} differs from the manifest")
+
+
+def check_tables(folder: Path, p: Row) -> None:
+    """Rebuild every number that follows from the stored block values."""
     blocks = pd.read_csv(folder / "blocks.csv.gz")
     primary = pd.read_csv(folder / "primary.csv.gz")
     for name, found in (
         ("headline", headline(blocks, p)),
         ("grid_comparison", grid_comparison(primary)),
     ):
-        stored = pd.read_csv(folder / f"{name}.csv")
-        pd.testing.assert_frame_equal(found, stored, rtol=1e-5, check_dtype=False)
+        same(found, pd.read_csv(folder / f"{name}.csv"), name)
+    groups = blocks.groupby(CELL, sort=False)
+    index = pd.MultiIndex.from_frame(primary[CELL])
+    for column in ("change_rms", "rmse_baseline"):
+        found = groups[column].agg(["mean", "median", "max"])
+        stored = primary.set_index(index).loc[found.index]
+        for name, suffix in (("mean", ""), ("median", "_median"), ("max", "_max")):
+            same(
+                found[[name]],
+                stored[[column + suffix]].set_axis([name], axis=1),
+                f"primary {column}{suffix}",
+            )
+    effects = pd.read_csv(folder / "outlier_effects.csv")
+    stored = primary.set_index(index).loc[pd.MultiIndex.from_frame(effects[CELL])]
+    stored = stored[["change_rms", "change_rms_median", "change_rms_max"]]
+    names = ["mean", "median", "max"]
+    same(effects[names], stored.set_axis(names, axis=1), "outlier_effects")
+
+
+def check_applied(folder: Path, p: Row) -> None:
+    """Recompute side changes and losses of every record. They need no estimator."""
+    stored = pd.read_csv(folder / "applied.csv")
+    t = labels()
+    rows = {}
+    identities = [[p["confirmation_seed"], b] for b in range(p["blocks"])]
+    for name in p["conditions"]:
+        spec = condition(p, name)
+        offsets = [clock_offset(spec.chain, i) for i in identities]
+        if spec.burst_mean_samples is None:
+            masks = [observed_mask(spec.chain, i) for i in identities]
+        else:
+            args = (spec.chain.loss_prob, spec.burst_mean_samples)
+            masks = [burst_mask(*args, i) for i in identities]
+        lost = np.array([1 - m.mean() for m in masks])
+        for position in p["event_positions"]:
+            events = [event_fraction(position, i) / FS for i in identities]
+            sides = [
+                np.sum((t + o >= e) != (t >= e))
+                for o, e in zip(offsets, events, strict=True)
+            ]
+            rows[position, name] = dict(
+                side_changes=np.mean(sides),
+                lost_fraction=lost.mean(),
+                side_changes_total=np.sum(sides),
+                blocks_without_loss=np.sum(lost == 0),
+            )
+    expected = [(*s, c) for s in signals(p) for c in p["conditions"]]
+    keys = pd.DataFrame(expected, columns=[*SIGNAL, "condition"])
+    same(keys, stored[[*SIGNAL, "condition"]], "applied keys")
+    found = pd.DataFrame(
+        [rows[r.position, r.condition] for r in keys.itertuples()],
+    )
+    same(found, stored[list(found)], "applied")
+
+
+def check_outliers(folder: Path, p: Row, rows: int | None = None) -> None:
+    """Repeat the interventions of the first ``rows`` outliers, or of all."""
+    stored = pd.read_csv(folder / "outliers.csv")
+    primary = pd.read_csv(folder / "primary.csv.gz")
+    ratio = p["outliers"]["ratio"]
+    base = primary[primary.condition == "baseline"]
+    keys = [*SIGNAL, "method"]
+    flagged = base[base.rmse_baseline_max > ratio * base.rmse_baseline_median]
+    listed = set(stored[keys].itertuples(index=False, name=None))
+    if listed != set(flagged[keys].itertuples(index=False, name=None)):
+        raise ValueError("The outlier table omits or adds a cell")
+    worst = stored.groupby(keys).rmse_baseline.max()
+    top = base.set_index(keys).rmse_baseline_max.loc[worst.index]
+    np.testing.assert_allclose(worst, top, rtol=1e-5)
+    medians = base.set_index(keys).rmse_baseline_median
+    found = []
+    for r in stored.head(rows).itertuples():
+        if r.method != "crossing":
+            raise ValueError("The outlier table has another method")
+        identity = [p["confirmation_seed"], int(r.block)]
+        median = float(medians[tuple(getattr(r, k) for k in keys)])
+        tests = outlier_tests(
+            r.severity,
+            int(r.nominal_hz),
+            r.noise,
+            r.snr_db,
+            event_fraction(r.position, identity),
+            identity,
+            ratio * median,
+        )
+        cell = {k: getattr(r, k) for k in keys} | dict(block=r.block)
+        cell |= dict(rmse_baseline=tests["rmse_hz"], cell_median=median)
+        found.append(cell | tests)
+    same(pd.DataFrame(found)[list(stored)], stored.head(rows), "outliers")
+
+
+def check_rerun(folder: Path, p: Row, count: int) -> None:
+    """Simulate the first blocks again and compare all that the tables keep."""
+    keys = key_table(p)
+    scores, _ = map_blocks(p, p["confirmation_seed"], count, 1)
+    blocks = pd.read_csv(folder / "blocks.csv.gz")
+    same(stored_blocks(keys, scores), blocks[blocks.block < count], "blocks")
+    keep = (keys.window == "primary").to_numpy()
+    primary = pd.read_csv(folder / "primary.csv.gz")
+    same(keys[keep][CELL], primary[CELL], "primary keys")
+    # A cell of 60 blocks bounds each of its blocks and equals its worst one.
+    for column in ("change_rms", "rmse_baseline"):
+        x = scores[:, keep, SCORES.index(column)]
+        if np.any(x > primary[f"{column}_max"].to_numpy() * (1 + 1e-5) + 1e-12):
+            raise ValueError(f"primary {column}_max is below a repeated block")
+    x = scores[:, keep, SCORES.index("change_rms")]
+    cells = np.flatnonzero(primary.change_rms_max_block < count)
+    worst = x[primary.change_rms_max_block.to_numpy()[cells], cells]
+    np.testing.assert_allclose(
+        worst,
+        primary.change_rms_max.to_numpy()[cells],
+        rtol=1e-5,
+        atol=1e-9,
+    )
+    base = scores[:, keep, SCORES.index("rmse_baseline")]
+    limit = p["outliers"]["ratio"] * primary.rmse_baseline_median.to_numpy()
+    baseline = (primary.condition == "baseline").to_numpy()
+    b, i = np.nonzero((base > limit) & baseline)
+    names = [*SIGNAL, "method"]
+    found = {(int(k), *primary[names].iloc[j]) for k, j in zip(b, i, strict=True)}
+    listed = pd.read_csv(folder / "outliers.csv")
+    listed = listed[listed.block < count][["block", *names]]
+    if found != set(listed.itertuples(index=False, name=None)):
+        raise ValueError("The outlier table differs from a repeated block")
+
+
+def check(folder: Path = EVIDENCE, rerun: int = 1) -> Row:
+    """Verify the committed evidence and repeat the first ``rerun`` blocks."""
+    p = load_protocol()
+    check_files(folder)
+    result = json.loads((folder / "result.json").read_text(encoding="utf8"))
+    if (result["split"], result["blocks"]) != ("confirmation", p["blocks"]):
+        raise ValueError("The evidence is not the registered confirmation")
+    check_tables(folder, p)
+    check_applied(folder, p)
+    check_outliers(folder, p)
     if rerun:
-        scores, _ = map_blocks(p, p["confirmation_seed"], rerun, 1)
-        again = stored_blocks(key_table(p), scores)
-        stored = blocks[blocks.block < rerun].reset_index(drop=True)
-        pd.testing.assert_frame_equal(again, stored, rtol=1e-5, check_dtype=False)
-    return dict(checked=len(present), rerun_blocks=rerun, protocol=p["version"])
+        check_rerun(folder, p, rerun)
+    return dict(checked=len(COMMITTED), rerun_blocks=rerun, protocol=p["version"])
 
 
 def main() -> None:

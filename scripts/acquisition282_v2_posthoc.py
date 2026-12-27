@@ -5,6 +5,10 @@
 2. A second cause for the v2 crossing outliers that the registered candidate leaves
    unknown, tested against a displaced burst.
 3. Blocks behind the inconclusive H3.
+4. Detections that move by a sample, a second source of large crossing changes.
+5. Fixed against geometric burst lengths, for the size of H6.
+6. Spread of the block ratios of H4, H5 and H7, outlier counts and the hash of the
+   uncompressed summary.
 
 Frozen v1 files and the registered v2 tables are read and never rewritten.
 """
@@ -12,20 +16,38 @@ Frozen v1 files and the registered v2 tables are read and never rewritten.
 from __future__ import annotations
 
 import argparse
+import gzip
+import hashlib
 import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scripts.acquisition282 import EVENT, FS, N, labels, rising, waveform
+from scripts.acquisition282 import (
+    EVENT,
+    FS,
+    Acquisition,
+    Mask,
+    N,
+    hann3c,
+    labels,
+    repair,
+    rising,
+    waveform,
+)
 from scripts.acquisition282_report import load_protocol as load_v1
+from scripts.acquisition282_supplement import event_shift
 from scripts.acquisition282_v2 import (
     DOCS,
     EVIDENCE as REGISTERED,
     SIGNAL,
     V1_SUPPLEMENT,
     Array,
+    Condition,
+    acquire,
     arm,
+    burst_mask,
+    condition,
     crossing_rmse,
     detections,
     event_fraction,
@@ -37,11 +59,13 @@ from scripts.acquisition282_v2 import (
     write_csv,
 )
 from scripts.noise225 import noise_record, phase_draw
+from scripts.noise225_report import WINDOWS
 
 from openfreqbench.io.trace_store import new_directory, write_json
 
 EVIDENCE = DOCS / "evidencia/acquisition282-v2-posterior"
 BLOCK, NOMINAL = 6, 60
+NEW_SEED, NEW_BLOCKS = 344300, 300
 PHASES = 360
 
 
@@ -194,9 +218,195 @@ def h3_blocks() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def roots(v: Array, found: Array) -> Array:
+    """Interpolated crossing before each detection, in samples."""
+    a, b = v[found - 1], v[found]
+    return np.asarray(found - 1 - a / (b - a))
+
+
+def moved_detections() -> pd.DataFrame:
+    """Crossing changes at 1 us, with and without the samples of moved detections.
+
+    ``excluded_hz`` drops the samples between the old and the new index of every
+    detection that moved. ``root_shift_us`` is the largest displacement of an
+    interpolated crossing, from the last one before the event on. A value far above
+    the jitter means that another zero crossing was taken. ``relocated_hz`` puts an early event sample after the jump.
+    """
+    p = load_protocol()
+    span = slice(*WINDOWS["primary"])
+    spec = condition(p, "jitter_1us")
+    rows = []
+    for f in p["nominal_hz"]:
+        for position in p["event_positions"]:
+            for block in range(p["blocks"]):
+                identity = [p["confirmation_seed"], block]
+                fraction = event_fraction(position, identity)
+                noise = noise_of("gaussian", 40.0, identity)
+                phase = phase_draw(identity)
+
+                def record(
+                    chain: Condition,
+                    added: Array | float = 0.0,
+                    f: int = f,
+                    phase: float = phase,
+                    noise: Array = noise,
+                    fraction: float = fraction,
+                    identity: list[int] = identity,
+                ) -> tuple[Array, int, Array]:
+                    args = ("composite", phase, f, noise + added)
+                    r = acquire(*args, chain, fraction, identity)
+                    return r.voltage, r.side_changes, r.offset_s
+
+                v0, _, _ = record(Condition(Acquisition()))
+                v, sides, offset = record(spec)
+                y0, y = rising(v0)[0], rising(v)[0]
+                d0, d = detections(v0), detections(v)
+                moved = np.zeros(N, dtype=bool)
+                shift = np.nan
+                same_count = len(d0) == len(d)
+                if same_count:
+                    for a, b in zip(d0, d, strict=True):
+                        moved[min(a, b) : max(a, b)] = True
+                    near = d0 >= d0[d0 < EVENT][-1]
+                    gap = roots(v, d)[near] - roots(v0, d0)[near]
+                    shift = 1e6 / FS * np.abs(gap).max()
+                change = (y - y0)[span]
+                kept = change[~moved[span]]
+                row = dict(
+                    nominal_hz=f,
+                    position=position,
+                    block=block,
+                    side_changes=sides,
+                    same_count=same_count,
+                    moved_samples=int(moved[span].sum()),
+                    root_shift_us=shift,
+                    change_hz=np.sqrt(np.mean(change**2)),
+                    excluded_hz=np.sqrt(np.sum(kept**2) / len(change)),
+                    relocated_hz=np.nan,
+                )
+                if position == "grid":
+                    w = record(spec, event_shift(phase, f, offset))[0]
+                    late = (rising(w)[0] - y0)[span]
+                    row["relocated_hz"] = np.sqrt(np.mean(late**2))
+                rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def fixed_burst_mask(loss_prob: float, length: int, identity: list[int]) -> Mask:
+    """Bursts of constant length after geometric gaps, same expected loss."""
+    enter = loss_prob / (length * (1 - loss_prob))
+    u = np.random.default_rng([*identity, 4]).random(N)
+    lost = np.zeros(N, dtype=bool)
+    # Stationary start: inside a burst with probability loss_prob, at any phase of it.
+    k = 0
+    if u[0] < loss_prob:
+        k = 1 + int(u[0] / loss_prob * length)
+        lost[:k] = True
+    while k < N:
+        if u[k] < enter:
+            lost[k : k + length] = True
+            k += length
+        else:
+            k += 1
+    return ~lost
+
+
+def burst_lengths() -> pd.DataFrame:
+    """H6 cell with fixed and geometric bursts, registered and new blocks."""
+    p = load_protocol()
+    masks = {
+        "geometric": lambda i: burst_mask(0.01, 10, i),
+        "fixed": lambda i: fixed_burst_mask(0.01, 10, i),
+    }
+    alone = condition(p, "loss_1pct_hold")
+    span = slice(*WINDOWS["primary"])
+    rows = []
+    for seed, blocks in ((p["confirmation_seed"], p["blocks"]), (NEW_SEED, NEW_BLOCKS)):
+        values: dict[str, list[float]] = {k: [] for k in ("independent", *masks)}
+        lost: dict[str, list[float]] = {k: [] for k in values}
+        for block in range(blocks):
+            identity = [seed, block]
+            noise = noise_of("gaussian", 40.0, identity)
+            args = ("composite", phase_draw(identity), NOMINAL, noise)
+            v0 = acquire(*args, Condition(Acquisition()), 0.5, identity).voltage
+            y0 = hann3c(v0, NOMINAL)[0]
+            seen = {k: mask(identity) for k, mask in masks.items()}
+            seen["independent"] = acquire(*args, alone, 0.5, identity).observed
+            for k, observed in seen.items():
+                v = repair(np.where(observed, v0, np.nan), "hold", 10)
+                change = (hann3c(v, NOMINAL)[0] - y0)[span]
+                values[k].append(float(np.sqrt(np.mean(change**2))))
+                lost[k].append(1 - observed.mean())
+        base = np.array(values["independent"])
+        draws = np.random.default_rng(NEW_SEED).integers(0, blocks, (10000, blocks))
+        for k in masks:
+            x = np.array(values[k])
+            ratios = x[draws].mean(axis=1) / base[draws].mean(axis=1)
+            lo, hi = np.percentile(ratios, [2.5, 97.5])
+            rows.append(
+                dict(
+                    seed=seed,
+                    blocks=blocks,
+                    lengths=k,
+                    lost_fraction=np.mean(lost[k]),
+                    mean_hz=x.mean(),
+                    median_hz=np.median(x),
+                    max_hz=x.max(),
+                    independent_mean_hz=base.mean(),
+                    ratio=x.mean() / base.mean(),
+                    ratio_lo=lo,
+                    ratio_hi=hi,
+                ),
+            )
+    return pd.DataFrame(rows)
+
+
+def block_ratios() -> pd.DataFrame:
+    """Smallest and largest ratio over blocks of each registered hypothesis."""
+    blocks = pd.read_csv(REGISTERED / "blocks.csv.gz")
+    rows = []
+    for name, h in load_protocol()["headline"]["hypotheses"].items():
+        a, b = (
+            arm(blocks, h["method"], h[side]).change_rms.to_numpy()
+            for side in ("numerator", "denominator")
+        )
+        r = a / b
+        rows.append(
+            dict(hypothesis=name, min=r.min(), median=np.median(r), max=r.max()),
+        )
+    return pd.DataFrame(rows)
+
+
+def outlier_counts(table: pd.DataFrame) -> dict[str, object]:
+    left = table[~table.explained]
+    return dict(
+        rows=len(table),
+        distinct_blocks=int(table.block.nunique()),
+        unexplained_30db_rows=int((left.snr_db == 30).sum()),
+        unexplained_30db_blocks=sorted(set(left[left.snr_db == 30].block.tolist())),
+        unexplained_40db_blocks=sorted(set(left[left.snr_db == 40].block.tolist())),
+    )
+
+
+def summary_hash(path: Path) -> dict[str, str]:
+    """Hash of the full summary with and without compression."""
+    raw = path.read_bytes()
+    recorded = json.loads((REGISTERED / "manifest.json").read_text(encoding="utf8"))
+    packed = hashlib.sha256(raw).hexdigest()
+    if packed != recorded["summary.csv.gz"]:
+        raise ValueError("Not the summary of the registered run")
+    plain = hashlib.sha256(gzip.decompress(raw)).hexdigest()
+    return {"summary.csv.gz": packed, "summary.csv": plain}
+
+
 def check(folder: Path = EVIDENCE, rows: int | None = None) -> None:
     """Recompute the analyses, or the first outlier ``rows``, and compare them."""
-    for name, table in (("outliers", outlier_table(rows)), ("h3", h3_blocks())):
+    tables = [("outliers", outlier_table(rows)), ("h3", h3_blocks())]
+    tables.append(("block_ratios", block_ratios()))
+    if rows is None:
+        tables.append(("moved_detections", moved_detections()))
+        tables.append(("burst_lengths", burst_lengths()))
+    for name, table in tables:
         kept = pd.read_csv(folder / f"{name}.csv").head(len(table))
         pd.testing.assert_frame_equal(table, kept, rtol=1e-5, check_dtype=False)
     stored = json.loads((folder / "block6.json").read_text(encoding="utf8"))
@@ -224,15 +434,24 @@ def main() -> None:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--check", action="store_true")
     group.add_argument("--output", type=Path)
+    parser.add_argument("--summary", type=Path, help="summary.csv.gz of the full run")
     args = parser.parse_args()
     if args.check:
         check()
         print("The stored post-hoc analyses are reproduced")
         return
+    if args.summary is None:
+        parser.error("--output needs --summary")
     result = analyse()
     with new_directory(args.output) as stage:
         write_json(stage / "block6.json", result)
-        write_csv(outlier_table(), stage / "outliers.csv")
+        outliers = outlier_table()
+        write_csv(outliers, stage / "outliers.csv")
+        write_json(stage / "outlier_counts.json", outlier_counts(outliers))
+        write_json(stage / "summary_hash.json", summary_hash(args.summary))
+        write_csv(moved_detections(), stage / "moved_detections.csv")
+        write_csv(burst_lengths(), stage / "burst_lengths.csv")
+        write_csv(block_ratios(), stage / "block_ratios.csv")
         write_csv(h3_blocks(), stage / "h3.csv")
     print(json.dumps(result, indent=2))
 
