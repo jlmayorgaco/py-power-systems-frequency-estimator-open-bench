@@ -11,7 +11,7 @@ from typing import Any, ClassVar
 import numpy as np
 import pytest
 from rich.console import Console
-from scripts import selection345 as study
+from scripts import selection345 as study, selection345_posthoc as posthoc
 import typer
 from typer.testing import CliRunner
 
@@ -80,14 +80,18 @@ def _search(
     scenario_id: str = TONE,
     seconds: float = 1.0,
     seeds: int = 1,
+    fs_hz: int = 10_000,
     **cfg: Any,
 ) -> TuningResult:
     return _grid_search(
-        scenario=ScenarioRegistry.build(scenario_id, {"T_s": seconds}),
+        scenario=ScenarioRegistry.build(
+            scenario_id,
+            {"T_s": seconds, "fs_hz": fs_hz},
+        ),
         estimator=estimator,
         n_eval_seeds=seeds,
         seed_start=0,
-        cfg=MetricConfig(fs_hz=10_000.0, **cfg),
+        cfg=MetricConfig(fs_hz=float(fs_hz), **cfg),
         perturb_specs={},
         selection_policy=policy,
     )
@@ -150,7 +154,8 @@ def test_frozen_invalid_estimate_wins_under_v1_and_not_under_v2() -> None:
         "support",
         "InsufficientSupportError",
     )
-    assert "at most 2500 samples" in failure.diagnostic
+    assert "repeated a value for over 2500 samples" in failure.diagnostic
+    assert "not declared valid" not in failure.diagnostic
 
 
 def test_value_refreshed_later_than_the_limit_is_rejected() -> None:
@@ -189,6 +194,77 @@ def test_known_limit_short_withdrawals_of_rdft_still_count() -> None:
     trace = selection.trace_support(estimator, voltage, HOLD)
     assert np.mean(valid[1000:]) < 0.3
     assert trace.coverage(1000) == 1.0
+
+
+@pytest.mark.parametrize(
+    ("seconds", "wins"),
+    [(0.2, True), (0.28, True), (0.5, False)],
+)
+def test_known_limit_frozen_estimate_wins_on_a_short_record(
+    seconds: float,
+    wins: bool,
+) -> None:
+    """Characterization: 0.25 s of hold can cover all that is scored."""
+    result = _search(posthoc.repeater(0), seconds=seconds)
+    assert result.best_params == {"period": 0 if wins else -1}
+
+
+@pytest.mark.parametrize(("seconds", "wins"), [(0.65, True), (0.7, False)])
+def test_known_limit_hold_started_in_the_warm_up_carries_over(
+    seconds: float,
+    wins: bool,
+) -> None:
+    """Characterization: frozen at sample 4000, scored from sample 4095."""
+    estimator = posthoc.repeater(0, start=4000, declared=4095)
+    result = _search(estimator, seconds=seconds)
+    assert result.warm_up_samples == 4095
+    assert result.best_params == {"period": 0 if wins else -1}
+
+
+@pytest.mark.parametrize(("period", "wins"), [(2630, True), (2640, False)])
+def test_known_limit_coverage_stretches_the_hold(period: int, wins: bool) -> None:
+    """Characterization: 5 % of the samples may lack support, so 2630 passes."""
+    result = _search(posthoc.repeater(period), seconds=2.0)
+    assert result.best_params == {"period": period if wins else -1}
+
+
+def test_known_limit_hold_rejects_a_goertzel_block_at_5_khz() -> None:
+    """Characterization: 2048 samples last 0.41 s there, over the 0.25 s limit.
+
+    The rejected window measures, and is more accurate than the one selected.
+    """
+
+    def tuned(policy: str, warm_up_s: float) -> TuningResult:
+        estimator = EstimatorRegistry.build("Goertzel", {"fs": 5000.0})
+        return _search(
+            estimator,
+            policy,
+            seconds=3.0,
+            fs_hz=5000,
+            warm_up_s=warm_up_s,
+        )
+
+    long_v1, v2 = tuned(V1, 2047.5 / 5000), tuned(V2, 0.1)
+    assert (long_v1.best_params, long_v1.failures) == ({"window_size": 2048}, ())
+    assert v2.best_params == {"window_size": 1024}
+    assert [f.parameters for f in v2.failures] == [{"window_size": 2048}]
+    assert v2.best_score > 5 * long_v1.best_score
+
+
+@pytest.mark.parametrize(("period", "wins"), [(1250, True), (2000, False)])
+def test_hold_limit_is_a_duration(period: int, wins: bool) -> None:
+    """At 5 kHz, 0.25 s are 1250 samples."""
+    estimator = posthoc.repeater(period, fs_hz=5000)
+    result = _search(estimator, seconds=3.0, fs_hz=5000)
+    assert result.best_params == {"period": period if wins else -1}
+
+
+def test_rejection_names_an_estimate_that_is_not_valid() -> None:
+    """The hold limit takes no part when nothing is ever declared valid."""
+    result = _search(_held("never-valid", "crossing"))
+    (failure,) = result.failures
+    assert "1.0000 not declared valid and finite" in failure.diagnostic
+    assert "repeated" not in failure.diagnostic
 
 
 # ── Warm-up ──────────────────────────────────────────────────────────────────
@@ -309,6 +385,62 @@ def test_long_windows_are_admitted_on_the_step(method: str) -> None:
     assert after.best_params["window_size"] == 2048
 
 
+@pytest.mark.parametrize(("declared", "status"), [(1000, "ok"), (1001, "no_window")])
+def test_minimum_record_is_a_duration(declared: int, status: str) -> None:
+    """At 5 kHz, 0.1 s are 500 samples of the 1500 in this record."""
+    estimator = posthoc.repeater(1, fs_hz=5000, declared=declared)
+    assert _search(estimator, seconds=0.3, fs_hz=5000).status == status
+
+
+def test_probe_starts_after_the_shared_warm_up() -> None:
+    """The first candidate follows the input only before the shared start."""
+
+    class _Early(_Window):
+        def update(self, voltage: float, timestamp: float = 0.0) -> EstimatorOutput:
+            output = super().update(voltage, timestamp)
+            early = self._index <= 2000
+            if self._config["mode"] == "early":
+                return EstimatorOutput(output.frequency_hz if early else 60.0, True)
+            return output
+
+        @classmethod
+        def default_config(cls) -> dict[str, Any]:
+            return {**super().default_config(), "declared": 3000}
+
+    modes = [
+        TuningParam("mode", "early", type="categorical", values=["early", "crossing"]),
+    ]
+    result = _search(_variant(_Early, modes))
+    assert (result.warm_up_samples, result.best_params) == (3000, {"mode": "crossing"})
+    assert [f.stage for f in result.failures] == ["probe"]
+
+
+@pytest.mark.parametrize("cause", ["scenario", "configure"])
+def test_shared_warm_up_is_null_when_no_record_was_built(
+    cause: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    estimator = _windows((99, 0) if cause == "configure" else (0, 0))
+    scenario = ScenarioRegistry.build(TONE, {"T_s": 1.0})
+    if cause == "scenario":
+
+        def broken() -> None:
+            raise ValueError("no record")
+
+        monkeypatch.setattr(scenario, "build", broken)
+    result = _grid_search(
+        scenario=scenario,
+        estimator=estimator,
+        n_eval_seeds=1,
+        seed_start=0,
+        cfg=MetricConfig(fs_hz=10_000.0),
+        perturb_specs={},
+        selection_policy=V2,
+    )
+    expected = {"scenario": "scenario_failed", "configure": "no_result"}[cause]
+    assert (result.status, result.warm_up_samples) == (expected, None)
+
+
 def test_search_without_grid_has_no_shared_warm_up() -> None:
     result = _search(EstimatorRegistry.build("Baseline_Passthrough"))
     assert (result.status, result.warm_up_samples) == ("ok", None)
@@ -418,6 +550,19 @@ def test_saved_tables_match_the_code() -> None:
     """Recompute three fast methods. Winners there do not depend on rounding."""
     tables = study.study(["FFTPeak", "Goertzel", "IpDFT"], jobs=1)
     assert study.check(EVIDENCE, tables) == 0
+
+
+def test_posthoc_tables_match_the_code() -> None:
+    folder = ROOT / "docs/next/evidencia/selection345-posthoc"
+    for name in ("retencion-corta.csv", "ventanas.csv", "calentamiento.csv"):
+        with (folder / name).open(encoding="utf-8") as stream:
+            old = list(csv.DictReader(stream))
+        new = [
+            {k: study._cell(v) for k, v in row.items()}
+            for row in posthoc.TABLES[name]()
+        ]
+        assert len(old) == len(new)
+        assert all(study._same(a[k], b[k]) for a, b in zip(old, new) for k in a)
 
 
 # ── Reports ──────────────────────────────────────────────────────────────────
@@ -551,6 +696,29 @@ def test_dynamic_flag_shows_the_reported_metric(tmp_path: Path) -> None:
     assert f"{values[STEP]['mean'] * 1e3:.3f}/" in output
     assert "no value" in output
     assert "DYN_RMSE_HZ_mean" not in summary["pairs"][0]
+
+
+@pytest.mark.parametrize("policy", ["legacy-v1", V1, V2])
+def test_later_tuning_start_is_announced_only_under_v2(
+    policy: str,
+    tmp_path: Path,
+) -> None:
+    _, _, output = _run_smoke(tmp_path, policy)
+    lines = [line for line in output.splitlines() if "tuning scored" in line]
+    assert len(lines) == (2 if policy == V2 else 0)
+    for line in lines:
+        assert "from sample 2047, later than metrics.warm_up_s = 0.1" in line
+
+
+def test_equal_tuning_start_is_not_announced(monkeypatch: pytest.MonkeyPatch) -> None:
+    stream = io.StringIO()
+    monkeypatch.setattr(smoke, "console", Console(file=stream, width=200))
+    for samples in (None, 1000):
+        tuning = TuningResult({}, 0.1, 1, 1, warm_up_samples=samples)
+        pair = PairResult("Step", "A", 1, tuning, [], {})
+        result = SmokeResult("t", [pair], ["Step"], ["A"])
+        smoke._print_late_tuning(result, 0.1, 10_000.0)
+    assert stream.getvalue() == ""
 
 
 def test_dynamic_column_is_absent_by_default(tmp_path: Path) -> None:

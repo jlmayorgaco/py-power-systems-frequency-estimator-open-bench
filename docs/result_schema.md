@@ -76,8 +76,9 @@ samples only, so do not compare it with a `legacy-v1` score. See
 
 Version 2.4 marks a document tuned with `benchmark.selection_policy:
 measured-support-v2`. It keeps the 2.2 fields and adds `warm_up_samples` to
-`tuning` in `report.json`: the warm-up shared by every candidate, or null when no
-grid was searched. `no_window` then also means that less than 0.1 s of record was
+`tuning` in `report.json`: the warm-up shared by every candidate. It is null when
+no record was built: the method has no grid, the scenario failed to build, or
+every candidate failed to configure. `no_window` then also means that less than 0.1 s of record was
 left after it. The metrics of the runs after tuning still use
 `metrics.warm_up_s`. If the recipe also repeats a scenario, the document stays at
 2.4 and carries the 2.3 fields too: the version is the highest that applies.

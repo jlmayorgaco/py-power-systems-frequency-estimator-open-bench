@@ -30,12 +30,12 @@ MUTANTS = [
         "last_valid > max_hold",
         "last_valid > max_hold + 1",
     ),
-    ("hold never expires", RULE, "elif max_hold is not None and", "elif False and"),
+    ("hold never expires", RULE, "max_hold is not None and i", "False and i"),
     (
         "repetition renews the hold",
         RULE,
-        "        support[i] = supported\n",
-        "        support[i] = supported\n        last_valid = i if supported else last_valid\n",
+        "        expired[i] = backed and late\n",
+        "        expired[i] = backed and late\n        last_valid = i if support[i] else last_valid\n",
     ),
     ("hold constant doubled", RULE, "MAXIMUM_HOLD_S = 0.25", "MAXIMUM_HOLD_S = 0.5"),
     ("runner ignores the hold", RUNNER, "voltage, max_hold)", "voltage)"),
@@ -56,6 +56,14 @@ MUTANTS = [
     ("configured warm-up ignored", RUNNER, "max(wu, longest)", "longest"),
     ("warm-ups added", RUNNER, "max(wu, longest)", "wu + longest"),
     ("no minimum record", RUNNER, "max(minimum, round(MINIMUM_SCORED_S * fs_hz))", "3"),
+    ("hold fixed in samples", RUNNER, "round(MAXIMUM_HOLD_S * fs_hz)", "2500"),
+    ("minimum fixed in samples", RUNNER, "round(MINIMUM_SCORED_S * fs_hz)", "1000"),
+    (
+        "probe from the old start",
+        RUNNER,
+        "require_response(estimator, voltage, trace, wu)",
+        "require_response(estimator, voltage, trace, 1000)",
+    ),
     ("minimum off by one", RUNNER, "n_true < wu + minimum", "n_true <= wu + minimum"),
     ("unreadable window accepted", RUNNER, "int(estimator.latency_samples)", "pass"),
     (
@@ -81,7 +89,10 @@ def survives(path: str, old: str, new: str) -> bool:
         command += ["tests/unit/tuning/test_selection_bounded.py"]
         # pyproject.toml puts the repository's src first, ahead of PYTHONPATH.
         command += ["-o", f"pythonpath={copy.as_posix()} ."]
-        command += ["-k", "not saved_tables and not split_grid and not table_has"]
+        command += [
+            "-k",
+            "not saved_tables and not split_grid and not table_has and not posthoc_tables",
+        ]
         run = subprocess.run(
             command,
             cwd=ROOT,

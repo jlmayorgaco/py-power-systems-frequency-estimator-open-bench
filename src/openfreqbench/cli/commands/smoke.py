@@ -278,6 +278,7 @@ def smoke_cmd(
 
     # ── Rich summary table ─────────────────────────────────────────────────────
     _print_table(result, dynamic=dynamic)
+    _print_late_tuning(result, cfg.metrics.warm_up_s, cfg.metrics.fs_hz)
 
     # ── Figures ───────────────────────────────────────────────────────────────
     do_plots = not no_plots and (cfg.benchmark.plots or True)
@@ -500,6 +501,20 @@ def _print_table(result: SmokeResult, *, dynamic: bool = False) -> None:
                 f"[yellow]{pair.scenario_entry} x {pair.method_id}: "
                 f"{pair.tuning.n_failed_trials}/{pair.tuning.n_candidates} "
                 f"tuning trials failed{note}[/yellow]",
+            )
+
+
+def _print_late_tuning(result: SmokeResult, warm_up_s: float, fs_hz: float) -> None:
+    """Say when "measured-support-v2" tuned on a later start than the metrics."""
+    for pair in result.pairs:
+        start = pair.tuning.warm_up_samples
+        if start is not None and start > int(max(0.0, warm_up_s) * fs_hz):
+            console.print(
+                f"[yellow]{pair.scenario_entry} x {pair.method_id}: tuning scored "
+                f"from sample {start}, later than metrics.warm_up_s = {warm_up_s:g}. "
+                "The metrics can cover samples that tuning did not[/yellow]",
+                soft_wrap=True,
+                highlight=False,
             )
 
 

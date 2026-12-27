@@ -19,9 +19,16 @@ import csv
 import hashlib
 import itertools
 import json
+import os
 from pathlib import Path
 import time
 from typing import Any
+
+if __name__ == "__main__":
+    # Before numpy loads. The last bits of TFT depend on the number of threads.
+    # Worker processes inherit these values.
+    for _name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ[_name] = "1"
 
 import numpy as np
 from scripts.selection314 import (
@@ -330,7 +337,8 @@ def check(folder: Path, new: dict[str, list[dict[str, str]]]) -> int:
         old = [r for r in _read(folder / name) if (r["case"], r["method"]) in methods]
         different += abs(len(old) - len(new[name]))
         for a, b in zip(old, new[name]):
-            if not all(_same(a[k], b[k]) for k in a):
+            # The wording of the rejections changed after the run, in the review.
+            if not all(_same(a[k], b[k]) for k in a if k != "message"):
                 different += 1
                 print(f"{name}: {a} != {b}")
     return different

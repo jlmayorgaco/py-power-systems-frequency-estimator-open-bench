@@ -77,6 +77,8 @@ class SupportedTrace:
 
     f_hat: np.ndarray[Any, Any]
     support: np.ndarray[Any, Any]
+    # Repetitions that lost support only because the hold limit had passed.
+    expired: np.ndarray[Any, Any] | None = None
 
     def coverage(self, start: int) -> float:
         """Return the supported fraction of the samples from ``start`` on."""
@@ -102,6 +104,7 @@ def trace_support(
     support = np.zeros(len(record), dtype=bool)
     estimator._n_samples = 0
     estimator.reset()
+    expired = np.zeros(len(record), dtype=bool)
     held: float | None = None
     last_valid = 0
     for i, sample in enumerate(record):
@@ -112,12 +115,12 @@ def trace_support(
         f_hat[i] = frequency
         if output.is_valid:
             last_valid = i
-        elif max_hold is not None and i - last_valid > max_hold:
-            held = None
-        supported = output.is_valid or frequency == held
-        support[i] = supported
-        held = frequency if supported else None
-    return SupportedTrace(f_hat, support)
+        backed = output.is_valid or frequency == held
+        late = max_hold is not None and i - last_valid > max_hold
+        support[i] = backed and not late
+        expired[i] = backed and late
+        held = frequency if backed else None
+    return SupportedTrace(f_hat, support, expired)
 
 
 def require_coverage(
@@ -125,19 +128,34 @@ def require_coverage(
     start: int,
     max_hold: int | None = None,
 ) -> float:
-    """Return the coverage from ``start`` on, or raise below the minimum."""
+    """Return the coverage from ``start`` on, or raise below the minimum.
+
+    With ``max_hold`` the message gives the share of each cause.
+    """
     coverage = trace.coverage(start)
     if coverage < MINIMUM_COVERAGE:
         reason = (
             "A window longer than the warm-up needs a larger metrics.warm_up_s"
             if max_hold is None
-            else f"A held value counts for at most {max_hold} samples"
+            else _unsupported_causes(trace, start, max_hold)
         )
         raise InsufficientSupportError(
             f"Measured {coverage:.4f} of the scored samples, "
             f"below {MINIMUM_COVERAGE}. {reason}",
         )
     return coverage
+
+
+def _unsupported_causes(trace: SupportedTrace, start: int, max_hold: int) -> str:
+    """Say why the samples from ``start`` on have no support."""
+    late = 0.0 if trace.expired is None else float(np.mean(trace.expired[start:]))
+    other = 1.0 - trace.coverage(start) - late
+    causes = []
+    if other > 1e-12:
+        causes.append(f"{other:.4f} not declared valid and finite")
+    if late:
+        causes.append(f"{late:.4f} repeated a value for over {max_hold} samples")
+    return "Without support: " + ", ".join(causes)
 
 
 def slow_down(voltage: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
