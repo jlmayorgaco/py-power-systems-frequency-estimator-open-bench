@@ -69,6 +69,26 @@ N6 suponía que un tono de 100 Hz llevaría el máximo de `WLS` al borde de la b
 
 En un análisis posterior al registro, las auditorías de dato y de soporte se cumplen en esas salidas. La declaración es cierta en lo que afirma, que el valor depende de esas muestras. **`updated` no significa que se haya medido la frecuencia del tono.** No se ha cambiado la regla para que la expectativa se cumpla.
 
+### Tonos fuera de la banda, análisis posterior
+
+La revisión del cambio señaló que el límite también afecta a `FFTPeak` con su configuración predeterminada. Lo confirma una [tabla posterior al registro](evidencia/freshness343/posthoc/posthoc-343-tones.csv), con nueve tonos de 10 a 300 Hz sin ruido, un segundo y una sola fase. Se da el mínimo y el máximo de las salidas `updated`, en Hz. Donde hay valores, todas las tramas son actualizaciones. Un guion indica que no hay ninguna.
+
+| Tono, Hz | IpDFT | FFTPeak | WLS, también con `in-band-v1` |
+| ---: | ---: | ---: | ---: |
+| 10 | 41,8 a 42,0 | 70,3 a 71,1 | — |
+| 20 | 40,9 a 41,0 | 68,5 | 47,9 a 48,0 |
+| 30 | — | 74,4 a 74,9 | — |
+| 90 | — | — | — |
+| 100 | — | — | 71,2 a 73,0 |
+| 120 | — | 67,7 | 70,7 a 73,4 |
+| 150 | — | **59,97 a 60,29** | — |
+| 200 | — | 46,4 a 49,2 | 70,6 a 76,0 |
+| 300 | — | — | 71,5 a 77,5 |
+
+- **Un tono de 150 Hz parece una lectura normal de 60 Hz en `FFTPeak`.** Sus 38 tramas son `updated` y `valid=True`.
+- **`in-band-v1` retira todos estos casos en `IpDFT` y `FFTPeak`, y ninguno en `WLS`.** La interpolación `hann-three-point-v1` tampoco da actualizaciones con estos tonos.
+- **Un guion no indica una máscara correcta.** Con la política heredada, esas tramas entregan un valor de reserva o de borde con `valid=True`.
+
 ## Qué revela en los casos de #278
 
 Políticas predeterminadas, seis registros por celda (dos nominales y tres semillas). Se da un valor si coinciden, o media / mediana / máximo. La [tabla completa](evidencia/freshness343/revisado/freshness-343-streaming.csv) tiene 384 filas. No es una comparación de exactitud entre métodos.
@@ -95,7 +115,25 @@ La opción añade `"freshness": "output-freshness-v1"` al plan y 15 columnas por
 
 - **Identidad.** Un plan con la opción tiene otra identidad y no comparte puntos de reanudación con el plan sin ella. La verificación rechaza las columnas si el plan no las pide, y al revés. Las versiones anteriores rechazan un plan con la opción.
 - **Declaraciones disponibles.** `native` para los tres métodos y `adapter` para `ZeroCrossing` y `Goertzel`, con los riesgos descritos en [#278](FRESCURA278.md#declaraciones-disponibles). Los demás constan como `none`, con frescura desconocida. `RDFT` también, porque la matriz usa su política `legacy-v1`.
+- **Esquemas.** El plan y el manifiesto conservan los nombres `ofb-matrix-plan-v1` y `ofb-matrix-v1`. Solo la clave `freshness` del plan distingue una ejecución con la opción.
+- **`freshness_retained` incluye muestras que el método marca como no válidas.** En silencio, `FFTPeak` consta como `retained` con `valid=False` con ambas políticas de validez, mientras que `IpDFT` y `WLS` constan como `substitute`.
 - **Rechazos.** Si una traza incumple el contrato, la celda conserva su puntuación y guarda el código en `freshness_rejection`.
+
+## Coste de declarar
+
+La declaración se calcula siempre, aunque nadie la lea, y **entra en las mediciones de latencia de estos tres métodos**. Es pequeña, pero no es cero. Microsegundos en una máquina Windows con otros procesos activos, 15 repeticiones, mínimo / mediana / máximo:
+
+| Medida | µs |
+| --- | ---: |
+| `hold()`, una vez por muestra | 0,107 / 0,153 / 0,298 |
+| `frame()` con 512 muestras, una vez por trama | 31,8 / 37,6 / 49,9 |
+| `frame()` con 1024 muestras, una vez por trama | 35,6 / 45,9 / 133,9 |
+| `IpDFT.update()` por muestra, con declaración | 0,987 / 1,297 / 1,682 |
+| Diferencia pareada por muestra, `IpDFT` | −0,230 / 0,145 / 0,614 |
+| Diferencia pareada por muestra, `FFTPeak` | −1,649 / 0,033 / 1,096 |
+| Diferencia pareada por muestra, `WLS` | −1,986 / 0,177 / 2,268 |
+
+Con las medianas de las partes, el coste amortizado es de 0,2 a 0,3 µs por muestra. La medida de extremo a extremo no lo separa del ruido, porque las diferencias pareadas cruzan el cero. Los tiempos publicados antes de este cambio no lo incluyen. `python -m scripts.posthoc343 --cost` repite la medición.
 
 ## Límites
 
@@ -104,8 +142,8 @@ La opción añade `"freshness": "output-freshness-v1"` al plan y 15 columnas por
 - **La edad no incluye el retardo de grupo.** El peso de Hann en las muestras próximas al extremo es casi nulo, así que la información de la trama es más antigua que su `physical_s`.
 - **La prueba de entrada constante es exacta.** Sin reloj de origen, un canal muerto con ruido parece vivo.
 - **Un máximo real de `WLS` a menos de 10⁻⁴ Hz de 40 u 80 Hz** consta como `default`.
-- **`run()` no declara nada.** No tiene reloj de entrega.
-- **Alcance.** Señales sintéticas, 10 kHz, un nivel de ruido, tres semillas y pérdidas en posiciones fijas. Las auditorías usan la semilla 1. No se ha medido el coste de declarar. `--check` se ha ejecutado solo en Windows.
+- **`freshness` no tiene significado después de `run()`**, que no tiene reloj de entrega. `IpDFT` recorre `update()` y deja el evento de la última muestra. `FFTPeak` y `WLS` calculan por tramas y dejan `default`.
+- **Alcance.** Señales sintéticas, 10 kHz, un nivel de ruido, tres semillas y pérdidas en posiciones fijas. Las auditorías usan la semilla 1. `--check` se ha ejecutado solo en Windows.
 
 El esquema v1 y las tablas de #278 no cambian. `scripts/freshness278.py` copia ahora un módulo más al comparar con una revisión antigua, porque `Declared` se ha movido a `estimators/common/freshness.py`.
 
@@ -113,6 +151,7 @@ El esquema v1 y las tablas de #278 no cambian. `scripts/freshness278.py` copia a
 
 ```sh
 python -m scripts.freshness343 --check docs/next/evidencia/freshness343/revisado
+python -m scripts.posthoc343 --check docs/next/evidencia/freshness343/posthoc
 python -m scripts.identity343 --against 91e2018f2e57dc62d5c6fbf7b7869e1d3dad9d9f
 python -m pytest tests/test_freshness343.py
 ```

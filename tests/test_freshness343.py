@@ -8,7 +8,7 @@ import subprocess
 
 import numpy as np
 import pytest
-from scripts import freshness343 as study, identity343
+from scripts import freshness343 as study, identity343, posthoc343
 from typer.testing import CliRunner
 
 from openfreqbench.adapters.freshness import (
@@ -183,6 +183,43 @@ def test_a_dead_channel_stops_the_updates_with_a_source_clock(method):
     trace = trace_of(variant(method), voltage, source=source)
     assert np.sum(trace.state[5000:] == "updated") <= 1
     assert np.nanmax(trace.physical_s) == study.TIMES[4999]
+
+
+@pytest.mark.parametrize(
+    ("method", "event"),
+    [("IpDFT", "same"), ("FFTPeak", "default"), ("WLS", "default")],
+)
+def test_freshness_after_run_is_not_a_declaration(method, event):
+    """Pins what the note says: only IpDFT.run() goes through update()."""
+    estimator = EstimatorRegistry.build(method)
+    estimator.run(RAMP[:3000])
+    assert estimator.freshness.event == event
+
+
+@pytest.mark.parametrize("policy", ["legacy-v1", "in-band-v1"])
+@pytest.mark.parametrize(
+    ("method", "state"),
+    [("IpDFT", "substitute"), ("FFTPeak", "retained"), ("WLS", "substitute")],
+)
+def test_state_in_silence_after_a_tone(method, state, policy):
+    record = np.r_[RAMP[:3000], np.zeros(3000)]
+    result, _ = study.collect(variant(method, validity_policy=policy), record)
+    assert set(result.trace.state[4500:].tolist()) == {state}
+    expected = policy == "legacy-v1" and method != "FFTPeak"
+    assert (result.historical_valid[4500:] == expected).all()
+
+
+def test_post_hoc_tones_match_the_stored_table():
+    assert posthoc343.differences(EVIDENCE / "posthoc") == []
+
+
+def test_a_150_hz_tone_reads_as_60_hz_in_the_default_fftpeak():
+    """Characterizes a known limit of the published default."""
+    row = posthoc343.row(variant("FFTPeak"), 150)
+    assert row["updates"] == row["frames"] == 38
+    assert 59.9 < float(row["updated_min_hz"]) < float(row["updated_max_hz"]) < 60.4
+    strict = variant("FFTPeak", validity_policy="in-band-v1")
+    assert posthoc343.row(strict, 150)["updates"] == 0
 
 
 def test_a_method_without_a_declaration_is_refused():

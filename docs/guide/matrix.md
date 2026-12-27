@@ -38,7 +38,9 @@ Our one-trial run produced 1,080 scored cells and 40 observations without a refe
 
 ## Record which outputs are new
 
-A finite output can be a new estimate, a held value or a default. Add `--freshness` to `plan` and `run` to record the `output-freshness-v1` states and data ages of each cell. IpDFT, FFTPeak and WLS declare their own updates. ZeroCrossing and Goertzel use an adapter. Every other method is reported with unknown freshness. Predictions and scores do not change, and a run without the option produces the same files as before. An `updated` output depends on recent samples, but it can still be wrong. See the [states of the contract](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/docs/next/FRESCURA278.md). The columns and their limits are in `docs/next/FRESCURA343.md`.
+A finite output can be a new estimate, a held value or a default. Add `--freshness` to `plan` and `run` to record the `output-freshness-v1` states and data ages of each cell. IpDFT, FFTPeak and WLS declare their own updates. ZeroCrossing and Goertzel use an adapter. Every other method is reported with unknown freshness. Predictions and scores do not change, and a run without the option produces the same files as before. An `updated` output depends on recent samples, but it can still be wrong. With the default FFTPeak, a 150 Hz tone reads as an updated value near 60 Hz.
+
+`freshness_retained` includes samples that the method marked invalid. In silence, FFTPeak is `retained` with `valid=False`, while IpDFT and WLS are `substitute`. Compare these counts with the valid fraction. The plan and the manifest keep their v1 schema names. Only the `freshness` key of the plan tells the two kinds of run apart. See the [states of the contract](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/docs/next/FRESCURA278.md). The columns and their limits are in `docs/next/FRESCURA343.md`.
 
 ## Signal and model choices
 

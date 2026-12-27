@@ -1,0 +1,145 @@
+variant,tone_hz,frames,updates,updated_min_hz,updated_median_hz,updated_max_hz,historical_availability
+IpDFT legacy-v1 legacy-v1,10,18,18,41.805,41.881,41.972,0.8977
+IpDFT legacy-v1 legacy-v1,20,18,18,40.937,40.978,41.034,0.8977
+IpDFT legacy-v1 legacy-v1,30,18,0,,,,0.8977
+IpDFT legacy-v1 legacy-v1,90,18,0,,,,0.8977
+IpDFT legacy-v1 legacy-v1,100,18,0,,,,0.8977
+IpDFT legacy-v1 legacy-v1,120,18,0,,,,0.8977
+IpDFT legacy-v1 legacy-v1,150,18,0,,,,0.8977
+IpDFT legacy-v1 legacy-v1,200,18,0,,,,0.8977
+IpDFT legacy-v1 legacy-v1,300,18,0,,,,0.8977
+IpDFT legacy-v1 in-band-v1,10,18,0,,,,0.0000
+IpDFT legacy-v1 in-band-v1,20,18,0,,,,0.0000
+IpDFT legacy-v1 in-band-v1,30,18,0,,,,0.0000
+IpDFT legacy-v1 in-band-v1,90,18,0,,,,0.0000
+IpDFT legacy-v1 in-band-v1,100,18,0,,,,0.0000
+IpDFT legacy-v1 in-band-v1,120,18,0,,,,0.0000
+IpDFT legacy-v1 in-band-v1,150,18,0,,,,0.0000
+IpDFT legacy-v1 in-band-v1,200,18,0,,,,0.0000
+IpDFT legacy-v1 in-band-v1,300,18,0,,,,0.0000
+IpDFT hann-v1 legacy-v1,10,18,0,,,,0.8977
+IpDFT hann-v1 legacy-v1,20,18,0,,,,0.8977
+IpDFT hann-v1 legacy-v1,30,18,0,,,,0.8977
+IpDFT hann-v1 legacy-v1,90,18,0,,,,0.8977
+IpDFT hann-v1 legacy-v1,100,18,0,,,,0.8977
+IpDFT hann-v1 legacy-v1,120,18,0,,,,0.8977
+IpDFT hann-v1 legacy-v1,150,18,0,,,,0.8977
+IpDFT hann-v1 legacy-v1,200,18,0,,,,0.8977
+IpDFT hann-v1 legacy-v1,300,18,0,,,,0.8977
+IpDFT hann-v1 in-band-v1,10,18,0,,,,0.0000
+IpDFT hann-v1 in-band-v1,20,18,0,,,,0.0000
+IpDFT hann-v1 in-band-v1,30,18,0,,,,0.0000
+IpDFT hann-v1 in-band-v1,90,18,0,,,,0.0000
+IpDFT hann-v1 in-band-v1,100,18,0,,,,0.0000
+IpDFT hann-v1 in-band-v1,120,18,0,,,,0.0000
+IpDFT hann-v1 in-band-v1,150,18,0,,,,0.0000
+IpDFT hann-v1 in-band-v1,200,18,0,,,,0.0000
+IpDFT hann-v1 in-band-v1,300,18,0,,,,0.0000
+FFTPeak parabolic-magnitude-v1 legacy-v1,10,38,38,70.269,70.792,71.126,0.9489
+FFTPeak parabolic-magnitude-v1 legacy-v1,20,38,38,68.491,68.496,68.503,0.9489
+FFTPeak parabolic-magnitude-v1 legacy-v1,30,38,38,74.421,74.634,74.866,0.9489
+FFTPeak parabolic-magnitude-v1 legacy-v1,90,38,0,,,,0.9489
+FFTPeak parabolic-magnitude-v1 legacy-v1,100,38,0,,,,0.9489
+FFTPeak parabolic-magnitude-v1 legacy-v1,120,38,38,67.669,67.671,67.674,0.9489
+FFTPeak parabolic-magnitude-v1 legacy-v1,150,38,38,59.970,60.144,60.291,0.9489
+FFTPeak parabolic-magnitude-v1 legacy-v1,200,38,38,46.444,48.204,49.218,0.9489
+FFTPeak parabolic-magnitude-v1 legacy-v1,300,38,0,,,,0.9489
+FFTPeak parabolic-magnitude-v1 in-band-v1,10,38,0,,,,0.0000
+FFTPeak parabolic-magnitude-v1 in-band-v1,20,38,0,,,,0.0000
+FFTPeak parabolic-magnitude-v1 in-band-v1,30,38,0,,,,0.0000
+FFTPeak parabolic-magnitude-v1 in-band-v1,90,38,0,,,,0.0000
+FFTPeak parabolic-magnitude-v1 in-band-v1,100,38,0,,,,0.0000
+FFTPeak parabolic-magnitude-v1 in-band-v1,120,38,0,,,,0.0000
+FFTPeak parabolic-magnitude-v1 in-band-v1,150,38,0,,,,0.0000
+FFTPeak parabolic-magnitude-v1 in-band-v1,200,38,0,,,,0.0000
+FFTPeak parabolic-magnitude-v1 in-band-v1,300,38,0,,,,0.0000
+FFTPeak hann-three-point-v1 legacy-v1,10,38,0,,,,0.9489
+FFTPeak hann-three-point-v1 legacy-v1,20,38,0,,,,0.9489
+FFTPeak hann-three-point-v1 legacy-v1,30,38,0,,,,0.9489
+FFTPeak hann-three-point-v1 legacy-v1,90,38,0,,,,0.9489
+FFTPeak hann-three-point-v1 legacy-v1,100,38,0,,,,0.9489
+FFTPeak hann-three-point-v1 legacy-v1,120,38,0,,,,0.9489
+FFTPeak hann-three-point-v1 legacy-v1,150,38,0,,,,0.9489
+FFTPeak hann-three-point-v1 legacy-v1,200,38,0,,,,0.9489
+FFTPeak hann-three-point-v1 legacy-v1,300,38,0,,,,0.9489
+FFTPeak hann-three-point-v1 in-band-v1,10,38,0,,,,0.0000
+FFTPeak hann-three-point-v1 in-band-v1,20,38,0,,,,0.0000
+FFTPeak hann-three-point-v1 in-band-v1,30,38,0,,,,0.0000
+FFTPeak hann-three-point-v1 in-band-v1,90,38,0,,,,0.0000
+FFTPeak hann-three-point-v1 in-band-v1,100,38,0,,,,0.0000
+FFTPeak hann-three-point-v1 in-band-v1,120,38,0,,,,0.0000
+FFTPeak hann-three-point-v1 in-band-v1,150,38,0,,,,0.0000
+FFTPeak hann-three-point-v1 in-band-v1,200,38,0,,,,0.0000
+FFTPeak hann-three-point-v1 in-band-v1,300,38,0,,,,0.0000
+WLS periodogram-v1 legacy-v1,10,38,0,,,,0.9489
+WLS periodogram-v1 legacy-v1,20,38,38,47.893,47.909,48.040,0.9489
+WLS periodogram-v1 legacy-v1,30,38,0,,,,0.9489
+WLS periodogram-v1 legacy-v1,90,38,0,,,,0.9489
+WLS periodogram-v1 legacy-v1,100,38,38,71.240,72.150,72.974,0.9489
+WLS periodogram-v1 legacy-v1,120,38,38,70.736,71.836,73.433,0.9489
+WLS periodogram-v1 legacy-v1,150,38,0,,,,0.9489
+WLS periodogram-v1 legacy-v1,200,38,38,70.562,73.201,75.967,0.9489
+WLS periodogram-v1 legacy-v1,300,38,38,71.471,76.686,77.453,0.9489
+WLS periodogram-v1 in-band-v1,10,38,0,,,,0.0000
+WLS periodogram-v1 in-band-v1,20,38,38,47.893,47.909,48.040,0.9489
+WLS periodogram-v1 in-band-v1,30,38,0,,,,0.0000
+WLS periodogram-v1 in-band-v1,90,38,0,,,,0.0000
+WLS periodogram-v1 in-band-v1,100,38,38,71.240,72.150,72.974,0.9489
+WLS periodogram-v1 in-band-v1,120,38,38,70.736,71.836,73.433,0.9489
+WLS periodogram-v1 in-band-v1,150,38,0,,,,0.0000
+WLS periodogram-v1 in-band-v1,200,38,38,70.562,73.201,75.967,0.9489
+WLS periodogram-v1 in-band-v1,300,38,38,71.471,76.686,77.453,0.9489
+WLS real-ls-v1 legacy-v1,10,38,0,,,,0.9489
+WLS real-ls-v1 legacy-v1,20,38,38,47.651,48.213,48.291,0.9489
+WLS real-ls-v1 legacy-v1,30,38,0,,,,0.9489
+WLS real-ls-v1 legacy-v1,90,38,0,,,,0.9489
+WLS real-ls-v1 legacy-v1,100,38,38,71.068,72.193,72.985,0.9489
+WLS real-ls-v1 legacy-v1,120,38,38,70.528,71.875,73.410,0.9489
+WLS real-ls-v1 legacy-v1,150,38,0,,,,0.9489
+WLS real-ls-v1 legacy-v1,200,38,38,70.342,73.356,75.779,0.9489
+WLS real-ls-v1 legacy-v1,300,38,38,71.319,76.514,77.212,0.9489
+WLS real-ls-v1 in-band-v1,10,38,0,,,,0.0000
+WLS real-ls-v1 in-band-v1,20,38,38,47.651,48.213,48.291,0.9489
+WLS real-ls-v1 in-band-v1,30,38,0,,,,0.0000
+WLS real-ls-v1 in-band-v1,90,38,0,,,,0.0000
+WLS real-ls-v1 in-band-v1,100,38,38,71.068,72.193,72.985,0.9489
+WLS real-ls-v1 in-band-v1,120,38,38,70.528,71.875,73.410,0.9489
+WLS real-ls-v1 in-band-v1,150,38,0,,,,0.0000
+WLS real-ls-v1 in-band-v1,200,38,38,70.342,73.356,75.779,0.9489
+WLS real-ls-v1 in-band-v1,300,38,38,71.319,76.514,77.212,0.9489
+IpDFT 512,10,38,38,40.982,41.528,41.797,0.9489
+IpDFT 512,20,38,0,,,,0.9489
+IpDFT 512,30,38,38,42.494,42.574,42.655,0.9489
+IpDFT 512,90,38,0,,,,0.9489
+IpDFT 512,100,38,0,,,,0.9489
+IpDFT 512,120,38,0,,,,0.9489
+IpDFT 512,150,38,0,,,,0.9489
+IpDFT 512,200,38,0,,,,0.9489
+IpDFT 512,300,38,0,,,,0.9489
+FFTPeak 1024,10,18,18,58.337,58.599,58.972,0.8977
+FFTPeak 1024,20,18,18,56.012,56.059,56.128,0.8977
+FFTPeak 1024,30,18,18,53.907,53.908,53.908,0.8977
+FFTPeak 1024,90,18,18,62.960,62.962,62.964,0.8977
+FFTPeak 1024,100,18,18,72.659,72.660,72.660,0.8977
+FFTPeak 1024,120,18,18,67.653,67.674,67.690,0.8977
+FFTPeak 1024,150,18,18,59.985,60.201,60.395,0.8977
+FFTPeak 1024,200,18,18,46.080,48.209,49.213,0.8977
+FFTPeak 1024,300,18,0,,,,0.8977
+WLS 512 64,10,149,0,,,,0.9489
+WLS 512 64,20,149,149,47.893,47.914,48.040,0.9489
+WLS 512 64,30,149,0,,,,0.9489
+WLS 512 64,90,149,0,,,,0.9489
+WLS 512 64,100,149,149,71.240,71.956,72.974,0.9489
+WLS 512 64,120,149,149,70.729,71.801,73.441,0.9489
+WLS 512 64,150,149,0,,,,0.9489
+WLS 512 64,200,149,149,70.562,73.201,75.967,0.9489
+WLS 512 64,300,149,149,71.471,76.686,77.453,0.9489
+WLS 256 512,10,19,0,,,,0.9745
+WLS 256 512,20,19,0,,,,0.9745
+WLS 256 512,30,19,0,,,,0.9745
+WLS 256 512,90,19,0,,,,0.9745
+WLS 256 512,100,19,0,,,,0.9745
+WLS 256 512,120,19,19,61.956,63.652,67.126,0.9745
+WLS 256 512,150,19,13,53.178,56.455,57.018,0.9745
+WLS 256 512,200,19,19,60.759,62.499,69.788,0.9745
+WLS 256 512,300,19,7,52.565,54.568,55.451,0.9745
