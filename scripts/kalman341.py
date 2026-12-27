@@ -52,7 +52,7 @@ OPTIONS: dict[str, dict[str, str]] = {
 PRIMARY = ("base", "floor", "rms", "both")
 DEFAULT = ("shipped", "floor", "rms", "both")
 KEY = ("group", "method", "nominal", "condition", "stratum", "block", "arm", "start")
-CHECKED = ((CONFIRMATION, 3, 0, 60), (CONFIRMATION, 9, 1, 50), (STRESS, 4, 0, 60))
+CHECK_SEED, CHECK_INPUTS = 341, 24
 Row = dict[str, Any]
 
 
@@ -141,7 +141,7 @@ def trials(split: int, block: int) -> Iterator[tuple[str, str, str, str, str]]:
             yield "default", method, "tone", arm, start
 
 
-def one_input(job: tuple[int, int, int, int]) -> tuple[list[Row], list[Row]]:
+def one_input(job: tuple[int, ...]) -> tuple[list[Row], list[Row]]:
     """Every registered trial on the voltages of one draw and nominal."""
     split, stratum, block, nominal = job
     d = draw(split, stratum, block)
@@ -195,13 +195,7 @@ def one_input(job: tuple[int, int, int, int]) -> tuple[list[Row], list[Row]]:
 def confirm(folder: Path, splits: Sequence[tuple[int, int]], workers: int) -> None:
     check_protocol()
     folder.mkdir(parents=True, exist_ok=False)
-    jobs = [
-        (split, stratum, block, nominal)
-        for split, blocks in splits
-        for block in range(blocks)
-        for stratum in range(STRATA)
-        for nominal in NOMINALS
-    ]
+    jobs = registered_jobs(splits)
     begin, rows, inputs = time.perf_counter(), [], []
     with ProcessPoolExecutor(max_workers=workers) as pool:
         for i, (part, hashes) in enumerate(pool.map(one_input, jobs), 1):
@@ -471,7 +465,10 @@ def outputs(source: Path, samples: int) -> dict[str, str]:
 
 
 def identity(revision: str = BASELINE, samples: int = 1_500) -> int:
-    """Compare every registered estimator with the previous revision, bit by bit."""
+    """Compare every registered estimator with the previous revision, bit by bit.
+
+    A later deliberate change of a default must move ``BASELINE``.
+    """
     with tempfile.TemporaryDirectory() as folder:
         tree = Path(folder) / "tree"
         export_tree(ROOT, tree, revision, ("src/openfreqbench",))
@@ -492,8 +489,18 @@ def write_tables(folder: Path) -> None:
         base279.write_csv(folder / name, rows)
 
 
-def check(folder: Path = EVIDENCE) -> list[str]:
-    """Rebuild every table from the stored trials and repeat three inputs."""
+def registered_jobs(splits: Sequence[tuple[int, int]]) -> list[tuple[int, ...]]:
+    return [
+        (split, stratum, block, nominal)
+        for split, blocks in splits
+        for block in range(blocks)
+        for stratum in range(STRATA)
+        for nominal in NOMINALS
+    ]
+
+
+def check(folder: Path = EVIDENCE, workers: int = 6) -> list[str]:
+    """Rebuild every table and repeat a fixed random subset of the draws."""
     check_protocol()
     problems = []
     for name, rows in reduce(folder).items():
@@ -502,8 +509,12 @@ def check(folder: Path = EVIDENCE) -> list[str]:
     stored = {
         tuple(r[k] for k in KEY): r for r in base279.read_csv(folder / "trials.csv.gz")
     }
-    for job in CHECKED:
-        rows = one_input(job)[0]
+    jobs = registered_jobs([(CONFIRMATION, BLOCKS), (STRESS, FEW_BLOCKS)])
+    picks = np.random.default_rng(CHECK_SEED).choice(len(jobs), CHECK_INPUTS, False)
+    chosen = [jobs[i] for i in sorted(picks)]
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        repeated = list(pool.map(one_input, chosen))
+    for job, (rows, _) in zip(chosen, repeated, strict=True):
         old = [stored[tuple(str(r[k]) for k in KEY)] for r in rows]
         problems += [f"{job}: {x}" for x in base279.differences(old, rows, 1e-4)]
     return problems
@@ -522,7 +533,7 @@ def main() -> int:
         print(f"{identity(args.identity)} default outputs are bit-identical")
         return 0
     if args.check:
-        problems = check(args.output or EVIDENCE)
+        problems = check(args.output or EVIDENCE, args.workers)
         print("\n".join(problems) or "The tables match the stored trials.")
         return int(bool(problems))
     if args.step is None or args.output is None:

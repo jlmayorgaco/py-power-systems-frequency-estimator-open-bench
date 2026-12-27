@@ -180,3 +180,57 @@ def test_invalid_options_raise(
 ) -> None:
     with pytest.raises(ValueError, match=message):
         build(method, **option)
+
+
+@pytest.mark.parametrize("nominal", [50.0, 60.0, 70.0, 79.0, 80.0])
+@pytest.mark.parametrize("method", FILTERS)
+def test_a_filter_held_at_the_scaled_floor_is_never_valid(
+    method: str,
+    nominal: float,
+) -> None:
+    """Found in review: at 80 Hz the floor was 40 Hz, inside the validity band."""
+    est = build(method, nominal_hz=nominal, floor_policy="nominal-scaled-v1")
+    assert est._start.floor_hz == min(nominal / 2, 30.0)
+    out = outputs(est, tone(30.0, 1.0, 0.3, 4000))[2000:]
+    assert not out[:, 1].any()
+    assert (out[:, 0] < 40.0).all()
+
+
+@pytest.mark.parametrize("seed", [14, 20, 26])
+def test_a_lock_after_silence_at_80_hz_is_lost_but_not_valid(seed: int) -> None:
+    """The three draws of the review. The record is still lost, now with valid=False."""
+    rng = np.random.default_rng([31, seed])
+    rng.uniform(-2, 2)
+    peak = rng.uniform(0.65, 1.25)
+    v = tone(78.0, peak, rng.uniform(0, 6.283), 8000)
+    v += rng.normal(0, peak / 141.4, 8000)
+    v[:1000] = 0.0
+    est = build(
+        "UKF",
+        nominal_hz=80.0,
+        floor_policy="nominal-scaled-v1",
+        amplitude_policy="rms-start-v1",
+    )
+    out = outputs(est, v)[5000:]
+    assert out[:, 0].max() < 30.1
+    assert not out[:, 1].any()
+
+
+@pytest.mark.parametrize("method", FILTERS)
+@pytest.mark.parametrize("hz", [22.0, 27.0])
+def test_scaled_floor_no_longer_follows_tones_below_it(method: str, hz: float) -> None:
+    """A stated cost: the internal frequency stays at 30 Hz, with valid=False."""
+    est = build(method, floor_policy="nominal-scaled-v1")
+    out = outputs(est, tone(hz, 1.0, 0.3, 6000))[4000:]
+    assert np.median(out[:, 0]) == pytest.approx(30.0, abs=1e-6)
+    assert not out[:, 1].any()
+
+
+@pytest.mark.parametrize("method", FILTERS)
+def test_rms_start_needs_four_samples_per_cycle(method: str) -> None:
+    config = {"nominal_hz": 50.0, "amplitude_policy": "rms-start-v1"}
+    for fs in (10.0, 170.0):
+        with pytest.raises(ValueError, match="4 samples per nominal cycle"):
+            build(method, **config, fs=fs)
+    assert build(method, **config, fs=200.0)._start.cycle._length == 4
+    build(method, nominal_hz=50.0, fs=10.0)  # Only the RMS window needs them.

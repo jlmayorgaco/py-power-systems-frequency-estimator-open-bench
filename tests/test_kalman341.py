@@ -138,9 +138,30 @@ def test_defaults_are_bit_identical_to_the_previous_revision() -> None:
 
 
 def test_committed_tables_follow_from_the_stored_trials() -> None:
-    """``--check`` also repeats three inputs. The measurements job runs it."""
+    """``--check`` also repeats a subset of the inputs. The measurements job runs it."""
     if not (study.EVIDENCE / "trials.csv.gz").exists():
         pytest.skip("The container leaves out the evidence tables")
     for name, rows in study.reduce(study.EVIDENCE).items():
         stored = capture279.read_csv(study.EVIDENCE / name)
         assert not capture279.differences(stored, rows, 1e-6)
+
+
+def test_post_hoc_floors_agree_with_the_registered_arms() -> None:
+    folder = study.ROOT / "docs/next/evidencia/kalman341-posterior"
+    if not (folder / "floors.csv").exists():
+        pytest.skip("The container leaves out the evidence tables")
+    lost = {
+        (r["nominal"], r["arm"], r["start"]): r["lost"]
+        for r in capture279.read_csv(study.EVIDENCE / "pool.csv")
+        if (r["group"], r["condition"]) == ("tuned", "tone")
+    }
+    limits = {("50", 20): "base", ("50", 25): "floor"}
+    limits |= {("60", 20): "base", ("60", 30): "floor"}
+    compared = 0
+    for r in capture279.read_csv(folder / "floors.csv"):
+        arm = limits.get((r["post_hoc_nominal"], float(r["post_hoc_floor_hz"])))
+        if arm:
+            key = (r["post_hoc_nominal"], arm, r["post_hoc_start"])
+            assert r["post_hoc_lost"] == lost[key]
+            compared += 1
+    assert compared == 8

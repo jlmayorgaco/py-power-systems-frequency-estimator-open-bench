@@ -9,7 +9,10 @@ absent from ``default_config()`` and leaving them out keeps the published output
     Initial internal frequency. Default ``nominal_hz``.
 ``floor_policy``
     "legacy-v1" (default) clips the internal frequency at 20 Hz.
-    "nominal-scaled-v1" clips it at half of ``nominal_hz``.
+    "nominal-scaled-v1" clips it at half of ``nominal_hz``, up to 10 Hz below the
+    validity band (30 Hz). A filter held at the limit would otherwise read as
+    valid near a nominal of 80 Hz. The internal frequency cannot follow a tone
+    below the limit.
 ``amplitude_policy``
     "legacy-v1" (default) keeps the amplitude rule of each filter.
     "rms-start-v1" stores the first nominal cycle without updating the state.
@@ -31,6 +34,8 @@ LEGACY = "legacy-v1"
 SCALED_FLOOR = "nominal-scaled-v1"
 RMS_START = "rms-start-v1"
 FLOOR_RATIO = 0.5
+FLOOR_GAP_HZ = 10.0
+MIN_CYCLE_SAMPLES = 4
 
 
 class CycleRMS:
@@ -65,11 +70,19 @@ class StartOptions:
         floor = config.get("floor_policy", LEGACY)
         if floor not in (LEGACY, SCALED_FLOOR):
             raise ValueError(f"Unknown {cls.NAME} floor_policy: {floor!r}")
-        self.floor_hz = low * 0.5 if floor == LEGACY else FLOOR_RATIO * self.nominal_hz
+        self.floor_hz = low * 0.5
+        if floor == SCALED_FLOOR:
+            self.floor_hz = min(FLOOR_RATIO * self.nominal_hz, low - FLOOR_GAP_HZ)
         amplitude = config.get("amplitude_policy", LEGACY)
         if amplitude not in (LEGACY, RMS_START):
             raise ValueError(f"Unknown {cls.NAME} amplitude_policy: {amplitude!r}")
         self.cycle: CycleRMS | None = None
         if amplitude == RMS_START:
             fs = float(config.get("fs", 10_000.0))
-            self.cycle = CycleRMS(round(fs / self.nominal_hz))
+            length = round(fs / self.nominal_hz)
+            if length < MIN_CYCLE_SAMPLES:
+                raise ValueError(
+                    f"{cls.NAME} needs {MIN_CYCLE_SAMPLES} samples per nominal "
+                    f"cycle for {RMS_START}, got {length}",
+                )
+            self.cycle = CycleRMS(length)
