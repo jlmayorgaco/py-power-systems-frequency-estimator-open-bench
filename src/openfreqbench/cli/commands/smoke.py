@@ -23,10 +23,15 @@ Output directory layout:
       mc_distributions.png
       metric_heatmap_rmse.png
 
+A scenario listed with different parameters is written to
+``<scenario_id>__<hash>`` instead of ``<scenario_id>``, and its reports add
+``scenario_entry`` and ``scenario_params``.
+
 Exit codes:
   0  every pair produced a result (some tuning trials may have failed)
-  1  no pair produced a result, the config could not be read, or it names an
-     unregistered scenario or estimator (nothing is run or written)
+  1  no pair produced a result, the config could not be read, its scenario or
+     estimator list is empty, or it names an unregistered one (in the last three
+     cases nothing is run or written)
   3  some pairs produced a result and others did not
 """
 
@@ -46,7 +51,11 @@ from rich.progress import Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table
 import typer
 
-from openfreqbench.core.config_models import BenchmarkConfig, load_config
+from openfreqbench.core.config_models import (
+    BenchmarkConfig,
+    load_config,
+    scenario_entries,
+)
 from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
 from openfreqbench.estimators.common.base import estimator_voltage
 from openfreqbench.metrics.frequency import MetricConfig
@@ -116,7 +125,14 @@ def smoke_cmd(
     except Exception as exc:
         console.print(f"[red]Config parse error:[/red] {exc}")
         raise typer.Exit(code=1) from exc
-    problems = unknown_names(cfg)
+    problems = [
+        f"the {kind} list is empty"
+        for kind, items in (
+            ("scenarios", cfg.scenarios),
+            ("estimators", cfg.estimators),
+        )
+        if not items
+    ] + unknown_names(cfg)
     if problems:
         console.print(f"[red]Invalid config:[/red] {config}")
         for problem in problems:
@@ -189,7 +205,7 @@ def smoke_cmd(
 
     # ── Save raw per-seed traces ──────────────────────────────────────────────
     for pair in result.pairs:
-        pair_raw = raw_dir / pair.scenario_id / pair.method_id
+        pair_raw = raw_dir / pair.scenario_entry / pair.method_id
         pair_raw.mkdir(parents=True, exist_ok=True)
         for tr in pair.traces:
             seed_doc = {
@@ -212,7 +228,7 @@ def smoke_cmd(
 
     # ── Save per-pair aggregated reports ──────────────────────────────────────
     for pair in result.pairs:
-        pair_rep = rep_dir / pair.scenario_id / pair.method_id
+        pair_rep = rep_dir / pair.scenario_entry / pair.method_id
         pair_rep.mkdir(parents=True, exist_ok=True)
 
         report = _build_pair_report(
@@ -312,7 +328,7 @@ def _build_pair_report(
         tuning["selection_policy"] = pair.tuning.selection_policy
         tuning["best_coverage"] = pair.tuning.best_coverage
 
-    return {
+    report = {
         "schema_version": _schema_version([pair]),
         "timestamp": ts,
         "scenario_id": pair.scenario_id,
@@ -323,6 +339,18 @@ def _build_pair_report(
         "tuning": tuning,
         "aggregated": pair.aggregated,
         "per_seed": per_seed,
+    }
+    report.update(_entry_fields(pair))
+    return report
+
+
+def _entry_fields(pair: PairResult) -> dict[str, Any]:
+    """Tell repeated scenarios apart; other reports keep their previous shape."""
+    if pair.scenario_entry == pair.scenario_id:
+        return {}
+    return {
+        "scenario_entry": pair.scenario_entry,
+        "scenario_params": pair.scenario_params,
     }
 
 
@@ -341,6 +369,7 @@ def _build_summary(
             "tune_score_hz": pair.tune_score if pair.tuning.status == "ok" else None,
             "n_runs": pair.n_runs,
         }
+        entry.update(_entry_fields(pair))
         if _has_tuning_problem(pair):
             entry["tune_status"] = pair.tuning.status
             entry["tune_failed_trials"] = pair.tuning.n_failed_trials
@@ -399,7 +428,7 @@ def _print_table(result: SmokeResult) -> None:
         tps = _blk(tps_blk, "mean")
 
         tbl.add_row(
-            pair.scenario_id,
+            pair.scenario_entry,
             pair.method_id,
             f"{_f(mean_mhz)}±{_f(std_mhz)}",
             _f(p95_mhz),
@@ -416,7 +445,7 @@ def _print_table(result: SmokeResult) -> None:
             if pair.tuning.error:
                 note += f": {pair.tuning.error.diagnostic}"
             console.print(
-                f"[yellow]{pair.scenario_id} x {pair.method_id}: "
+                f"[yellow]{pair.scenario_entry} x {pair.method_id}: "
                 f"{pair.tuning.n_failed_trials}/{pair.tuning.n_candidates} "
                 f"tuning trials failed{note}[/yellow]",
             )
@@ -453,16 +482,16 @@ def _generate_smoke_plots(
     scenario_waveforms: dict[str, Any] = {}
 
     # Build reference waveforms (seed=0) for each scenario
-    for scen_cfg in cfg.scenarios:
+    for scen_cfg, entry in zip(cfg.scenarios, scenario_entries(cfg.scenarios)):
         try:
             scen = ScenarioRegistry.build(scen_cfg.id, scen_cfg.params or None)
             if "seed" in scen.tuning_map:
                 scen = scen.set_montecarlo_tuning({"seed": 0})
             wf = scen.build()
-            scenario_waveforms[scen_cfg.id] = wf
+            scenario_waveforms[entry] = wf
             scenario_data.append(
                 {
-                    "id": scen_cfg.id,
+                    "id": entry,
                     "t": wf.t,
                     "v": wf.v,
                     "f_true": wf.f_true,

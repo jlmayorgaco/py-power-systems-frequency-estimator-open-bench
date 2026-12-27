@@ -28,7 +28,12 @@ from typing import Any
 
 import numpy as np
 
-from openfreqbench.core.config_models import EstimatorCfg, MCPerturbSpec, ScenarioCfg
+from openfreqbench.core.config_models import (
+    EstimatorCfg,
+    MCPerturbSpec,
+    ScenarioCfg,
+    scenario_entries,
+)
 from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
 from openfreqbench.estimators._base import BaseEstimator
 from openfreqbench.estimators.common.base import estimator_voltage
@@ -85,6 +90,12 @@ class PairResult:
     traces: list[TraceResult]
     aggregated: dict[str, dict[str, Any]]  # full stat blocks
     estimator_desc: dict[str, Any] = field(default_factory=dict)
+    # Name of the recipe entry; see config_models.scenario_entries.
+    scenario_entry: str = ""
+    scenario_params: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        self.scenario_entry = self.scenario_entry or self.scenario_id
 
     @property
     def best_params(self) -> dict[str, Any]:
@@ -101,12 +112,12 @@ class SmokeResult:
 
     name: str
     pairs: list[PairResult]
-    scenarios: list[str]
+    scenarios: list[str]  # entry names, equal to the ids unless one is repeated
     estimators: list[str]
 
     def get_pair(self, scenario_id: str, method_id: str) -> PairResult | None:
         for p in self.pairs:
-            if p.scenario_id == scenario_id and p.method_id == method_id:
+            if p.scenario_entry == scenario_id and p.method_id == method_id:
                 return p
         return None
 
@@ -119,7 +130,7 @@ class SmokeResult:
         out: dict[tuple[str, str], float | None] = {}
         for p in self.pairs:
             val = p.aggregated.get(metric, {}).get(stat)
-            out[(p.scenario_id, p.method_id)] = val
+            out[(p.scenario_entry, p.method_id)] = val
         return out
 
 
@@ -417,20 +428,24 @@ class SmokeBenchmarkRunner:
 
         progress_cb: optional callable(label: str) called before each pair.
 
-        A name that is not registered raises the registry's ``KeyError`` before
-        any pair runs.
+        An empty scenario or estimator list raises ``ValueError``, and a name
+        that is not registered raises the registry's ``KeyError``, before any
+        pair runs.
         """
+        if not scenario_cfgs or not estimator_cfgs:
+            raise ValueError("Need at least one scenario and one estimator")
         pairs: list[PairResult] = []
         scenario_ids = [s.id for s in scenario_cfgs]
+        entries = scenario_entries(scenario_cfgs)
         estimator_ids = [e.id for e in estimator_cfgs]
         for scenario_id in scenario_ids:
             scenario_registry.get(scenario_id)
         for estimator_id in estimator_ids:
             estimator_registry.get(estimator_id)
 
-        for scen_cfg in scenario_cfgs:
+        for scen_cfg, entry in zip(scenario_cfgs, entries):
             for est_cfg in estimator_cfgs:
-                label = f"{scen_cfg.id} x {est_cfg.id}"
+                label = f"{entry} x {est_cfg.id}"
                 if progress_cb:
                     progress_cb(label)
 
@@ -464,6 +479,8 @@ class SmokeBenchmarkRunner:
                     pairs.append(
                         PairResult(
                             scenario_id=scen_cfg.id,
+                            scenario_entry=entry,
+                            scenario_params=scen_cfg.params,
                             method_id=est_cfg.id,
                             n_runs=0,
                             tuning=tuning,
@@ -498,6 +515,8 @@ class SmokeBenchmarkRunner:
                 pairs.append(
                     PairResult(
                         scenario_id=scen_cfg.id,
+                        scenario_entry=entry,
+                        scenario_params=scen_cfg.params,
                         method_id=est_cfg.id,
                         n_runs=len(traces),
                         tuning=tuning,
@@ -510,7 +529,7 @@ class SmokeBenchmarkRunner:
         return SmokeResult(
             name=name,
             pairs=pairs,
-            scenarios=scenario_ids,
+            scenarios=entries,
             estimators=estimator_ids,
         )
 

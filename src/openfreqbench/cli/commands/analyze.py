@@ -42,7 +42,11 @@ def _read_report(path: Path, metric: str) -> tuple[str, str, float, float, float
     stats = data.get("aggregated", data)
     if not isinstance(stats, dict):
         raise ValueError("aggregated metrics must be an object")
-    scenario = data.get("scenario_id") or path.parent.parent.name
+    scenario = (
+        data.get("scenario_entry")  # a scenario repeated with other parameters
+        or data.get("scenario_id")
+        or path.parent.parent.name
+    )
     method = data.get("method_id") or path.parent.name
     value, std, n = _metric_stats(stats.get(metric))
     tps, _, _ = _metric_stats(stats.get("TIME_PER_SAMPLE_US"))

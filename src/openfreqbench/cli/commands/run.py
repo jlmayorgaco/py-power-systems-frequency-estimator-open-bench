@@ -13,7 +13,7 @@ from rich.table import Table
 import typer
 
 from openfreqbench.core.checkpoint import CheckpointManager
-from openfreqbench.core.config_models import load_config
+from openfreqbench.core.config_models import load_config, scenario_entries
 from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
 from openfreqbench.estimators.common.base import BaseEstimator, estimator_voltage
 from openfreqbench.io.artifact_store import ArtifactIdentity, ArtifactStore
@@ -137,16 +137,17 @@ def run_cmd(
     )
     all_ok = True
 
-    for scen_cfg in cfg.scenarios:
+    for scen_cfg, entry in zip(cfg.scenarios, scenario_entries(cfg.scenarios)):
+        repeated = entry != scen_cfg.id  # same id, different parameters
         for est_cfg in cfg.estimators:
-            label = f"{scen_cfg.id} x {est_cfg.id}"
+            label = f"{entry} x {est_cfg.id}"
 
             # ── Checkpoint: skip already-completed pairs ───────────────────
-            if not checkpoint.should_run(est_cfg.id, scen_cfg.id, run_mode):
+            if not checkpoint.should_run(est_cfg.id, entry, run_mode):
                 console.print(f"  [dim]Skipping (checkpoint)[/dim] {label}")
                 continue
 
-            checkpoint.mark_started(est_cfg.id, scen_cfg.id)
+            checkpoint.mark_started(est_cfg.id, entry)
 
             with Progress(
                 SpinnerColumn(),
@@ -167,7 +168,7 @@ def run_cmd(
                     )
                 except KeyError as exc:
                     console.print(f"[red]Registry error:[/red] {exc}")
-                    checkpoint.mark_failed(est_cfg.id, scen_cfg.id, str(exc))
+                    checkpoint.mark_failed(est_cfg.id, entry, str(exc))
                     all_ok = False
                     continue
 
@@ -180,14 +181,15 @@ def run_cmd(
                     result = runner.run(scenario, estimator)
                 except Exception as exc:
                     console.print(f"[red]Run error:[/red] {label}: {exc}")
-                    checkpoint.mark_failed(est_cfg.id, scen_cfg.id, str(exc))
+                    checkpoint.mark_failed(est_cfg.id, entry, str(exc))
                     all_ok = False
                     continue
 
             ts = time.strftime("%Y%m%d_%H%M%S", time.gmtime())
 
+            scenario_dir = entry if repeated else result.scenario_id
             identity = ArtifactIdentity.from_dicts(
-                scenario_id=result.scenario_id,
+                scenario_id=scenario_dir,
                 method_id=result.method_id,
                 seed=cfg.benchmark.seed_start,
                 scenario_params=scen_cfg.params or {},
@@ -200,6 +202,9 @@ def run_cmd(
                 cfg.benchmark.n_runs,
                 cfg.benchmark.seed_start,
             )
+            if repeated:
+                report_data["scenario_entry"] = entry
+                report_data["scenario_params"] = scen_cfg.params
 
             plot_paths: list[Path] = []
             if do_plots:
@@ -207,7 +212,7 @@ def run_cmd(
                     scenario=scenario,
                     estimator=estimator,
                     result=result,
-                    out_dir=out_dir / result.scenario_id / result.method_id / "plots",
+                    out_dir=out_dir / scenario_dir / result.method_id / "plots",
                     ts=ts,
                     metric_cfg=metric_cfg,
                     waveform_n_cycles=scen_cfg.plot_waveform_cycles,
@@ -216,7 +221,7 @@ def run_cmd(
                 if plot_paths:
                     console.print(
                         f"  [green]Plots saved:[/green] {len(plot_paths)} files in "
-                        f"{(out_dir / result.scenario_id / result.method_id / 'plots').resolve()}",
+                        f"{(out_dir / scenario_dir / result.method_id / 'plots').resolve()}",
                     )
 
             saved = store.save_json(identity, "report", report_data, ts=ts)
@@ -225,7 +230,7 @@ def run_cmd(
             # ── Checkpoint: mark completed atomically ─────────────────────
             checkpoint.mark_completed(
                 est_cfg.id,
-                scen_cfg.id,
+                entry,
                 result_file=result_file,
                 n_mc=cfg.benchmark.n_runs,
             )
@@ -235,7 +240,7 @@ def run_cmd(
             fe_mean = agg.get("FE_MAX_MHZ", {}).get("mean", float("nan"))
             tps_mean = agg.get("TIME_PER_SAMPLE_US", {}).get("mean", float("nan"))
             results_table.add_row(
-                result.scenario_id,
+                scenario_dir,
                 result.method_id,
                 f"{rmse_mean:.6f}" if rmse_mean == rmse_mean else "nan",
                 f"{fe_mean:.3f}" if fe_mean == fe_mean else "nan",

@@ -31,6 +31,11 @@ artifacts/
 ## Smoke benchmark reports (`ofb smoke`)
 
 These are `reports/<scenario>/<estimator>/report.json` and `reports/summary.json`.
+When a recipe lists one scenario with different `params` or `mc_perturbations`,
+each of those entries uses `<scenario>__<hash>` as its directory name, in `raw/`
+and `reports/`. Its report and summary pair add `scenario_entry` (that name) and
+`scenario_params`; `scenario_id` is unchanged. `ofb run` names directories and
+checkpoint keys the same way.
 A document has `schema_version` `"2.0"` when tuning had no failure, and `"2.1"`
 when at least one trial failed or a pair has no result. In `summary.json` one
 such pair is enough.

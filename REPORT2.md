@@ -1,5 +1,10 @@
 # OpenFreqBench: Reviewer 2 Uncompromising Audit Report
 
+> **Historical snapshot (March 2026).** This report is kept as written and does not
+> describe the current code. Some scenario names in it are not registered:
+> `G1_E1_Pure_60Hz` is now `G1_E1_1_Pure_60Hz`. Run `ofb list scenarios`
+> for the current names.
+
 **Auditor:** Principal Research Software Architect, PMU/PLL Benchmarking Expert
 **Date:** March 2026
 **Target:** `OpenFreqBench` Core Repository and Artifact Layers
@@ -11,7 +16,7 @@
 
 OpenFreqBench aspires to be the definitive IEEE C37 compliance testing and discovery engine for dynamic PMU estimation. In its current state, it is structurally majestic but scientifically disjointed. It presents a façade of over 30 advanced estimators and sophisticated statistical survival analyses, yet masks severe methodological flaws at the signal-processing core.
 
-**Is it Q1 ready?** Absolutely not. If submitted today, Reviewer 2 would rip the transient leakage and unvalidated Machine Learning skeletons apart. 
+**Is it Q1 ready?** Absolutely not. If submitted today, Reviewer 2 would rip the transient leakage and unvalidated Machine Learning skeletons apart.
 **Is it worth 6 more months?** Yes. The architecture (`EstimatorRegistry`, `ScenarioBase`, Monte Carlo parallelism, Bayesian Tuning) is incredibly modern. If you fix the mathematical pipelines, strip the fake AI modules, and quarantine the transients, it transforms into an undeniably definitive living benchmark.
 
 ---
@@ -20,7 +25,7 @@ OpenFreqBench aspires to be the definitive IEEE C37 compliance testing and disco
 
 **True Scientific Vision:** Establish a rigorous threshold testing framework under complex dynamic faults (unbalance, harmonics, nightmarish IBR sequences).
 **Current Reality:** A sprawling execution shell where 80% of registered estimators are literal `NotImplementedError` stubs or passive pass-throughs. The system successfully executes Monte Carlo pipelines and builds beautiful LaTeX artifact tables, but standard single-phase metrics crash when fed true IEEE three-phase vectors.
-  
+
 **Documentation vs Code Mismatch:**
 The `legacy_sgsma` paper contributions (`paper_contributions.txt`) claim deep "Behavioral Taxonomies" and "CRLB efficiency Pareto slopes". Yet the actual `results/q1_suite/` execution proves that estimators like `RA_EKF` and `VFF_RLS` fail silently due to massive namespace mismatches (`RAEKF` vs `RA_EKF`), completely bypassing Bayesian sweeps. The docs claim ML supremacy, but the code reveals that NO neural networks (`PI_GRU`, `Transformer_Freq`) are hooked authentically into the `SuiteRunner`.
 
@@ -34,7 +39,7 @@ The `EstimatorRegistry` is severely bloated. It provides "Architecture Theater":
 *   `PI_GRU`, `EchoState_Reservoir`, `Transformer_Freq`: **FAKE / STUB_OR_EMPTY** (Return `60Hz` statically or raise exceptions).
 *   Scenarios (`IBR_Nightmare`, `UnbalancedSag`): **REAL_IMPLEMENTED**
 
-*The brutal truth:* Only ~7 estimators are mathematically robust enough to process pure signal. 
+*The brutal truth:* Only ~7 estimators are mathematically robust enough to process pure signal.
 
 ---
 
@@ -44,7 +49,7 @@ The scientific baseline is broken by fundamental execution flaws.
 
 ### 1. Transient/Steady-State Metric Contamination
 **Severity: CRITICAL**
-**Analysis:** You ran a benchmark on `G1_E1_Pure_60Hz`. `TKEO_DESA2` produced an RMSE of `1.98e-10 Hz` (perfect). The `SRF_PLL` produced an RMSE of `0.14 Hz`. How does a PLL fail to track a perfect 60Hz sine wave? 
+**Analysis:** You ran a benchmark on `G1_E1_Pure_60Hz`. `TKEO_DESA2` produced an RMSE of `1.98e-10 Hz` (perfect). The `SRF_PLL` produced an RMSE of `0.14 Hz`. How does a PLL fail to track a perfect 60Hz sine wave?
 *Because the `warm_up_s` threshold is universally hardcoded to ~0.1s.* It takes a PLL filter 0.3s-0.5s to aggressively lock from a generic `0` state. The testing engine is capturing the PLL transient initialization and averaging it into the "Steady State" metric output. **Scientific Claim:** Your tables punishing PLLs and EKFs against "fast" algorithms are completely invalid because you didn't let the filters lock.
 
 ### 2. The Batch Multiphasic Blindness fault (IpDFT)
@@ -81,6 +86,6 @@ The scientific baseline is broken by fundamental execution flaws.
 
 **Most Dangerous Illusion:** That you have a Q1 Benchmark suite ready. You have a Q1 *Shell* mapping over deeply simplistic signal extraction math.
 **What to stop doing immediately:** Stop generating LaTeX tables and statistical permutation tests (e.g., Fisher IEC compliance). You cannot measure compliance if your warm-up window is punishing the core filtering mechanism.
-**One brutally honest paragraph:** You built an aerospace-grade rocket casing to launch a firework. The OOP models, the parallel `SuiteRunner`, the Optuna hyper-tuning, and the scenario parameterization are masterclasses in Python architecture. Yet, the engine chokes on 3-phase slices and judges recursive filters on their first 100 milliseconds. 
+**One brutally honest paragraph:** You built an aerospace-grade rocket casing to launch a firework. The OOP models, the parallel `SuiteRunner`, the Optuna hyper-tuning, and the scenario parameterization are masterclasses in Python architecture. Yet, the engine chokes on 3-phase slices and judges recursive filters on their first 100 milliseconds.
 
 **"Am I wasting my time?"** NO. Fix the single-phase broadcasting bug in batch `run()` methods, set dynamic `settling_time_ms` bounds for metric evaluation, delete or explicitly hide the ML stubs, and synchronize the naming tags inside your YAML. If you do this, your framework will dominate the academic PMU benchmarking space for years.
