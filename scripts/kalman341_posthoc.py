@@ -203,12 +203,44 @@ def band(run: Callable[..., Iterable[list[Row]]]) -> list[Row]:
     return grouped(run(band_job, jobs), keys)
 
 
+def lock_job(job: tuple[float, int]) -> list[Row]:
+    """A draw of the review: 78 Hz after 100 ms of silence, nominal 80 Hz."""
+    floor, seed = job
+    rng = np.random.default_rng([31, seed])
+    rng.uniform(-2, 2)  # Unused offset, kept so that the draws match.
+    peak = rng.uniform(0.65, 1.25)
+    angle = rng.uniform(0, 6.283) + 2 * np.pi * 78 * np.arange(LONG) / study.FS
+    v = peak * np.sin(angle) + rng.normal(0, peak / 141.4, LONG)
+    v[:1_000] = 0.0
+    est: Any = EstimatorRegistry.build("UKF", {"nominal_hz": 80.0, **study.RMS})
+    est._start.floor_hz = floor
+    outputs = [est.update(float(x)) for x in v]
+    valid = np.array([o.valid for o in outputs])
+    wrong = np.abs([o.frequency_hz - 78 for o in outputs]) > base279.CAPTURE_HZ
+    return [
+        {
+            "floor_hz": floor,
+            "lost": int(not (valid & ~wrong)[TAIL].all()),
+            "valid_and_wrong_in_window": int((valid & wrong)[TAIL].any()),
+            "wrong_valid_ms_max": float((valid & wrong).sum() / 10),
+        },
+    ]
+
+
+def locks(run: Callable[..., Iterable[list[Row]]]) -> list[Row]:
+    return grouped(
+        run(lock_job, itertools.product((40.0, 30.0), range(48))),
+        ("floor_hz",),
+    )
+
+
 TABLES = {
     "onset.csv": onset,
     "silence.csv": silence,
     "floors.csv": floors,
     "filters.csv": filters,
     "band.csv": band,
+    "locks.csv": locks,
 }
 
 

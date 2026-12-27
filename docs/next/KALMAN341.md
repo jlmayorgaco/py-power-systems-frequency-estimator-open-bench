@@ -27,7 +27,7 @@ EstimatorRegistry.build("UKF", {"nominal_hz": 50.0, "floor_policy": "nominal-sca
 
 ### Tope de 30 Hz, añadido tras la confirmación
 
-**La revisión encontró que el límite podía entrar en la banda válida.** El protocolo lo fijaba en la mitad de la nominal. Con una nominal de 80 Hz eran 40 Hz, justo el mínimo válido, y un filtro atascado daba una frecuencia falsa como válida. Con un tono de 30 Hz ocurría en los cinco filtros durante toda la cola. Con una señal de 78 Hz tras 100 ms de silencio, 3 de 48 registros seguían así hasta 683 ms.
+**La revisión encontró que el límite podía entrar en la banda válida.** El protocolo lo fijaba en la mitad de la nominal. Con una nominal de 80 Hz eran 40 Hz, justo el mínimo válido, y un filtro atascado daba una frecuencia falsa como válida. Con un tono de 30 Hz ocurría en los cinco filtros durante toda la cola. Con una señal de 78 Hz tras 100 ms de silencio, 3 de 48 registros seguían así hasta 683 ms ([tabla](evidencia/kalman341-posterior/locks.csv)).
 
 El límite se detiene ahora 10 Hz por debajo de la banda. Es la separación que ya se había confirmado a 60 Hz. En la [tabla posterior](evidencia/kalman341-posterior/band.csv), con nominal de 80 Hz y tonos de 5 a 33 Hz, 30 Hz no añade salidas válidas a las que ya da el límite de 20 Hz. Con 35 Hz, la oscilación sí llega a la banda en Adaptive_EKF y RAEKF. RAEKF con el par ajustado da hasta un 23 % de salidas válidas incluso con 20 Hz. Es un comportamiento anterior.
 
