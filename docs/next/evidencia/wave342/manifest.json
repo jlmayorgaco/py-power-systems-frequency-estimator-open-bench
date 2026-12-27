@@ -1,0 +1,25 @@
+{
+  "protocol": "wave-342-v1",
+  "protocol_sha256": "33cb64385530b04da2f72ee1aebea01ab4c295eb7c090ded9054180a5e6530dc",
+  "seed": 3421226,
+  "blocks": 40,
+  "rows": 27840,
+  "failures": 0,
+  "largest_copy_gap_hz": {
+    "rls": 1.66953669e-08,
+    "zcd": 9.10586095e-09
+  },
+  "seconds": 144,
+  "workers": 14,
+  "python": "3.13.14",
+  "numpy": "2.5.5",
+  "platform": "Windows",
+  "sha256_of_uncompressed_text": {
+    "records.csv.gz": "9fb753eb782cc6ad4ad02071605383df9053eaed37f20b1fc0ccda5a9fc962d0",
+    "primary.csv": "7887fe84c5769452cb4408cb5560ae6a6fbf9ff993bc618e66c2927a401b718d",
+    "paired.csv": "0cde2286bf42dcdada380ce51f7c9e6429776fc2d768c3a20d2c1b5a28c36a77",
+    "phases.csv": "ccca5fcc8f8f26b660f5ec7b610575532d29d45c93b6eb6c08270392bbb4999e",
+    "shares.csv": "67cb7fac104ea9a3595e288b9714f4d04e99c373fe0ffbfdf8f48062a20a8fc4",
+    "starts.csv": "22a39e1b7eee75e8e720ffeadc8e95ab0f2d083b2ec1d2609ba12d41072b8063"
+  }
+}

@@ -1,0 +1,844 @@
+expectation,detail,result,observed
+N1,IpDFT legacy-v1 legacy-v1 50 Hz: newest,holds,no contradiction
+N1,IpDFT legacy-v1 legacy-v1 50 Hz: support,holds,no contradiction
+N1,IpDFT legacy-v1 legacy-v1 50 Hz: probe,holds,no contradiction
+N1,IpDFT legacy-v1 legacy-v1 50 Hz: nan,holds,no contradiction
+N1,IpDFT legacy-v1 legacy-v1 50 Hz: reset,holds,no contradiction
+N2,IpDFT legacy-v1 legacy-v1 50 Hz seed 1 intact,holds,18 of 18 frames
+N3,IpDFT legacy-v1 legacy-v1 50 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,IpDFT legacy-v1 legacy-v1 50 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,IpDFT legacy-v1 legacy-v1 50 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N5,IpDFT legacy-v1 legacy-v1 50 Hz seed 1 burst_nan: mask,holds,1.0
+N4,IpDFT legacy-v1 legacy-v1 50 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,IpDFT legacy-v1 legacy-v1 50 Hz seed 1 dead_hold: updates after the loss,holds,1
+N4,IpDFT legacy-v1 legacy-v1 50 Hz seed 1 dead_hold: mask,holds,1.0
+N2,IpDFT legacy-v1 legacy-v1 50 Hz seed 2 intact,holds,18 of 18 frames
+N3,IpDFT legacy-v1 legacy-v1 50 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,IpDFT legacy-v1 legacy-v1 50 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,IpDFT legacy-v1 legacy-v1 50 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N5,IpDFT legacy-v1 legacy-v1 50 Hz seed 2 burst_nan: mask,holds,1.0
+N4,IpDFT legacy-v1 legacy-v1 50 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,IpDFT legacy-v1 legacy-v1 50 Hz seed 2 dead_hold: updates after the loss,holds,1
+N4,IpDFT legacy-v1 legacy-v1 50 Hz seed 2 dead_hold: mask,holds,1.0
+N2,IpDFT legacy-v1 legacy-v1 50 Hz seed 3 intact,holds,18 of 18 frames
+N3,IpDFT legacy-v1 legacy-v1 50 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,IpDFT legacy-v1 legacy-v1 50 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,IpDFT legacy-v1 legacy-v1 50 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N5,IpDFT legacy-v1 legacy-v1 50 Hz seed 3 burst_nan: mask,holds,1.0
+N4,IpDFT legacy-v1 legacy-v1 50 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,IpDFT legacy-v1 legacy-v1 50 Hz seed 3 dead_hold: updates after the loss,holds,1
+N4,IpDFT legacy-v1 legacy-v1 50 Hz seed 3 dead_hold: mask,holds,1.0
+N1,IpDFT legacy-v1 legacy-v1 60 Hz: newest,holds,no contradiction
+N1,IpDFT legacy-v1 legacy-v1 60 Hz: support,holds,no contradiction
+N1,IpDFT legacy-v1 legacy-v1 60 Hz: probe,holds,no contradiction
+N1,IpDFT legacy-v1 legacy-v1 60 Hz: nan,holds,no contradiction
+N1,IpDFT legacy-v1 legacy-v1 60 Hz: reset,holds,no contradiction
+N2,IpDFT legacy-v1 legacy-v1 60 Hz seed 1 intact,holds,18 of 18 frames
+N3,IpDFT legacy-v1 legacy-v1 60 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,IpDFT legacy-v1 legacy-v1 60 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,IpDFT legacy-v1 legacy-v1 60 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N5,IpDFT legacy-v1 legacy-v1 60 Hz seed 1 burst_nan: mask,holds,1.0
+N4,IpDFT legacy-v1 legacy-v1 60 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,IpDFT legacy-v1 legacy-v1 60 Hz seed 1 dead_hold: updates after the loss,holds,1
+N4,IpDFT legacy-v1 legacy-v1 60 Hz seed 1 dead_hold: mask,holds,1.0
+N2,IpDFT legacy-v1 legacy-v1 60 Hz seed 2 intact,holds,18 of 18 frames
+N3,IpDFT legacy-v1 legacy-v1 60 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,IpDFT legacy-v1 legacy-v1 60 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,IpDFT legacy-v1 legacy-v1 60 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N5,IpDFT legacy-v1 legacy-v1 60 Hz seed 2 burst_nan: mask,holds,1.0
+N4,IpDFT legacy-v1 legacy-v1 60 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,IpDFT legacy-v1 legacy-v1 60 Hz seed 2 dead_hold: updates after the loss,holds,1
+N4,IpDFT legacy-v1 legacy-v1 60 Hz seed 2 dead_hold: mask,holds,1.0
+N2,IpDFT legacy-v1 legacy-v1 60 Hz seed 3 intact,holds,18 of 18 frames
+N3,IpDFT legacy-v1 legacy-v1 60 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,IpDFT legacy-v1 legacy-v1 60 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,IpDFT legacy-v1 legacy-v1 60 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N5,IpDFT legacy-v1 legacy-v1 60 Hz seed 3 burst_nan: mask,holds,1.0
+N4,IpDFT legacy-v1 legacy-v1 60 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,IpDFT legacy-v1 legacy-v1 60 Hz seed 3 dead_hold: updates after the loss,holds,1
+N4,IpDFT legacy-v1 legacy-v1 60 Hz seed 3 dead_hold: mask,holds,1.0
+N6,IpDFT legacy-v1 legacy-v1: updates with silence,holds,0
+N6,IpDFT legacy-v1 legacy-v1: updates with constant 0.7,holds,0
+N6,IpDFT legacy-v1 legacy-v1: updates with 100 Hz tone,reported,0
+N1,IpDFT legacy-v1 in-band-v1 50 Hz: newest,holds,no contradiction
+N1,IpDFT legacy-v1 in-band-v1 50 Hz: support,holds,no contradiction
+N1,IpDFT legacy-v1 in-band-v1 50 Hz: probe,holds,no contradiction
+N1,IpDFT legacy-v1 in-band-v1 50 Hz: nan,holds,no contradiction
+N1,IpDFT legacy-v1 in-band-v1 50 Hz: reset,holds,no contradiction
+N3,IpDFT legacy-v1 in-band-v1 50 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,IpDFT legacy-v1 in-band-v1 50 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,IpDFT legacy-v1 in-band-v1 50 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N4,IpDFT legacy-v1 in-band-v1 50 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,IpDFT legacy-v1 in-band-v1 50 Hz seed 1 dead_hold: updates after the loss,holds,1
+N3,IpDFT legacy-v1 in-band-v1 50 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,IpDFT legacy-v1 in-band-v1 50 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,IpDFT legacy-v1 in-band-v1 50 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N4,IpDFT legacy-v1 in-band-v1 50 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,IpDFT legacy-v1 in-band-v1 50 Hz seed 2 dead_hold: updates after the loss,holds,1
+N3,IpDFT legacy-v1 in-band-v1 50 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,IpDFT legacy-v1 in-band-v1 50 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,IpDFT legacy-v1 in-band-v1 50 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N4,IpDFT legacy-v1 in-band-v1 50 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,IpDFT legacy-v1 in-band-v1 50 Hz seed 3 dead_hold: updates after the loss,holds,1
+N1,IpDFT legacy-v1 in-band-v1 60 Hz: newest,holds,no contradiction
+N1,IpDFT legacy-v1 in-band-v1 60 Hz: support,holds,no contradiction
+N1,IpDFT legacy-v1 in-band-v1 60 Hz: probe,holds,no contradiction
+N1,IpDFT legacy-v1 in-band-v1 60 Hz: nan,holds,no contradiction
+N1,IpDFT legacy-v1 in-band-v1 60 Hz: reset,holds,no contradiction
+N3,IpDFT legacy-v1 in-band-v1 60 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,IpDFT legacy-v1 in-band-v1 60 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,IpDFT legacy-v1 in-band-v1 60 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N4,IpDFT legacy-v1 in-band-v1 60 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,IpDFT legacy-v1 in-band-v1 60 Hz seed 1 dead_hold: updates after the loss,holds,1
+N3,IpDFT legacy-v1 in-band-v1 60 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,IpDFT legacy-v1 in-band-v1 60 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,IpDFT legacy-v1 in-band-v1 60 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N4,IpDFT legacy-v1 in-band-v1 60 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,IpDFT legacy-v1 in-band-v1 60 Hz seed 2 dead_hold: updates after the loss,holds,1
+N3,IpDFT legacy-v1 in-band-v1 60 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,IpDFT legacy-v1 in-band-v1 60 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,IpDFT legacy-v1 in-band-v1 60 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N4,IpDFT legacy-v1 in-band-v1 60 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,IpDFT legacy-v1 in-band-v1 60 Hz seed 3 dead_hold: updates after the loss,holds,1
+N6,IpDFT legacy-v1 in-band-v1: updates with silence,holds,0
+N6,IpDFT legacy-v1 in-band-v1: updates with constant 0.7,holds,0
+N6,IpDFT legacy-v1 in-band-v1: updates with 100 Hz tone,reported,0
+N1,IpDFT hann-v1 legacy-v1 50 Hz: newest,holds,no contradiction
+N1,IpDFT hann-v1 legacy-v1 50 Hz: support,holds,no contradiction
+N1,IpDFT hann-v1 legacy-v1 50 Hz: probe,holds,no contradiction
+N1,IpDFT hann-v1 legacy-v1 50 Hz: nan,holds,no contradiction
+N1,IpDFT hann-v1 legacy-v1 50 Hz: reset,holds,no contradiction
+N2,IpDFT hann-v1 legacy-v1 50 Hz seed 1 intact,holds,18 of 18 frames
+N3,IpDFT hann-v1 legacy-v1 50 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,IpDFT hann-v1 legacy-v1 50 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,IpDFT hann-v1 legacy-v1 50 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N5,IpDFT hann-v1 legacy-v1 50 Hz seed 1 burst_nan: mask,holds,1.0
+N4,IpDFT hann-v1 legacy-v1 50 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,IpDFT hann-v1 legacy-v1 50 Hz seed 1 dead_hold: updates after the loss,holds,1
+N4,IpDFT hann-v1 legacy-v1 50 Hz seed 1 dead_hold: mask,holds,1.0
+N2,IpDFT hann-v1 legacy-v1 50 Hz seed 2 intact,holds,18 of 18 frames
+N3,IpDFT hann-v1 legacy-v1 50 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,IpDFT hann-v1 legacy-v1 50 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,IpDFT hann-v1 legacy-v1 50 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N5,IpDFT hann-v1 legacy-v1 50 Hz seed 2 burst_nan: mask,holds,1.0
+N4,IpDFT hann-v1 legacy-v1 50 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,IpDFT hann-v1 legacy-v1 50 Hz seed 2 dead_hold: updates after the loss,holds,1
+N4,IpDFT hann-v1 legacy-v1 50 Hz seed 2 dead_hold: mask,holds,1.0
+N2,IpDFT hann-v1 legacy-v1 50 Hz seed 3 intact,holds,18 of 18 frames
+N3,IpDFT hann-v1 legacy-v1 50 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,IpDFT hann-v1 legacy-v1 50 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,IpDFT hann-v1 legacy-v1 50 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N5,IpDFT hann-v1 legacy-v1 50 Hz seed 3 burst_nan: mask,holds,1.0
+N4,IpDFT hann-v1 legacy-v1 50 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,IpDFT hann-v1 legacy-v1 50 Hz seed 3 dead_hold: updates after the loss,holds,1
+N4,IpDFT hann-v1 legacy-v1 50 Hz seed 3 dead_hold: mask,holds,1.0
+N1,IpDFT hann-v1 legacy-v1 60 Hz: newest,holds,no contradiction
+N1,IpDFT hann-v1 legacy-v1 60 Hz: support,holds,no contradiction
+N1,IpDFT hann-v1 legacy-v1 60 Hz: probe,holds,no contradiction
+N1,IpDFT hann-v1 legacy-v1 60 Hz: nan,holds,no contradiction
+N1,IpDFT hann-v1 legacy-v1 60 Hz: reset,holds,no contradiction
+N2,IpDFT hann-v1 legacy-v1 60 Hz seed 1 intact,holds,18 of 18 frames
+N3,IpDFT hann-v1 legacy-v1 60 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,IpDFT hann-v1 legacy-v1 60 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,IpDFT hann-v1 legacy-v1 60 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N5,IpDFT hann-v1 legacy-v1 60 Hz seed 1 burst_nan: mask,holds,1.0
+N4,IpDFT hann-v1 legacy-v1 60 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,IpDFT hann-v1 legacy-v1 60 Hz seed 1 dead_hold: updates after the loss,holds,1
+N4,IpDFT hann-v1 legacy-v1 60 Hz seed 1 dead_hold: mask,holds,1.0
+N2,IpDFT hann-v1 legacy-v1 60 Hz seed 2 intact,holds,18 of 18 frames
+N3,IpDFT hann-v1 legacy-v1 60 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,IpDFT hann-v1 legacy-v1 60 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,IpDFT hann-v1 legacy-v1 60 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N5,IpDFT hann-v1 legacy-v1 60 Hz seed 2 burst_nan: mask,holds,1.0
+N4,IpDFT hann-v1 legacy-v1 60 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,IpDFT hann-v1 legacy-v1 60 Hz seed 2 dead_hold: updates after the loss,holds,1
+N4,IpDFT hann-v1 legacy-v1 60 Hz seed 2 dead_hold: mask,holds,1.0
+N2,IpDFT hann-v1 legacy-v1 60 Hz seed 3 intact,holds,18 of 18 frames
+N3,IpDFT hann-v1 legacy-v1 60 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,IpDFT hann-v1 legacy-v1 60 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,IpDFT hann-v1 legacy-v1 60 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N5,IpDFT hann-v1 legacy-v1 60 Hz seed 3 burst_nan: mask,holds,1.0
+N4,IpDFT hann-v1 legacy-v1 60 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,IpDFT hann-v1 legacy-v1 60 Hz seed 3 dead_hold: updates after the loss,holds,1
+N4,IpDFT hann-v1 legacy-v1 60 Hz seed 3 dead_hold: mask,holds,1.0
+N6,IpDFT hann-v1 legacy-v1: updates with silence,holds,0
+N6,IpDFT hann-v1 legacy-v1: updates with constant 0.7,holds,0
+N6,IpDFT hann-v1 legacy-v1: updates with 100 Hz tone,reported,0
+N1,IpDFT hann-v1 in-band-v1 50 Hz: newest,holds,no contradiction
+N1,IpDFT hann-v1 in-band-v1 50 Hz: support,holds,no contradiction
+N1,IpDFT hann-v1 in-band-v1 50 Hz: probe,holds,no contradiction
+N1,IpDFT hann-v1 in-band-v1 50 Hz: nan,holds,no contradiction
+N1,IpDFT hann-v1 in-band-v1 50 Hz: reset,holds,no contradiction
+N3,IpDFT hann-v1 in-band-v1 50 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,IpDFT hann-v1 in-band-v1 50 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,IpDFT hann-v1 in-band-v1 50 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N4,IpDFT hann-v1 in-band-v1 50 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,IpDFT hann-v1 in-band-v1 50 Hz seed 1 dead_hold: updates after the loss,holds,1
+N3,IpDFT hann-v1 in-band-v1 50 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,IpDFT hann-v1 in-band-v1 50 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,IpDFT hann-v1 in-band-v1 50 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N4,IpDFT hann-v1 in-band-v1 50 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,IpDFT hann-v1 in-band-v1 50 Hz seed 2 dead_hold: updates after the loss,holds,1
+N3,IpDFT hann-v1 in-band-v1 50 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,IpDFT hann-v1 in-band-v1 50 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,IpDFT hann-v1 in-band-v1 50 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N4,IpDFT hann-v1 in-band-v1 50 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,IpDFT hann-v1 in-band-v1 50 Hz seed 3 dead_hold: updates after the loss,holds,1
+N1,IpDFT hann-v1 in-band-v1 60 Hz: newest,holds,no contradiction
+N1,IpDFT hann-v1 in-band-v1 60 Hz: support,holds,no contradiction
+N1,IpDFT hann-v1 in-band-v1 60 Hz: probe,holds,no contradiction
+N1,IpDFT hann-v1 in-band-v1 60 Hz: nan,holds,no contradiction
+N1,IpDFT hann-v1 in-band-v1 60 Hz: reset,holds,no contradiction
+N3,IpDFT hann-v1 in-band-v1 60 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,IpDFT hann-v1 in-band-v1 60 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,IpDFT hann-v1 in-band-v1 60 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N4,IpDFT hann-v1 in-band-v1 60 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,IpDFT hann-v1 in-band-v1 60 Hz seed 1 dead_hold: updates after the loss,holds,1
+N3,IpDFT hann-v1 in-band-v1 60 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,IpDFT hann-v1 in-band-v1 60 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,IpDFT hann-v1 in-band-v1 60 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N4,IpDFT hann-v1 in-band-v1 60 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,IpDFT hann-v1 in-band-v1 60 Hz seed 2 dead_hold: updates after the loss,holds,1
+N3,IpDFT hann-v1 in-band-v1 60 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,IpDFT hann-v1 in-band-v1 60 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,IpDFT hann-v1 in-band-v1 60 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N4,IpDFT hann-v1 in-band-v1 60 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,IpDFT hann-v1 in-band-v1 60 Hz seed 3 dead_hold: updates after the loss,holds,1
+N6,IpDFT hann-v1 in-band-v1: updates with silence,holds,0
+N6,IpDFT hann-v1 in-band-v1: updates with constant 0.7,holds,0
+N6,IpDFT hann-v1 in-band-v1: updates with 100 Hz tone,reported,0
+N1,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz: newest,holds,no contradiction
+N1,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz: support,holds,no contradiction
+N1,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz: probe,holds,no contradiction
+N1,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz: nan,holds,no contradiction
+N1,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz: reset,holds,no contradiction
+N2,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz seed 1 intact,holds,38 of 38 frames
+N3,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz seed 1 dead_hold: updates after the loss,holds,1
+N2,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz seed 2 intact,holds,38 of 38 frames
+N3,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz seed 2 dead_hold: updates after the loss,holds,1
+N2,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz seed 3 intact,holds,38 of 38 frames
+N3,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,FFTPeak parabolic-magnitude-v1 legacy-v1 50 Hz seed 3 dead_hold: updates after the loss,holds,1
+N1,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz: newest,holds,no contradiction
+N1,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz: support,holds,no contradiction
+N1,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz: probe,holds,no contradiction
+N1,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz: nan,holds,no contradiction
+N1,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz: reset,holds,no contradiction
+N2,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz seed 1 intact,holds,38 of 38 frames
+N3,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz seed 1 dead_hold: updates after the loss,holds,1
+N2,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz seed 2 intact,holds,38 of 38 frames
+N3,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz seed 2 dead_hold: updates after the loss,holds,1
+N2,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz seed 3 intact,holds,38 of 38 frames
+N3,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,FFTPeak parabolic-magnitude-v1 legacy-v1 60 Hz seed 3 dead_hold: updates after the loss,holds,1
+N6,FFTPeak parabolic-magnitude-v1 legacy-v1: updates with silence,holds,0
+N6,FFTPeak parabolic-magnitude-v1 legacy-v1: updates with constant 0.7,holds,0
+N6,FFTPeak parabolic-magnitude-v1 legacy-v1: updates with 100 Hz tone,reported,0
+N1,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz: newest,holds,no contradiction
+N1,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz: support,holds,no contradiction
+N1,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz: probe,holds,no contradiction
+N1,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz: nan,holds,no contradiction
+N1,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz: reset,holds,no contradiction
+N3,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz seed 1 dead_hold: updates after the loss,holds,1
+N3,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz seed 2 dead_hold: updates after the loss,holds,1
+N3,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,FFTPeak parabolic-magnitude-v1 in-band-v1 50 Hz seed 3 dead_hold: updates after the loss,holds,1
+N1,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz: newest,holds,no contradiction
+N1,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz: support,holds,no contradiction
+N1,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz: probe,holds,no contradiction
+N1,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz: nan,holds,no contradiction
+N1,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz: reset,holds,no contradiction
+N3,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz seed 1 dead_hold: updates after the loss,holds,1
+N3,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz seed 2 dead_hold: updates after the loss,holds,1
+N3,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,FFTPeak parabolic-magnitude-v1 in-band-v1 60 Hz seed 3 dead_hold: updates after the loss,holds,1
+N6,FFTPeak parabolic-magnitude-v1 in-band-v1: updates with silence,holds,0
+N6,FFTPeak parabolic-magnitude-v1 in-band-v1: updates with constant 0.7,holds,0
+N6,FFTPeak parabolic-magnitude-v1 in-band-v1: updates with 100 Hz tone,reported,0
+N1,FFTPeak hann-three-point-v1 legacy-v1 50 Hz: newest,holds,no contradiction
+N1,FFTPeak hann-three-point-v1 legacy-v1 50 Hz: support,holds,no contradiction
+N1,FFTPeak hann-three-point-v1 legacy-v1 50 Hz: probe,holds,no contradiction
+N1,FFTPeak hann-three-point-v1 legacy-v1 50 Hz: nan,holds,no contradiction
+N1,FFTPeak hann-three-point-v1 legacy-v1 50 Hz: reset,holds,no contradiction
+N2,FFTPeak hann-three-point-v1 legacy-v1 50 Hz seed 1 intact,holds,38 of 38 frames
+N3,FFTPeak hann-three-point-v1 legacy-v1 50 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,FFTPeak hann-three-point-v1 legacy-v1 50 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,FFTPeak hann-three-point-v1 legacy-v1 50 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak hann-three-point-v1 legacy-v1 50 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,FFTPeak hann-three-point-v1 legacy-v1 50 Hz seed 1 dead_hold: updates after the loss,holds,1
+N2,FFTPeak hann-three-point-v1 legacy-v1 50 Hz seed 2 intact,holds,38 of 38 frames
+N3,FFTPeak hann-three-point-v1 legacy-v1 50 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,FFTPeak hann-three-point-v1 legacy-v1 50 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,FFTPeak hann-three-point-v1 legacy-v1 50 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak hann-three-point-v1 legacy-v1 50 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,FFTPeak hann-three-point-v1 legacy-v1 50 Hz seed 2 dead_hold: updates after the loss,holds,1
+N2,FFTPeak hann-three-point-v1 legacy-v1 50 Hz seed 3 intact,holds,38 of 38 frames
+N3,FFTPeak hann-three-point-v1 legacy-v1 50 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,FFTPeak hann-three-point-v1 legacy-v1 50 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,FFTPeak hann-three-point-v1 legacy-v1 50 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak hann-three-point-v1 legacy-v1 50 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,FFTPeak hann-three-point-v1 legacy-v1 50 Hz seed 3 dead_hold: updates after the loss,holds,1
+N1,FFTPeak hann-three-point-v1 legacy-v1 60 Hz: newest,holds,no contradiction
+N1,FFTPeak hann-three-point-v1 legacy-v1 60 Hz: support,holds,no contradiction
+N1,FFTPeak hann-three-point-v1 legacy-v1 60 Hz: probe,holds,no contradiction
+N1,FFTPeak hann-three-point-v1 legacy-v1 60 Hz: nan,holds,no contradiction
+N1,FFTPeak hann-three-point-v1 legacy-v1 60 Hz: reset,holds,no contradiction
+N2,FFTPeak hann-three-point-v1 legacy-v1 60 Hz seed 1 intact,holds,38 of 38 frames
+N3,FFTPeak hann-three-point-v1 legacy-v1 60 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,FFTPeak hann-three-point-v1 legacy-v1 60 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,FFTPeak hann-three-point-v1 legacy-v1 60 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak hann-three-point-v1 legacy-v1 60 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,FFTPeak hann-three-point-v1 legacy-v1 60 Hz seed 1 dead_hold: updates after the loss,holds,1
+N2,FFTPeak hann-three-point-v1 legacy-v1 60 Hz seed 2 intact,holds,38 of 38 frames
+N3,FFTPeak hann-three-point-v1 legacy-v1 60 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,FFTPeak hann-three-point-v1 legacy-v1 60 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,FFTPeak hann-three-point-v1 legacy-v1 60 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak hann-three-point-v1 legacy-v1 60 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,FFTPeak hann-three-point-v1 legacy-v1 60 Hz seed 2 dead_hold: updates after the loss,holds,1
+N2,FFTPeak hann-three-point-v1 legacy-v1 60 Hz seed 3 intact,holds,38 of 38 frames
+N3,FFTPeak hann-three-point-v1 legacy-v1 60 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,FFTPeak hann-three-point-v1 legacy-v1 60 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,FFTPeak hann-three-point-v1 legacy-v1 60 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak hann-three-point-v1 legacy-v1 60 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,FFTPeak hann-three-point-v1 legacy-v1 60 Hz seed 3 dead_hold: updates after the loss,holds,1
+N6,FFTPeak hann-three-point-v1 legacy-v1: updates with silence,holds,0
+N6,FFTPeak hann-three-point-v1 legacy-v1: updates with constant 0.7,holds,0
+N6,FFTPeak hann-three-point-v1 legacy-v1: updates with 100 Hz tone,reported,0
+N1,FFTPeak hann-three-point-v1 in-band-v1 50 Hz: newest,holds,no contradiction
+N1,FFTPeak hann-three-point-v1 in-band-v1 50 Hz: support,holds,no contradiction
+N1,FFTPeak hann-three-point-v1 in-band-v1 50 Hz: probe,holds,no contradiction
+N1,FFTPeak hann-three-point-v1 in-band-v1 50 Hz: nan,holds,no contradiction
+N1,FFTPeak hann-three-point-v1 in-band-v1 50 Hz: reset,holds,no contradiction
+N3,FFTPeak hann-three-point-v1 in-band-v1 50 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,FFTPeak hann-three-point-v1 in-band-v1 50 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,FFTPeak hann-three-point-v1 in-band-v1 50 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak hann-three-point-v1 in-band-v1 50 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,FFTPeak hann-three-point-v1 in-band-v1 50 Hz seed 1 dead_hold: updates after the loss,holds,1
+N3,FFTPeak hann-three-point-v1 in-band-v1 50 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,FFTPeak hann-three-point-v1 in-band-v1 50 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,FFTPeak hann-three-point-v1 in-band-v1 50 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak hann-three-point-v1 in-band-v1 50 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,FFTPeak hann-three-point-v1 in-band-v1 50 Hz seed 2 dead_hold: updates after the loss,holds,1
+N3,FFTPeak hann-three-point-v1 in-band-v1 50 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,FFTPeak hann-three-point-v1 in-band-v1 50 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,FFTPeak hann-three-point-v1 in-band-v1 50 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak hann-three-point-v1 in-band-v1 50 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,FFTPeak hann-three-point-v1 in-band-v1 50 Hz seed 3 dead_hold: updates after the loss,holds,1
+N1,FFTPeak hann-three-point-v1 in-band-v1 60 Hz: newest,holds,no contradiction
+N1,FFTPeak hann-three-point-v1 in-band-v1 60 Hz: support,holds,no contradiction
+N1,FFTPeak hann-three-point-v1 in-band-v1 60 Hz: probe,holds,no contradiction
+N1,FFTPeak hann-three-point-v1 in-band-v1 60 Hz: nan,holds,no contradiction
+N1,FFTPeak hann-three-point-v1 in-band-v1 60 Hz: reset,holds,no contradiction
+N3,FFTPeak hann-three-point-v1 in-band-v1 60 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,FFTPeak hann-three-point-v1 in-band-v1 60 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,FFTPeak hann-three-point-v1 in-band-v1 60 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak hann-three-point-v1 in-band-v1 60 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,FFTPeak hann-three-point-v1 in-band-v1 60 Hz seed 1 dead_hold: updates after the loss,holds,1
+N3,FFTPeak hann-three-point-v1 in-band-v1 60 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,FFTPeak hann-three-point-v1 in-band-v1 60 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,FFTPeak hann-three-point-v1 in-band-v1 60 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak hann-three-point-v1 in-band-v1 60 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,FFTPeak hann-three-point-v1 in-band-v1 60 Hz seed 2 dead_hold: updates after the loss,holds,1
+N3,FFTPeak hann-three-point-v1 in-band-v1 60 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,FFTPeak hann-three-point-v1 in-band-v1 60 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,FFTPeak hann-three-point-v1 in-band-v1 60 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak hann-three-point-v1 in-band-v1 60 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,FFTPeak hann-three-point-v1 in-band-v1 60 Hz seed 3 dead_hold: updates after the loss,holds,1
+N6,FFTPeak hann-three-point-v1 in-band-v1: updates with silence,holds,0
+N6,FFTPeak hann-three-point-v1 in-band-v1: updates with constant 0.7,holds,0
+N6,FFTPeak hann-three-point-v1 in-band-v1: updates with 100 Hz tone,reported,0
+N1,WLS periodogram-v1 legacy-v1 50 Hz: newest,holds,no contradiction
+N1,WLS periodogram-v1 legacy-v1 50 Hz: support,holds,no contradiction
+N1,WLS periodogram-v1 legacy-v1 50 Hz: probe,holds,no contradiction
+N1,WLS periodogram-v1 legacy-v1 50 Hz: nan,holds,no contradiction
+N1,WLS periodogram-v1 legacy-v1 50 Hz: reset,holds,no contradiction
+N2,WLS periodogram-v1 legacy-v1 50 Hz seed 1 intact,holds,38 of 38 frames
+N3,WLS periodogram-v1 legacy-v1 50 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,WLS periodogram-v1 legacy-v1 50 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,WLS periodogram-v1 legacy-v1 50 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N5,WLS periodogram-v1 legacy-v1 50 Hz seed 1 burst_nan: mask,holds,1.0
+N4,WLS periodogram-v1 legacy-v1 50 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,WLS periodogram-v1 legacy-v1 50 Hz seed 1 dead_hold: updates after the loss,holds,1
+N4,WLS periodogram-v1 legacy-v1 50 Hz seed 1 dead_hold: mask,holds,1.0
+N2,WLS periodogram-v1 legacy-v1 50 Hz seed 2 intact,holds,38 of 38 frames
+N3,WLS periodogram-v1 legacy-v1 50 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,WLS periodogram-v1 legacy-v1 50 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,WLS periodogram-v1 legacy-v1 50 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N5,WLS periodogram-v1 legacy-v1 50 Hz seed 2 burst_nan: mask,holds,1.0
+N4,WLS periodogram-v1 legacy-v1 50 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,WLS periodogram-v1 legacy-v1 50 Hz seed 2 dead_hold: updates after the loss,holds,1
+N4,WLS periodogram-v1 legacy-v1 50 Hz seed 2 dead_hold: mask,holds,1.0
+N2,WLS periodogram-v1 legacy-v1 50 Hz seed 3 intact,holds,38 of 38 frames
+N3,WLS periodogram-v1 legacy-v1 50 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,WLS periodogram-v1 legacy-v1 50 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,WLS periodogram-v1 legacy-v1 50 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N5,WLS periodogram-v1 legacy-v1 50 Hz seed 3 burst_nan: mask,holds,1.0
+N4,WLS periodogram-v1 legacy-v1 50 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,WLS periodogram-v1 legacy-v1 50 Hz seed 3 dead_hold: updates after the loss,holds,1
+N4,WLS periodogram-v1 legacy-v1 50 Hz seed 3 dead_hold: mask,holds,1.0
+N1,WLS periodogram-v1 legacy-v1 60 Hz: newest,holds,no contradiction
+N1,WLS periodogram-v1 legacy-v1 60 Hz: support,holds,no contradiction
+N1,WLS periodogram-v1 legacy-v1 60 Hz: probe,holds,no contradiction
+N1,WLS periodogram-v1 legacy-v1 60 Hz: nan,holds,no contradiction
+N1,WLS periodogram-v1 legacy-v1 60 Hz: reset,holds,no contradiction
+N2,WLS periodogram-v1 legacy-v1 60 Hz seed 1 intact,holds,38 of 38 frames
+N3,WLS periodogram-v1 legacy-v1 60 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,WLS periodogram-v1 legacy-v1 60 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,WLS periodogram-v1 legacy-v1 60 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N5,WLS periodogram-v1 legacy-v1 60 Hz seed 1 burst_nan: mask,holds,1.0
+N4,WLS periodogram-v1 legacy-v1 60 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,WLS periodogram-v1 legacy-v1 60 Hz seed 1 dead_hold: updates after the loss,holds,1
+N4,WLS periodogram-v1 legacy-v1 60 Hz seed 1 dead_hold: mask,holds,1.0
+N2,WLS periodogram-v1 legacy-v1 60 Hz seed 2 intact,holds,38 of 38 frames
+N3,WLS periodogram-v1 legacy-v1 60 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,WLS periodogram-v1 legacy-v1 60 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,WLS periodogram-v1 legacy-v1 60 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N5,WLS periodogram-v1 legacy-v1 60 Hz seed 2 burst_nan: mask,holds,1.0
+N4,WLS periodogram-v1 legacy-v1 60 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,WLS periodogram-v1 legacy-v1 60 Hz seed 2 dead_hold: updates after the loss,holds,1
+N4,WLS periodogram-v1 legacy-v1 60 Hz seed 2 dead_hold: mask,holds,1.0
+N2,WLS periodogram-v1 legacy-v1 60 Hz seed 3 intact,holds,38 of 38 frames
+N3,WLS periodogram-v1 legacy-v1 60 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,WLS periodogram-v1 legacy-v1 60 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,WLS periodogram-v1 legacy-v1 60 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N5,WLS periodogram-v1 legacy-v1 60 Hz seed 3 burst_nan: mask,holds,1.0
+N4,WLS periodogram-v1 legacy-v1 60 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,WLS periodogram-v1 legacy-v1 60 Hz seed 3 dead_hold: updates after the loss,holds,1
+N4,WLS periodogram-v1 legacy-v1 60 Hz seed 3 dead_hold: mask,holds,1.0
+N6,WLS periodogram-v1 legacy-v1: updates with silence,holds,0
+N6,WLS periodogram-v1 legacy-v1: updates with constant 0.7,holds,0
+N6,WLS periodogram-v1 legacy-v1: updates with 100 Hz tone,failed,14
+N1,WLS periodogram-v1 in-band-v1 50 Hz: newest,holds,no contradiction
+N1,WLS periodogram-v1 in-band-v1 50 Hz: support,holds,no contradiction
+N1,WLS periodogram-v1 in-band-v1 50 Hz: probe,holds,no contradiction
+N1,WLS periodogram-v1 in-band-v1 50 Hz: nan,holds,no contradiction
+N1,WLS periodogram-v1 in-band-v1 50 Hz: reset,holds,no contradiction
+N3,WLS periodogram-v1 in-band-v1 50 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,WLS periodogram-v1 in-band-v1 50 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,WLS periodogram-v1 in-band-v1 50 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N4,WLS periodogram-v1 in-band-v1 50 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,WLS periodogram-v1 in-band-v1 50 Hz seed 1 dead_hold: updates after the loss,holds,1
+N3,WLS periodogram-v1 in-band-v1 50 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,WLS periodogram-v1 in-band-v1 50 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,WLS periodogram-v1 in-band-v1 50 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N4,WLS periodogram-v1 in-band-v1 50 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,WLS periodogram-v1 in-band-v1 50 Hz seed 2 dead_hold: updates after the loss,holds,1
+N3,WLS periodogram-v1 in-band-v1 50 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,WLS periodogram-v1 in-band-v1 50 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,WLS periodogram-v1 in-band-v1 50 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N4,WLS periodogram-v1 in-band-v1 50 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,WLS periodogram-v1 in-band-v1 50 Hz seed 3 dead_hold: updates after the loss,holds,1
+N1,WLS periodogram-v1 in-band-v1 60 Hz: newest,holds,no contradiction
+N1,WLS periodogram-v1 in-band-v1 60 Hz: support,holds,no contradiction
+N1,WLS periodogram-v1 in-band-v1 60 Hz: probe,holds,no contradiction
+N1,WLS periodogram-v1 in-band-v1 60 Hz: nan,holds,no contradiction
+N1,WLS periodogram-v1 in-band-v1 60 Hz: reset,holds,no contradiction
+N3,WLS periodogram-v1 in-band-v1 60 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,WLS periodogram-v1 in-band-v1 60 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,WLS periodogram-v1 in-band-v1 60 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N4,WLS periodogram-v1 in-band-v1 60 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,WLS periodogram-v1 in-band-v1 60 Hz seed 1 dead_hold: updates after the loss,holds,1
+N3,WLS periodogram-v1 in-band-v1 60 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,WLS periodogram-v1 in-band-v1 60 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,WLS periodogram-v1 in-band-v1 60 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N4,WLS periodogram-v1 in-band-v1 60 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,WLS periodogram-v1 in-band-v1 60 Hz seed 2 dead_hold: updates after the loss,holds,1
+N3,WLS periodogram-v1 in-band-v1 60 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,WLS periodogram-v1 in-band-v1 60 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,WLS periodogram-v1 in-band-v1 60 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N4,WLS periodogram-v1 in-band-v1 60 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,WLS periodogram-v1 in-band-v1 60 Hz seed 3 dead_hold: updates after the loss,holds,1
+N6,WLS periodogram-v1 in-band-v1: updates with silence,holds,0
+N6,WLS periodogram-v1 in-band-v1: updates with constant 0.7,holds,0
+N6,WLS periodogram-v1 in-band-v1: updates with 100 Hz tone,failed,14
+N1,WLS real-ls-v1 legacy-v1 50 Hz: newest,holds,no contradiction
+N1,WLS real-ls-v1 legacy-v1 50 Hz: support,holds,no contradiction
+N1,WLS real-ls-v1 legacy-v1 50 Hz: probe,holds,no contradiction
+N1,WLS real-ls-v1 legacy-v1 50 Hz: nan,holds,no contradiction
+N1,WLS real-ls-v1 legacy-v1 50 Hz: reset,holds,no contradiction
+N2,WLS real-ls-v1 legacy-v1 50 Hz seed 1 intact,holds,38 of 38 frames
+N3,WLS real-ls-v1 legacy-v1 50 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,WLS real-ls-v1 legacy-v1 50 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,WLS real-ls-v1 legacy-v1 50 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N5,WLS real-ls-v1 legacy-v1 50 Hz seed 1 burst_nan: mask,holds,1.0
+N4,WLS real-ls-v1 legacy-v1 50 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,WLS real-ls-v1 legacy-v1 50 Hz seed 1 dead_hold: updates after the loss,holds,1
+N4,WLS real-ls-v1 legacy-v1 50 Hz seed 1 dead_hold: mask,holds,1.0
+N2,WLS real-ls-v1 legacy-v1 50 Hz seed 2 intact,holds,38 of 38 frames
+N3,WLS real-ls-v1 legacy-v1 50 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,WLS real-ls-v1 legacy-v1 50 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,WLS real-ls-v1 legacy-v1 50 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N5,WLS real-ls-v1 legacy-v1 50 Hz seed 2 burst_nan: mask,holds,1.0
+N4,WLS real-ls-v1 legacy-v1 50 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,WLS real-ls-v1 legacy-v1 50 Hz seed 2 dead_hold: updates after the loss,holds,1
+N4,WLS real-ls-v1 legacy-v1 50 Hz seed 2 dead_hold: mask,holds,1.0
+N2,WLS real-ls-v1 legacy-v1 50 Hz seed 3 intact,holds,38 of 38 frames
+N3,WLS real-ls-v1 legacy-v1 50 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,WLS real-ls-v1 legacy-v1 50 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,WLS real-ls-v1 legacy-v1 50 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N5,WLS real-ls-v1 legacy-v1 50 Hz seed 3 burst_nan: mask,holds,1.0
+N4,WLS real-ls-v1 legacy-v1 50 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,WLS real-ls-v1 legacy-v1 50 Hz seed 3 dead_hold: updates after the loss,holds,1
+N4,WLS real-ls-v1 legacy-v1 50 Hz seed 3 dead_hold: mask,holds,1.0
+N1,WLS real-ls-v1 legacy-v1 60 Hz: newest,holds,no contradiction
+N1,WLS real-ls-v1 legacy-v1 60 Hz: support,holds,no contradiction
+N1,WLS real-ls-v1 legacy-v1 60 Hz: probe,holds,no contradiction
+N1,WLS real-ls-v1 legacy-v1 60 Hz: nan,holds,no contradiction
+N1,WLS real-ls-v1 legacy-v1 60 Hz: reset,holds,no contradiction
+N2,WLS real-ls-v1 legacy-v1 60 Hz seed 1 intact,holds,38 of 38 frames
+N3,WLS real-ls-v1 legacy-v1 60 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,WLS real-ls-v1 legacy-v1 60 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,WLS real-ls-v1 legacy-v1 60 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N5,WLS real-ls-v1 legacy-v1 60 Hz seed 1 burst_nan: mask,holds,1.0
+N4,WLS real-ls-v1 legacy-v1 60 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,WLS real-ls-v1 legacy-v1 60 Hz seed 1 dead_hold: updates after the loss,holds,1
+N4,WLS real-ls-v1 legacy-v1 60 Hz seed 1 dead_hold: mask,holds,1.0
+N2,WLS real-ls-v1 legacy-v1 60 Hz seed 2 intact,holds,38 of 38 frames
+N3,WLS real-ls-v1 legacy-v1 60 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,WLS real-ls-v1 legacy-v1 60 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,WLS real-ls-v1 legacy-v1 60 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N5,WLS real-ls-v1 legacy-v1 60 Hz seed 2 burst_nan: mask,holds,1.0
+N4,WLS real-ls-v1 legacy-v1 60 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,WLS real-ls-v1 legacy-v1 60 Hz seed 2 dead_hold: updates after the loss,holds,1
+N4,WLS real-ls-v1 legacy-v1 60 Hz seed 2 dead_hold: mask,holds,1.0
+N2,WLS real-ls-v1 legacy-v1 60 Hz seed 3 intact,holds,38 of 38 frames
+N3,WLS real-ls-v1 legacy-v1 60 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,WLS real-ls-v1 legacy-v1 60 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,WLS real-ls-v1 legacy-v1 60 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N5,WLS real-ls-v1 legacy-v1 60 Hz seed 3 burst_nan: mask,holds,1.0
+N4,WLS real-ls-v1 legacy-v1 60 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,WLS real-ls-v1 legacy-v1 60 Hz seed 3 dead_hold: updates after the loss,holds,1
+N4,WLS real-ls-v1 legacy-v1 60 Hz seed 3 dead_hold: mask,holds,1.0
+N6,WLS real-ls-v1 legacy-v1: updates with silence,holds,0
+N6,WLS real-ls-v1 legacy-v1: updates with constant 0.7,holds,0
+N6,WLS real-ls-v1 legacy-v1: updates with 100 Hz tone,failed,14
+N1,WLS real-ls-v1 in-band-v1 50 Hz: newest,holds,no contradiction
+N1,WLS real-ls-v1 in-band-v1 50 Hz: support,holds,no contradiction
+N1,WLS real-ls-v1 in-band-v1 50 Hz: probe,holds,no contradiction
+N1,WLS real-ls-v1 in-band-v1 50 Hz: nan,holds,no contradiction
+N1,WLS real-ls-v1 in-band-v1 50 Hz: reset,holds,no contradiction
+N3,WLS real-ls-v1 in-band-v1 50 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,WLS real-ls-v1 in-band-v1 50 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,WLS real-ls-v1 in-band-v1 50 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N4,WLS real-ls-v1 in-band-v1 50 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,WLS real-ls-v1 in-band-v1 50 Hz seed 1 dead_hold: updates after the loss,holds,1
+N3,WLS real-ls-v1 in-band-v1 50 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,WLS real-ls-v1 in-band-v1 50 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,WLS real-ls-v1 in-band-v1 50 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N4,WLS real-ls-v1 in-band-v1 50 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,WLS real-ls-v1 in-band-v1 50 Hz seed 2 dead_hold: updates after the loss,holds,1
+N3,WLS real-ls-v1 in-band-v1 50 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,WLS real-ls-v1 in-band-v1 50 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,WLS real-ls-v1 in-band-v1 50 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N4,WLS real-ls-v1 in-band-v1 50 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,WLS real-ls-v1 in-band-v1 50 Hz seed 3 dead_hold: updates after the loss,holds,1
+N1,WLS real-ls-v1 in-band-v1 60 Hz: newest,holds,no contradiction
+N1,WLS real-ls-v1 in-band-v1 60 Hz: support,holds,no contradiction
+N1,WLS real-ls-v1 in-band-v1 60 Hz: probe,holds,no contradiction
+N1,WLS real-ls-v1 in-band-v1 60 Hz: nan,holds,no contradiction
+N1,WLS real-ls-v1 in-band-v1 60 Hz: reset,holds,no contradiction
+N3,WLS real-ls-v1 in-band-v1 60 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,WLS real-ls-v1 in-band-v1 60 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,WLS real-ls-v1 in-band-v1 60 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N4,WLS real-ls-v1 in-band-v1 60 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,WLS real-ls-v1 in-band-v1 60 Hz seed 1 dead_hold: updates after the loss,holds,1
+N3,WLS real-ls-v1 in-band-v1 60 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,WLS real-ls-v1 in-band-v1 60 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,WLS real-ls-v1 in-band-v1 60 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N4,WLS real-ls-v1 in-band-v1 60 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,WLS real-ls-v1 in-band-v1 60 Hz seed 2 dead_hold: updates after the loss,holds,1
+N3,WLS real-ls-v1 in-band-v1 60 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,WLS real-ls-v1 in-band-v1 60 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,WLS real-ls-v1 in-band-v1 60 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N4,WLS real-ls-v1 in-band-v1 60 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,WLS real-ls-v1 in-band-v1 60 Hz seed 3 dead_hold: updates after the loss,holds,1
+N6,WLS real-ls-v1 in-band-v1: updates with silence,holds,0
+N6,WLS real-ls-v1 in-band-v1: updates with constant 0.7,holds,0
+N6,WLS real-ls-v1 in-band-v1: updates with 100 Hz tone,failed,14
+N1,IpDFT 512 50 Hz: newest,holds,no contradiction
+N1,IpDFT 512 50 Hz: support,holds,no contradiction
+N1,IpDFT 512 50 Hz: probe,holds,no contradiction
+N1,IpDFT 512 50 Hz: nan,holds,no contradiction
+N1,IpDFT 512 50 Hz: reset,holds,no contradiction
+N2,IpDFT 512 50 Hz seed 1 intact,holds,38 of 38 frames
+N3,IpDFT 512 50 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,IpDFT 512 50 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,IpDFT 512 50 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N5,IpDFT 512 50 Hz seed 1 burst_nan: mask,holds,1.0
+N4,IpDFT 512 50 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,IpDFT 512 50 Hz seed 1 dead_hold: updates after the loss,holds,1
+N4,IpDFT 512 50 Hz seed 1 dead_hold: mask,holds,1.0
+N2,IpDFT 512 50 Hz seed 2 intact,holds,38 of 38 frames
+N3,IpDFT 512 50 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,IpDFT 512 50 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,IpDFT 512 50 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N5,IpDFT 512 50 Hz seed 2 burst_nan: mask,holds,1.0
+N4,IpDFT 512 50 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,IpDFT 512 50 Hz seed 2 dead_hold: updates after the loss,holds,1
+N4,IpDFT 512 50 Hz seed 2 dead_hold: mask,holds,1.0
+N2,IpDFT 512 50 Hz seed 3 intact,holds,38 of 38 frames
+N3,IpDFT 512 50 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,IpDFT 512 50 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,IpDFT 512 50 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N5,IpDFT 512 50 Hz seed 3 burst_nan: mask,holds,1.0
+N4,IpDFT 512 50 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,IpDFT 512 50 Hz seed 3 dead_hold: updates after the loss,holds,1
+N4,IpDFT 512 50 Hz seed 3 dead_hold: mask,holds,1.0
+N1,IpDFT 512 60 Hz: newest,holds,no contradiction
+N1,IpDFT 512 60 Hz: support,holds,no contradiction
+N1,IpDFT 512 60 Hz: probe,holds,no contradiction
+N1,IpDFT 512 60 Hz: nan,holds,no contradiction
+N1,IpDFT 512 60 Hz: reset,holds,no contradiction
+N2,IpDFT 512 60 Hz seed 1 intact,holds,38 of 38 frames
+N3,IpDFT 512 60 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,IpDFT 512 60 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,IpDFT 512 60 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N5,IpDFT 512 60 Hz seed 1 burst_nan: mask,holds,1.0
+N4,IpDFT 512 60 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,IpDFT 512 60 Hz seed 1 dead_hold: updates after the loss,holds,1
+N4,IpDFT 512 60 Hz seed 1 dead_hold: mask,holds,1.0
+N2,IpDFT 512 60 Hz seed 2 intact,holds,38 of 38 frames
+N3,IpDFT 512 60 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,IpDFT 512 60 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,IpDFT 512 60 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N5,IpDFT 512 60 Hz seed 2 burst_nan: mask,holds,1.0
+N4,IpDFT 512 60 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,IpDFT 512 60 Hz seed 2 dead_hold: updates after the loss,holds,1
+N4,IpDFT 512 60 Hz seed 2 dead_hold: mask,holds,1.0
+N2,IpDFT 512 60 Hz seed 3 intact,holds,38 of 38 frames
+N3,IpDFT 512 60 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,IpDFT 512 60 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,IpDFT 512 60 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N5,IpDFT 512 60 Hz seed 3 burst_nan: mask,holds,1.0
+N4,IpDFT 512 60 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,IpDFT 512 60 Hz seed 3 dead_hold: updates after the loss,holds,1
+N4,IpDFT 512 60 Hz seed 3 dead_hold: mask,holds,1.0
+N6,IpDFT 512: updates with silence,holds,0
+N6,IpDFT 512: updates with constant 0.7,holds,0
+N6,IpDFT 512: updates with 100 Hz tone,reported,0
+N1,FFTPeak 1024 50 Hz: newest,holds,no contradiction
+N1,FFTPeak 1024 50 Hz: support,holds,no contradiction
+N1,FFTPeak 1024 50 Hz: probe,holds,no contradiction
+N1,FFTPeak 1024 50 Hz: nan,holds,no contradiction
+N1,FFTPeak 1024 50 Hz: reset,holds,no contradiction
+N2,FFTPeak 1024 50 Hz seed 1 intact,holds,18 of 18 frames
+N3,FFTPeak 1024 50 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,FFTPeak 1024 50 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,FFTPeak 1024 50 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak 1024 50 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,FFTPeak 1024 50 Hz seed 1 dead_hold: updates after the loss,holds,1
+N2,FFTPeak 1024 50 Hz seed 2 intact,holds,18 of 18 frames
+N3,FFTPeak 1024 50 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,FFTPeak 1024 50 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,FFTPeak 1024 50 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak 1024 50 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,FFTPeak 1024 50 Hz seed 2 dead_hold: updates after the loss,holds,1
+N2,FFTPeak 1024 50 Hz seed 3 intact,holds,18 of 18 frames
+N3,FFTPeak 1024 50 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,FFTPeak 1024 50 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,FFTPeak 1024 50 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak 1024 50 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,FFTPeak 1024 50 Hz seed 3 dead_hold: updates after the loss,holds,1
+N1,FFTPeak 1024 60 Hz: newest,holds,no contradiction
+N1,FFTPeak 1024 60 Hz: support,holds,no contradiction
+N1,FFTPeak 1024 60 Hz: probe,holds,no contradiction
+N1,FFTPeak 1024 60 Hz: nan,holds,no contradiction
+N1,FFTPeak 1024 60 Hz: reset,holds,no contradiction
+N2,FFTPeak 1024 60 Hz seed 1 intact,holds,18 of 18 frames
+N3,FFTPeak 1024 60 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,FFTPeak 1024 60 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,FFTPeak 1024 60 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak 1024 60 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,FFTPeak 1024 60 Hz seed 1 dead_hold: updates after the loss,holds,1
+N2,FFTPeak 1024 60 Hz seed 2 intact,holds,18 of 18 frames
+N3,FFTPeak 1024 60 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,FFTPeak 1024 60 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,FFTPeak 1024 60 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak 1024 60 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,FFTPeak 1024 60 Hz seed 2 dead_hold: updates after the loss,holds,1
+N2,FFTPeak 1024 60 Hz seed 3 intact,holds,18 of 18 frames
+N3,FFTPeak 1024 60 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,FFTPeak 1024 60 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,FFTPeak 1024 60 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N4,FFTPeak 1024 60 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,FFTPeak 1024 60 Hz seed 3 dead_hold: updates after the loss,holds,1
+N6,FFTPeak 1024: updates with silence,holds,0
+N6,FFTPeak 1024: updates with constant 0.7,holds,0
+N6,FFTPeak 1024: updates with 100 Hz tone,reported,6
+N1,WLS 512 64 50 Hz: newest,holds,no contradiction
+N1,WLS 512 64 50 Hz: support,holds,no contradiction
+N1,WLS 512 64 50 Hz: probe,holds,no contradiction
+N1,WLS 512 64 50 Hz: nan,holds,no contradiction
+N1,WLS 512 64 50 Hz: reset,holds,no contradiction
+N2,WLS 512 64 50 Hz seed 1 intact,holds,149 of 149 frames
+N3,WLS 512 64 50 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,WLS 512 64 50 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,WLS 512 64 50 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N5,WLS 512 64 50 Hz seed 1 burst_nan: mask,holds,1.0
+N4,WLS 512 64 50 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,WLS 512 64 50 Hz seed 1 dead_hold: updates after the loss,holds,1
+N4,WLS 512 64 50 Hz seed 1 dead_hold: mask,holds,1.0
+N2,WLS 512 64 50 Hz seed 2 intact,holds,149 of 149 frames
+N3,WLS 512 64 50 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,WLS 512 64 50 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,WLS 512 64 50 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N5,WLS 512 64 50 Hz seed 2 burst_nan: mask,holds,1.0
+N4,WLS 512 64 50 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,WLS 512 64 50 Hz seed 2 dead_hold: updates after the loss,holds,1
+N4,WLS 512 64 50 Hz seed 2 dead_hold: mask,holds,1.0
+N2,WLS 512 64 50 Hz seed 3 intact,holds,149 of 149 frames
+N3,WLS 512 64 50 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,WLS 512 64 50 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,WLS 512 64 50 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N5,WLS 512 64 50 Hz seed 3 burst_nan: mask,holds,1.0
+N4,WLS 512 64 50 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,WLS 512 64 50 Hz seed 3 dead_hold: updates after the loss,holds,1
+N4,WLS 512 64 50 Hz seed 3 dead_hold: mask,holds,1.0
+N1,WLS 512 64 60 Hz: newest,holds,no contradiction
+N1,WLS 512 64 60 Hz: support,holds,no contradiction
+N1,WLS 512 64 60 Hz: probe,holds,no contradiction
+N1,WLS 512 64 60 Hz: nan,holds,no contradiction
+N1,WLS 512 64 60 Hz: reset,holds,no contradiction
+N2,WLS 512 64 60 Hz seed 1 intact,holds,149 of 149 frames
+N3,WLS 512 64 60 Hz seed 1 intact,holds,0 samples valid in the mask
+N4,WLS 512 64 60 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,WLS 512 64 60 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N5,WLS 512 64 60 Hz seed 1 burst_nan: mask,holds,1.0
+N4,WLS 512 64 60 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,WLS 512 64 60 Hz seed 1 dead_hold: updates after the loss,holds,1
+N4,WLS 512 64 60 Hz seed 1 dead_hold: mask,holds,1.0
+N2,WLS 512 64 60 Hz seed 2 intact,holds,149 of 149 frames
+N3,WLS 512 64 60 Hz seed 2 intact,holds,0 samples valid in the mask
+N4,WLS 512 64 60 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,WLS 512 64 60 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N5,WLS 512 64 60 Hz seed 2 burst_nan: mask,holds,1.0
+N4,WLS 512 64 60 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,WLS 512 64 60 Hz seed 2 dead_hold: updates after the loss,holds,1
+N4,WLS 512 64 60 Hz seed 2 dead_hold: mask,holds,1.0
+N2,WLS 512 64 60 Hz seed 3 intact,holds,149 of 149 frames
+N3,WLS 512 64 60 Hz seed 3 intact,holds,0 samples valid in the mask
+N4,WLS 512 64 60 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,WLS 512 64 60 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N5,WLS 512 64 60 Hz seed 3 burst_nan: mask,holds,1.0
+N4,WLS 512 64 60 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,WLS 512 64 60 Hz seed 3 dead_hold: updates after the loss,holds,1
+N4,WLS 512 64 60 Hz seed 3 dead_hold: mask,holds,1.0
+N6,WLS 512 64: updates with silence,holds,0
+N6,WLS 512 64: updates with constant 0.7,holds,0
+N6,WLS 512 64: updates with 100 Hz tone,failed,55
+N1,WLS 256 512 50 Hz: newest,holds,no contradiction
+N1,WLS 256 512 50 Hz: support,holds,no contradiction
+N1,WLS 256 512 50 Hz: probe,holds,no contradiction
+N1,WLS 256 512 50 Hz: nan,holds,no contradiction
+N1,WLS 256 512 50 Hz: reset,holds,no contradiction
+N2,WLS 256 512 50 Hz seed 1 intact,holds,19 of 19 frames
+N3,WLS 256 512 50 Hz seed 1 intact,holds,256 samples valid in the mask
+N4,WLS 256 512 50 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,WLS 256 512 50 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N5,WLS 256 512 50 Hz seed 1 burst_nan: mask,holds,1.0
+N4,WLS 256 512 50 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,WLS 256 512 50 Hz seed 1 dead_hold: updates after the loss,holds,0
+N4,WLS 256 512 50 Hz seed 1 dead_hold: mask,holds,1.0
+N2,WLS 256 512 50 Hz seed 2 intact,holds,19 of 19 frames
+N3,WLS 256 512 50 Hz seed 2 intact,holds,256 samples valid in the mask
+N4,WLS 256 512 50 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,WLS 256 512 50 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N5,WLS 256 512 50 Hz seed 2 burst_nan: mask,holds,1.0
+N4,WLS 256 512 50 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,WLS 256 512 50 Hz seed 2 dead_hold: updates after the loss,holds,1
+N4,WLS 256 512 50 Hz seed 2 dead_hold: mask,holds,1.0
+N2,WLS 256 512 50 Hz seed 3 intact,holds,19 of 19 frames
+N3,WLS 256 512 50 Hz seed 3 intact,holds,256 samples valid in the mask
+N4,WLS 256 512 50 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,WLS 256 512 50 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N5,WLS 256 512 50 Hz seed 3 burst_nan: mask,holds,1.0
+N4,WLS 256 512 50 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,WLS 256 512 50 Hz seed 3 dead_hold: updates after the loss,holds,1
+N4,WLS 256 512 50 Hz seed 3 dead_hold: mask,holds,1.0
+N1,WLS 256 512 60 Hz: newest,holds,no contradiction
+N1,WLS 256 512 60 Hz: support,holds,no contradiction
+N1,WLS 256 512 60 Hz: probe,holds,no contradiction
+N1,WLS 256 512 60 Hz: nan,holds,no contradiction
+N1,WLS 256 512 60 Hz: reset,holds,no contradiction
+N2,WLS 256 512 60 Hz seed 1 intact,holds,19 of 19 frames
+N3,WLS 256 512 60 Hz seed 1 intact,holds,256 samples valid in the mask
+N4,WLS 256 512 60 Hz seed 1 burst_hold: data time in a gap,holds,0
+N5,WLS 256 512 60 Hz seed 1 burst_nan: updates from a NaN,holds,0
+N5,WLS 256 512 60 Hz seed 1 burst_nan: mask,holds,1.0
+N4,WLS 256 512 60 Hz seed 1 dead_hold: data time in a gap,holds,0
+N4,WLS 256 512 60 Hz seed 1 dead_hold: updates after the loss,holds,0
+N4,WLS 256 512 60 Hz seed 1 dead_hold: mask,holds,1.0
+N2,WLS 256 512 60 Hz seed 2 intact,holds,19 of 19 frames
+N3,WLS 256 512 60 Hz seed 2 intact,holds,256 samples valid in the mask
+N4,WLS 256 512 60 Hz seed 2 burst_hold: data time in a gap,holds,0
+N5,WLS 256 512 60 Hz seed 2 burst_nan: updates from a NaN,holds,0
+N5,WLS 256 512 60 Hz seed 2 burst_nan: mask,holds,1.0
+N4,WLS 256 512 60 Hz seed 2 dead_hold: data time in a gap,holds,0
+N4,WLS 256 512 60 Hz seed 2 dead_hold: updates after the loss,holds,0
+N4,WLS 256 512 60 Hz seed 2 dead_hold: mask,holds,1.0
+N2,WLS 256 512 60 Hz seed 3 intact,holds,19 of 19 frames
+N3,WLS 256 512 60 Hz seed 3 intact,holds,256 samples valid in the mask
+N4,WLS 256 512 60 Hz seed 3 burst_hold: data time in a gap,holds,0
+N5,WLS 256 512 60 Hz seed 3 burst_nan: updates from a NaN,holds,0
+N5,WLS 256 512 60 Hz seed 3 burst_nan: mask,holds,1.0
+N4,WLS 256 512 60 Hz seed 3 dead_hold: data time in a gap,holds,0
+N4,WLS 256 512 60 Hz seed 3 dead_hold: updates after the loss,holds,1
+N4,WLS 256 512 60 Hz seed 3 dead_hold: mask,holds,1.0
+N6,WLS 256 512: updates with silence,holds,0
+N6,WLS 256 512: updates with constant 0.7,holds,0
+N6,WLS 256 512: updates with 100 Hz tone,holds,0
+N9,IpDFT: every output new,holds,"newest, support, probe, nan, silence, constant 0.7"
+N9,IpDFT: lag 0,holds,"newest, probe"
+N9,IpDFT: fallback as new,holds,"support, nan, silence, constant 0.7"
+N9,IpDFT: no declaration reset,holds,reset
+N9,FFTPeak: every output new,holds,"newest, support, probe, nan, silence, constant 0.7"
+N9,FFTPeak: lag 0,holds,"newest, probe"
+N9,FFTPeak: fallback as new,holds,support
+N9,FFTPeak: no declaration reset,holds,"nan, reset"
+N9,WLS: every output new,holds,"newest, support, probe, nan, silence, constant 0.7"
+N9,WLS: fallback as new,holds,"support, nan, silence, constant 0.7"
+N9,WLS: no declaration reset,holds,reset

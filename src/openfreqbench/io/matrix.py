@@ -14,8 +14,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from openfreqbench.application.identity import digest
 from openfreqbench.application.matrix import PLAYBACK, Row, plan_matrix
+from openfreqbench.application.matrix_freshness import FRESHNESS_COLUMNS
 from openfreqbench.estimators.registry import EstimatorRegistry
 from openfreqbench.io.trace_store import file_hash, new_directory, write_json
+from openfreqbench.metrics.freshness import STATES
 
 _FILES = ("plan.json", "rows.json", "rows.csv")
 Sha256 = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
@@ -93,9 +95,77 @@ class _Result(_Scores):
     valid_mask_sha256: Sha256
 
 
+class _FreshResult(_Result):
+    """A result of a plan that asks for the ``output-freshness-v1`` columns."""
+
+    freshness_declaration: Literal["native", "adapter", "none"] | None
+    freshness_rejection: ErrorName | None
+    freshness_updated: Count | None
+    freshness_retained: Count | None
+    freshness_substitute: Count | None
+    freshness_invalid: Count | None
+    freshness_unknown: Count | None
+    freshness_first_updated_sample: Count | None
+    freshness_longest_hold_s: Rmse | None
+    freshness_age_samples: Count | None
+    freshness_age_median_s: Rmse | None
+    freshness_age_p95_s: Rmse | None
+    freshness_age_max_s: Rmse | None
+    freshness_state_sha256: Sha256 | None
+    freshness_physical_sha256: Sha256 | None
+
+
 _SHARED = _Signal.model_fields.keys() - _Cell.model_fields.keys()
 _LEADING = ("scenario", "seed", "method", "status", "reason")
 _COLUMNS = (*_LEADING, *(key for key in _Result.model_fields if key not in _LEADING))
+
+
+def _columns(plan: Row) -> tuple[str, ...]:
+    return (*_COLUMNS, *FRESHNESS_COLUMNS) if "freshness" in plan else _COLUMNS
+
+
+def _check_freshness(row: _FreshResult) -> None:
+    """Check that the counts, ages and declaration of one cell can coexist."""
+    kind = row.freshness_declaration
+    if (kind is None) != (row.status == "unavailable"):
+        raise ValueError("Freshness needs outputs")
+    if kind is None or row.freshness_rejection is not None:
+        kept = {"freshness_declaration", "freshness_rejection"} if kind else set()
+        if any(getattr(row, k) is not None for k in FRESHNESS_COLUMNS if k not in kept):
+            raise ValueError("Unexpected freshness values")
+        return
+    counts = [getattr(row, f"freshness_{state}") for state in STATES]
+    if None in counts or sum(counts) != row.samples:
+        raise ValueError("Freshness states must cover every sample")
+    updated, retained, substitute, _, unknown = counts
+    first, hold = row.freshness_first_updated_sample, row.freshness_longest_hold_s
+    support = row.freshness_age_samples
+    ages = (
+        row.freshness_age_median_s,
+        row.freshness_age_p95_s,
+        row.freshness_age_max_s,
+    )
+    if (
+        (unknown != row.valid or updated or retained or substitute)
+        if kind == "none"
+        else unknown
+    ):
+        raise ValueError("Freshness states contradict the declaration")
+    if (
+        (first is None) != (not updated)
+        or (first is not None and first + updated + retained > row.samples)
+        or (hold is None) != (not retained)
+        or (retained and not updated)
+        or support is None
+        or not updated + retained <= support <= updated + retained + substitute
+        or any((age is None) != (not support) for age in ages)
+        or row.freshness_state_sha256 is None
+        or row.freshness_physical_sha256 is None
+    ):
+        raise ValueError("Inconsistent freshness support")
+    known = [age for age in ages if age is not None]
+    if known != sorted(known):
+        raise ValueError("Inconsistent freshness ages")
 
 
 def _check_result(row: _Result) -> None:
@@ -184,7 +254,7 @@ def _check_scores(row: _Scores) -> None:
             raise ValueError("Common squared error exceeds total squared error")
 
 
-def _check_group(group: list[Row]) -> None:
+def _check_group(group: list[Row], model: type[_Result] = _Result) -> None:
     """Compare support only among the scored methods of one scenario and seed."""
     first = group[0]
     if first.get("status") == "case_error":
@@ -198,8 +268,10 @@ def _check_group(group: list[Row]) -> None:
         if row.get("status") == "method_error":
             result = _MethodError.model_validate(row)
         else:
-            result = _Result.model_validate(row)
+            result = model.model_validate(row)
             _check_result(result)
+            if isinstance(result, _FreshResult):
+                _check_freshness(result)
             if result.status == "scored":
                 scored.append(result)
         _check_scores(result)
@@ -258,6 +330,7 @@ def _audit(plan: Row, rows: list[Row]) -> dict[str, int]:
         plan["scenarios"],
         plan["seed"],
         plan["trials"],
+        freshness="freshness" in plan,
     )
     if digest(expected) != digest(plan):
         raise ValueError("Invalid matrix plan")
@@ -274,7 +347,7 @@ def _audit(plan: Row, rows: list[Row]) -> dict[str, int]:
                 row.get("method"),
             ) != (scenario, seed, method):
                 raise ValueError("Missing, duplicate or out-of-order matrix cell")
-        _check_group(group)
+        _check_group(group, _FreshResult if "freshness" in plan else _Result)
     configs: dict[tuple[str, float, float], str] = {}
     weights = set()
     for row in rows:
@@ -307,7 +380,11 @@ def export_matrix(output: Path, plan: Row, rows: list[Row]) -> Row:
             json.dump(rows, stream, indent=2, allow_nan=False)
             stream.write("\n")
         with (stage / "rows.csv").open("x", encoding="utf-8", newline="") as stream:
-            writer = csv.DictWriter(stream, fieldnames=_COLUMNS, lineterminator="\n")
+            writer = csv.DictWriter(
+                stream,
+                fieldnames=_columns(plan),
+                lineterminator="\n",
+            )
             writer.writeheader()
             writer.writerows(rows)
         manifest = _manifest(stage, len(rows), counts)
@@ -326,14 +403,14 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> Row:
     return obj
 
 
-def _check_csv(path: Path, rows: list[Row]) -> None:
+def _check_csv(path: Path, rows: list[Row], columns: tuple[str, ...]) -> None:
     with path.open(encoding="utf-8", newline="") as stream:
         reader = csv.reader(stream, strict=True)
-        if next(reader, []) != list(_COLUMNS):
+        if next(reader, []) != list(columns):
             raise ValueError("Unexpected CSV header")
         for record, row in zip(reader, rows, strict=True):
             if record != [
-                str(row[key]) if row.get(key) is not None else "" for key in _COLUMNS
+                str(row[key]) if row.get(key) is not None else "" for key in columns
             ]:
                 raise ValueError("CSV and JSON differ")
 
@@ -367,7 +444,7 @@ def verify_matrix(output: Path) -> Row:
     if digest(manifest) != digest(expected):
         raise ValueError("Matrix checksum or count mismatch")
     try:
-        _check_csv(output / "rows.csv", rows)
+        _check_csv(output / "rows.csv", rows, _columns(plan))
     except csv.Error as exc:
         raise ValueError("Invalid matrix CSV") from exc
     return expected

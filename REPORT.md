@@ -1,4 +1,12 @@
 # OpenFreqBench — Comprehensive Project Report
+
+> **Historical snapshot (March 2026).** This report is kept as written and does not
+> describe the current code. Some scenario names in it are not registered:
+> `G1_E1_Pure_60Hz` is now `G1_E1_1_Pure_60Hz`. `G1_E2_NoiseSNR` and `G2_E3_PhaseJump`
+> were planned names that were never registered; the closest registered scenarios are
+> `G1_E2_Gaussian_Noise` and `G3_E12_Phase_Jump`. `G3_E2_IslandingNightmare` was also
+> planned and never registered. Run `ofb list scenarios` for the current names.
+
 > Date: 2026-03-19 | Branch: `q1-arch-final` | Version: `0.2.0-dev`
 > Status: Phase 0 complete — Foundation established. 232 tests pass.
 

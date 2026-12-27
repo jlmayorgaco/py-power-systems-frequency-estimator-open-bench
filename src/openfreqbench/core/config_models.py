@@ -6,6 +6,8 @@ Pydantic v2 config models + YAML loader for benchmark.yaml.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
 from typing import Any, Literal
 
@@ -61,6 +63,43 @@ class BenchmarkConfig(BaseModel):
     scenarios: list[ScenarioCfg] = Field(default_factory=list)
     estimators: list[EstimatorCfg] = Field(default_factory=list)
     metrics: MetricsCfg = Field(default_factory=MetricsCfg)
+
+
+def scenario_entries(
+    scenarios: list[ScenarioCfg],
+    *,
+    perturbed: bool = True,
+) -> list[str]:
+    """Name each scenario entry of a recipe in output paths and checkpoints.
+
+    The name is the scenario id. If one id is listed with different ``params``
+    or ``mc_perturbations``, those entries get ``<id>__<hash>`` of both, which
+    does not depend on the order of the recipe. Identical entries share a name.
+
+    ``perturbed=False`` ignores ``mc_perturbations``, for runners that do not
+    apply them. Without perturbations both settings give the same names.
+    """
+    keys = [
+        json.dumps(
+            (
+                s if perturbed else s.model_copy(update={"mc_perturbations": {}})
+            ).model_dump(include={"params", "mc_perturbations"}),
+            sort_keys=True,
+            default=str,
+        )
+        for s in scenarios
+    ]
+    variants: dict[str, set[str]] = {}
+    for s, key in zip(scenarios, keys):
+        variants.setdefault(s.id, set()).add(key)
+    return [
+        (
+            s.id
+            if len(variants[s.id]) == 1
+            else f"{s.id}__{hashlib.sha256(key.encode()).hexdigest()[:8]}"
+        )
+        for s, key in zip(scenarios, keys)
+    ]
 
 
 def load_config(path: str | Path) -> BenchmarkConfig:

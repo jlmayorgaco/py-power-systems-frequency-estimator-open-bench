@@ -94,6 +94,26 @@ class RLSEstimator(BaseEstimator):
     Complexity: O(1) per decimated sample (4-element matrix algebra).
     Latency:    ``(win_smooth + startup_lags) * decim`` samples through first valid output.
 
+    Warning: start-up error of the default configuration (#342). Measured on
+    synthetic 60 Hz tones at 10 kHz and 50 dB, with no event, for start
+    phases 15 degrees apart. The error stayed above 0.5 Hz for 0.16 to 0.43 s
+    when the record started at a zero crossing and for 2.17 to 7.85 s at the
+    other phases. Every sample from index 999 on was marked valid. The
+    default ``warm_up_s = 0.10`` of the frequency metrics removes only the
+    first 1000 samples and does not exclude this error.
+
+    In the window 300 to 800 ms after the start, the median q99 error was
+    6.98 to 20.0 Hz when the record started at least 30 degrees from a zero
+    crossing and 0.49 to 3.79 Hz within 15 degrees. The output is limited to
+    40-80 Hz, so 20 Hz is the largest error possible there. The lower values
+    hold only for ``decim = 50``: from a zero crossing, the median was 7.1 to
+    8.4 Hz with ``decim = 10`` and 19.3 to 19.4 Hz with ``decim = 100``.
+
+    In the same window ``measured-v1`` alone left at most 0.14 Hz.
+    ``joseph-v1`` alone still reached 20 Hz at two start phases. With both,
+    q99 was at most 0.0095 Hz.
+    Evidence and limits: docs/next/PUNTO342.md.
+
     Parameters
     ----------
     fs : float

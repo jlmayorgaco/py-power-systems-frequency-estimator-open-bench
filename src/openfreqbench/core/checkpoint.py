@@ -12,6 +12,7 @@ Checkpoint file: <output_dir>/.ofb_checkpoint.json
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -41,7 +42,11 @@ def _format_elapsed(started_at_iso: str) -> str:
     try:
         start = datetime.fromisoformat(started_at_iso)
         now = datetime.now(timezone.utc)
-        delta = now - start.replace(tzinfo=timezone.utc) if start.tzinfo is None else now - start
+        delta = (
+            now - start.replace(tzinfo=timezone.utc)
+            if start.tzinfo is None
+            else now - start
+        )
         total_s = int(delta.total_seconds())
         h, rem = divmod(total_s, 3600)
         m, s = divmod(rem, 60)
@@ -91,6 +96,18 @@ class CheckpointManager:
     def __init__(self, output_dir: Path) -> None:
         self._path = Path(output_dir) / self.FILENAME
         self._state: dict[str, Any] | None = None
+        self._ignored: set[str] = set()
+
+    def ignore_pairs(self, pairs: Iterable[tuple[str, str]]) -> None:
+        """Leave these (method, scenario) records out of counts and listings.
+
+        The records stay in the file.
+        """
+        self._ignored = {_pair_key(method, scenario) for method, scenario in pairs}
+
+    def _records(self, kind: str) -> dict[str, Any]:
+        state = self._state or {}
+        return {k: v for k, v in state.get(kind, {}).items() if k not in self._ignored}
 
     # ── Persistence ───────────────────────────────────────────────────────────
 
@@ -219,25 +236,17 @@ class CheckpointManager:
     # ── Counts ────────────────────────────────────────────────────────────────
 
     def count_completed(self) -> int:
-        if self._state is None:
-            return 0
-        return len(self._state.get("completed", {}))
+        return len(self._records("completed"))
 
     def count_failed(self) -> int:
-        if self._state is None:
-            return 0
-        return len(self._state.get("failed", {}))
+        return len(self._records("failed"))
 
     def list_completed_pairs(self) -> list[str]:
-        if self._state is None:
-            return []
-        return sorted(self._state.get("completed", {}).keys())
+        return sorted(self._records("completed"))
 
     def list_failed_pairs(self) -> list[tuple[str, str]]:
         """Returns list of (pair_key, error_msg)."""
-        if self._state is None:
-            return []
-        return [(k, v.get("error", "")) for k, v in self._state.get("failed", {}).items()]
+        return [(k, v.get("error", "")) for k, v in self._records("failed").items()]
 
     @property
     def session_id(self) -> str:

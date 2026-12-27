@@ -16,9 +16,14 @@ import numpy as np
 from threadpoolctl import threadpool_limits
 
 from openfreqbench.application.identity import array_id, digest
+from openfreqbench.application.matrix_freshness import (
+    FRESHNESS_COLUMNS,
+    FreshnessRecorder,
+)
 from openfreqbench.estimators.registry import EstimatorRegistry
 from openfreqbench.io.matrix_checkpoint import MatrixCheckpoint
 from openfreqbench.io.trace_store import file_hash
+from openfreqbench.metrics.freshness import SCHEMA as FRESHNESS_SCHEMA
 from openfreqbench.scenarios.g4.e18_chamorro_event import ChamorroFaultScenario
 from openfreqbench.scenarios.matrix import build_case
 from openfreqbench.scenarios.registry import ScenarioRegistry
@@ -42,15 +47,21 @@ def plan_matrix(
     scenarios: list[str],
     seed: int,
     trials: int,
+    *,
+    freshness: bool = False,
 ) -> Row:
-    """Resolve a stable, explicit Cartesian product before doing any computation."""
+    """Resolve a stable, explicit Cartesian product before doing any computation.
+
+    ``freshness`` adds the key that asks for the ``output-freshness-v1`` columns.
+    Without it the plan and every identity derived from it stay as they were.
+    """
     if type(trials) is not int or not 1 <= trials <= 10000:
         raise ValueError("Expected 1 to 10000 trials")
     if type(seed) is not int or not 0 <= seed <= 2**32 - trials:
         raise ValueError("Trial seeds must be unsigned 32-bit integers")
     names = _selection(methods, EstimatorRegistry.list_names())
     cases = _selection(scenarios, ScenarioRegistry.list_names())
-    return {
+    plan: Row = {
         "schema": "ofb-matrix-plan-v1",
         "methods": names,
         "scenarios": cases,
@@ -59,6 +70,9 @@ def plan_matrix(
         "cells": len(names) * len(cases) * trials,
         "policy": "phase-a-causal-v1",
     }
+    if freshness:
+        plan["freshness"] = FRESHNESS_SCHEMA
+    return plan
 
 
 @dataclass(frozen=True)
@@ -68,6 +82,7 @@ class Task:
     methods: list[str]
     playback: Path | None
     weights: Path
+    freshness: bool = False
 
 
 def _observations(task: Task) -> tuple[Row, Array, Array, Array]:
@@ -133,6 +148,7 @@ def _predict(
     weights: Path,
     *,
     rocof: Array | None = None,
+    freshness: bool = False,
 ) -> tuple[Row, Array]:
     """Only observations, public settings and optional model parameters cross this boundary."""
     row: Row = {
@@ -144,6 +160,8 @@ def _predict(
         "weights_sha256": None,
         "reason": None,
     }
+    if freshness:
+        row.update(dict.fromkeys(FRESHNESS_COLUMNS))
     predictions = np.full(len(voltage), np.nan)
     if rocof is not None:
         if rocof.shape != predictions.shape or rocof.dtype.kind != "f":
@@ -175,14 +193,19 @@ def _predict(
         row["reason"] = "missing optional PI-GRU runtime"
         return row, predictions
     row["latency_samples"] = int(estimator.structural_latency_samples())
+    recorder = FreshnessRecorder(estimator) if freshness else None
     for i, (t, v) in enumerate(zip(times.tolist(), voltage.tolist(), strict=True)):
         output = estimator.update(v, t)
+        if recorder:
+            recorder.see(output)
         if output.valid:
             if not math.isfinite(output.frequency_hz):
                 raise ValueError("Non-finite output marked valid")
             predictions[i] = output.frequency_hz
             if rocof is not None and math.isfinite(output.rocof_hz_s):
                 rocof[i] = output.rocof_hz_s
+    if recorder:
+        row.update(recorder.summary(times, voltage))
     indices = np.flatnonzero(np.isfinite(predictions))
     row["valid"] = len(indices)
     row["valid_fraction"] = len(indices) / len(times)
@@ -222,6 +245,7 @@ def _case(task: Task) -> list[Row]:
                     shared["sample_rate_hz"],
                     shared["nominal_hz"],
                     task.weights,
+                    freshness=task.freshness,
                 )
                 mask = np.isfinite(y)
                 if row["reason"]:
@@ -307,7 +331,7 @@ def evaluate_matrix(
             weights if "PI_GRU" in plan["methods"] else None,
         )
     tasks = (
-        Task(name, seed, plan["methods"], playback, weights)
+        Task(name, seed, plan["methods"], playback, weights, "freshness" in plan)
         for name, seed in product(
             plan["scenarios"],
             range(plan["seed"], plan["seed"] + plan["trials"]),

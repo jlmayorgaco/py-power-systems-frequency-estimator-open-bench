@@ -75,6 +75,7 @@ from typing import Any
 import numpy as np
 
 from openfreqbench.estimators.common.base import BaseEstimator
+from openfreqbench.estimators.common.freshness import Declared, FrameFreshness
 from openfreqbench.estimators.common.types import (
     EstimatorOutput,
     EstimatorSpec,
@@ -175,10 +176,16 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
 
         self._buf: deque[float] = deque(maxlen=self._N)
         self._hop_cnt: int = 0
+        self._freshness = FrameFreshness(self._N)
         self._f_est: float = self.NOMINAL_FREQ_HZ
 
         # Precompute normalised time index vector for the fixed window size
         self._n_vec: np.ndarray[Any, Any] = np.arange(self._N, dtype=float) / self._fs
+
+    @property
+    def freshness(self) -> Declared:
+        """What the last output is, and which samples formed it (#343)."""
+        return self._freshness.declared
 
     def structural_latency_samples(self) -> int:
         return self._N
@@ -192,6 +199,7 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
     ) -> EstimatorOutput:
         self._buf.append(float(np.atleast_1d(voltage)[0]))
         self._hop_cnt += 1
+        self._freshness.hold()
 
         if len(self._buf) < self._N:
             return EstimatorOutput(frequency_hz=self._f_est, valid=False)
@@ -213,6 +221,7 @@ class WindowedLeastSquaresEstimator(BaseEstimator):
                 and not self._flat_criterion
                 and oscillates(y)
             )
+            self._freshness.frame(y, inside and not self._flat_criterion)
 
         return EstimatorOutput(
             frequency_hz=self._f_est,
