@@ -446,7 +446,7 @@ def _print_table(result: SmokeResult, *, dynamic: bool = False) -> None:
         "Time/samp [us]",
     )
     if dynamic:
-        tbl.add_column("DYN RMSE [mHz]\nmean/median/max")
+        tbl.add_column(escape("DYN RMSE [mHz]") + "\nmean/median/max")
     for pair in result.pairs:
         agg = pair.aggregated
         rmse_blk = agg.get("RMSE_HZ", {})

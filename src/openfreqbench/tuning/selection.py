@@ -156,10 +156,9 @@ def require_response(
     voltage: np.ndarray[Any, Any],
     trace: SupportedTrace,
     start: int,
-    max_hold: int | None = None,
 ) -> None:
     """Raise if lowering every input frequency by 5 % leaves the output unchanged."""
-    probe = trace_support(estimator, slow_down(voltage), max_hold)
+    probe = trace_support(estimator, slow_down(voltage))
     supported = trace.support[start:]
     change = np.abs(probe.f_hat[start:] - trace.f_hat[start:])[supported]
     # A nonfinite probe output is a change, and NaN compares false.

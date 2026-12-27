@@ -330,7 +330,7 @@ def _grid_search(
                     coverages.append(require_coverage(trace, wu, max_hold))
                     if i == 0:
                         stage = "probe"
-                        require_response(estimator, voltage, trace, wu, max_hold)
+                        require_response(estimator, voltage, trace, wu)
                 else:
                     f_hat = estimator.run(voltage)
                 stage = "metric"

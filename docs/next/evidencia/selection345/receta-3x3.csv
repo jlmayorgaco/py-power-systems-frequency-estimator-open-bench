@@ -1,0 +1,28 @@
+policy,scenario,method,status,params,failed,warm_up_samples,rmse_hz_mean,rmse_hz_median,rmse_hz_max,dyn_rmse_hz_mean,dyn_rmse_hz_median,dyn_rmse_hz_max
+legacy-v1,G1_E1_1_Pure_60Hz,ZeroCrossing,ok,"{""filter_win"": 20}",0,,1.98886e-05,1.96411e-05,2.21444e-05,nan,nan,nan
+legacy-v1,G1_E1_1_Pure_60Hz,FFTPeak,ok,"{""window_size"": 64}",0,,0,0,0,nan,nan,nan
+legacy-v1,G1_E1_1_Pure_60Hz,Baseline_Passthrough,ok,{},0,,0,0,0,nan,nan,nan
+legacy-v1,G2_E1_FreqStep,ZeroCrossing,ok,"{""filter_win"": 1}",0,,2.0024e-05,2.01866e-05,2.23927e-05,0.239605,0.245024,0.277083
+legacy-v1,G2_E1_FreqStep,FFTPeak,ok,"{""window_size"": 512}",0,,0.344855,0.344813,0.345105,0.980092,0.989367,1.00505
+legacy-v1,G2_E1_FreqStep,Baseline_Passthrough,ok,{},0,,0,0,0,4.47473,4.47009,4.533
+legacy-v1,G2_E2_FreqRamp,ZeroCrossing,ok,"{""filter_win"": 1}",0,,2.04771e-05,2.06966e-05,2.23037e-05,0.00839057,0.00873383,0.0108074
+legacy-v1,G2_E2_FreqRamp,FFTPeak,ok,"{""window_size"": 2048}",0,,0.25588,0.255872,0.255943,0.252343,0.263249,0.274279
+legacy-v1,G2_E2_FreqRamp,Baseline_Passthrough,ok,{},0,,0,0,0,1.56358,1.63104,2.12335
+measured-support-v1,G1_E1_1_Pure_60Hz,ZeroCrossing,ok,"{""filter_win"": 20}",0,,1.98886e-05,1.96411e-05,2.21444e-05,nan,nan,nan
+measured-support-v1,G1_E1_1_Pure_60Hz,FFTPeak,ok,"{""window_size"": 1024}",2,,0.328592,0.32859,0.328611,nan,nan,nan
+measured-support-v1,G1_E1_1_Pure_60Hz,Baseline_Passthrough,ok,{},0,,0,0,0,nan,nan,nan
+measured-support-v1,G2_E1_FreqStep,ZeroCrossing,ok,"{""filter_win"": 1}",0,,2.0024e-05,2.01866e-05,2.23927e-05,0.239605,0.245024,0.277083
+measured-support-v1,G2_E1_FreqStep,FFTPeak,ok,"{""window_size"": 512}",2,,0.344855,0.344813,0.345105,0.980092,0.989367,1.00505
+measured-support-v1,G2_E1_FreqStep,Baseline_Passthrough,ok,{},0,,0,0,0,4.47473,4.47009,4.533
+measured-support-v1,G2_E2_FreqRamp,ZeroCrossing,ok,"{""filter_win"": 1}",0,,2.04771e-05,2.06966e-05,2.23037e-05,0.00839057,0.00873383,0.0108074
+measured-support-v1,G2_E2_FreqRamp,FFTPeak,ok,"{""window_size"": 1024}",2,,0.328535,0.328518,0.328675,0.391272,0.39237,0.414412
+measured-support-v1,G2_E2_FreqRamp,Baseline_Passthrough,ok,{},0,,0,0,0,1.56358,1.63104,2.12335
+measured-support-v2,G1_E1_1_Pure_60Hz,ZeroCrossing,ok,"{""filter_win"": 20}",0,1000,1.98886e-05,1.96411e-05,2.21444e-05,nan,nan,nan
+measured-support-v2,G1_E1_1_Pure_60Hz,FFTPeak,ok,"{""window_size"": 2048}",1,2047,0.25591,0.255911,0.255912,nan,nan,nan
+measured-support-v2,G1_E1_1_Pure_60Hz,Baseline_Passthrough,ok,{},0,,0,0,0,nan,nan,nan
+measured-support-v2,G2_E1_FreqStep,ZeroCrossing,ok,"{""filter_win"": 1}",0,1000,2.0024e-05,2.01866e-05,2.23927e-05,0.239605,0.245024,0.277083
+measured-support-v2,G2_E1_FreqStep,FFTPeak,ok,"{""window_size"": 512}",1,2047,0.344855,0.344813,0.345105,0.980092,0.989367,1.00505
+measured-support-v2,G2_E1_FreqStep,Baseline_Passthrough,ok,{},0,,0,0,0,4.47473,4.47009,4.533
+measured-support-v2,G2_E2_FreqRamp,ZeroCrossing,ok,"{""filter_win"": 1}",0,1000,2.04771e-05,2.06966e-05,2.23037e-05,0.00839057,0.00873383,0.0108074
+measured-support-v2,G2_E2_FreqRamp,FFTPeak,ok,"{""window_size"": 2048}",1,2047,0.25588,0.255872,0.255943,0.252343,0.263249,0.274279
+measured-support-v2,G2_E2_FreqRamp,Baseline_Passthrough,ok,{},0,,0,0,0,1.56358,1.63104,2.12335

@@ -74,6 +74,13 @@ Under that policy `stage` can also be `support` (`InsufficientSupportError`) or
 samples only, so do not compare it with a `legacy-v1` score. See
 [the rule and its limits](next/SELECCION314.md).
 
+Version 2.3 marks a document tuned with `benchmark.selection_policy:
+measured-support-v2`. It keeps the 2.2 fields and adds `warm_up_samples` to
+`tuning` in `report.json`: the warm-up shared by every candidate, or null when no
+grid was searched. `no_window` then also means that less than 0.1 s of record was
+left after it. The metrics of the runs after tuning still use
+`metrics.warm_up_s`. See [the bounded-hold rule](next/SELECCION345.md).
+
 A candidate that fails on any tuning seed is not selectable. A pair whose status
 is not `ok` is not run: `n_runs` is 0, `best_params` and `aggregated` are `{}`,
 `per_seed` is `[]`, `best_score_hz` / `tune_score_hz` are null and the summary

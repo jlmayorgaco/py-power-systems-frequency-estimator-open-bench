@@ -4,10 +4,11 @@
 the winners with the frozen #314 table and searches the cause of each change.
 ``--check`` recomputes and compares, without the processor times. ``identity
 OUT.json`` uses only what ``origin/main`` also has: run it once per revision with
-PYTHONPATH and compare the files with ``same A B``. ``recipe OUT.csv`` runs
+PYTHONPATH and compare the files with ``same MAIN BRANCH OUT.csv``. ``recipe OUT.csv`` runs
 quick_smoke_3x3 under the three policies. ``held OUT.csv`` repeats the 92
 combinations of #314 with both hold rules. ``summary DIR`` prints the figures
-quoted in the note.
+quoted in the note. ``run`` with ``--methods`` and ``merge OUT DIR...`` split a
+long study into groups of methods.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 import csv
+import hashlib
 import itertools
 import json
 from pathlib import Path
@@ -192,7 +194,9 @@ def study(names: list[str] | None, jobs: int) -> dict[str, list[dict[str, str]]]
     selected = [
         (case, method)
         for case in NAMES
-        for method in CASES[case].get("methods") or EstimatorRegistry.list_names()
+        for method in sorted(
+            CASES[case].get("methods") or EstimatorRegistry.list_names(),
+        )
         if _candidates(method) and (names is None or method in names)
     ]
     starts = {method: shared_warm_up(method) for _, method in selected}
@@ -332,6 +336,24 @@ def check(folder: Path, new: dict[str, list[dict[str, str]]]) -> int:
     return different
 
 
+def merge(out: Path, folders: list[Path]) -> None:
+    """Join tables of disjoint method groups in case and method order."""
+    for name in (WINNERS, FAILED, CAUSES, TIMES):
+        rows = [
+            row
+            for folder in folders
+            if (folder / name).exists()
+            for row in _read(folder / name)
+        ]
+        # Stable, so the candidates of a pair keep the order of the grid.
+        rows.sort(key=lambda r: (NAMES.index(r["case"]), r["method"]))
+        if name == WINNERS:
+            pairs = [(r["case"], r["method"]) for r in rows]
+            if len(set(pairs)) != len(pairs):
+                raise ValueError("A method appears in more than one folder")
+        _write(out / name, rows)
+
+
 def identity(names: list[str] | None, jobs: int) -> list[Row]:
     """Both earlier policies for every candidate, with the score bits."""
     methods = [m for m in EstimatorRegistry.list_names() if names is None or m in names]
@@ -342,6 +364,31 @@ def identity(names: list[str] | None, jobs: int) -> list[Row]:
         del row["cpu_s"], row["warm_up"]
         row["score"] = float(row["score"]).hex()
     return rows
+
+
+def _digests(main: list[Row], branch: list[Row]) -> list[dict[str, str]]:
+    """Return one line per method and policy with the digest of every result."""
+    lines = []
+    for method, policy in sorted({(r["method"], r["policy"]) for r in main}):
+        parts = [
+            [r for r in rows if (r["method"], r["policy"]) == (method, policy)]
+            for rows in (main, branch)
+        ]
+        old, new = (
+            hashlib.sha256(json.dumps(part, sort_keys=True).encode()).hexdigest()
+            for part in parts
+        )
+        lines.append(
+            {
+                "method": method,
+                "policy": policy,
+                "candidates": str(len(parts[0])),
+                "failed": str(sum(bool(r["failure"]) for r in parts[0])),
+                "sha256_main": old,
+                "sha256_branch": new,
+            },
+        )
+    return lines
 
 
 def recipe() -> list[dict[str, str]]:
@@ -486,8 +533,12 @@ def main() -> None:
         item.add_argument("--jobs", type=int, default=1)
     for name in ("recipe", "held", "summary"):
         sub.add_parser(name).add_argument("out", type=Path)
+    merge_parser = sub.add_parser("merge")
+    merge_parser.add_argument("out", type=Path)
+    merge_parser.add_argument("folders", type=Path, nargs="+")
     same_parser = sub.add_parser("same")
     same_parser.add_argument("files", type=Path, nargs=2)
+    same_parser.add_argument("out", type=Path)
     args = parser.parse_args()
     _quiet()
     if args.mode == "identity":
@@ -498,6 +549,7 @@ def main() -> None:
         a, b = (json.loads(path.read_text(encoding="utf-8")) for path in args.files)
         different = abs(len(a) - len(b)) + sum(x != y for x, y in zip(a, b))
         print(f"{len(a)} and {len(b)} results, {different} differ")
+        _write(args.out, _digests(a, b))
         raise SystemExit(bool(different))
     elif args.mode == "run":
         tables = study(args.methods, args.jobs)
@@ -508,6 +560,8 @@ def main() -> None:
         for name, rows in tables.items():
             if rows:
                 _write(args.out / name, rows)
+    elif args.mode == "merge":
+        merge(args.out, args.folders)
     elif args.mode == "summary":
         summary(args.out)
     else:
