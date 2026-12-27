@@ -53,6 +53,7 @@ def check_browser(report, manifest, binary, baseline):
         or data["wrapper"] != file_sha(wrapper)
         or inputs["methods"] != list(METHODS)
         or inputs["primary"] != list(PRIMARY)
+        or data["external_requests"] != 0
         or not 1 <= data["workers"] <= 16
         or not all(
             math.isfinite(data[k]) and data[k] > 0 for k in ("wall_s", "init_ms")

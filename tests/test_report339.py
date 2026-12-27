@@ -103,6 +103,7 @@ def test_browser_schedule_and_hashes_cannot_be_replaced(tmp_path, monkeypatch):
                     schema="subspace338-v1",
                     baseline="base",
                     workers=1,
+                    external_requests=0,
                     init_ms=1,
                     wall_s=2,
                     wasm=audit.file_sha(binary),

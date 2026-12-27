@@ -61,7 +61,7 @@ async function main() {
         const traffic = [];
         page.on("request", (r) => traffic.push(r.url()));
         await page.setContent('<input type="file">');
-        const init = await page.evaluate(
+        const { init, workerURL } = await page.evaluate(
             async ({ code, binary, workers }) => {
                 const start = performance.now();
                 const bytes = Uint8Array.from(atob(binary), (s) =>
@@ -85,7 +85,7 @@ async function main() {
                     });
                 await Promise.all(pool.map((w) => task(w, { module: bytes })));
                 URL.revokeObjectURL(url);
-                return performance.now() - start;
+                return { init: performance.now() - start, workerURL: url };
             },
             {
                 code: source + "\n(" + workerMain.toString() + ")();",
@@ -93,6 +93,16 @@ async function main() {
                 workers,
             },
         );
+        // Playwright surfaces the in-memory Blob URL used to spawn each
+        // Worker as a request. Only this exact, locally created URL is valid.
+        const checkTraffic = () => {
+            assert(workerURL.startsWith("blob:"));
+            assert(
+                traffic.every((url) => url === workerURL),
+                "Unexpected network request",
+            );
+        };
+        checkTraffic();
         const start = performance.now();
         const rows = [];
         for (const [block, batch] of files.entries()) {
@@ -202,6 +212,16 @@ async function main() {
                 { records: batch.records, methods, block },
             );
             assert.equal(result.length, 135);
+            checkTraffic();
+            // Retain one independently inspectable journal line per block,
+            // even if a later browser or file operation fails.
+            fs.appendFileSync(
+                output + ".jsonl",
+                JSON.stringify({ block, result }) + "\n",
+                {
+                    flag: block ? "a" : "wx",
+                },
+            );
             rows.push(...result);
             console.log(
                 "block",
@@ -215,7 +235,7 @@ async function main() {
             );
         }
         const wall_s = (performance.now() - start) / 1000;
-        assert.deepEqual(traffic, []);
+        checkTraffic();
         const report = {
             schema,
             baseline,
@@ -223,6 +243,8 @@ async function main() {
             wrapper: sha(source),
             wasm: sha(bytes),
             engine: browser.version(),
+            local_worker_requests: traffic.length,
+            external_requests: 0,
             workers,
             init_ms: init,
             wall_s,
