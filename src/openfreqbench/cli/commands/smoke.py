@@ -363,6 +363,8 @@ def _build_pair_report(
         "per_seed": per_seed,
     }
     report.update(_entry_fields(pair))
+    if pair.estimator_policies:
+        report["estimator_policies"] = pair.estimator_policies
     return report
 
 
@@ -398,6 +400,8 @@ def _build_summary(
             entry["tune_failed_trials"] = pair.tuning.n_failed_trials
         if pair.tuning.selection_policy != LEGACY_POLICY:
             entry["tune_selection_policy"] = pair.tuning.selection_policy
+        if pair.estimator_policies:
+            entry["estimator_policies"] = pair.estimator_policies
         for metric in ("RMSE_HZ", "MAE_HZ", "FE_MAX_MHZ", "TIME_PER_SAMPLE_US"):
             block = agg.get(metric, {})
             entry[f"{metric}_mean"] = block.get("mean")
@@ -555,7 +559,8 @@ def _generate_smoke_plots(
                 continue
             wf = scenario_waveforms[scen_id]
             try:
-                est_obj = EstimatorRegistry.build(est_id, pair.best_params or None)
+                params = {**pair.estimator_policies, **pair.best_params}
+                est_obj = EstimatorRegistry.build(est_id, params or None)
                 with contextlib.suppress(Exception):
                     est_obj._fs_hint = wf.state.fs_hz
                 v_in = estimator_voltage(est_obj, wf.v)

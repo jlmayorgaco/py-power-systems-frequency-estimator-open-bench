@@ -94,6 +94,8 @@ class PairResult:
     scenario_entry: str = ""
     scenario_params: dict[str, Any] = field(default_factory=dict)
     scenario_perturbations: dict[str, Any] = field(default_factory=dict)
+    # Named ``*_policy`` settings that differ from the estimator's defaults.
+    estimator_policies: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         self.scenario_entry = self.scenario_entry or self.scenario_id
@@ -466,6 +468,13 @@ class SmokeBenchmarkRunner:
                     scen_cfg.mc_perturbations,
                 )
                 _inject_fs_hint(estimator, scenario)
+                # Read before tuning: best_params holds only the grid values.
+                defaults = estimator.default_config()
+                policies = {
+                    key: value
+                    for key, value in estimator._params.items()
+                    if key.endswith("_policy") and value != defaults.get(key)
+                }
 
                 # ── Step 1: Grid search ───────────────────────────────────────
                 tuning = _grid_search(
@@ -492,6 +501,7 @@ class SmokeBenchmarkRunner:
                             traces=[],
                             aggregated={},
                             estimator_desc=estimator.__class__.descriptor(),
+                            estimator_policies=policies,
                         ),
                     )
                     continue
@@ -529,6 +539,7 @@ class SmokeBenchmarkRunner:
                         traces=traces,
                         aggregated=agg,
                         estimator_desc=estimator.__class__.descriptor(),
+                        estimator_policies=policies,
                     ),
                 )
 

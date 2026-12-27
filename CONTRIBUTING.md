@@ -89,6 +89,42 @@ failures and report coverage. Register a new protocol before testing an
 updated method on fresh data. Version changes to the physical reference
 and keep historical measurements intact.
 
+### Push the protocol before measuring
+
+A study protocol must reach GitHub on its own before the confirmation run.
+
+1. Commit only the protocol, under `docs/next/protocols/`, and push that commit.
+2. Check the push, then run the study. Commit the evidence and push it later.
+3. In the study note, record the protocol commit, the time GitHub received it
+   and the pull request number. A squash merge leaves no order on `main`, but
+   `refs/pull/<number>/head` keeps the branch commits.
+
+Verify the order with the pull request head and the branch it was pushed from.
+
+```sh
+git fetch origin refs/pull/319/head
+python scripts/protocol_order.py docs/next/protocols/freshness278.json \
+    docs/next/evidencia/freshness278 --ref FETCH_HEAD \
+    --branch feat/278-update-retention-age
+```
+
+The script reads two records. `git merge-base --is-ancestor` shows that the
+protocol commit precedes every commit that added a file at the evidence path.
+The [repository activity API](https://docs.github.com/en/rest/repos/repos#list-repository-activities)
+gives the time of each push (`gh api "repos/{owner}/{repo}/activity?ref=refs/heads/<branch>"`),
+and the script requires the protocol in an earlier one. It exits 0 when the
+requested checks are established, 1 when one is violated and 2 when one cannot
+be established, for example from the squashed commit on `main`. Name the files
+of the confirmation run if the folder also holds earlier exploratory evidence.
+
+Neither record shows when a program ran or what was tried before the protocol.
+A passing check means that GitHub had this protocol before it had the evidence,
+and nothing more.
+
+A named opt-in policy counts as a distinct identity only if its name enters the
+artifact identity and the reports. Add each new policy to
+`tests/unit/test_policy_identity.py`.
+
 For a tracked research task, choose a ready item with
 `python scripts/next_tickets.py --ready`. The review areas are `science`,
 `engine`, `analysis` and `quality`. Record verification commands, results
