@@ -38,10 +38,10 @@ def test_the_inventory_covers_the_registry() -> None:
     with inventory340.OUTPUT.open(encoding="utf8", newline="") as source:
         rows = {row["method"]: row for row in csv.DictReader(source)}
     assert list(rows) == EstimatorRegistry.list_names()
-    kalman = {name for name, row in rows.items() if "#341" in row["role"]}
-    assert len(kalman) == 6
+    without = {name for name, row in rows.items() if "#341" in row["role"]}
+    assert without == {"LKF"}
     assert {row["nominal_hz_after"] for row in rows.values()} & {"rejected"} == set()
-    for name in rows.keys() - kalman:
+    for name in rows.keys() - without:
         assert rows[name]["nominal_hz_after"] != "ignored", name
 
 

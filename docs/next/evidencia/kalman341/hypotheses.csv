@@ -1,0 +1,17 @@
+hypothesis,option,result,detail
+H1,floor,supported,"+0.1375 [+0.1117, +0.1625]; +0.0375 [+0.0230, +0.0518]"
+H2,rms,supported,"+0.1069 [+0.0776, +0.1357]; +0.0375 [+0.0230, +0.0518]"
+H3,floor,supported,0 0 0 0 0 0
+H3,rms,not supported,0 0 0 22 0 0
+H3,both,supported,0 0 0 0 0 0
+H4,floor,supported,largest limit 5.88e-05 mHz
+H4,rms,supported,largest limit 4.51e-05 mHz
+H4,both,supported,largest limit 4.64e-05 mHz
+H5,rms,supported,"50 Hz: +2.08 [+1.16, +2.96] ms"
+H5,rms,supported,"60 Hz: +4.85 [+3.94, +5.72] ms"
+H6,base,supported,"+0.0375 [+0.0230, +0.0518]"
+H7,floor minus rms,above,"+0.0306 [+0.0174, +0.0436]"
+H8,all,not supported,1 of 90 cells lose
+rule,keep rms-start-v1,yes,
+label,floor,supported,
+label,rms,trade,

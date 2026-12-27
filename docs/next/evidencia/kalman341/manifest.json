@@ -1,0 +1,22 @@
+{
+  "protocol_sha256": "77422fe971851d6fce9bf69e7af0f79382531d9a34bc8185cba6a3cab7f70022",
+  "splits": [
+    [
+      341200,
+      60
+    ],
+    [
+      341300,
+      10
+    ]
+  ],
+  "inputs": 2880,
+  "distinct_inputs": 2880,
+  "inputs_shared_with_279": 0,
+  "trials": 40320,
+  "python": "3.13.14",
+  "numpy": "2.5.5",
+  "platform": "Windows",
+  "workers": 14,
+  "seconds": 2412.9
+}

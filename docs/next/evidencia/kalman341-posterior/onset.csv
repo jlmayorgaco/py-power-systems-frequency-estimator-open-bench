@@ -1,0 +1,9 @@
+post_hoc_nominal,post_hoc_arm,post_hoc_trials,post_hoc_lost
+50,shipped,120,0
+50,floor,120,0
+50,rms,120,8
+50,both,120,8
+60,shipped,120,0
+60,floor,120,0
+60,rms,120,16
+60,both,120,16

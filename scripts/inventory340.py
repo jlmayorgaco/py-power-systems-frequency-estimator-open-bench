@@ -89,9 +89,14 @@ NOTES: dict[str, tuple[str, str]] = {
     "ESPRIT": (ANSWER, SAMPLES),
     "Koopman_RKDPMU": (ANSWER, f"{SAMPLES}; delay round(fs/240), origin unknown"),
     "PI_GRU": (ANSWER, "+60 Hz output offset of the checkpoint"),
+    "LKF": (KALMAN, KALMAN),
     **dict.fromkeys(
-        ("EKF_Freq", "RAEKF", "UKF", "CKF", "Adaptive_EKF", "LKF"),
-        (KALMAN, KALMAN),
+        ("EKF_Freq", "RAEKF", "UKF", "CKF", "Adaptive_EKF"),
+        (
+            "start unless initial_hz is given, startup mask; window under "
+            "rms-start-v1; frequency floor under nominal-scaled-v1",
+            f"{BAND}; noise parameters; 20 Hz frequency floor by default",
+        ),
     ),
     **dict.fromkeys(
         (

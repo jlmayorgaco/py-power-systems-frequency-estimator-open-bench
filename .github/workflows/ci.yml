@@ -80,6 +80,10 @@ jobs:
         run: |
           python -m scripts.validity304 --identity bd6b1f3529fa127fed0c364cc13c0747c9ba9741
           python -m scripts.validity304 --check docs/next/evidencia
+      - name: Check every default estimator against the previous revision and the Kalman start tables
+        run: |
+          python -m scripts.kalman341 --identity
+          python -m scripts.kalman341 --check
       - name: Verify regulator tap snapshots and synthetic replay
         run: python scripts/ieee13_case.py --output artifacts/regulator
       - name: Measure the buffered profiler

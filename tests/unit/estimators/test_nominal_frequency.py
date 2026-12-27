@@ -13,10 +13,12 @@ from openfreqbench.estimators.common.types import EstimatorOutput
 from openfreqbench.estimators.registry import EstimatorRegistry
 
 FS = 10_000
-KALMAN = {"EKF_Freq", "RAEKF", "UKF", "CKF", "Adaptive_EKF", "LKF"}  # ticket #341
+WITHOUT = {"LKF"}  # #341 added the key to the other Kalman filters
 ALREADY = {"SOGI_PLL", "TFT", "DynamicPhasor", "RDFT"}
+# These deliver the state after its first update, about 2e-6 Hz from the start.
+KALMAN = {"EKF_Freq", "RAEKF", "UKF", "CKF", "Adaptive_EKF"}
 METHODS = EstimatorRegistry.list_names()
-ADDED = [name for name in METHODS if name not in KALMAN | ALREADY]
+ADDED = [name for name in METHODS if name not in WITHOUT | ALREADY]
 # SRF_PLL and DDSRF_PLL are left out: on this tone their phase capture dominates.
 LOOPS = ("SOGI_FLL", "DSOGI_FLL", "EPLL", "ANF")
 
@@ -25,6 +27,10 @@ def build(name: str, **config: Any) -> Any:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")  # PI_GRU without PyTorch or weights
         return EstimatorRegistry.build(name, {"fs": float(FS), **config})
+
+
+def first_answer_tolerance(name: str) -> float:
+    return 1e-5 if name in KALMAN else 1e-9
 
 
 def tone(hz: float = 52.0, peak: float = 1.0, samples: int = 1500) -> Any:
@@ -59,7 +65,7 @@ def test_the_key_stays_out_of_defaults_and_tuning(name: str) -> None:
 @pytest.mark.parametrize("name", ADDED)
 def test_the_nominal_is_delivered_without_an_estimate(name: str) -> None:
     first = build(name, nominal_hz=50.0).update(0.0, 0.0)
-    assert first.frequency_hz == pytest.approx(50.0, abs=1e-9)
+    assert first.frequency_hz == pytest.approx(50.0, abs=first_answer_tolerance(name))
     assert first.valid is (name == "Baseline_Passthrough")
 
 
@@ -67,7 +73,7 @@ def test_the_nominal_is_delivered_without_an_estimate(name: str) -> None:
 def test_instances_do_not_share_the_nominal(name: str) -> None:
     build(name, nominal_hz=50.0)
     after = build(name).update(0.0, 0.0).frequency_hz
-    assert after == pytest.approx(60.0, abs=1e-9)
+    assert after == pytest.approx(60.0, abs=first_answer_tolerance(name))
 
 
 @pytest.mark.parametrize("name", ADDED)
