@@ -482,7 +482,8 @@ def summary(folder: Path) -> None:
         for old in ("v1", "legacy"):
             moved = [r for r in group if r[f"{old}_to_v2"] == "changed"]
             print(f"{old} -> v2: {len(moved)} changed")
-            for metric in ("dyn_rmse_hz", "common_rmse_hz"):
+            # rmse_hz was not in the registered summary. It was added after the run.
+            for metric in ("rmse_hz", "dyn_rmse_hz", "common_rmse_hz"):
                 change = [
                     float(r[f"v2_{metric}"]) - float(r[f"{old}_{metric}"])
                     for r in moved

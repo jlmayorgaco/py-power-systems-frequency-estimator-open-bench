@@ -423,12 +423,17 @@ def test_saved_tables_match_the_code() -> None:
 # ── Reports ──────────────────────────────────────────────────────────────────
 
 
-def _run_smoke(tmp_path: Path, policy: str, *options: str) -> tuple[Any, Any, str]:
+def _run_smoke(
+    tmp_path: Path,
+    policy: str,
+    *options: str,
+    scenarios: str = f"{{id: {STEP}}}, {{id: {TONE}, params: {{T_s: 0.5}}}}",
+) -> tuple[Any, Any, str]:
     config = tmp_path / "smoke.yaml"
     config.write_text(
         "benchmark: {name: t, n_runs: 1, n_tune_eval: 1, "
         f"selection_policy: {policy}}}\n"
-        f"scenarios: [{{id: {STEP}}}, {{id: {TONE}, params: {{T_s: 0.5}}}}]\n"
+        f"scenarios: [{scenarios}]\n"
         "estimators: [{id: FFTPeak}]\n",
         encoding="utf-8",
     )
@@ -447,11 +452,35 @@ def _run_smoke(tmp_path: Path, policy: str, *options: str) -> tuple[Any, Any, st
 
 def test_reports_name_the_policy_and_the_warm_up(tmp_path: Path) -> None:
     reports, summary, _ = _run_smoke(tmp_path, V2)
-    assert summary["schema_version"] == "2.3"
+    assert summary["schema_version"] == "2.4"
     for report in reports:
-        assert report["schema_version"] == "2.3"
+        assert report["schema_version"] == "2.4"
         assert report["tuning"]["selection_policy"] == V2
         assert report["tuning"]["warm_up_samples"] == 2047
+
+
+@pytest.mark.parametrize(
+    ("policy", "version"),
+    [("legacy-v1", "2.3"), (V1, "2.3"), (V2, "2.4")],
+)
+def test_repeated_scenario_keeps_its_fields_under_every_policy(
+    policy: str,
+    version: str,
+    tmp_path: Path,
+) -> None:
+    """The version is the highest that applies, and both sets of fields stay."""
+    repeated = (
+        f"{{id: {TONE}, params: {{T_s: 0.6}}}}, {{id: {TONE}, params: {{T_s: 0.5}}}}"
+    )
+    reports, summary, _ = _run_smoke(tmp_path, policy, scenarios=repeated)
+    assert summary["schema_version"] == version
+    assert len(reports) == 2
+    for report in [*reports, *summary["pairs"]]:
+        assert report["scenario_entry"].startswith(f"{TONE}__")
+        assert {"scenario_params", "mc_perturbations"} <= set(report)
+    for report in reports:
+        assert report["schema_version"] == version
+        assert ("warm_up_samples" in report["tuning"]) == (policy == V2)
 
 
 def test_v1_report_keeps_its_shape(tmp_path: Path) -> None:
