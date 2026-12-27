@@ -179,6 +179,7 @@ def run(
     include_plot: bool = True,
     candidate: Any = None,
     accelerated: Any = None,
+    subspace: Any = None,
 ) -> str:
     """Run all 16 pinned methods for one F01-F40 case and zero-based block."""
     if case not in CONDITIONS or not case.startswith("F"):
@@ -191,13 +192,18 @@ def run(
     predictions = np.full((len(MODULES), len(t)), np.nan, dtype=float)
     failures: list[str] = []
     for i, (estimator, kwargs) in enumerate(_load()):
+        name = MODULES[i]
+        use_filters = accelerated is not None and name in ("ipdft", "tft")
+        decomposition = name in ("prony", "esprit", "koopman")
+        use_subspace = subspace is not None and decomposition
         if progress is not None:
-            progress(MODULES[i])
+            progress(name)
         try:
-            name = MODULES[i]
-            if accelerated is not None and name in ("ipdft", "tft"):
+            if use_filters:
                 raw = accelerated(name, voltage)
-            elif accelerated is not None and name in ("prony", "esprit", "koopman"):
+            elif use_subspace:
+                raw = subspace(name, voltage)
+            elif accelerated is not None and decomposition:
                 from hot233 import estimate
 
                 raw = estimate(name, estimator(**kwargs), t, voltage)
@@ -208,12 +214,14 @@ def run(
             raw = np.asarray(raw)
             if raw.shape != reference.shape or raw.dtype.kind not in "iuf":
                 raise ValueError("invalid method output")
+            if use_subspace and (raw.dtype != np.float64 or np.isinf(raw).any()):
+                raise ValueError("Invalid subspace kernel response")
             finite = np.isfinite(raw)
             if not finite.any():
                 raise ValueError("no finite estimate")
             predictions[i] = np.where(finite, raw, np.nan)
         except Exception:
-            if accelerated is not None and MODULES[i] in ("ipdft", "tft"):
+            if use_filters or use_subspace:
                 raise
             # A method failure is represented by an all-missing row.
             predictions[i] = np.nan

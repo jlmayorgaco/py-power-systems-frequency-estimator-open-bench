@@ -68,9 +68,10 @@ def build(dest, docker, dependencies=None):
         target.replace(dest / asset)
         manifest["modules"][name] = dict(file=asset, sha256=digest, bytes=len(data))
     if dependencies is not None:
-        from scripts.build233 import compile_wasm
+        from scripts import build233, build338
 
-        compile_wasm(dest, docker)
+        build233.compile_wasm(dest, docker)
+        build338.compile_wasm(dest, docker)
     frontend(dest, manifest, dependencies)
 
 
@@ -141,9 +142,11 @@ def frontend(dest, manifest, dependencies=None):
     if dependencies is not None:
         from scripts.build_studies import PANEL, package
 
-        module = dest / "panel233.wasm"
-        if module.is_file():
-            manifest["panel_kernel_sha256"] = sha256(module.read_bytes()).hexdigest()
+        for key, name in (("panel", "panel233"), ("subspace", "subspace338")):
+            module = dest / f"{name}.wasm"
+            if module.is_file():
+                digest = sha256(module.read_bytes()).hexdigest()
+                manifest[f"{key}_kernel_sha256"] = digest
         more, lazy, manifest["studies"] = package(dest, dependencies)
         files.extend(more)
         links = (PANEL / "navigation.html").read_text(encoding="utf8")
