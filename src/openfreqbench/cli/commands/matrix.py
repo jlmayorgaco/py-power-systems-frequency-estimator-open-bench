@@ -44,6 +44,13 @@ Trials = Annotated[
     int,
     typer.Option(help="Number of trials per combination.", min=1, max=10000),
 ]
+Freshness = Annotated[
+    bool,
+    typer.Option(
+        "--freshness",
+        help="Record output-freshness-v1 states and ages next to each cell.",
+    ),
+]
 
 
 def _plan(
@@ -51,9 +58,16 @@ def _plan(
     scenarios: list[str] | None,
     seed: int,
     trials: int,
+    freshness: bool,
 ) -> Row:
     try:
-        return plan_matrix(methods or [], scenarios or [], seed, trials)
+        return plan_matrix(
+            methods or [],
+            scenarios or [],
+            seed,
+            trials,
+            freshness=freshness,
+        )
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
 
@@ -64,9 +78,11 @@ def plan_cmd(
     scenarios: Scenarios = None,
     seed: Seed = 40123,
     trials: Trials = 1,
+    freshness: Freshness = False,
 ) -> None:
     """Print the resolved JSON plan without loading signals or model weights."""
-    typer.echo(json.dumps(_plan(methods, scenarios, seed, trials), indent=2))
+    plan = _plan(methods, scenarios, seed, trials, freshness)
+    typer.echo(json.dumps(plan, indent=2))
 
 
 def _summary(output: Path, manifest: Row) -> None:
@@ -102,9 +118,10 @@ def run_cmd(
             help="Local restart directory for this exact plan. Single writer.",
         ),
     ] = None,
+    freshness: Freshness = False,
 ) -> None:
     """Run the selected matrix. Missing resources and failed cells stay in the evidence."""
-    plan = _plan(methods, scenarios, seed, trials)
+    plan = _plan(methods, scenarios, seed, trials, freshness)
     try:
         if checkpoint is not None and (
             output.resolve() == checkpoint.resolve()
