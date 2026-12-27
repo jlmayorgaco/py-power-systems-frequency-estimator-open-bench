@@ -1,0 +1,9 @@
+role,hypothesis,units,phases,margin,least_favourable_phase_deg,in_favour_there,median,low,high,interval_family,mean,min_over_phases,max_over_phases,fewest_in_favour,p_one_sided,p_holm,verdict,failing_phases_deg,contradicted_phases_deg
+primary,R1,40,1,1,,40,3.18272368,3.1289073,3.22545981,99.375 % at the least favourable phase,3.18638956,3.00244423,3.38907427,40,9.09494702e-13,7.27595761e-12,supported,,
+primary,R2,40,2,1,90,40,1.8604742,1.8566084,1.86413769,99.375 % at the least favourable phase,1.8605006,1.85005809,1.86994597,40,9.09494702e-13,7.27595761e-12,supported,,
+primary,R3,20,2,0,90,20,0.0967449529,0.0942936303,0.0987205162,99.375 % at the least favourable phase,0.0963656148,0.0912927216,0.0999106869,20,9.53674316e-07,1.90734863e-06,supported,,
+primary,R4,40,18,0.5,150,40,3.73207295,3.52068334,3.93801742,99.375 % at the least favourable phase,3.69767888,2.48800022,17.2847372,40,9.09494702e-13,7.27595761e-12,supported,,
+primary,R5,40,1,0,,40,1.41384629,1.39700074,1.42972602,99.375 % at the least favourable phase,1.41264097,1.357906,1.48252039,40,9.09494702e-13,7.27595761e-12,supported,,
+primary,R6,40,1,0,,40,0.669315904,0.667745381,0.670587333,99.375 % at the least favourable phase,0.668709464,0.661654843,0.671501592,40,9.09494702e-13,7.27595761e-12,supported,,
+primary,Z1,40,13,0.5,-15,0,0.357853795,0.33372193,0.37497048,99.375 % at the least favourable phase,0.354230384,0.28050515,6.46528109,0,1,1,not supported,-15,-15
+primary,Z2,40,8,0.5,-75,40,5.25380273,5.22149791,5.28311756,99.375 % at the least favourable phase,5.25245688,5.13986633,5.74266025,40,9.09494702e-13,7.27595761e-12,supported,,
