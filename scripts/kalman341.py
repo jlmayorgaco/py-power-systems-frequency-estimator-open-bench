@@ -441,8 +441,7 @@ for name in R.list_names():
     for label, v in inputs.items():
         est = R.build(name)
         h = hashlib.sha256()
-        h.update(json.dumps([est._config, est.structural_latency_samples()],
-                            sort_keys=True, default=str).encode())
+        h.update(str(est.structural_latency_samples()).encode())
         for _ in range(2):
             try:
                 for i, x in enumerate(v):

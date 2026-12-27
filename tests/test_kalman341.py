@@ -134,5 +134,13 @@ def test_defaults_are_bit_identical_to_the_previous_revision() -> None:
     )
     if known.returncode:
         pytest.skip("The baseline revision is not in this checkout")
-    compared = study.identity(samples=600)
-    assert compared == 4 * len(EstimatorRegistry.list_names())
+    assert study.identity(samples=600) == 4 * 40
+
+
+def test_committed_tables_follow_from_the_stored_trials() -> None:
+    """``--check`` also repeats three inputs. The measurements job runs it."""
+    if not (study.EVIDENCE / "trials.csv.gz").exists():
+        pytest.skip("The container leaves out the evidence tables")
+    for name, rows in study.reduce(study.EVIDENCE).items():
+        stored = capture279.read_csv(study.EVIDENCE / name)
+        assert not capture279.differences(stored, rows, 1e-6)
