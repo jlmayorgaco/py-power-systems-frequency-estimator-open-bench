@@ -20,6 +20,8 @@ import pytest
 from typer.testing import CliRunner
 import yaml
 
+from openfreqbench.application.identity import digest
+from openfreqbench.application.matrix import plan_matrix
 from openfreqbench.cli.app import app
 from openfreqbench.cli.commands import smoke
 from openfreqbench.core.config_models import BenchmarkConfig
@@ -213,9 +215,8 @@ def test_the_scan_sees_an_unlisted_policy(name: str, addition: str) -> None:
 
 
 def test_the_only_other_policy_is_the_smoke_selection_rule() -> None:
-    """``output-freshness-v1`` is not listed: it is the schema of a separate
-    collector (``adapters.freshness``), no recipe can select it and no runner
-    writes it to an artifact.
+    """``output-freshness-v1`` is selected by ``ofb matrix run --freshness``,
+    not by a recipe key, and is tested below.
     """
     folders = ("tuning", "core", "application", "cli")
     text = "\n".join(
@@ -487,6 +488,26 @@ def test_selection_policy_enters_the_smoke_reports() -> None:
     report, summary, _ = _smoke("ZeroCrossing", {}, "measured-support-v1")
     assert report["tuning"]["selection_policy"] == "measured-support-v1"
     assert summary["tune_selection_policy"] == "measured-support-v1"
+
+
+def test_matrix_freshness_enters_the_plan_identity_and_the_outputs(
+    tmp_path: Path,
+) -> None:
+    """The plan hash, ``plan.json`` and the columns carry it only on request."""
+    default = plan_matrix(["ZeroCrossing"], [SCENARIO], 1, 1)
+    opted = plan_matrix(["ZeroCrossing"], [SCENARIO], 1, 1, freshness=True)
+    assert "freshness" not in default
+    assert opted["freshness"] == "output-freshness-v1"
+    assert digest(opted) != digest(default)
+    args = ["matrix", "run", "--method", "ZeroCrossing", "--scenario", SCENARIO]
+    for folder, flags in (("default", []), ("opted", ["--freshness"])):
+        out = tmp_path / folder
+        result = CliRunner().invoke(app, [*args, "-o", str(out), *flags])
+        assert result.exit_code == 0, result.output
+        written = (out / "plan.json").read_text("utf-8")
+        header = (out / "rows.csv").read_text("utf-8").splitlines()[0]
+        assert ("freshness_declaration" in header) == bool(flags)
+        assert ("output-freshness-v1" in written) == bool(flags)
 
 
 @pytest.mark.xfail(
