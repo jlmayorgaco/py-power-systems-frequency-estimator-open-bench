@@ -1,0 +1,76 @@
+{
+  "id": "nominal340-v1",
+  "issue": 340,
+  "attempt": 1,
+  "registered": "Written after reading the estimators, the scenarios and the sequence-226 note. When this file was pushed no estimator had been changed for #340, no code of this study existed and no input of it had been drawn.",
+  "known_before": "Published tables of #226 at 50 and 60 Hz. The predictions below come from reading the code.",
+  "question": "What changes on 50 Hz records when a method receives nominal_hz=50 instead of keeping its 60 Hz default, and where does that not help or hurt?",
+  "scope": "Synthetic single-phase records. No default, registry identity, published control or frozen evidence changes. No ranking of methods.",
+  "parameter": {
+    "name": "nominal_hz",
+    "why": "SOGI_PLL, TFT, DynamicPhasor and RDFT already read this key, and #341 uses it for five Kalman filters.",
+    "placement": "Read from the configuration. Not added to default_config() or to tuning grids of methods that lack it today.",
+    "accepted_range": "40 to 80 Hz, the validity band of every method. Other values raise ValueError.",
+    "not_covered": "The 40 to 80 Hz validity band and clamps, windows given in samples, loop gains and tuning grids stay fixed. The Koopman delay round(fs/240) stays because its origin is not documented. The +60 Hz output offset of PI_GRU belongs to its checkpoint."
+  },
+  "arms": {
+    "omitted": "Default configuration and fs. RDFT, TFT, DynamicPhasor and SOGI_PLL also run without their existing option.",
+    "given": "The same with nominal_hz=50."
+  },
+  "methods": "Every registered estimator except the Kalman family (EKF_Freq, RAEKF, UKF, CKF, Adaptive_EKF, LKF, ticket #341), Baseline_Passthrough, which only returns the nominal, and PI_GRU, which needs PyTorch and has a fixed offset. That is 32 methods.",
+  "input": {
+    "fs_hz": 10000,
+    "duration_s": 1.0,
+    "blocks": 20,
+    "draws": "numpy default_rng([340200, block]): phi0 uniform in [0, 2*pi), then d uniform in [-1, 1) Hz. Scenario seed 34020000+block. Shared across methods, arms and conditions.",
+    "development": "default_rng([340100, block]) and scenario seed 34010000+block, only to test the code.",
+    "off_nominal": "The tone is never exactly at the nominal. A method that answers with its nominal instead of measuring would otherwise score zero.",
+    "conditions": {
+      "tone": {"scenario": "G1_E2_Gaussian_Noise", "params": {"noise_sigma": 0.00707}, "frequency": {"f_nom_hz": 50}},
+      "weak": {"scenario": "G1_E2_Gaussian_Noise", "params": {"A0": 0.2, "noise_sigma": 0.001414}, "frequency": {"f_nom_hz": 50}},
+      "dc": {"scenario": "G1_E2_Gaussian_Noise", "params": {"noise_sigma": 0.00707}, "frequency": {"f_nom_hz": 50}, "added_offset_pu": 0.05},
+      "ramp": {"scenario": "G2_E2_FreqRamp", "params": {"ramp_rate_hzs": -2.0, "onset_frac": 0.5}, "frequency": {"f0_hz": 50}},
+      "jump": {"scenario": "G3_E12_Phase_Jump", "params": {"t_jump": 0.5}, "frequency": {"f_nom": 50}},
+      "harmonics": {"scenario": "G3_E14_Noise_Harmonics", "params": {}, "frequency": {"f_fund": 50}},
+      "away": {"scenario": "G2_E1_FreqStep", "params": {"step_frac": 0.5}, "frequency": {"f1_hz": 50, "f2_hz": 60}},
+      "sixty": {"scenario": "G1_E2_Gaussian_Noise", "params": {"noise_sigma": 0.00707}, "frequency": {"f_nom_hz": 60}}
+    },
+    "frequency_rule": "d is added to every listed frequency.",
+    "sixty_note": "A 60 Hz record whose nominal is declared wrongly as 50 Hz."
+  },
+  "windows_s": {"start": [0.0, 0.2], "settled": [0.3, 0.5], "after": [0.5, 0.7], "late": [0.8, 1.0]},
+  "score": {
+    "trace": "update() sample by sample. A sample counts if valid and finite.",
+    "common": "RMSE and maximum absolute error over the samples of the window that count in both arms.",
+    "coverage": "Share of counted samples of each arm in the window, reported apart.",
+    "echo": "Share of the counted samples whose value is bit for bit the nominal of the arm (60 or 50). They are answers without a measurement.",
+    "difference": "RMSE given minus RMSE omitted, per block.",
+    "cell": "Method, condition and window. Mean, median and maximum over blocks of both RMSE and of the difference, and the largest absolute error."
+  },
+  "labels": {
+    "identical": "Same mask and same counted values, bit for bit, in all blocks.",
+    "withheld": "Some block has no common counted sample.",
+    "helps": "At least 15 of 20 blocks lower by more than 1e-6 Hz.",
+    "hurts": "At least 15 of 20 blocks higher by more than 1e-6 Hz.",
+    "undecided": "Anything else.",
+    "note": "15 of 20 is a two-sided sign test at 0.041, per cell and without correction. The label says nothing about size, which is always shown beside it."
+  },
+  "cause": {
+    "claim": "In the late window of tone, the difference of DDSRF_PLL comes from the length of its averaging window (200 samples instead of 167), not from the initial frequency and feed-forward term.",
+    "alternative": "The feed-forward term and the initial frequency.",
+    "arm": "given with the averaging window set back to 167 samples, called window60. Startup mask as in given.",
+    "supported_if": "Median RMSE of window60 in late is closer to omitted than to given."
+  },
+  "predictions": {
+    "P1": "start of tone: helps in SRF_PLL, DDSRF_PLL, SOGI_FLL, DSOGI_FLL, EPLL and ANF.",
+    "P2": "late of tone: the median difference is within 1 mHz of zero in SRF_PLL, EPLL and ANF. It is larger in SOGI_FLL and DSOGI_FLL, whose default adaptation is slow.",
+    "P3": "Prony, MUSIC, ESPRIT, Koopman_RKDPMU and the eight random-feature regressors are identical in every cell, because they only use the nominal when they have no estimate.",
+    "P4": "Goertzel is identical in tone: 50 and 60 Hz round to the same bin of a 512-sample block.",
+    "P5": "Hilbert_IF: hurts in dc, because the filter centre moves towards zero frequency, and helps in harmonics.",
+    "P6": "TKEO_DESA2 in weak never measures. It answers 60 Hz or 50 Hz, so its error falls from about 10 Hz to |d| with echo equal to 1 in both arms.",
+    "P7": "start of sixty: hurts in the six methods of P1."
+  },
+  "reporting": "Every cell is published, also those that hurt. Failed predictions are listed. Mean, median and maximum appear together.",
+  "confirmation": "One run. A crash that yields no table may be repeated and is disclosed. Any other repetition needs a new id. Later analyses are labelled post hoc and kept in a separate folder.",
+  "untested": ["Real records", "Other sampling rates", "Opt-in policies combined with nominal_hz", "Tuned parameters", "Nominals other than 50 Hz", "Computing cost"]
+}
