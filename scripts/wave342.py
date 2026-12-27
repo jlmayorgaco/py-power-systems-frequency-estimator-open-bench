@@ -23,6 +23,7 @@ import json
 import math
 from pathlib import Path
 import platform
+import sys
 import time
 from typing import Any
 
@@ -415,6 +416,72 @@ def reduce(rows: list[dict[str, str]], blocks: int) -> dict[str, str]:
     }
 
 
+# ── Note ─────────────────────────────────────────────────────────────────────
+
+
+def short(x: str) -> str:
+    """Write a number for the note, with a decimal comma."""
+    value = float(x)
+    digits = 0 if value >= 100 else 1 if value >= 10 else 2 if value >= 0.1 else 4
+    return f"{value:.{digits}f}".replace(".", ",")
+
+
+def note_tables(folder: Path) -> dict[str, str]:
+    """Return the two tables by phase of docs/next/PUNTO342.md."""
+    rows = parse((folder / "phases.csv").read_text(encoding="utf-8"))
+    at = {
+        (r["stratum"], r["method"], int(r["phase_deg"])): r
+        for r in rows
+        if int(r["history"]) == LONG
+    }
+
+    def pair(stratum: str, method: str, phase: int, column: str) -> str:
+        r = at[stratum, method, phase]
+        return f"{short(r[column + '_median'])} / {short(r[column + '_max'])}"
+
+    rls = [
+        "| Fase | `rls`, F16: q99 | `rls`, F16: máximo por muestra |"
+        " Covarianza reiniciada, F16: q99 | `RLS` por defecto, F32: q99 |"
+        " `rls`, F32: q99 | `RLS.measured-joseph`, F32: q99 |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    crossing = [
+        "| Fase | `zcd`: cola por actualización | `zcd`: máximo por muestra |"
+        " Versionado: cola por actualización | Versionado: máximo por muestra |"
+        " Grupo |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for phase in PHASES:
+        group = next(
+            (h for h in ("Z1", "Z2") if phase in HYPOTHESES[h]["phases"]),
+            "transición",
+        )
+        rls.append(
+            f"| {phase}° | "
+            + " | ".join(
+                (
+                    pair("F16", "rls", phase, "q99_hz"),
+                    pair("F16", "rls", phase, "max_hz"),
+                    pair("F16", "rls.reset-2400", phase, "q99_hz"),
+                    pair("F32", "RLS.default", phase, "q99_hz"),
+                    pair("F32", "rls", phase, "q99_hz"),
+                    pair("F32", "RLS.measured-joseph", phase, "q99_hz"),
+                ),
+            )
+            + " |",
+        )
+        crossing.append(
+            f"| {phase}° | "
+            + " | ".join(
+                pair("F34", method, phase, column)
+                for method in CROSSING
+                for column in ("update_tail_hz", "max_hz")
+            )
+            + f" | {group} |",
+        )
+    return {"rls": "\n".join(rls), "crossing": "\n".join(crossing)}
+
+
 # ── Files ────────────────────────────────────────────────────────────────────
 
 
@@ -491,7 +558,11 @@ def main() -> None:
         action="store_true",
         help="blocks 0 and 1 of the OLD 209-v1 seed",
     )
+    parser.add_argument("--note", action="store_true", help="print the note tables")
     args = parser.parse_args()
+    if args.note:
+        sys.stdout.buffer.write("\n\n".join(note_tables(args.output).values()).encode())
+        return
     if args.check:
         raise SystemExit(0 if check(args.output, args.p03) else 1)
     if args.p03 is None:
