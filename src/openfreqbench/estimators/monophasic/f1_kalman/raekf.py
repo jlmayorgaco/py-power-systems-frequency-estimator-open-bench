@@ -77,6 +77,7 @@ from openfreqbench.estimators.common.types import (
     TuningParam,
     TuningSpec,
 )
+from openfreqbench.estimators.monophasic.f1_kalman._start import StartOptions
 
 # ── module constants ───────────────────────────────────────────────────────────
 _TWO_PI = 2.0 * math.pi
@@ -99,6 +100,9 @@ class RAEKFEstimator(BaseEstimator):
 
     2. **Sage-Husa-style adaptivity** — updates R̂ online from the innovation
        window, never below the configured ``r``.  Q is fixed.
+
+    Opt-in start options: ``nominal_hz``, ``initial_hz``, ``floor_policy`` and
+    ``amplitude_policy``. See ``_start.py``.
     """
 
     SPEC = EstimatorSpec(
@@ -178,6 +182,7 @@ class RAEKFEstimator(BaseEstimator):
         fs = float(self._config.get("fs", 10_000.0))
         self._fs = fs
         self._Ts = 1.0 / fs
+        self._start = StartOptions(self._config, self.SPEC)
         self._q_w = float(self._config.get("q_omega", _Q_OMEGA_DEFAULT))
         self._r = float(self._config.get("r", _R_DEFAULT))
         self._delta = float(self._config.get("huber_delta", _HUBER_DEFAULT))
@@ -189,7 +194,7 @@ class RAEKFEstimator(BaseEstimator):
         self._r_min = max(self._r, 1e-8)
 
         # State: [phi (rad), omega (rad/s)]
-        self._x = np.array([0.0, _TWO_PI * self.NOMINAL_FREQ_HZ])
+        self._x = np.array([0.0, _TWO_PI * self._start.initial_hz])
 
         # Covariance (2x2)
         self._P = np.eye(2) * 10.0
@@ -204,12 +209,12 @@ class RAEKFEstimator(BaseEstimator):
         self._r_hat = self._r  # adaptive R estimate, updated each step
         self._C_zz = self._r  # innovation variance EMA (seed with initial R)
 
-        self._f_est = self.NOMINAL_FREQ_HZ
+        self._f_est = self._start.initial_hz
         self._n_samples: int = 0
 
     def structural_latency_samples(self) -> int:
         fs = float(self._config.get("fs", 10_000.0))
-        return int(2 * fs / self.NOMINAL_FREQ_HZ)  # ≈ 2 fundamental cycles
+        return int(2 * fs / self._start.nominal_hz)  # ≈ 2 fundamental cycles
 
     # ── public interface ───────────────────────────────────────────────────────
 
@@ -235,6 +240,13 @@ class RAEKFEstimator(BaseEstimator):
     # ── algorithm ─────────────────────────────────────────────────────────────
 
     def _raekf_step(self, v: float) -> float:
+        cycle = self._start.cycle
+        if cycle is not None:
+            peak = cycle.before(v)
+            if peak is None:
+                return self._f_est
+            self._A = peak
+
         Ts = self._Ts
         A = self._A
         b = self._b
@@ -296,13 +308,14 @@ class RAEKFEstimator(BaseEstimator):
         self._x[0] = self._x[0] % _TWO_PI
 
         # Clamp ω to physical frequency range
-        omega_lo = _TWO_PI * (self.MIN_VALID_FREQ_HZ * 0.5)
+        omega_lo = _TWO_PI * self._start.floor_hz
         omega_hi = _TWO_PI * (self.MAX_VALID_FREQ_HZ * 2.0)
         self._x[1] = max(omega_lo, min(omega_hi, self._x[1]))
 
         # RMS amplitude estimate: E[v²] EMA → A = sqrt(E[v²]) * sqrt(2)
-        self._v2 += _ALPHA_AMP * (v * v - self._v2)
-        self._A = max(math.sqrt(max(self._v2, 0.0)) * math.sqrt(2.0), 1e-3)
+        if cycle is None:
+            self._v2 += _ALPHA_AMP * (v * v - self._v2)
+            self._A = max(math.sqrt(max(self._v2, 0.0)) * math.sqrt(2.0), 1e-3)
 
         self._f_est = self._x[1] / _TWO_PI
         return self._f_est

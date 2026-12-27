@@ -55,6 +55,7 @@ from openfreqbench.estimators.common.types import (
     TuningSpec,
 )
 from openfreqbench.estimators.monophasic.f1_kalman._sigma import sigma_update
+from openfreqbench.estimators.monophasic.f1_kalman._start import StartOptions
 
 
 class UKFEstimator(BaseEstimator):
@@ -64,6 +65,9 @@ class UKFEstimator(BaseEstimator):
     Uses the unscented transform to handle the nonlinear measurement
     model without linearization. More accurate than EKF for highly
     nonlinear systems, with similar computational complexity.
+
+    Opt-in start options: ``nominal_hz``, ``initial_hz``, ``floor_policy`` and
+    ``amplitude_policy``. See ``_start.py``.
     """
 
     SPEC = EstimatorSpec(
@@ -138,6 +142,7 @@ class UKFEstimator(BaseEstimator):
         fs = float(self._config.get("fs", 10_000.0))
         self._fs = fs
         self._Ts = 1.0 / fs
+        self._start = StartOptions(self._config, self.SPEC)
         self._q_w = float(self._config.get("q_omega", 1.0))
         self._r = float(self._config.get("r", 0.01))
         self._alpha = float(self._config.get("alpha", 1e-3))
@@ -145,7 +150,7 @@ class UKFEstimator(BaseEstimator):
         self._kappa = float(self._config.get("kappa", 0.0))
 
         # State: [phi, omega]
-        self._x = np.array([0.0, 2.0 * math.pi * self.NOMINAL_FREQ_HZ], dtype=float)
+        self._x = np.array([0.0, 2.0 * math.pi * self._start.initial_hz], dtype=float)
 
         # Covariance (2x2)
         self._P = np.eye(2) * 10.0
@@ -170,11 +175,11 @@ class UKFEstimator(BaseEstimator):
         self._Wm[0] = self._lambda / (self._L + self._lambda)
         self._Wc[0] = self._Wm[0] + (1 - self._alpha**2 + self._beta)
 
-        self._f_est = self.NOMINAL_FREQ_HZ
+        self._f_est = self._start.initial_hz
         self._n_samples: int = 0
 
     def structural_latency_samples(self) -> int:
-        return int(2 * self._fs / self.NOMINAL_FREQ_HZ)  # ≈ 2 fundamental cycles
+        return int(2 * self._fs / self._start.nominal_hz)  # ≈ 2 fundamental cycles
 
     def update(
         self,
@@ -211,6 +216,13 @@ class UKFEstimator(BaseEstimator):
         return points
 
     def _ukf_step(self, v: float) -> float:
+        cycle = self._start.cycle
+        if cycle is not None:
+            peak = cycle.before(v)
+            if peak is None:
+                return self._f_est
+            self._A = peak
+
         Ts = self._Ts
         q_w = self._q_w
         r = self._r
@@ -232,13 +244,14 @@ class UKFEstimator(BaseEstimator):
         self._x[0] = self._x[0] % (2.0 * math.pi)
 
         # Keep angular frequency in physical range
-        omega_lo = 2.0 * math.pi * (self.MIN_VALID_FREQ_HZ * 0.5)
+        omega_lo = 2.0 * math.pi * self._start.floor_hz
         omega_hi = 2.0 * math.pi * (self.MAX_VALID_FREQ_HZ * 2.0)
         self._x[1] = max(omega_lo, min(omega_hi, self._x[1]))
 
         # Update amplitude estimate
-        self._A += self._alpha_amp * (abs(v) * math.sqrt(2.0) - self._A)
-        self._A = max(1e-3, self._A)
+        if cycle is None:
+            self._A += self._alpha_amp * (abs(v) * math.sqrt(2.0) - self._A)
+            self._A = max(1e-3, self._A)
 
         self._f_est = self._x[1] / (2.0 * math.pi)
         return self._f_est

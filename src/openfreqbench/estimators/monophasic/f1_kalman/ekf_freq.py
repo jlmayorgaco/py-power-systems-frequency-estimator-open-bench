@@ -48,6 +48,7 @@ from openfreqbench.estimators.common.types import (
     TuningParam,
     TuningSpec,
 )
+from openfreqbench.estimators.monophasic.f1_kalman._start import StartOptions
 
 
 class EKFFreqEstimator(BaseEstimator):
@@ -56,6 +57,9 @@ class EKFFreqEstimator(BaseEstimator):
 
     Optimal for Gaussian noise; handles smooth frequency variations well.
     Less suited to abrupt frequency steps without re-initialisation.
+
+    Opt-in start options: ``nominal_hz``, ``initial_hz``, ``floor_policy`` and
+    ``amplitude_policy``. See ``_start.py``.
     """
 
     SPEC = EstimatorSpec(
@@ -105,11 +109,12 @@ class EKFFreqEstimator(BaseEstimator):
         fs = float(self._config.get("fs", 10_000.0))
         self._fs = fs
         self._Ts = 1.0 / fs
+        self._start = StartOptions(self._config, self.SPEC)
         self._q_w = float(self._config.get("q_omega", 1.0))
         self._r = float(self._config.get("r", 0.01))
 
         # State: [phi, omega]
-        self._x = np.array([0.0, 2.0 * math.pi * self.NOMINAL_FREQ_HZ])
+        self._x = np.array([0.0, 2.0 * math.pi * self._start.initial_hz])
 
         # Covariance (2x2); Joseph-form update keeps it PSD
         self._P = np.eye(2) * 10.0
@@ -117,12 +122,12 @@ class EKFFreqEstimator(BaseEstimator):
         # Amplitude estimate (exponential moving average of |v|·√2)
         self._A = 1.0
         self._alpha_amp = 0.01  # smoothing coefficient
-        self._f_est = self.NOMINAL_FREQ_HZ
+        self._f_est = self._start.initial_hz
         self._n_samples: int = 0
 
     def structural_latency_samples(self) -> int:
         fs = float(self._config.get("fs", 10_000.0))
-        return int(2 * fs / self.NOMINAL_FREQ_HZ)  # ≈ 2 fundamental cycles
+        return int(2 * fs / self._start.nominal_hz)  # ≈ 2 fundamental cycles
 
     def update(self, voltage: float, timestamp: float = 0.0) -> EstimatorOutput:
         self._n_samples += 1
@@ -153,6 +158,13 @@ class EKFFreqEstimator(BaseEstimator):
         return np.array([[self._A * math.cos(predicted_phase_rad), 0.0]])
 
     def _ekf_step(self, v: float) -> float:
+        cycle = self._start.cycle
+        if cycle is not None:
+            peak = cycle.before(v)
+            if peak is None:
+                return self._f_est
+            self._A = peak
+
         Ts = self._Ts
         q_w = self._q_w
         r = self._r
@@ -188,13 +200,14 @@ class EKFFreqEstimator(BaseEstimator):
         self._x[0] = self._x[0] % (2.0 * math.pi)
 
         # Keep angular frequency in physical range
-        _omega_lo = 2.0 * math.pi * (self.MIN_VALID_FREQ_HZ * 0.5)
+        _omega_lo = 2.0 * math.pi * self._start.floor_hz
         _omega_hi = 2.0 * math.pi * (self.MAX_VALID_FREQ_HZ * 2.0)
         self._x[1] = max(_omega_lo, min(_omega_hi, self._x[1]))
 
         # Update amplitude estimate
-        self._A += self._alpha_amp * (abs(v) * math.sqrt(2.0) - self._A)
-        self._A = max(1e-3, self._A)
+        if cycle is None:
+            self._A += self._alpha_amp * (abs(v) * math.sqrt(2.0) - self._A)
+            self._A = max(1e-3, self._A)
 
         self._f_est = self._x[1] / (2.0 * math.pi)
         return self._f_est

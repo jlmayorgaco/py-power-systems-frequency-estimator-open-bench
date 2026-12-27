@@ -37,6 +37,7 @@ from openfreqbench.estimators.common.types import (
     TuningParam,
     TuningSpec,
 )
+from openfreqbench.estimators.monophasic.f1_kalman._start import StartOptions
 
 
 class AdaptiveEKFEstimator(BaseEstimator):
@@ -47,6 +48,9 @@ class AdaptiveEKFEstimator(BaseEstimator):
     the measurement noise covariance R̂ based on the innovation sequence
     using exponential forgetting.  It tracks the empirical innovation
     variance and uses it to scale the measurement noise in the Kalman gain.
+
+    Opt-in start options: ``nominal_hz``, ``initial_hz``, ``floor_policy`` and
+    ``amplitude_policy``. See ``_start.py``.
     """
 
     SPEC = EstimatorSpec(
@@ -109,12 +113,13 @@ class AdaptiveEKFEstimator(BaseEstimator):
         fs = float(self._config.get("fs", 10_000.0))
         self._fs = fs
         self._Ts = 1.0 / fs
+        self._start = StartOptions(self._config, self.SPEC)
         self._q_w = float(self._config.get("q_omega", 1.0))
         self._r_base = float(self._config.get("r", 0.01))
         self._forget_factor = float(self._config.get("forget_factor", 0.98))
 
         # State: [phi, omega]
-        self._x = np.array([0.0, 2.0 * math.pi * self.NOMINAL_FREQ_HZ], dtype=float)
+        self._x = np.array([0.0, 2.0 * math.pi * self._start.initial_hz], dtype=float)
 
         # Covariance (2x2)
         self._P = np.eye(2) * 10.0
@@ -129,11 +134,11 @@ class AdaptiveEKFEstimator(BaseEstimator):
             self._r_base
         )  # EMA of innovation squared (initialized to base R)
 
-        self._f_est = self.NOMINAL_FREQ_HZ
+        self._f_est = self._start.initial_hz
         self._n_samples: int = 0
 
     def structural_latency_samples(self) -> int:
-        return int(2 * self._fs / self.NOMINAL_FREQ_HZ)  # ≈ 2 fundamental cycles
+        return int(2 * self._fs / self._start.nominal_hz)  # ≈ 2 fundamental cycles
 
     def update(
         self,
@@ -161,6 +166,13 @@ class AdaptiveEKFEstimator(BaseEstimator):
     # ── Internal Adaptive EKF algorithm ────────────────────────────────────────
 
     def _adekf_step(self, v: float) -> float:
+        cycle = self._start.cycle
+        if cycle is not None:
+            peak = cycle.before(v)
+            if peak is None:
+                return self._f_est
+            self._A = peak
+
         Ts = self._Ts
         q_w = self._q_w
         r_base = self._r_base
@@ -206,14 +218,15 @@ class AdaptiveEKFEstimator(BaseEstimator):
         self._x[0] = self._x[0] % (2.0 * math.pi)
 
         # Keep angular frequency in physical range
-        omega_lo = 2.0 * math.pi * (self.MIN_VALID_FREQ_HZ * 0.5)
+        omega_lo = 2.0 * math.pi * self._start.floor_hz
         omega_hi = 2.0 * math.pi * (self.MAX_VALID_FREQ_HZ * 2.0)
         self._x[1] = max(omega_lo, min(omega_hi, self._x[1]))
 
         # ── Amplitude and Adaptive Noise Updates ───────────────────────────────
         # Amplitude estimate (exponential moving average of |v|·√2)
-        self._A += self._alpha_amp * (abs(v) * math.sqrt(2.0) - self._A)
-        self._A = max(1e-3, self._A)
+        if cycle is None:
+            self._A += self._alpha_amp * (abs(v) * math.sqrt(2.0) - self._A)
+            self._A = max(1e-3, self._A)
 
         # Adaptive measurement noise: exponential moving average of innovation squared
         innov2 = innov * innov
