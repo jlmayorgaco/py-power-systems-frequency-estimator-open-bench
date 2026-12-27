@@ -29,6 +29,7 @@ import math
 from typing import Any, NamedTuple
 
 from openfreqbench.estimators.common.base import BaseEstimator
+from openfreqbench.estimators.common.nominal import nominal_frequency
 
 LEGACY = "legacy-v1"
 SCALED_FLOOR = "nominal-scaled-v1"
@@ -67,11 +68,10 @@ class StartOptions(NamedTuple):
 def start_options(config: dict[str, Any], cls: type[BaseEstimator]) -> StartOptions:
     """Read and validate the opt-in keys. Called by ``reset()``."""
     low, high = cls.MIN_VALID_FREQ_HZ, cls.MAX_VALID_FREQ_HZ
-    nominal_hz = float(config.get("nominal_hz", cls.NOMINAL_FREQ_HZ))
+    nominal_hz = nominal_frequency(config, cls.SPEC)
     initial_hz = float(config.get("initial_hz", nominal_hz))
-    for name, value in (("nominal_hz", nominal_hz), ("initial_hz", initial_hz)):
-        if not low <= value <= high:
-            raise ValueError(f"{cls.NAME} needs {name} between {low} and {high} Hz")
+    if not low <= initial_hz <= high:
+        raise ValueError(f"{cls.NAME} needs initial_hz between {low} and {high} Hz")
     floor = config.get("floor_policy", LEGACY)
     if floor not in (LEGACY, SCALED_FLOOR):
         raise ValueError(f"Unknown {cls.NAME} floor_policy: {floor!r}")

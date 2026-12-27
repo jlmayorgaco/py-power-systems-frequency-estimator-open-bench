@@ -25,6 +25,7 @@ import math
 from typing import Any
 
 from openfreqbench.estimators.common.base import BaseEstimator
+from openfreqbench.estimators.common.nominal import nominal_frequency
 from openfreqbench.estimators.common.types import (
     EstimatorOutput,
     EstimatorSpec,
@@ -117,11 +118,13 @@ class ZeroCrossingEstimator(BaseEstimator):
         return policy, fs, window
 
     def reconfigure(self, config: dict[str, Any]) -> None:
-        # Reject an invalid policy before BaseEstimator updates the live config.
+        # Reject invalid options before BaseEstimator updates the live config.
         self._validated({**self._config, **config})
+        nominal_frequency({**self._config, **config}, self.SPEC)
         super().reconfigure(config)
 
     def reset(self) -> None:
+        self._apply_nominal()
         self._policy, self._fs, self._win_len = self._validated(self._config)
         self._sample_index = -1
         self._decision = "initialized"

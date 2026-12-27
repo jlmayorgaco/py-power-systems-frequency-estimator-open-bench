@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 from openfreqbench.estimators.common.base import BaseEstimator
+from openfreqbench.estimators.common.nominal import nominal_frequency
 from openfreqbench.estimators.common.types import (
     EstimatorOutput,
     EstimatorSpec,
@@ -47,7 +48,10 @@ class BaselinePassthrough(BaseEstimator):
         return TuningSpec(params=[], objective="RMSE_HZ")
 
     def reset(self) -> None:
+        # nominal_hz is the shared name (#340) and wins over the historical f_nom.
         self._f_nom: float = float(self._config.get("f_nom", 60.0))
+        if "nominal_hz" in self._config:
+            self._f_nom = nominal_frequency(self._config, self.SPEC)
 
     def structural_latency_samples(self) -> int:
         return 0

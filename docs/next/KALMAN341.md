@@ -17,7 +17,7 @@ Las leen UKF, CKF, EKF_Freq, Adaptive_EKF y RAEKF. No figuran en `default_config
 | `floor_policy` | `legacy-v1`, 20 Hz | `nominal-scaled-v1` usa la mitad de la nominal, sin pasar de 30 Hz: 25 Hz a 50 Hz y 30 Hz desde 60 Hz. |
 | `amplitude_policy` | `legacy-v1` | `rms-start-v1` guarda el primer ciclo sin actualizar el estado. Después usa el pico RMS del ciclo anterior. |
 
-`nominal_hz` y `initial_hz` deben estar entre 40 y 80 Hz. `rms-start-v1` exige al menos cuatro muestras por ciclo nominal. LKF queda fuera porque no usa el límite de 20 Hz e **ignora las cuatro claves sin avisar**. Una clave mal escrita también se acepta en silencio, como en todos los estimadores.
+`nominal_hz` y `initial_hz` deben estar entre 40 y 80 Hz. La primera se lee con la misma función que en los [demás métodos](NOMINAL340.md). `rms-start-v1` exige al menos cuatro muestras por ciclo nominal. LKF queda fuera porque no usa el límite de 20 Hz e **ignora las cuatro claves sin avisar**. Una clave mal escrita también se acepta en silencio, como en todos los estimadores.
 
 ```python
 EstimatorRegistry.build("UKF", {"nominal_hz": 50.0, "floor_policy": "nominal-scaled-v1"})

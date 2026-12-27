@@ -157,6 +157,7 @@ class RLSVFFEstimator(BaseEstimator):
     # ── Lifecycle ─────────────────────────────────────────────────────────────
 
     def reset(self) -> None:
+        self._apply_nominal()
         fs: float = float(self._config.get("fs", 10_000.0))
         self._lam_min: float = float(self._config.get("lambda_min", 0.90))
         self._sigma_ref: float = max(1e-6, float(self._config.get("sigma_ref", 0.10)))

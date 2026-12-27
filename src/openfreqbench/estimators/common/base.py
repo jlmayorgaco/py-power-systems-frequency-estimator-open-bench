@@ -32,6 +32,7 @@ from typing import Any, ClassVar, cast
 
 import numpy as np
 
+from openfreqbench.estimators.common.nominal import nominal_frequency
 from openfreqbench.estimators.common.types import (
     EstimatorOutput,
     EstimatorSpec,
@@ -77,7 +78,7 @@ class BaseEstimator(ABC):
     FAMILY_PATH: ClassVar[str]
     COMPLEXITY: ClassVar[str]
     LATENCY_TYPE: ClassVar[str]
-    NOMINAL_FREQ_HZ: ClassVar[float]
+    NOMINAL_FREQ_HZ: float  # class default, shadowed by an accepted nominal_hz
     MIN_VALID_FREQ_HZ: ClassVar[float]
     MAX_VALID_FREQ_HZ: ClassVar[float]
 
@@ -231,6 +232,13 @@ class BaseEstimator(ABC):
             result = self.update(sample, timestamp=i * Ts)
             out[i] = result.frequency_hz
         return out
+
+    def _apply_nominal(self) -> None:
+        """Let the optional ``nominal_hz`` replace the class default in this instance.
+
+        An estimator that supports the key calls this first in ``reset()``.
+        """
+        self.NOMINAL_FREQ_HZ = nominal_frequency(self._config, self.SPEC)
 
     # ── Param management ──────────────────────────────────────────────────────
 

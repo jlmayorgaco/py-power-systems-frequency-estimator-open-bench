@@ -112,6 +112,7 @@ class IpDFTEstimator(BaseEstimator):
         )
 
     def reset(self) -> None:
+        self._apply_nominal()
         self._window_size: int = int(self._config.get("window_size", 1024))
         self._fs_hz: float = float(self._config.get("fs", 10_000.0))
         if self._window_size < 2:

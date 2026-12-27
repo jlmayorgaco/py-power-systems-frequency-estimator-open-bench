@@ -150,6 +150,7 @@ class EPLLEstimator(BaseEstimator):
     # ── lifecycle ──────────────────────────────────────────────────────────────
 
     def reset(self) -> None:
+        self._apply_nominal()
         fs = float(self._config.get("fs", 10_000.0))
         self._fs = fs
         self._Ts = 1.0 / fs
