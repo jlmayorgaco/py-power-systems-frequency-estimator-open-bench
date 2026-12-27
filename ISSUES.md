@@ -1,5 +1,10 @@
 # Repository Issue Audit
 
+> **Historical snapshot (March 2026).** This report is kept as written and does not
+> describe the current code. Some scenario names in it are not registered:
+> `G1_E1_Pure_60Hz` is now `G1_E1_1_Pure_60Hz`. Run `ofb list scenarios`
+> for the current names.
+
 Last updated: 2026-03-19
 
 ## Summary
