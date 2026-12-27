@@ -12,8 +12,8 @@ commit order
     that added a file under an evidence path.
 protocol text
     The protocol at each of those commits and at ``REF`` is the one first
-    committed. An evidence commit that also edits it is a violation. Any other
-    change cannot be judged from history.
+    committed. An evidence commit that also edits or removes it is a violation.
+    Any other change or absence cannot be judged from history.
 separate push
     Only with ``--branch``: on that branch, at the paths given, the repository
     activity API shows the protocol in an earlier push than the evidence.
@@ -186,21 +186,33 @@ def _text_verdict(
     evidence: list[str],
 ) -> Verdict:
     """Compare the protocol in force at each evidence commit and after it."""
+    doubt = None
     for commit in evidence:
         if not _is_ancestor(root, registered, commit):
             continue  # the commit order check covers evidence without it
-        if _blob(root, commit, names) in (blob, ""):
+        found = _blob(root, commit, names)
+        if found == blob:
             continue
         touched = _git(root, "diff-tree", "-r", "--name-only", f"{commit}^1", commit)
         if set(names) & set(touched.split("\n")):
+            verb = "changes" if found else "removes"
             return Verdict(
                 VIOLATED,
-                f"evidence commit {commit[:10]} also changes the protocol",
+                f"evidence commit {commit[:10]} also {verb} the protocol",
             )
+        state = "is not the one committed" if found else "is missing; it was committed"
+        doubt = doubt or Verdict(
+            UNKNOWN,
+            f"the protocol at evidence commit {commit[:10]} {state} at "
+            f"{registered[:10]}; history cannot say whether that is valid",
+        )
+    if doubt:
+        return doubt
+    if not _blob(root, ref, names):
         return Verdict(
             UNKNOWN,
-            f"the protocol at evidence commit {commit[:10]} is not the one committed "
-            f"at {registered[:10]}; history cannot say whether the amendment is valid",
+            f"the protocol is not at {ref} under the path given; if it was renamed, "
+            "pass its current path",
         )
     log = _git(root, "log", "--format=%H", f"{registered}..{ref}", "--", *names)
     changed = [c[:10] for c in log.split() if _blob(root, c, names) not in (blob, "")]

@@ -4,7 +4,7 @@
 policy written in a recipe is hashed and reported. They do not show that a
 policy is a distinct identity: any key changes that hash, resume ignores it and
 ``ofb smoke`` has no identity. Tests named ``..._today`` characterize those
-gaps.
+gaps, tracked in #358.
 """
 
 from __future__ import annotations
@@ -64,7 +64,8 @@ IDS = [f"{name}-{key}-{value}" for name, key, value, _ in ESTIMATOR_POLICIES]
 def _policy_reads(tree: ast.AST, constants: dict, helpers: dict) -> dict:
     """``{key: (defaults, values)}`` for the ``*_policy`` settings ``tree`` uses.
 
-    A key is read with ``.get``, a subscript, ``in``, or a module-level helper.
+    A key is read with ``.get``, ``.setdefault``, a subscript, ``in``, or a
+    module-level helper.
     A value is a literal or string constant compared with the read, or with a
     name it was assigned to. It does not follow other forms, such as a lookup
     table.
@@ -93,7 +94,11 @@ def _policy_reads(tree: ast.AST, constants: dict, helpers: dict) -> dict:
             return key
         elif isinstance(node, ast.Call) and name_of(node.func) == "str" and node.args:
             return key_of(node.args[0])
-        elif isinstance(node, ast.Call) and name_of(node.func) == "get" and node.args:
+        elif (
+            isinstance(node, ast.Call)
+            and name_of(node.func) in ("get", "setdefault")
+            and node.args
+        ):
             key = text(node.args[0])
             if key and key.endswith("_policy") and len(node.args) > 1:
                 entry(key)[0].add(text(node.args[1]))
@@ -208,6 +213,11 @@ def test_the_table_lists_every_estimator_policy_in_the_source() -> None:
             "\ndef f(c):\n    return c['gate_policy']\n",
             id="new key read by subscript",
         ),
+        pytest.param(
+            "Hilbert_IF",
+            "\ndef f(self):\n    return self._config.setdefault('gate_policy', 'off')\n",
+            id="new key read by setdefault",
+        ),
     ],
 )
 def test_the_scan_sees_an_unlisted_policy(name: str, addition: str) -> None:
@@ -293,14 +303,14 @@ def test_run_hashes_a_misspelt_key_too_today(
     tmp_path: Path,
     default_runs: dict[str, Any],
 ) -> None:
-    """Characterization: the hash covers recipe text the estimator ignores."""
+    """Characterization (#358): the hash covers text the estimator ignores."""
     opted = _run(tmp_path / "run", "IpDFT", {"interpolation_polcy": "hann-v1"})
     assert opted["cache_key"] != default_runs["IpDFT"]["cache_key"]
     assert opted["params"]["interpolation_polcy"] == "hann-v1"
 
 
 def test_resume_keeps_the_result_of_the_earlier_policy_today(tmp_path: Path) -> None:
-    """Characterization of a known gap: resume matches names, not parameters."""
+    """Characterization of #358: resume matches names, not parameters."""
     out = tmp_path / "out"
     recipe = tmp_path / "recipe.yaml"
     outputs = []
@@ -333,7 +343,7 @@ def test_an_estimator_listed_twice_keeps_one_result_today(
     monkeypatch: pytest.MonkeyPatch,
     command: str,
 ) -> None:
-    """Characterization of a known gap: the paths and keys omit the policy."""
+    """Characterization of #358: the paths and keys omit the policy."""
     _one_point_grid(monkeypatch, "Hilbert_IF")
     out = tmp_path / "out"
     config = {

@@ -142,6 +142,39 @@ def test_a_protocol_edited_in_the_evidence_commit_is_violated(repo: Path) -> Non
     assert report.exit_code == 1
 
 
+@pytest.mark.parametrize("replacement", [None, "protocols/relaxed.json"])
+def test_an_evidence_commit_that_removes_the_protocol_is_violated(
+    repo: Path,
+    replacement: str | None,
+) -> None:
+    commit(repo, {PROTOCOL: "threshold 1"})
+    git(repo, "rm", "-q", PROTOCOL)
+    files = {f"{EVIDENCE}/a.csv": ROWS}
+    if replacement:
+        files[replacement] = "threshold 2"
+    commit(repo, files)
+    report = run(repo)
+    assert report.text.status == order.VIOLATED
+    assert report.exit_code == 1
+
+
+@pytest.mark.parametrize("when", ["before the evidence", "after the evidence"])
+def test_a_protocol_removed_in_its_own_commit_cannot_be_established(
+    repo: Path,
+    when: str,
+) -> None:
+    commit(repo, {PROTOCOL: "threshold 1"})
+    if when == "after the evidence":
+        commit(repo, {f"{EVIDENCE}/a.csv": ROWS})
+    git(repo, "rm", "-q", PROTOCOL)
+    git(repo, "commit", "-q", "-m", "remove")
+    if when == "before the evidence":
+        commit(repo, {f"{EVIDENCE}/a.csv": ROWS})
+    report = run(repo)
+    assert report.text.status == order.UNKNOWN
+    assert report.exit_code == 2
+
+
 @pytest.mark.parametrize("when", ["before the evidence", "after it", "and reverted"])
 def test_any_other_change_of_the_protocol_cannot_be_established(
     repo: Path,
