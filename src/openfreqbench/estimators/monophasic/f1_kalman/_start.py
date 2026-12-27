@@ -25,7 +25,7 @@ from collections import deque
 import math
 from typing import Any
 
-from openfreqbench.estimators.common.types import EstimatorSpec
+from openfreqbench.estimators.common.base import BaseEstimator
 
 LEGACY = "legacy-v1"
 SCALED_FLOOR = "nominal-scaled-v1"
@@ -53,22 +53,22 @@ class CycleRMS:
 class StartOptions:
     """Validated start options of one filter, with a fresh amplitude window."""
 
-    def __init__(self, config: dict[str, Any], spec: EstimatorSpec) -> None:
-        low, high = spec.min_valid_freq_hz, spec.max_valid_freq_hz
-        self.nominal_hz = float(config.get("nominal_hz", spec.nominal_freq_hz))
+    def __init__(self, config: dict[str, Any], cls: type[BaseEstimator]) -> None:
+        low, high = cls.MIN_VALID_FREQ_HZ, cls.MAX_VALID_FREQ_HZ
+        self.nominal_hz = float(config.get("nominal_hz", cls.NOMINAL_FREQ_HZ))
         self.initial_hz = float(config.get("initial_hz", self.nominal_hz))
         for name in ("nominal_hz", "initial_hz"):
             if not low <= getattr(self, name) <= high:
                 raise ValueError(
-                    f"{spec.name} needs {name} between {low} and {high} Hz",
+                    f"{cls.NAME} needs {name} between {low} and {high} Hz",
                 )
         floor = config.get("floor_policy", LEGACY)
         if floor not in (LEGACY, SCALED_FLOOR):
-            raise ValueError(f"Unknown {spec.name} floor_policy: {floor!r}")
+            raise ValueError(f"Unknown {cls.NAME} floor_policy: {floor!r}")
         self.floor_hz = low * 0.5 if floor == LEGACY else FLOOR_RATIO * self.nominal_hz
         amplitude = config.get("amplitude_policy", LEGACY)
         if amplitude not in (LEGACY, RMS_START):
-            raise ValueError(f"Unknown {spec.name} amplitude_policy: {amplitude!r}")
+            raise ValueError(f"Unknown {cls.NAME} amplitude_policy: {amplitude!r}")
         self.cycle: CycleRMS | None = None
         if amplitude == RMS_START:
             fs = float(config.get("fs", 10_000.0))

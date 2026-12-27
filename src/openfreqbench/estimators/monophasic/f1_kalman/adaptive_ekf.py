@@ -113,7 +113,7 @@ class AdaptiveEKFEstimator(BaseEstimator):
         fs = float(self._config.get("fs", 10_000.0))
         self._fs = fs
         self._Ts = 1.0 / fs
-        self._start = StartOptions(self._config, self.SPEC)
+        self._start = StartOptions(self._config, type(self))
         self._q_w = float(self._config.get("q_omega", 1.0))
         self._r_base = float(self._config.get("r", 0.01))
         self._forget_factor = float(self._config.get("forget_factor", 0.98))

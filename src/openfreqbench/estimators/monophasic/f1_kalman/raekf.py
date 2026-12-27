@@ -182,7 +182,7 @@ class RAEKFEstimator(BaseEstimator):
         fs = float(self._config.get("fs", 10_000.0))
         self._fs = fs
         self._Ts = 1.0 / fs
-        self._start = StartOptions(self._config, self.SPEC)
+        self._start = StartOptions(self._config, type(self))
         self._q_w = float(self._config.get("q_omega", _Q_OMEGA_DEFAULT))
         self._r = float(self._config.get("r", _R_DEFAULT))
         self._delta = float(self._config.get("huber_delta", _HUBER_DEFAULT))
