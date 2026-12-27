@@ -98,9 +98,10 @@ class HilbertFrequencyEstimator(CausalWindowEstimator):
                 "fs must exceed 200 Hz and give at most 65536 FIR input samples",
             )
         t = (np.arange(order + 1) - order / 2) * (stride / self._fs)
-        # Window the ideal analytic bandpass impulse response (20 to 100 Hz).
+        # Window the ideal analytic bandpass impulse response: 40 Hz on either
+        # side of the nominal, 20 to 100 Hz by default.
         prototype = np.sinc(80 * t) * np.kaiser(order + 1, 10)
-        taps = prototype * np.exp(2j * np.pi * 60 * t)
+        taps = prototype * np.exp(2j * np.pi * self.NOMINAL_FREQ_HZ * t)
         self._kernel = np.repeat(taps, stride) * (2 / (stride * prototype.sum()))
         return length + smoothing + (4 if self._robust_policy == "median5" else 0)
 

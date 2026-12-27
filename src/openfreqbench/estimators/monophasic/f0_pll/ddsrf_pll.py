@@ -86,6 +86,7 @@ from typing import Any
 import numpy as np
 
 from openfreqbench.estimators.common.base import BaseEstimator
+from openfreqbench.estimators.common.nominal import nominal_frequency
 from openfreqbench.estimators.common.types import (
     EstimatorOutput,
     EstimatorSpec,
@@ -169,6 +170,7 @@ class DDSRFPLLEstimator(BaseEstimator):
     # ── lifecycle ──────────────────────────────────────────────────────────────
 
     def reset(self) -> None:
+        self.NOMINAL_FREQ_HZ = nominal_frequency(self._config, self.SPEC)
         fs = float(self._config.get("fs", 10_000.0))
         self._fs = fs
         self._Ts = 1.0 / fs

@@ -113,9 +113,9 @@ def valid_marks_new(
     return classify
 
 
-def goertzel_declaration() -> Declaration:
-    """Declare Goertzel: one estimate per block, 60.0 Hz when it has none."""
-    return valid_marks_new(60.0, default_is_sentinel=True)
+def goertzel_declaration(nominal_hz: float = 60.0) -> Declaration:
+    """Declare Goertzel: one estimate per block, ``nominal_hz`` when it has none."""
+    return valid_marks_new(nominal_hz, default_is_sentinel=True)
 
 
 def rdft_declaration(estimator: RDFTEstimator) -> Declaration:

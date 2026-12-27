@@ -30,6 +30,7 @@ from typing import Any
 import numpy as np
 
 from openfreqbench.estimators.common.base import BaseEstimator
+from openfreqbench.estimators.common.nominal import nominal_frequency
 from openfreqbench.estimators.common.types import (
     EstimatorOutput,
     EstimatorSpec,
@@ -93,6 +94,7 @@ class FFTPeakEstimator(BaseEstimator):
         )
 
     def reset(self) -> None:
+        self.NOMINAL_FREQ_HZ = nominal_frequency(self._config, self.SPEC)
         self._window_size: int = int(self._config.get("window_size", 512))
         if self._window_size < 4:
             raise ValueError("FFTPeak requires at least four samples")

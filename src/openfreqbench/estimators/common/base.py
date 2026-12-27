@@ -77,7 +77,7 @@ class BaseEstimator(ABC):
     FAMILY_PATH: ClassVar[str]
     COMPLEXITY: ClassVar[str]
     LATENCY_TYPE: ClassVar[str]
-    NOMINAL_FREQ_HZ: ClassVar[float]
+    NOMINAL_FREQ_HZ: float  # class default, shadowed by an accepted nominal_hz
     MIN_VALID_FREQ_HZ: ClassVar[float]
     MAX_VALID_FREQ_HZ: ClassVar[float]
 

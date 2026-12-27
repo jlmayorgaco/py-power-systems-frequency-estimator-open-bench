@@ -14,6 +14,7 @@ import warnings
 import numpy as np
 
 from openfreqbench.estimators.common.base import BaseEstimator
+from openfreqbench.estimators.common.nominal import nominal_frequency
 from openfreqbench.estimators.common.types import (
     EstimatorOutput,
     EstimatorSpec,
@@ -75,6 +76,7 @@ class PIGRUEstimator(BaseEstimator):
         )
 
     def reset(self) -> None:
+        self.NOMINAL_FREQ_HZ = nominal_frequency(self._config, self.SPEC)
         self._f_est: float = self.NOMINAL_FREQ_HZ
         self.window_size = int(self._config.get("window_size", 100))
         self.buffer: deque[float] = deque(maxlen=self.window_size)
@@ -139,6 +141,7 @@ class PIGRUEstimator(BaseEstimator):
                     out, _ = self.gru(feat)
                     context, _ = self.attn(out)
                     delta_freq = self.fc_freq(context).squeeze(-1)
+                    # Fixed by the checkpoint, so nominal_hz does not move it.
                     return delta_freq + 60.0
 
             import os

@@ -11,6 +11,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from openfreqbench.estimators.common.base import BaseEstimator
+from openfreqbench.estimators.common.nominal import nominal_frequency
 from openfreqbench.estimators.common.types import EstimatorOutput
 
 
@@ -36,6 +37,7 @@ class CausalWindowEstimator(BaseEstimator):
         """Return the frequency in Hz or NaN for an unresolved frame."""
 
     def reset(self) -> None:
+        self.NOMINAL_FREQ_HZ = nominal_frequency(self._config, self.SPEC)
         fs = self._config["fs"]
         if (
             not isinstance(fs, Real)
