@@ -4,16 +4,20 @@ import json
 from pathlib import Path
 
 import pytest
+from rich.console import Console
 from typer.testing import CliRunner
 import yaml
 
 from openfreqbench.cli.app import app
+from openfreqbench.cli.commands import smoke
 from openfreqbench.core.config_models import (
     EstimatorCfg,
     ScenarioCfg,
     scenario_entries,
 )
 from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
+from openfreqbench.plotting import suite_plots
+from openfreqbench.runners.scenario_method_runner import ScenarioMethodRunner
 from openfreqbench.runners.smoke_benchmark import SmokeBenchmarkRunner
 
 NOISE = "G1_E2_Gaussian_Noise"
@@ -213,3 +217,203 @@ def test_run_repeats_a_pair_whose_parameters_an_old_checkpoint_cannot_name(
     assert result.exit_code == 0, result.output
     assert "Skipping (checkpoint)" not in result.output
     assert len(_json(out / ".ofb_checkpoint.json")["completed"]) == 3
+
+
+PERTURBED = {"noise_sigma": {"mode": "rel", "scale": 0.2}}
+PAIR = [_noise(0.01), _noise(0.1)]
+
+
+def _names(scenarios: list, **kwargs: bool) -> list[str]:
+    return scenario_entries([ScenarioCfg(**s) for s in scenarios], **kwargs)
+
+
+def _break_estimator(monkeypatch) -> None:
+    def _raise(*args: object, **kwargs: object):
+        raise RuntimeError("broken for the test")
+
+    monkeypatch.setattr(EstimatorRegistry.get(EST), "run", _raise)
+
+
+def _result(scenarios: list):
+    return SmokeBenchmarkRunner(n_runs=1, n_tune_eval=1).run(
+        [ScenarioCfg(**s) for s in scenarios],
+        [EstimatorCfg(id=EST)],
+        ScenarioRegistry,
+        EstimatorRegistry,
+    )
+
+
+def test_entry_names_ignore_the_order_of_parameter_keys():
+    reordered = {"id": NOISE, "params": {"noise_sigma": 0.01, "T_s": 0.3}}
+    first, second, _ = _names([_noise(0.01), reordered, _noise(0.1)])
+    assert first == second
+
+
+def test_result_lookups_use_the_entry_name(monkeypatch):
+    names = _names(PAIR)
+    result = _result(PAIR)
+
+    for name, sigma in zip(names, (0.01, 0.1)):
+        assert result.get_pair(name, EST).scenario_params["noise_sigma"] == sigma
+    assert result.get_pair(NOISE, EST) is None
+    assert sorted(result.metric_grid("RMSE_HZ")) == sorted((n, EST) for n in names)
+
+    console = Console(record=True, width=250)
+    monkeypatch.setattr(smoke, "console", console)
+    smoke._print_table(result)
+    table = console.export_text()
+    assert all(name in table for name in names)
+
+
+def test_smoke_figures_get_one_waveform_per_entry(tmp_path, monkeypatch):
+    seen = {}
+
+    def _grid(grid_data, scenario_ids, estimator_ids, path):
+        seen.update(grid=grid_data, ids=scenario_ids)
+        return path
+
+    def _overview(data, path):
+        seen.update(overview=[d["id"] for d in data])
+        return path
+
+    monkeypatch.setattr(suite_plots, "plot_benchmark_grid", _grid)
+    monkeypatch.setattr(suite_plots, "plot_scenario_overview", _overview)
+    recipe = _recipe(tmp_path, PAIR, [EST])
+    result = _cli("smoke", recipe, "-o", tmp_path / "out")
+
+    assert result.exit_code == 0, result.output
+    assert seen["ids"] == seen["overview"] == _names(PAIR)
+    (low,), (high,) = seen["grid"]
+    assert low is not None and high is not None
+    assert low["rmse_mean"] != high["rmse_mean"]
+
+
+def test_smoke_keeps_failed_entries_apart(tmp_path, monkeypatch):
+    _break_estimator(monkeypatch)
+    out = tmp_path / "out"
+    result = _cli("smoke", _recipe(tmp_path, PAIR, [EST]), "-o", out, "--no-plots")
+
+    assert result.exit_code == 1, result.output
+    (run_dir,) = (out / "entries").iterdir()
+    for name in _names(PAIR):
+        assert f"{name} x {EST}: " in result.output
+        report = _json(run_dir / "reports" / name / EST / "report.json")
+        assert report["scenario_entry"] == name
+        assert report["tuning"]["status"] == "no_result"
+
+
+@pytest.mark.parametrize("stage", ["build", "run"])
+def test_run_records_each_failed_entry(tmp_path, monkeypatch, stage):
+    def _raise(*args: object, **kwargs: object):
+        raise KeyError("broken for the test")
+
+    if stage == "build":
+        monkeypatch.setattr(EstimatorRegistry, "build", _raise)
+    else:
+        monkeypatch.setattr(ScenarioMethodRunner, "run", _raise)
+    out = tmp_path / "out"
+    result = _cli("run", _recipe(tmp_path, PAIR, [EST]), "-o", out)
+
+    assert result.exit_code == 1, result.output
+    failed = _json(out / ".ofb_checkpoint.json")["failed"]
+    assert sorted(failed) == sorted(f"{EST}::{n}" for n in _names(PAIR))
+
+
+def test_run_marks_the_entry_in_progress(tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    seen = []
+    original = ScenarioMethodRunner.run
+
+    def _spy(self, scenario, estimator):
+        seen.append(_json(out / ".ofb_checkpoint.json")["in_progress"]["pair"])
+        return original(self, scenario, estimator)
+
+    monkeypatch.setattr(ScenarioMethodRunner, "run", _spy)
+    assert _cli("run", _recipe(tmp_path, PAIR, [EST]), "-o", out).exit_code == 0
+    assert seen == [f"{EST}::{n}" for n in _names(PAIR)]
+
+
+def test_run_writes_plots_beside_the_report_of_the_entry(tmp_path):
+    out = tmp_path / "out"
+    result = _cli("run", _recipe(tmp_path, PAIR, [EST]), "-o", out, "--plots")
+
+    assert result.exit_code == 0, result.output
+    for name in _names(PAIR):
+        assert _files(out, f"{name}/{EST}/plots/*.png")
+    assert not (out / f"{NOISE}_1pct").exists()
+    assert not (out / f"{NOISE}_10pct").exists()
+
+
+def test_smoke_reports_say_which_perturbations_differ(tmp_path):
+    scenarios = [_noise(0.01), {**_noise(0.01), "mc_perturbations": PERTURBED}]
+    names = _names(scenarios)
+    run_dir = _smoke(tmp_path, scenarios)
+
+    reports = [_json(run_dir / "reports" / n / EST / "report.json") for n in names]
+    assert [r["mc_perturbations"] for r in reports] == [{}, PERTURBED]
+    assert [r["schema_version"] for r in reports] == ["2.3", "2.3"]
+    summary = _json(run_dir / "reports" / "summary.json")
+    assert [p["mc_perturbations"] for p in summary["pairs"]] == [{}, PERTURBED]
+    assert summary["schema_version"] == "2.3"
+
+
+def test_schema_version_without_repeats_is_unchanged(tmp_path):
+    run_dir = _smoke(tmp_path, [_noise(0.01)])
+
+    assert _json(run_dir / "reports" / "summary.json")["schema_version"] == "2.0"
+
+
+def test_run_treats_perturbation_only_variants_as_one_entry(tmp_path):
+    out = tmp_path / "out"
+    scenarios = [_noise(0.01), {**_noise(0.01), "mc_perturbations": PERTURBED}]
+    assert _cli("run", _recipe(tmp_path, scenarios, [EST]), "-o", out).exit_code == 0
+
+    completed = _json(out / ".ofb_checkpoint.json")["completed"]
+    assert list(completed) == [f"{EST}::{NOISE}"]
+    assert [p.name for p in out.iterdir() if p.is_dir()] == [f"{NOISE}_1pct"]
+
+
+def test_run_names_entries_from_params_only(tmp_path):
+    scenarios = [_noise(0.01), {**_noise(0.1), "mc_perturbations": PERTURBED}]
+    names = _names(scenarios, perturbed=False)
+    assert names == _names(PAIR) != _names(scenarios)
+
+    out = tmp_path / "out"
+    assert _cli("run", _recipe(tmp_path, scenarios, [EST]), "-o", out).exit_code == 0
+    completed = _json(out / ".ofb_checkpoint.json")["completed"]
+    assert sorted(completed) == sorted(f"{EST}::{n}" for n in names)
+
+
+@pytest.mark.parametrize("command", ["smoke", "run"])
+def test_startup_prints_what_each_hash_stands_for(tmp_path, command):
+    recipe = _recipe(tmp_path, [*PAIR, {"id": TONE}], [EST])
+    result = _cli(command, recipe, "-o", tmp_path / "out", "--dry-run")
+
+    assert result.exit_code == 0, result.output
+    for name, sigma in zip(_names(PAIR), (0.01, 0.1)):
+        line = f"{name}: params={{'T_s': 0.3, 'noise_sigma': {sigma}}}"
+        assert result.output.count(line) == 1
+    assert f"{TONE}: params" not in result.output
+
+
+@pytest.mark.parametrize("old", ["completed", "failed"])
+def test_status_ignores_the_plain_record_of_a_repeated_scenario(
+    tmp_path,
+    monkeypatch,
+    old,
+):
+    out = tmp_path / "out"
+    single = _recipe(tmp_path, [_noise(0.01)], [EST])
+    with monkeypatch.context() as patch:
+        if old == "failed":
+            _break_estimator(patch)
+        _cli("run", single, "-o", out)
+    both = _recipe(tmp_path, PAIR, [EST])
+    assert _cli("run", both, "-o", out, "--resume").exit_code == 0
+
+    result = _cli("run", both, "-o", out, "--status")
+
+    assert "2/2 pairs completed" in result.output
+    assert "Failed" not in result.output
+    # The record itself is kept.
+    assert f"{EST}::{NOISE}" in _json(out / ".ofb_checkpoint.json")[old]

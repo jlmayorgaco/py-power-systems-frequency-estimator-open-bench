@@ -25,7 +25,8 @@ Output directory layout:
 
 A scenario listed with different parameters is written to
 ``<scenario_id>__<hash>`` instead of ``<scenario_id>``, and its reports add
-``scenario_entry`` and ``scenario_params``.
+``scenario_entry``, ``scenario_params`` and ``mc_perturbations``, and those
+documents have ``schema_version`` 2.3.
 
 Exit codes:
   0  every pair produced a result (some tuning trials may have failed)
@@ -53,6 +54,7 @@ import typer
 
 from openfreqbench.core.config_models import (
     BenchmarkConfig,
+    ScenarioCfg,
     load_config,
     scenario_entries,
 )
@@ -99,6 +101,23 @@ def unknown_names(cfg: BenchmarkConfig) -> list[str]:
                 hint = f" (close matches: {', '.join(close)})" if close else ""
                 problems.append(f"unknown {kind} {name!r}{hint}")
     return problems
+
+
+def print_repeated_entries(
+    out: Console,
+    scenarios: list[ScenarioCfg],
+    entries: list[str],
+    *,
+    perturbed: bool = True,
+) -> None:
+    """List what each ``<id>__<hash>`` name of a repeated scenario stands for."""
+    named = {e: s for e, s in zip(entries, scenarios) if e != s.id}
+    for entry, scenario in named.items():
+        text = f"  {entry}: params={scenario.params}"
+        if perturbed and scenario.mc_perturbations:
+            specs = {k: v.model_dump() for k, v in scenario.mc_perturbations.items()}
+            text += f" mc_perturbations={specs}"
+        out.print(escape(text), soft_wrap=True, highlight=False)
 
 
 def smoke_cmd(
@@ -158,6 +177,7 @@ def smoke_cmd(
     if cfg.benchmark.selection_policy != LEGACY_POLICY:
         console.print(f"  selection  : {cfg.benchmark.selection_policy}")
     console.print(f"  output     : {run_dir}\n")
+    print_repeated_entries(console, cfg.scenarios, scenario_entries(cfg.scenarios))
 
     if dry_run:
         console.print("[yellow]Dry-run — exiting.[/yellow]")
@@ -285,7 +305,9 @@ def _has_tuning_problem(pair: PairResult) -> bool:
 
 
 def _schema_version(pairs: list[PairResult]) -> str:
-    """2.2 marks an opt-in selection policy, 2.1 the failure fields, else 2.0."""
+    """2.3 marks a repeated scenario, 2.2 a selection policy, 2.1 failures."""
+    if any(p.scenario_entry != p.scenario_id for p in pairs):
+        return "2.3"
     if any(p.tuning.selection_policy != LEGACY_POLICY for p in pairs):
         return "2.2"
     return "2.1" if any(map(_has_tuning_problem, pairs)) else "2.0"
@@ -351,6 +373,7 @@ def _entry_fields(pair: PairResult) -> dict[str, Any]:
     return {
         "scenario_entry": pair.scenario_entry,
         "scenario_params": pair.scenario_params,
+        "mc_perturbations": pair.scenario_perturbations,
     }
 
 

@@ -6,6 +6,7 @@
 > were planned names that were never registered; the closest registered scenarios are
 > `G1_E2_Gaussian_Noise` and `G3_E12_Phase_Jump`. Run `ofb list scenarios` for the
 > current names.
+
 > Date: 2026-03-19 | Branch: `q1-arch-final` | Version: `0.2.0-dev` | Tests: 292 passing
 
 ---

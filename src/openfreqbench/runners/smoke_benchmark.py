@@ -93,6 +93,7 @@ class PairResult:
     # Name of the recipe entry; see config_models.scenario_entries.
     scenario_entry: str = ""
     scenario_params: dict[str, Any] = field(default_factory=dict)
+    scenario_perturbations: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         self.scenario_entry = self.scenario_entry or self.scenario_id
@@ -444,6 +445,9 @@ class SmokeBenchmarkRunner:
             estimator_registry.get(estimator_id)
 
         for scen_cfg, entry in zip(scenario_cfgs, entries):
+            perturbations = {
+                k: v.model_dump() for k, v in scen_cfg.mc_perturbations.items()
+            }
             for est_cfg in estimator_cfgs:
                 label = f"{entry} x {est_cfg.id}"
                 if progress_cb:
@@ -481,6 +485,7 @@ class SmokeBenchmarkRunner:
                             scenario_id=scen_cfg.id,
                             scenario_entry=entry,
                             scenario_params=scen_cfg.params,
+                            scenario_perturbations=perturbations,
                             method_id=est_cfg.id,
                             n_runs=0,
                             tuning=tuning,
@@ -517,6 +522,7 @@ class SmokeBenchmarkRunner:
                         scenario_id=scen_cfg.id,
                         scenario_entry=entry,
                         scenario_params=scen_cfg.params,
+                        scenario_perturbations=perturbations,
                         method_id=est_cfg.id,
                         n_runs=len(traces),
                         tuning=tuning,

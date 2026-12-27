@@ -12,6 +12,7 @@ from rich.progress import Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table
 import typer
 
+from openfreqbench.cli.commands.smoke import print_repeated_entries
 from openfreqbench.core.checkpoint import CheckpointManager
 from openfreqbench.core.config_models import load_config, scenario_entries
 from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
@@ -98,12 +99,22 @@ def run_cmd(
     console.print(f"  n_runs    : {cfg.benchmark.n_runs}")
     console.print(f"  plots     : {do_plots}")
     console.print(f"  output    : {out_dir}")
+    # `ofb run` does not apply mc_perturbations, so they do not tell entries apart.
+    entries = scenario_entries(cfg.scenarios, perturbed=False)
+    print_repeated_entries(console, cfg.scenarios, entries, perturbed=False)
 
     if dry_run:
         console.print("[yellow]Dry-run — exiting without execution.[/yellow]")
         return
 
     checkpoint = CheckpointManager(out_dir)
+    # A plain-id record of a now repeated scenario does not say which entry ran.
+    checkpoint.ignore_pairs(
+        (est.id, scen.id)
+        for scen, entry in zip(cfg.scenarios, entries)
+        if entry != scen.id
+        for est in cfg.estimators
+    )
     n_total = len(cfg.scenarios) * len(cfg.estimators)
     if status:
         _print_checkpoint_status(checkpoint, n_total)
@@ -137,7 +148,7 @@ def run_cmd(
     )
     all_ok = True
 
-    for scen_cfg, entry in zip(cfg.scenarios, scenario_entries(cfg.scenarios)):
+    for scen_cfg, entry in zip(cfg.scenarios, entries):
         repeated = entry != scen_cfg.id  # same id, different parameters
         for est_cfg in cfg.estimators:
             label = f"{entry} x {est_cfg.id}"

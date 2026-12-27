@@ -65,16 +65,25 @@ class BenchmarkConfig(BaseModel):
     metrics: MetricsCfg = Field(default_factory=MetricsCfg)
 
 
-def scenario_entries(scenarios: list[ScenarioCfg]) -> list[str]:
+def scenario_entries(
+    scenarios: list[ScenarioCfg],
+    *,
+    perturbed: bool = True,
+) -> list[str]:
     """Name each scenario entry of a recipe in output paths and checkpoints.
 
     The name is the scenario id. If one id is listed with different ``params``
     or ``mc_perturbations``, those entries get ``<id>__<hash>`` of both, which
     does not depend on the order of the recipe. Identical entries share a name.
+
+    ``perturbed=False`` ignores ``mc_perturbations``, for runners that do not
+    apply them. Without perturbations both settings give the same names.
     """
     keys = [
         json.dumps(
-            s.model_dump(include={"params", "mc_perturbations"}),
+            (
+                s if perturbed else s.model_copy(update={"mc_perturbations": {}})
+            ).model_dump(include={"params", "mc_perturbations"}),
             sort_keys=True,
             default=str,
         )
