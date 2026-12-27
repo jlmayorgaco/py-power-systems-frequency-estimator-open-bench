@@ -1,0 +1,4 @@
+role,method,blocks,equal_start_distance_median,equal_start_distance_max,equal_event_distance_median,equal_event_distance_max,closer_at_equal_event,closer_at_equal_start
+descriptive,rls,40,1.41430908,1.48265475,0.000279322151,0.00122178758,40,0
+descriptive,RLS.default,40,0.00606914058,0.0142634862,0.675427913,0.676044031,0,40
+descriptive,RLS.measured-joseph,40,0.497272241,0.502488651,0.483159826,0.488050821,40,0

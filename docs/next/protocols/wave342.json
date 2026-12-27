@@ -1,0 +1,135 @@
+{
+  "version": "wave-342-v1",
+  "issue": 342,
+  "status": "Registered alone, before the study code and before any record with the new seed was generated or scored. Synthetic software evidence at 60 Hz and 10 kHz. No field, device or conformance claim and no overall winner.",
+  "seen_before_registration": {
+    "data": "The note, scripts and stored tables of #280, including the q99 and maximum of every block. They were re-read by initial phase for F16, F21, F32 and F34 to choose the cells below. No estimator was run for this protocol.",
+    "R1_to_R3": "In #280 the q99 of rls in F16 was about 1.3 to 2.1 Hz near 0 and 180 degrees and about 2490 Hz near +/-90 degrees. Those analyses were post hoc. R1 to R3 are expected to hold.",
+    "R4": "RLS.default had a higher q99 than rls in 56 of 60 blocks in F32, F06 and F31. The four exceptions lie within 20 degrees of 0 or 180 degrees. Its q99 was about 7.3 to 20 Hz between 30 and 150 degrees from them. Expected to hold.",
+    "R5_R6": "New question. In the 209-v1 generator the event falls 18 whole cycles after the first sample, so the phase at the event equals the phase at the start. #280 could not tell them apart. The q99 of RLS.default is almost the same in F16 as in the tone F32, which suggests that the start decides it. At risk.",
+    "Z1_Z2": "The post hoc split of H4 changes sign near -45 degrees, where the +45 degree jump of F34 lands on a zero crossing, and near 180 degrees. At 149 degrees the difference was only 0.49 Hz. The cells -180, -45 and 150 degrees are therefore transition cells. They are run and reported but belong to no hypothesis. #280 scored q99 per sample, not per update. At risk.",
+    "consequence": "The hypotheses are chosen with knowledge of #280. They ask whether its post hoc explanations survive new noise and a controlled phase."
+  },
+  "data": {
+    "generator": "openfreqbench.application.panel_signals.generate, the frozen generator of 209-v1, unchanged. Its private draw is replaced by the registered phase and the noise of the block, as scripts/posthoc280.py does.",
+    "phase": "Point on wave: argument of the sine at the event sample 3000 before any jump. 0 degrees is a rising zero crossing and 90 degrees the positive crest.",
+    "phases_deg": [-180, -165, -150, -135, -120, -105, -90, -75, -60, -45, -30, -15, 0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165],
+    "phase_grid_reason": "15 degrees is the step of the post hoc sweep of #280. It contains the zero crossings, the crests and the -45 degree boundary.",
+    "seed": 3421226,
+    "blocks": 40,
+    "blocks_reason": "The sign test needs 28 of 40 for a one-sided p below 0.01 and 30 of 40 for p below 0.002, so a clear majority is enough after Holm. More blocks would only narrow the noise part, which #280 found small in F16.",
+    "noise": "Second element of panel_signals._draws(3421226, block, noise kind), blocks 0 to 39. The phase it draws is discarded.",
+    "pairing": "Within a block all phases, strata, histories and methods share the Gaussian draws. The block is the only independent unit. The 24 phases are fixed levels of a factor, not a sample of phases. No mean over phases is a typical effect.",
+    "disjointness": "The entropy [3421226, block] differs from the pairs of every protocol in docs/next/protocols. The largest earlier study seed is 2801225."
+  },
+  "strata": {
+    "F16": "amplitude step +50 %, 50 dB. Stratum of R1, R2, R3, R5 and R6",
+    "F32": "tone, 50 dB, no event. Stratum of R4",
+    "F34": "composite event with a +45 degree jump, 50 dB. Stratum of Z1 and Z2",
+    "F21": "phase step +60 degrees, 50 dB. Descriptive",
+    "F35": "composite event, 30 dB. Descriptive, noise sets the tail of zcd there"
+  },
+  "history": {
+    "long": "3000 samples before the event, the full record. Start phase = event phase.",
+    "shifted": "2875 samples before the event, F16 only. The first 125 samples are removed, so the noise at the event does not move. 2875 samples are 17.25 cycles and the start phase = event phase - 90 degrees, the largest separation when the response repeats every 180 degrees."
+  },
+  "methods": {
+    "rls": "P03 control at revision 1f0a249989574fd7be402192597ed5a9b46ab220 with the settings of 209-v1",
+    "rls.reset-2400": "Diagnostic copy of rls in scripts/excursions280.py with the initial covariance restored before sample 2400. F16, long history only. Not a proposed method. The unmodified copy must agree with rls within 1e-6 Hz on every F16 record of the run, and the largest difference is published.",
+    "zcd": "P03 control at the same revision",
+    "RLS.default": {"registry": "RLS", "config": {}},
+    "RLS.measured-joseph": {"registry": "RLS", "config": {"startup_policy": "measured-v1", "covariance_policy": "joseph-v1"}},
+    "ZeroCrossing.measured-v1": {"registry": "ZeroCrossing", "config": {"validity_policy": "measured-v1"}},
+    "shifted_history_methods": ["rls", "RLS.default", "RLS.measured-joseph"],
+    "execution": "One new instance per record, samples in order. Failures keep their label and count as missing."
+  },
+  "endpoints": {
+    "sample_window": "Samples 3001 to 8000, (0, 500] ms after the event, as in #280. No time shift.",
+    "rls_family": "q99 of the absolute error per sample: order statistic ceil(0.99 n) with n = 5000 and a missing sample ranked as +infinity.",
+    "zero_crossing_family": "Tail of the per-update error. One error per new reading: the reading minus the reference at the sample that delivers it. A rejected interval delivers no reading and is counted apart. The statistic is the order statistic ceil(0.99 n) over the n readings of the record. With about 30 readings for zcd and 60 for ZeroCrossing.measured-v1, n is below 100 and this statistic IS the largest reading error. It is named update_tail_hz and never presented as a quantile that excludes the worst reading.",
+    "update_window": "Readings delivered at samples 3000 to 8000. Sample 3000 is included because its voltage is already after the event and a reading delivered there is held inside the sample window.",
+    "no_reading": "A record without readings in the window has an infinite tail.",
+    "unequal_rates": "ZeroCrossing.measured-v1 reads each half cycle and zcd each cycle. A maximum over more readings tends to be larger. The number of readings, the 90th percentile and the median of the per-update error are shown next to the tail for that reason.",
+    "beside": "The per-sample maximum over the sample window is reported next to every tail, with the per-sample q99 for the zero-crossing methods. It can include a value held from before the event.",
+    "flag_0_120": "Not used. It stays a diagnostic of #280."
+  },
+  "primary": {
+    "hypotheses": {
+      "R1": {
+        "claim": "In F16 the q99 of rls at the crests is more than 10 times that at the zero crossings.",
+        "difference": "log10(min(q99 at -90, q99 at 90) / max(q99 at -180, q99 at 0))",
+        "margin": 1.0,
+        "margin_reason": "A factor of 10. In the 60 blocks of #280 another noise at the same phase moved q99 by 9 Hz in median and 125 Hz at most, against differences of about 2500 Hz between phases. One order of magnitude cannot be confused with the noise draw."
+      },
+      "R2": {
+        "claim": "At each crest, restoring the covariance 60 ms before the step divides the q99 of rls by more than 10.",
+        "phases": [-90, 90],
+        "difference": "log10(q99 of rls / q99 of rls.reset-2400), same record",
+        "margin": 1.0,
+        "margin_reason": "The same factor of 10 as R1, so that both factors are held to one standard. Sample 2400 leaves 600 samples, three time constants of a forgetting factor of 0.995, to adapt again before the step."
+      },
+      "R3": {
+        "claim": "Alternative cause. At each crest, replacing the noise by that of another block changes the q99 of rls by less than 10 %.",
+        "phases": [-90, 90],
+        "difference": "0.10 - |a - b| / min(a, b), with a and b the q99 of blocks 2k and 2k+1, 20 disjoint pairs",
+        "margin": 0.0,
+        "margin_reason": "10 % is 90 times smaller than the change of 900 % that R1 demands from the phase. A noise effect of this size cannot explain R1. It is written inside the difference."
+      },
+      "R4": {
+        "claim": "In the tone F32, RLS.default has a q99 more than 0.5 Hz above that of rls at every phase from 30 to 150 degrees on either side.",
+        "phases": [-150, -135, -120, -105, -90, -75, -60, -45, -30, 30, 45, 60, 75, 90, 105, 120, 135, 150],
+        "difference": "q99 of RLS.default - q99 of rls, Hz",
+        "margin": 0.5,
+        "margin_reason": "0.5 Hz is the error threshold that #280 used for unusable time. A smaller excess would not change the reading of a method whose own q99 is about 3 Hz."
+      },
+      "R5": {
+        "claim": "The q99 of rls in F16 follows the phase at the event and not the phase at the start.",
+        "method": "rls",
+        "difference": "D_start - D_event",
+        "margin": 0.0,
+        "margin_reason": "The question is which of two explanations is closer, so any positive difference answers it. Both distances are published."
+      },
+      "R6": {
+        "claim": "The q99 of RLS.default in F16 follows the phase at the start and not the phase at the event.",
+        "method": "RLS.default",
+        "difference": "D_event - D_start",
+        "margin": 0.0,
+        "margin_reason": "As R5."
+      },
+      "Z1": {
+        "claim": "In F34 the versioned ZeroCrossing has an update tail more than 0.5 Hz ABOVE that of zcd at every phase of the group.",
+        "phases": [-30, -15, 0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 165],
+        "difference": "ZeroCrossing.measured-v1 - zcd, update_tail_hz",
+        "margin": 0.5,
+        "margin_reason": "Five times the largest q99 of either method in the tone F32 of #280 (0.091 Hz), so noise in the readings cannot produce it. It is also the threshold of unusable time in #280."
+      },
+      "Z2": {
+        "claim": "In F34 the versioned ZeroCrossing has an update tail more than 0.5 Hz BELOW that of zcd at every phase of the group.",
+        "phases": [-165, -150, -135, -120, -105, -90, -75, -60],
+        "difference": "zcd - ZeroCrossing.measured-v1, update_tail_hz",
+        "margin": 0.5,
+        "margin_reason": "As Z1."
+      }
+    },
+    "distances_of_R5_R6": "Per block, over the 24 event phases p: D_event = mean |log10 q99(shifted, p) - log10 q99(long, p)| and D_start = mean |log10 q99(shifted, p) - log10 q99(long, p - 90)|, phases modulo 360.",
+    "test": "Exact one-sided sign test over blocks (over 20 pairs in R3): successes are differences strictly above the margin, null probability 1/2. An undefined difference counts against the hypothesis. A hypothesis with several phases claims all of them, so its p is the largest p of its phases (intersection-union test).",
+    "multiplicity": "Holm over the 8 hypotheses, familywise level 0.05",
+    "interval": "Exact order-statistic interval of the median difference at the least favourable phase, the one with the smallest median, two-sided 99.375 % each. It describes one selected phase. No simultaneous coverage is claimed for the other phases, whose pointwise 95 % intervals are in a separate table.",
+    "failure": "NOT SUPPORTED when the Holm-adjusted p exceeds 0.05. One failing phase is enough and is named. CONTRADICTED AT A PHASE when, in addition, the interval lies wholly below the margin. A failed hypothesis stays in the first table. It is not reworded, replaced or repeated with other seeds."
+  },
+  "descriptive": {
+    "label": "Every table outside primary.csv carries role = descriptive. No p-values.",
+    "phases": "Per stratum, history, method and phase: median, mean, minimum and maximum over blocks of the registered tail, the per-sample q99 and the per-sample maximum, with readings and rejections for the zero-crossing methods.",
+    "paired": "The paired differences of every hypothesis at every phase of the grid, transition cells included, with pointwise 95 % intervals.",
+    "shares": "Two-way decomposition of the log10 tail by phase and block for each stratum and method: share of the sum of squares due to phase, block and the rest. It describes this uniform grid.",
+    "no_winner": "No ranking across phases, strata or methods."
+  },
+  "run_policy": {
+    "before": "The code may be exercised on blocks 0 and 1 of the OLD seed 2091217. No stratum, phase, method, hypothesis, margin or statistic may change afterwards.",
+    "once": "The 40 new blocks run once. A repetition for any reason is disclosed with its cause.",
+    "after": "The registered tables are not edited. Any later analysis goes in docs/next/evidencia/wave342-posthoc and is labelled post hoc.",
+    "deviations": "Listed in the note"
+  },
+  "documentation": "The default RLS estimator receives a factual warning built only from numbers of this run and of #280. No default, filter or numeric behaviour changes.",
+  "limits": "One nominal frequency, one sampling rate, one channel, one configuration per method, one magnitude per event and events on the sampling grid. At a phase of exactly 0 or 180 degrees the noise decides the sign of the event sample."
+}

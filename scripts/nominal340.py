@@ -298,7 +298,8 @@ def check(workers: int, blocks: int = 2) -> None:
     expected = saved[saved.block < blocks].reset_index(drop=True)
     pd.testing.assert_frame_equal(again, expected, rtol=1e-6, atol=1e-9)
     cells = pd.read_csv(OUTPUT / "cells.csv", keep_default_na=True)
-    pd.testing.assert_frame_equal(summarize(saved), cells, rtol=1e-6, atol=1e-9)
+    # The blocks keep nine digits, so a difference of 10 Hz values rounds near 1e-8.
+    pd.testing.assert_frame_equal(summarize(saved), cells, rtol=1e-6, atol=1e-7)
 
 
 def main() -> None:

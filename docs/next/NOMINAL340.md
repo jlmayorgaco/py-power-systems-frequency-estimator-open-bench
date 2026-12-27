@@ -19,7 +19,7 @@ python -m scripts.nominal340_posthoc        # comprobaciones posteriores
 
 ## Inventario
 
-[inventory.csv](evidencia/nominal340/inventory.csv) recoge los 40 métodos: si aceptaban la nominal en `e1adaeb`, dónde aparece en el código y qué queda fijo. Las columnas de código y de efecto se miden. `role` y `stays_fixed` están escritas a mano tras leer el código.
+[inventory.csv](evidencia/nominal340/inventory.csv) recoge los 40 métodos: si aceptaban la nominal en `bce7d37`, dónde aparece en el código y qué queda fijo. Las columnas de código y de efecto se miden. `role` y `stays_fixed` están escritas a mano tras leer el código.
 
 | Antes de este cambio | Métodos |
 | --- | --- |
@@ -56,7 +56,7 @@ El nombre es el que ya usaban cuatro métodos y el que propone la rama de #341. 
 
 ## Las salidas predeterminadas no cambian
 
-`--identity` ejecuta el paquete de `e1adaeb` y el actual en el mismo equipo. Compara bit a bit los cinco campos de `update()`, `run()`, la latencia, los valores predeterminados y las rejillas. Usa seis registros: rampa con ruido, tonos de 50, 47 y 95 Hz, ceros y un tramo con NaN. **Coinciden los 40 métodos y 16 configuraciones opcionales.** `PI_GRU` se ejecutó sin PyTorch, así que solo se comparó su modo sustituto. La misma comparación es una prueba de la suite, que se omite si falta el historial de Git.
+`--identity` ejecuta el paquete de `bce7d37` y el actual en el mismo equipo. Compara bit a bit los cinco campos de `update()`, `run()`, la latencia, los valores predeterminados y las rejillas. Usa seis registros: rampa con ruido, tonos de 50, 47 y 95 Hz, ceros y un tramo con NaN. **Coinciden los 40 métodos y 16 configuraciones opcionales.** `PI_GRU` se ejecutó sin PyTorch, así que solo se comparó su modo sustituto. La misma comparación es una prueba de la suite, que se omite si falta el historial de Git.
 
 ## Comprobación a 50 Hz
 
@@ -122,6 +122,7 @@ RMSE en mHz sobre el tono de 40 dB, sin la clave / con 50 Hz. [cells.csv](eviden
 - **`Hilbert_IF`** gana 2,5 mHz en el tono y pierde 573 mHz con una continua de 0,05 pu, porque el filtro se acerca a 0 Hz.
 - **`DDSRF_PLL`** pierde 2,2 mHz de media al final del tono con ruido y gana 4,3 mHz en la rampa, que no lleva ruido. Tras el salto de fase pierde 414 mHz.
 - **`SOGI_PLL`** pierde 853 mHz de media en los 200 ms tras el salto de fase.
+- **`RLS`** sigue con más de 10 Hz de error medio con o sin la clave. Su [error de arranque](PUNTO342.md) no depende de la nominal.
 - **`SRF_PLL` y `ANF`** no cambian al final del tono: ya habían convergido.
 - **Declarar mal la nominal cuesta.** En un registro de 60 Hz declarado como 50, ningún método mejora en ninguna ventana.
 
