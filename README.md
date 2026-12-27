@@ -120,6 +120,8 @@ The comparison uses both baselines from the first study. For a streaming estimat
 
 The [paired study](docs/guide/panel.md) runs **16 fixed paper-P03 implementations × 40 conditions × 60 paired trials**. Five extra controls isolate noise shape and available history. Open the offline report to compare two estimators, inspect the first 20 ms and the full 500 ms, and see how changing the reporting instant affects their order.
 
+The experimental [local method editor](docs/next/STUDIO360.md) adds your own Rust, C++ or Python method to the paired study. Run `python -m scripts.studio` from a trusted checkout with Docker, Node.js and Python. Your device runs the comparison. Save a separate review file without source code or signal traces.
+
 From this checkout, point the runner to a trusted local paper-P03 Git repository. If you already have a complete campaign, install OpenFreqBench and run just the last command with your own method.
 
 ```sh

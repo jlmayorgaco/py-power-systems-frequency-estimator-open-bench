@@ -561,6 +561,7 @@ progress {
 #add-method button {
     min-height: 32px;
 }
+#acceleration p,
 #add-method p {
     color: #d2e1ef;
 }

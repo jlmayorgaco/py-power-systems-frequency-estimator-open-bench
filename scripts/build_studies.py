@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -83,6 +84,8 @@ def asset(dest: Path, name: str, data: bytes) -> str:
 def package(
     dest: Path,
     dependencies: Path,
+    *,
+    studio: str | None = None,
 ) -> tuple[list[str], list[str], dict[str, str]]:
     from scripts.pack_registry import build
 
@@ -143,9 +146,56 @@ def package(
         .replace("CANDIDATE_LIBRARY", library)
     )
     job = asset(dest, "candidate-job.js", task.encode())
-    worker = worker.replace("CANDIDATE_JOB", job)
+    jobs = [job]
+    studio_info = None
+    bridge = ""
+    if studio:
+        local = ROOT / "lab/studio"
+        compiled = kernel("studio.wasm")
+        if not compiled:
+            raise ValueError("Missing local studio module")
+        screen = (SOURCE / "metrics/iec_2018.py").read_bytes()
+        edition = next(
+            ast.literal_eval(node.value)
+            for node in ast.parse(screen).body
+            if isinstance(node, ast.Assign)
+            and isinstance(node.targets[0], ast.Name)
+            and node.targets[0].id == "EDITION"
+        )
+        studio_info = dict(
+            **compiled,
+            runtime=studio,
+            screen_edition=edition,
+            screen_sha256=sha256(screen).hexdigest(),
+        )
+        editor = local / "node_modules/codemirror"
+        license_text = (editor / "LICENSE").read_text(encoding="utf8")
+        bridge = f"/* {license_text} */\n" + ";\n".join(
+            path.read_text(encoding="utf8")
+            for path in [
+                editor / "lib/codemirror.js",
+                editor / "addon/mode/simple.js",
+                editor / "addon/edit/matchbrackets.js",
+                editor / "mode/rust/rust.js",
+                editor / "mode/python/python.js",
+                editor / "mode/clike/clike.js",
+                local / "bridge.js",
+            ]
+        )
+        task = (
+            (local / "job.js")
+            .read_text(encoding="utf8")
+            .replace("CANDIDATE_LIBRARY", library)
+            .replace("STUDIO_INFO", json.dumps(studio_info))
+        )
+        jobs.append(asset(dest, "local-job.js", task.encode()))
+    worker = worker.replace("CANDIDATE_JOB", job).replace(
+        "LOCAL_JOB",
+        json.dumps(jobs[1] if studio else None),
+    )
     script = asset(dest, "research-worker.js", worker.encode())
     settings = dict(
+        studio=studio_info,
         worker=script,
         catalog=catalog,
         engines=modules,
@@ -159,9 +209,9 @@ def package(
         .read_text(encoding="utf8")
         .replace("STUDY_BUILD", json.dumps(settings))
     )
-    app = asset(dest, "studies.js", js.encode())
+    app = asset(dest, "studies.js", (js + "\n" + bridge).encode())
     return (
-        [script, app, job],
+        [script, app, *jobs],
         lazy,
         {name + "-web-v1": row["sha256"] for name, row in modules.items()},
     )
