@@ -14,7 +14,6 @@ from typing import Any
 import numpy as np
 
 from openfreqbench.estimators.common.base import BaseEstimator
-from openfreqbench.estimators.common.nominal import nominal_frequency
 from openfreqbench.estimators.common.types import (
     EstimatorOutput,
     EstimatorSpec,
@@ -59,7 +58,7 @@ class TeagerKaiserEstimator(BaseEstimator):
         )
 
     def reset(self) -> None:
-        self.NOMINAL_FREQ_HZ = nominal_frequency(self._config, self.SPEC)
+        self._apply_nominal()
         fs = float(self._config.get("fs", 10_000.0))
         self._dt = 1.0 / fs
         self.win = int(self._config.get("smooth_win", 167))

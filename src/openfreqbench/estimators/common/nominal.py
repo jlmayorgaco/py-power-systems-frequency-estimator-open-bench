@@ -15,7 +15,8 @@ returned here, so the key acts wherever that estimator used the default:
 
 It does not move the validity band, clamps, windows given in samples, loop gains
 or tuning grids. An output equal to the nominal may be an answer without a
-measurement. See docs/next/NOMINAL340.md for the evidence and limits.
+measurement. The key can hurt: EPLL started at 50 Hz often ends at its 40 Hz clamp
+on a 50 Hz tone. See docs/next/NOMINAL340.md for the evidence and limits.
 """
 
 from __future__ import annotations

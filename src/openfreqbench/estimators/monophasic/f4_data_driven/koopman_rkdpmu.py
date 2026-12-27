@@ -14,7 +14,6 @@ from typing import Any
 import numpy as np
 
 from openfreqbench.estimators.common.base import BaseEstimator
-from openfreqbench.estimators.common.nominal import nominal_frequency
 from openfreqbench.estimators.common.types import (
     EstimatorOutput,
     EstimatorSpec,
@@ -78,7 +77,7 @@ class KoopmanRKDPMUEstimator(BaseEstimator):
         )
 
     def reset(self) -> None:
-        self.NOMINAL_FREQ_HZ = nominal_frequency(self._config, self.SPEC)
+        self._apply_nominal()
         config = self._config
         self._n = int(config["window_size"])
         self._rank = int(config["rank"])

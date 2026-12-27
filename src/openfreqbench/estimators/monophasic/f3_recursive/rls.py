@@ -79,7 +79,6 @@ from typing import Any
 import numpy as np
 
 from openfreqbench.estimators.common.base import BaseEstimator
-from openfreqbench.estimators.common.nominal import nominal_frequency
 from openfreqbench.estimators.common.types import (
     EstimatorOutput,
     EstimatorSpec,
@@ -176,7 +175,7 @@ class RLSEstimator(BaseEstimator):
     # ── Lifecycle ─────────────────────────────────────────────────────────────
 
     def reset(self) -> None:
-        self.NOMINAL_FREQ_HZ = nominal_frequency(self._config, self.SPEC)
+        self._apply_nominal()
         fs: float = float(self._config.get("fs", 10_000.0))
         self._lam: float = float(self._config.get("lam", 0.99))
         self._decim: int = max(1, int(self._config.get("decim", 50)))

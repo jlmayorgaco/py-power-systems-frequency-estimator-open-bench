@@ -47,7 +47,6 @@ import numpy as np
 from numpy.typing import NDArray
 
 from openfreqbench.estimators.common.base import BaseEstimator
-from openfreqbench.estimators.common.nominal import nominal_frequency
 from openfreqbench.estimators.common.types import (
     EstimatorOutput,
     EstimatorSpec,
@@ -112,7 +111,7 @@ class IpDFTEstimator(BaseEstimator):
         )
 
     def reset(self) -> None:
-        self.NOMINAL_FREQ_HZ = nominal_frequency(self._config, self.SPEC)
+        self._apply_nominal()
         self._window_size: int = int(self._config.get("window_size", 1024))
         self._fs_hz: float = float(self._config.get("fs", 10_000.0))
         if self._window_size < 2:

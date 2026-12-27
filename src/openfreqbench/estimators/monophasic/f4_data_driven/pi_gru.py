@@ -14,7 +14,6 @@ import warnings
 import numpy as np
 
 from openfreqbench.estimators.common.base import BaseEstimator
-from openfreqbench.estimators.common.nominal import nominal_frequency
 from openfreqbench.estimators.common.types import (
     EstimatorOutput,
     EstimatorSpec,
@@ -76,7 +75,7 @@ class PIGRUEstimator(BaseEstimator):
         )
 
     def reset(self) -> None:
-        self.NOMINAL_FREQ_HZ = nominal_frequency(self._config, self.SPEC)
+        self._apply_nominal()
         self._f_est: float = self.NOMINAL_FREQ_HZ
         self.window_size = int(self._config.get("window_size", 100))
         self.buffer: deque[float] = deque(maxlen=self.window_size)

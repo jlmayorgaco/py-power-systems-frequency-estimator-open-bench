@@ -221,7 +221,8 @@ def mhz(value: float) -> str:
 def tables(cells: pd.DataFrame) -> str:
     """Label counts and, for every cell that changes, its sizes in mHz."""
     order = ["helps", "hurts", "undecided", "identical", "withheld"]
-    counts = cells.pivot_table(
+    registered = cells[~cells.method.str.contains(" ")]  # without the cause arm
+    counts = registered.pivot_table(
         index=["condition", "window"],
         columns="label",
         values="method",

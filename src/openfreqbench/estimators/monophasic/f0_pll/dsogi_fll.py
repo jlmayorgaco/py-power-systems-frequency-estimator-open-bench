@@ -183,7 +183,7 @@ class DSOGIFLLEstimator(BaseEstimator):
         super().reconfigure(config)
 
     def reset(self) -> None:
-        self.NOMINAL_FREQ_HZ = nominal_frequency(self._config, self.SPEC)
+        self._apply_nominal()
         self._policy = adaptation_policy(self._config)
         self._previous: float = 0.0  # last input, read only by normalized-v1
         fs = float(self._config.get("fs", 10_000.0))

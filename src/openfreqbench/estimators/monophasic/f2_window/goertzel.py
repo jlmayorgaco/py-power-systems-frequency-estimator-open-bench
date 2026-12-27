@@ -81,7 +81,6 @@ from typing import Any
 import numpy as np
 
 from openfreqbench.estimators.common.base import BaseEstimator
-from openfreqbench.estimators.common.nominal import nominal_frequency
 from openfreqbench.estimators.common.types import (
     EstimatorOutput,
     EstimatorSpec,
@@ -140,7 +139,7 @@ class GoertzelEstimator(BaseEstimator):
     # ── Lifecycle ─────────────────────────────────────────────────────────────
 
     def reset(self) -> None:
-        self.NOMINAL_FREQ_HZ = nominal_frequency(self._config, self.SPEC)
+        self._apply_nominal()
         self._fs: float = float(self._config.get("fs", 10_000.0))
         self._N: int = max(16, int(self._config.get("window_size", 512)))
         self._buf: deque[float] = deque(maxlen=self._N)
