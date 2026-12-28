@@ -12,7 +12,7 @@ Open **Method studio** from the [browser laboratory](https://jlmayorgaco.github.
 
 | Path | Browser execution | Limits |
 | --- | --- | --- |
-| Python | CPython 3.12 in a disposable WASI worker. About 25 MiB before compression. | Limited standard library. No package installer or JS bridge. Guest linear memory capped at 256 MiB. This limit excludes the host and the controls. |
+| Python | CPython 3.12 in a disposable WASI worker. About 25 MiB before compression. | Limited standard library. No package installer or JS bridge. Guest linear memory is capped at 256 MiB, excluding the host and controls. The code check allows 30 seconds and each Python block allows 40 seconds. Printed output is discarded. |
 | C++17 | Local Clang and LLD in a worker. About 71 MiB before compression. | Freestanding single file. No headers, exceptions or RTTI. Use the supplied exports and fixed 128 KiB memory. |
 | Rust | View the source and run the precompiled example or load your own ABI v1 file. | Source compilation in the browser remains open. The optional [workstation](STUDIO360.md) can compile Rust source. |
 | Control panel | Studio runs P03 ZCD in Rust. The other reference implementations run in Pyodide. Optional C++/Wasm kernels cover IpDFT, TFT, Prony, ESPRIT and Koopman. | Each worker needs its own interpreter. Start small. A 40 × 60 run evaluates 38,400 controls plus 2,400 candidate blocks. |

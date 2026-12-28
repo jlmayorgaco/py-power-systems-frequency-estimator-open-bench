@@ -148,6 +148,15 @@ fs.mkdirSync(dir, { recursive: true });
             data.records[0].scores.post,
         );
         await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+        // Interrupt a fresh Python campaign and return to the saved single block.
+        await p.selectOption("#repeat", "10");
+        await wait("Ready");
+        await p.click("#start");
+        await p.click("#stop");
+        await wait("Cancelled");
+        assert(await p.isHidden("#save-review"));
+        await p.selectOption("#repeat", "1");
+        await wait("Restored");
         await p.selectOption("#language", "cpp");
         await prepare();
         await run();

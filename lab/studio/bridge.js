@@ -44,7 +44,7 @@ async function openStudio() {
             new Option("Rust example (prebuilt)", "rust"),
         );
         get("method-cost").textContent =
-            "Python 3.12 runs in WebAssembly with a limited standard library (25 MiB). Freestanding C++17 uses Clang (71 MiB, no headers). Each downloads only when selected and prepared. The Rust example is read-only. Load your own compiled Wasm v1 file below. Drafts stay in this tab.";
+            "Python 3.12 has a limited standard library (25 MiB download). Each Python guest has 256 MiB of memory, 30 seconds for the code check and 40 seconds per block. Freestanding C++17 uses Clang (71 MiB, no headers). Each downloads only when selected and prepared. The Rust example is read-only. Load your own compiled Wasm v1 file below. Drafts stay in this tab.";
     }
     let language = select.value,
         pending = false,

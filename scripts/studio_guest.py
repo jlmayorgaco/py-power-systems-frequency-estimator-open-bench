@@ -7,13 +7,23 @@ import struct
 import sys
 
 
+class _DiscardOutput(io.TextIOBase):
+    """Ignore method print calls without retaining a growing debug buffer."""
+
+    def writable(self):
+        return True
+
+    def write(self, text):
+        return len(text)
+
+
 def main():
     raw = sys.stdin.buffer
     size = int.from_bytes(raw.read(4), "little")
     source = raw.read(size).decode("utf-8")
     compiled = compile(source, "method.py", "exec")
     namespace = {"__name__": "method"}
-    with contextlib.redirect_stdout(io.StringIO()):
+    with contextlib.redirect_stdout(_DiscardOutput()):
         exec(compiled, namespace)
         if not all(callable(namespace.get(name)) for name in ("reset", "step")):
             raise ValueError("Define reset() and step(voltage, seconds)")

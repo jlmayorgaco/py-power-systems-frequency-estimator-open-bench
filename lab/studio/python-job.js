@@ -1,6 +1,17 @@
 /* Disposable module worker. The guest has three in-memory descriptors, no preopens.
    No browser object, JS/Python bridge, reference signal or case ID enters Python. */
-import { WASI, File, OpenFile, ConsoleStdout } from "./WASI_SHIM";
+import { WASI, File, OpenFile, ConsoleStdout, wasi } from "./WASI_SHIM";
+
+// The shim's read-only file still supports allocation and resizing. Standard
+// input must remain exactly the length of the source and voltage payload.
+class FixedInput extends OpenFile {
+    fd_allocate() {
+        return wasi.ERRNO_BADF;
+    }
+    fd_filestat_set_size() {
+        return wasi.ERRNO_BADF;
+    }
+}
 
 const program = STUDIO_GUEST;
 const samples = 8001;
@@ -35,7 +46,7 @@ self.onmessage = async ({ data: { module, code, voltage } }) => {
             ["python", "-I", "-S", "-c", program, check ? "check" : "run"],
             [],
             [
-                new OpenFile(new File(bytes, { readonly: true })),
+                new FixedInput(new File(bytes, { readonly: true })),
                 new ConsoleStdout((chunk) => {
                     if (chunk.length + count > stdout.length)
                         throw Error("Unexpected output length");

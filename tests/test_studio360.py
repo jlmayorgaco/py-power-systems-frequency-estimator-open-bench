@@ -200,3 +200,20 @@ def test_python_preparation_rejects_missing_entry_points(source, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["guest", "check"])
     with pytest.raises(ValueError, match="Define reset"):
         studio_guest.main()
+
+
+def test_python_guest_keeps_prints_out_of_binary_trace(monkeypatch):
+    import io
+    import struct
+    import sys
+
+    from scripts import studio_guest
+
+    code = b"def reset(): print('reset')\ndef step(v,t): print(t); return v + 50.0"
+    raw = len(code).to_bytes(4, "little") + code + struct.pack("<d", 1.0) * 8001
+    out = io.BytesIO()
+    monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(raw)))
+    monkeypatch.setattr(sys, "stdout", SimpleNamespace(buffer=out))
+    monkeypatch.setattr(sys, "argv", ["guest", "run"])
+    studio_guest.main()
+    assert out.getvalue() == struct.pack("<d", 51.0) * 8001
