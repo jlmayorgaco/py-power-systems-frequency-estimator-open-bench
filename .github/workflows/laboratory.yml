@@ -38,6 +38,7 @@ jobs:
           python scripts/check_studio_signals.py build/site/laboratory/studio.*.wasm
           python scripts/check_studio_zcd.py build/site/laboratory/studio.*.wasm
           python -m scripts.check_lab_site build/site/laboratory
+          node scripts/check_study_rows.cjs
       - name: Run local studies without publication credentials
         run: |
           npm install --prefix build/test --ignore-scripts --no-audit --no-fund playwright@1.61.1

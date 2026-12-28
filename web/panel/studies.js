@@ -188,23 +188,179 @@ function valid(row, job) {
                         Number.isFinite(r.common_rmse_hz)),
             )
         );
-    return (
-        Array.isArray(row.failures) &&
-        row.failures.every((id) => plan.methods.includes(id)) &&
-        ["post", "onset", "late", "post_shared", "post_coverage"].every(
+    const keys = [
+        "pre_shared",
+        "pre_coverage",
+        "pre",
+        "onset_shared",
+        "onset_coverage",
+        "onset",
+        "early_shared",
+        "early",
+        "recovery_shared",
+        "recovery",
+        "late_shared",
+        "late",
+        "post_shared",
+        "post_coverage",
+        "post",
+        "startup_shared",
+        "startup_coverage",
+        "startup_mhz",
+        "peak_mhz",
+        "bias_mhz",
+        "exposure_ms",
+        "recovery_ms",
+        "acquisition_ms",
+    ];
+    const scores = row.scores;
+    const count = plan.methods.length;
+    if (
+        ![16, 17].includes(count) ||
+        !Array.isArray(row.failures) ||
+        new Set(row.failures).size !== row.failures.length ||
+        row.failures.some((id) => !plan.methods.includes(id)) ||
+        !scores ||
+        Object.keys(scores).length !== keys.length ||
+        keys.some(
             (key) =>
-                row.scores?.[key]?.length === plan.methods.length &&
-                row.scores[key].every((v) => v === null || Number.isFinite(v)),
-        ) &&
-        row.scores.post_shared.every(
-            (x) => x >= 0 && x <= 1 && x === row.scores.post_shared[0],
-        ) &&
-        row.scores.post.every((x) =>
-            row.scores.post_shared[0] >= 0.95
-                ? Number.isFinite(x) && x >= 0
-                : x === null,
+                !Array.isArray(scores[key]) ||
+                scores[key].length !== count ||
+                Object.keys(scores[key]).length !== count,
         )
-    );
+    )
+        return false;
+    const fractionWidths = {
+        pre_shared: 200,
+        onset_shared: 200,
+        early_shared: 800,
+        recovery_shared: 2000,
+        late_shared: 2000,
+        post_shared: 5000,
+        startup_shared: 2000,
+    };
+    const fractions = Object.keys(fractionWidths);
+    if (
+        fractions.some((key) =>
+            scores[key].some(
+                (x) =>
+                    !Number.isFinite(x) ||
+                    x < 0 ||
+                    x > 1 ||
+                    x !== scores[key][0] ||
+                    x !==
+                        Math.round(x * fractionWidths[key]) /
+                            fractionWidths[key],
+            ),
+        )
+    )
+        return false;
+    const coverageWidths = {
+        pre_coverage: 200,
+        onset_coverage: 200,
+        post_coverage: 5000,
+        startup_coverage: 2000,
+    };
+    const coverage = Object.keys(coverageWidths);
+    if (
+        coverage.some((key) =>
+            scores[key].some(
+                (x) =>
+                    !Number.isFinite(x) ||
+                    x < 0 ||
+                    x > 1 ||
+                    x !==
+                        Math.round(x * coverageWidths[key]) /
+                            coverageWidths[key],
+            ),
+        )
+    )
+        return false;
+    for (const [shared, marginal] of [
+        ["pre_shared", "pre_coverage"],
+        ["onset_shared", "onset_coverage"],
+        ["post_shared", "post_coverage"],
+        ["startup_shared", "startup_coverage"],
+    ]) {
+        if (scores[marginal].some((x) => x + 1e-12 < scores[shared][0]))
+            return false;
+    }
+    const postSamples = [
+        ["onset_shared", 200],
+        ["early_shared", 800],
+        ["recovery_shared", 2000],
+        ["late_shared", 2000],
+    ].reduce((sum, [key, n]) => sum + Math.round(scores[key][0] * n), 0);
+    if (postSamples !== Math.round(scores.post_shared[0] * 5000)) return false;
+    const supported = [
+        ["pre", "pre_shared"],
+        ["onset", "onset_shared"],
+        ["early", "early_shared"],
+        ["recovery", "recovery_shared"],
+        ["late", "late_shared"],
+        ["post", "post_shared"],
+        ["startup_mhz", "startup_shared"],
+        ["peak_mhz", "post_shared"],
+        ["bias_mhz", "post_shared"],
+        ["exposure_ms", "post_shared"],
+    ];
+    for (const [key, fraction] of supported) {
+        if (
+            scores[key].some((x) =>
+                scores[fraction][0] >= 0.95
+                    ? !(
+                          x !== null &&
+                          Number.isFinite(x) &&
+                          (key === "bias_mhz" || x >= 0)
+                      )
+                    : x !== null,
+            )
+        )
+            return false;
+    }
+    const onTenthMs = (x) => Math.abs(x * 10 - Math.round(x * 10)) <= 1e-8;
+    if (
+        scores.recovery_ms.some((x) =>
+            scores.post_shared[0] < 0.95
+                ? x !== null
+                : !(
+                      x === null ||
+                      (Number.isFinite(x) &&
+                          x >= 0.1 &&
+                          x <= 480.1 &&
+                          onTenthMs(x))
+                  ),
+        )
+    )
+        return false;
+    if (scores.exposure_ms.some((x) => x > 500 || !onTenthMs(x))) return false;
+    for (const [i, x] of scores.acquisition_ms.entries()) {
+        if (row.failures.includes(plan.methods[i])) {
+            if (x !== null) return false;
+            continue;
+        }
+        if (!Number.isFinite(x) || x < 0 || x > 800 || !onTenthMs(x)) return false;
+        // Acquisition belongs to this method, not to the shared mask.
+        // With no finite startup sample it can first acquire after 200 ms.
+        const samples = Math.round(scores.startup_coverage[i] * 2000);
+        const first = Math.round(x * 10);
+        if (samples === 0 ? first < 2000 : first > 2000 - samples) return false;
+    }
+    for (const id of row.failures) {
+        const i = plan.methods.indexOf(id);
+        if (
+            fractions.some((key) => scores[key][i] !== 0) ||
+            coverage.some((key) => scores[key][i] !== 0) ||
+            keys.some(
+                (key) =>
+                    !fractions.includes(key) &&
+                    !coverage.includes(key) &&
+                    scores[key][i] !== null,
+            )
+        )
+            return false;
+    }
+    return true;
 }
 function openDB() {
     return new Promise((resolve, reject) => {
