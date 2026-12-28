@@ -28,4 +28,4 @@ class MLPWindowRegressorEstimator(RandomFeatureEstimator):
     @classmethod
     def _encode(cls, lags: Array, weights: Weights) -> Array:
         first, second = weights
-        return np.tanh(np.tanh(lags @ first) @ second)
+        return np.asarray(np.tanh(np.tanh(lags @ first) @ second), dtype=np.float64)

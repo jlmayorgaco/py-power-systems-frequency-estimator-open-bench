@@ -90,8 +90,8 @@ def _matrix(
 def _scale(matrices: list[NDArray[np.float64]]) -> tuple[LogNorm, Any]:
     positive = np.concatenate([a[np.isfinite(a) & (a > 0)] for a in matrices])
     if positive.size:
-        low = 10.0 ** math.floor(math.log10(float(positive.min())))
-        high = 10.0 ** math.ceil(math.log10(float(positive.max())))
+        low = 10.0 ** math.floor(math.log10(float(np.min(positive))))
+        high = 10.0 ** math.ceil(math.log10(float(np.max(positive))))
         if low == high:
             high = low * 10
     else:
