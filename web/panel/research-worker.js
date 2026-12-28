@@ -54,7 +54,7 @@ async function setup(kind, requested) {
     kernelId = requested;
     mode = kind;
 }
-async function custom(file, expected) {
+async function custom(file, expected, language) {
     if (!file || file.size < 8 || file.size > 65536)
         throw Error("Choose a Wasm v1 module up to 64 KiB");
     const code = await file.arrayBuffer();
@@ -70,13 +70,23 @@ async function custom(file, expected) {
     } finally {
         inputs.destroy();
     }
-    const w = new Worker("CANDIDATE_JOB");
+    const localJob = LOCAL_JOB;
+    if (language && !localJob) throw Error("Local studio unavailable");
+    const isPython = language === "python";
+    const w = new Worker(language ? localJob : "CANDIDATE_JOB");
     let timer;
     try {
         return await new Promise((resolve, reject) => {
             timer = setTimeout(
-                () => reject(Error("Candidate timed out after five seconds")),
-                5000,
+                () =>
+                    reject(
+                        Error(
+                            isPython
+                                ? "Local Python timed out"
+                                : "Candidate timed out after five seconds",
+                        ),
+                    ),
+                isPython ? 40000 : 5000,
             );
             w.onerror = () => reject(Error("Candidate worker failed"));
             w.onmessage = ({ data }) => {
@@ -88,7 +98,10 @@ async function custom(file, expected) {
                     return reject(Error("Invalid candidate result"));
                 resolve(JSON.stringify(Array.from(data.hz)));
             };
-            w.postMessage({ voltage, code }, [voltage.buffer, code]);
+            w.postMessage({ voltage, code, python: isPython }, [
+                voltage.buffer,
+                code,
+            ]);
         });
     } finally {
         clearTimeout(timer);
@@ -129,7 +142,7 @@ self.onmessage = async ({ data }) => {
         );
         if (kind === "panel") {
             const values = data.candidate
-                ? await custom(data.source, data.candidate)
+                ? await custom(data.source, data.candidate, data.language)
                 : "null";
             python.globals.set("custom_json", values);
         }
@@ -139,6 +152,12 @@ self.onmessage = async ({ data }) => {
                 : "registry_runtime.run(case_id, block_id, json.loads(selected_json), playback_path)",
         );
         const result = JSON.parse(raw);
+        if (data.language === "python" && data.candidate) {
+            for (const key of ["methods", "failures"])
+                result[key] = result[key].map((name) =>
+                    name === "Wasm-v1" ? "Python-v1" : name,
+                );
+        }
         if (kernelId && subspace) result.subspace = subspace.sha256;
         self.postMessage({ result });
     } catch (error) {

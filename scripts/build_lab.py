@@ -18,7 +18,7 @@ EXPORTS = [
 ]
 
 
-def build(dest, docker, dependencies=None):
+def build(dest, docker, dependencies=None, *, studio=None):
     dest = dest.resolve()
     dest.mkdir(parents=True, exist_ok=True)
     manifest = {"schema": "ofb-wire-v2", "build": "4.0.20", "modules": {}}
@@ -72,12 +72,13 @@ def build(dest, docker, dependencies=None):
 
         build233.compile_wasm(dest, docker)
         build338.compile_wasm(dest, docker)
-    frontend(dest, manifest, dependencies)
+    frontend(dest, manifest, dependencies, studio=studio)
 
 
-def frontend(dest, manifest, dependencies=None):
+def frontend(dest, manifest, dependencies=None, *, studio=None):
     src = ROOT / "web" / "lab"
-    compiler = shutil.which("tsc")
+    local = ROOT / "web/panel/node_modules/.bin"
+    compiler = shutil.which("tsc", path=str(local)) if studio else shutil.which("tsc")
     if compiler is None:
         raise RuntimeError("Add TypeScript 5.9.3 tsc to PATH")
     subprocess.run(
@@ -127,9 +128,19 @@ def frontend(dest, manifest, dependencies=None):
         "tutorial.cpp",
         (ROOT / "native/tutorial242.cpp").read_text(encoding="utf8"),
     )
+    styles = source("style.css")
+    if studio:
+        manifest["studio_runtime"] = studio
+        manifest["studio_sha256"] = sha256(
+            (dest / "studio.wasm").read_bytes(),
+        ).hexdigest()
+        studio_dir = ROOT / "lab/studio"
+        editor = studio_dir / "node_modules/codemirror"
+        styles += (editor / "lib/codemirror.css").read_text(encoding="utf8")
+        styles += (studio_dir / "editor.css").read_text(encoding="utf8")
     html = (
         source("index.html")
-        .replace("STYLE_FILE", asset("style.css", source("style.css")))
+        .replace("STYLE_FILE", asset("style.css", styles))
         .replace("APP_FILE", script)
         .replace("TEMPLATE_FILE", template)
     )
@@ -147,7 +158,7 @@ def frontend(dest, manifest, dependencies=None):
             if module.is_file():
                 digest = sha256(module.read_bytes()).hexdigest()
                 manifest[f"{key}_kernel_sha256"] = digest
-        more, lazy, manifest["studies"] = package(dest, dependencies)
+        more, lazy, manifest["studies"] = package(dest, dependencies, studio=studio)
         files.extend(more)
         links = (PANEL / "navigation.html").read_text(encoding="utf8")
         html = html.replace("<!-- RESEARCH_LINKS -->", links)

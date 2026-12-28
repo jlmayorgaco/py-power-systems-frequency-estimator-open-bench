@@ -1,0 +1,39 @@
+<fieldset id="studio">
+    <legend>Method editor</legend>
+    <div class="studio-tools">
+        <label
+            >Source
+            <select id="language">
+                <option value="rust">Rust</option>
+                <option value="cpp">C++</option>
+                <option value="python">Python</option>
+            </select>
+        </label>
+        <button type="button" id="save-code">Save source</button>
+        <button type="button" id="prepare">Prepare method</button>
+    </div>
+    <p id="contract">
+        Write step(voltage, seconds) and reset(). Return Hz or NaN. Each new
+        record starts with a reset. Edit only code you trust.
+    </p>
+    <div class="studio-buffer">
+        <textarea
+            id="source"
+            aria-label="Estimator source"
+            aria-describedby="contract"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            wrap="off"
+        ></textarea>
+    </div>
+    <div class="studio-tools">
+        <output id="diagnostic" role="status"></output>
+        <button type="button" id="detach">Use controls only</button>
+    </div>
+    <p>
+        Builds stay on this computer. Rust and C++ run in WebAssembly. Python
+        uses a local container for each block. Drafts live in this tab. Save
+        your source before closing.
+    </p>
+</fieldset>

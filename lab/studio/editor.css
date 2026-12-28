@@ -1,0 +1,123 @@
+#studio {
+    min-width: 0;
+    border: 0;
+    border-top: 1px solid #395068;
+    margin: 22px 0 0;
+    padding: 12px 0 0;
+}
+#studio legend {
+    padding: 0 14px 0 0;
+    font-size: 18px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+}
+.studio-tools {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.studio-tools label {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+.studio-tools button,
+.studio-tools select {
+    font-size: 14px;
+    min-height: 36px;
+}
+#studio button:not(#prepare),
+#studio select {
+    background: #163651;
+    color: #deedf7;
+    border-color: #506681;
+}
+#prepare {
+    background: var(--sky);
+    border-color: transparent;
+}
+#studio + details p,
+#studio + details summary,
+#studio p {
+    font-size: 14px;
+    color: #c0d7e9;
+    margin: 12px 0;
+}
+#diagnostic {
+    flex: 1 1 220px;
+    color: var(--lime);
+    font:
+        13px/1.6 Consolas,
+        monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.studio-buffer {
+    background: #06192b;
+    border: 1px solid #395068;
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 12px 0;
+}
+.studio-buffer:focus-within {
+    outline: 2px solid var(--sky);
+}
+#studio .CodeMirror {
+    margin: 0;
+    font:
+        14px/22px Consolas,
+        monospace;
+    height: 322px;
+    background: transparent;
+    color: #e0f2fc;
+}
+#studio .CodeMirror-gutters {
+    background: #0a2035;
+    border-color: #223e52;
+}
+#studio .CodeMirror-linenumber {
+    color: #87a6bb;
+    padding: 0 12px;
+}
+#studio .CodeMirror-lines {
+    padding: 12px 0;
+}
+#studio .CodeMirror-cursor {
+    border-color: var(--lime);
+}
+#studio .CodeMirror-selected {
+    background: #25547d;
+}
+#studio .cm-keyword,
+#studio .cm-meta {
+    color: #8addf9;
+}
+#studio .cm-number,
+#studio .cm-atom {
+    color: #ffb190;
+}
+#studio .cm-def,
+#studio .cm-builtin,
+#studio .cm-string {
+    color: var(--lime);
+}
+#studio .cm-comment {
+    color: #98acc3;
+}
+#studio .cm-type,
+#studio .cm-operator,
+#studio .cm-variable-2 {
+    color: #cbb1ff;
+}
+@media (max-width: 600px) {
+    #studio .CodeMirror {
+        font-size: 13px;
+    }
+    #studio .CodeMirror-linenumber {
+        padding: 0 6px;
+    }
+    .studio-tools label {
+        width: 100%;
+    }
+}

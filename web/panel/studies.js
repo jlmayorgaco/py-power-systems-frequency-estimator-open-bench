@@ -2,6 +2,7 @@
 "use strict";
 const build = STUDY_BUILD;
 const get = (id) => document.getElementById(id);
+let editor;
 const registry = location.hash === "#registry";
 const kind = registry ? "registry" : "panel";
 const engine = build.engines[kind].sha256;
@@ -125,7 +126,9 @@ let epoch = 0,
     db,
     restoring = true;
 async function checksum(value) {
-    const bytes = new TextEncoder().encode(JSON.stringify(value));
+    return digest(new TextEncoder().encode(JSON.stringify(value)));
+}
+async function digest(bytes) {
     return Array.from(
         new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
         (v) => v.toString(16).padStart(2, "0"),
@@ -213,6 +216,7 @@ function inMemory() {
 const range = (key) => IDBKeyRange.bound(key + "|", key + "|\uffff");
 async function configure() {
     const token = ++epoch;
+    editor?.allowReview(false);
     restoring = true;
     get("local-data").hidden = !external();
     if (external()) {
@@ -222,25 +226,28 @@ async function configure() {
     get("repeat").disabled = external();
     get("slots").disabled = external();
     const ids = get("case").value === "all" ? cases : [get("case").value];
-    const blocks = +get("repeat").value,
-        methods = registry
-            ? chosen()
-            : get("custom").files.length
-              ? [...controls, "Wasm-v1"]
-              : controls;
-    const file = registry ? null : get("custom").files[0];
+    const blocks = +get("repeat").value;
+    const draft = editor?.current;
+    const file = registry ? null : (draft?.file ?? get("custom").files[0]);
+    const methods = registry
+        ? chosen()
+        : file
+          ? [...controls, draft?.label ?? "Wasm-v1"]
+          : controls;
     let candidate;
     results.clear();
     get("shown").replaceChildren();
     get("done").hidden = true;
     offer(null);
-    if (file) {
+    if (file || editor?.pending) {
         get("download").disabled = get("start").disabled = true;
         get("view").hidden =
             get("preview").hidden =
             get("forget").hidden =
                 true;
         get("plan").textContent = "";
+        if (editor?.pending)
+            return announce("Prepare the method or choose controls only");
         if (file.size < 8 || file.size > 65536)
             return announce("Choose a Wasm v1 module up to 64 KiB");
         try {
@@ -257,10 +264,11 @@ async function configure() {
             return;
         }
     }
-    const panelMethods = candidate ? [...controls, "Wasm-v1"] : controls;
+    const panelMethods = candidate ? methods : controls;
     get("trace").replaceChildren(...panelMethods.map((id) => option(id, id)));
     plan = {
         ...(candidate ? { candidate } : {}),
+        ...(draft ? { studio: draft.identity, worker: build.worker } : {}),
         ...(!registry && build.accelerator && get("accelerate").checked
             ? {
                   kernel: build.accelerator.sha256,
@@ -280,6 +288,13 @@ async function configure() {
         methods.length <= 3
             ? "Methods · " + (methods.join(", ") || "Choose estimators")
             : methods.length + " methods selected";
+    const count = editor
+        ? editor.evaluations(ids.length, blocks, methods.length)
+        : ids.length * blocks * methods.length;
+    if (!count && editor) {
+        get("start").disabled = true;
+        return announce("Unsupported panel dimensions");
+    }
     get("plan").textContent =
         ids.length +
         (ids.length === 1 ? " condition × " : " conditions × ") +
@@ -287,7 +302,7 @@ async function configure() {
         (blocks === 1 ? " block × " : " blocks × ") +
         methods.length +
         " methods · " +
-        (ids.length * blocks * methods.length).toLocaleString("en-US") +
+        count.toLocaleString("en-US") +
         " evaluations";
     get("cost").textContent =
         "Up to " +
@@ -546,6 +561,7 @@ function render() {
             results.size === total() &&
             validBlocks &&
             !plan.kernel &&
+            !plan.studio &&
             !plan.methods.includes("PI_GRU") &&
             canReport
             ? {
@@ -583,6 +599,7 @@ function update(label) {
     get("start").hidden = running;
     get("stop").hidden = !running;
     get("download").disabled = !n || running;
+    editor?.allowReview(!!plan.studio && !running && n === total());
     get("forget").hidden = !n || running;
     get("view").hidden = !n;
     if (!n) return;
@@ -624,6 +641,7 @@ function finish(label) {
     for (const box of boxes())
         box.disabled = box.value === "PI_GRU" && !get("weights").files.length;
     get("repeat").disabled = get("slots").disabled = external();
+    editor?.lock(false);
     update(label);
 }
 function run() {
@@ -645,6 +663,7 @@ function run() {
     // Only the legacy Python path reuses identical observation prefixes.
     if (plan.kernel && !plan.subspace) jobs.sort((a, b) => a.block - b.block);
     running = true;
+    editor?.lock(true);
     offer(null);
     for (const id of [
         "case",
@@ -716,7 +735,10 @@ function run() {
             candidate: plan.candidate,
             kernel: plan.kernel,
             subspace: plan.subspace,
-            source: plan.candidate ? get("custom").files[0] : null,
+            source: plan.candidate
+                ? (editor?.current?.file ?? get("custom").files[0])
+                : null,
+            language: plan.studio?.language,
             playback: external() ? get("playback").files[0] : null,
             weights: plan.methods.includes("PI_GRU")
                 ? get("weights").files[0]
@@ -801,4 +823,13 @@ openDB()
             "Completed blocks are saved in this browser for the same plan and engine. Export to keep a permanent copy.";
     })
     .catch(inMemory)
-    .finally(configure);
+    .finally(async () => {
+        if (build.studio && !registry) {
+            try {
+                editor = await openStudio();
+            } catch (error) {
+                return announce("Method editor unavailable · " + String(error));
+            }
+        }
+        await configure();
+    });
