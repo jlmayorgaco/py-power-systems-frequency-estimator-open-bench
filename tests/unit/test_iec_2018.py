@@ -1,10 +1,44 @@
 """Independent boundary and time-grid controls for the measurement screen."""
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 from openfreqbench.metrics.iec_2018 import Profile, error_screen
-from openfreqbench.scenarios.iec_2018 import signal
+from openfreqbench.scenarios.iec_2018 import SAMPLES_PER_REPORT, signal
+
+
+def test_documented_profiles_match_python_profiles():
+    guide = Path(__file__).parents[2] / "docs/guide/protocols.md"
+    text = guide.read_text(encoding="utf8")
+    rows = [
+        tuple(cell.strip() for cell in line.split("|")[1:-1])
+        for line in text.splitlines()
+        if line.startswith(("| P |", "| M |"))
+    ]
+    expected = set()
+    for cls in ("P", "M"):
+        for hz in (50, 60):
+            profile = Profile(hz, cls)
+            steady_fe, steady_rfe = profile.limits(False)
+            ramp_fe, ramp_rfe = profile.limits(True)
+            expected.add(
+                (
+                    cls,
+                    f"{hz} Hz / {hz}",
+                    f"{hz * SAMPLES_PER_REPORT:,} Hz",
+                    f"±{profile.span_hz} Hz",
+                    f"{steady_fe:g} / {ramp_fe:g}",
+                    f"{steady_rfe:g} / {ramp_rfe:g}",
+                    str(profile.exclusion_frames),
+                    "[Grid][grid] · [CLI][export]",
+                ),
+            )
+    assert len(rows) == 4
+    assert set(rows) == expected
+    assert "/tests/unit/test_iec_2018.py" in text
+    assert "/tests/integration/test_iec_screen.py" in text
 
 
 @pytest.mark.parametrize(

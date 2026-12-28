@@ -29,6 +29,23 @@ def test_research_links_and_experiment_context() -> None:
     assert "## Cite the paper" in research and "## Cite the software" in research
 
 
+def test_researcher_routes_have_local_destinations_and_fallbacks() -> None:
+    page = (OVERRIDES / "home.html").read_text(encoding="utf-8")
+    journeys = page.split('class="journey-list"', 1)[1].split("</ol>", 1)[0]
+    assert journeys.count("<li>") == 4
+    for name in ("lab", "researcher", "panel", "coverage"):
+        assert f'href="{name}/' in journeys
+        assert (GUIDE / f"{name}.md").is_file()
+    assert 'href="laboratory/"' in journeys
+    assert 'href="laboratory/studies.html#studio"' in journeys
+    assert "config.extra.web_lab == 'studio'" in journeys
+    assert 'id="grid-frequency-benchmark"' in page
+    assert "web_lab: phase" in (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+    assert "## Generate the historical controls once" in (GUIDE / "panel.md").read_text(
+        encoding="utf-8",
+    )
+
+
 def test_static_projection_matches_balanced_sixty_hz_phases() -> None:
     chart = ET.parse(OVERRIDES / "partials" / "phasors.html")
     waves = chart.findall(".//{*}path[@class='phase-wave']")

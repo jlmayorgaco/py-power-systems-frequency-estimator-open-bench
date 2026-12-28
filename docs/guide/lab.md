@@ -1,6 +1,6 @@
 # From phase to frequency
 
-For voltage experiments, choose **Web lab** in the header. Compare two controls or try the 16-method paired study. The phase example below uses six reports.
+This example uses six phase reports. If the header offers **Web lab**, you can also compare two controls on voltage samples in your browser. The [local Python workflow](researcher.md) works independently of the web lab.
 
 <link rel="stylesheet" href="../assets/lab.css">
 <script src="../assets/lab.js" defer></script>
@@ -55,3 +55,5 @@ The lab is an educational calculation. A complete study uses the CLI to generate
 ## Build and verify
 
 The auditable kernel is `native/phase.wat`. Compile it with WABT and embed the resulting bytes with `python scripts/build_wasm.py`. Use `python scripts/build_wasm.py --check` to compare the embedded module with a fresh compilation. On systems using the WABT Node.js package, pass `--wabt-bin` followed by the path to its `bin/wat2wasm` script. The parity tests compare the kernel against the Python phase estimator with an absolute tolerance of 1e-9 Hz.
+
+For a voltage experiment with 16 estimators, follow the [single-block F34 guide](first-study.md).

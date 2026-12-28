@@ -6,11 +6,12 @@ For a larger comparison, [reuse the full paired study](panel.md) to score the sa
 
 ## Run a first comparison
 
-Use OpenFreqBench 0.5.0 for the diagnostics and contract checks in this guide. The [0.4.0 guide](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/v0.4.0/) covers the earlier workflow. Verify archived reports with the distribution that produced them.
+These instructions use the development checkout. For the signed release, follow the [0.4.0 guide](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/v0.4.0/). Verify archived reports with the distribution that produced them.
 
-[Install the package](getting-started.md) in a virtual environment and choose a new directory for each run.
+Activate a fresh Python 3.10–3.13 virtual environment in the repository root. Install the checkout and choose a new output directory for each run. Only load trusted methods. They run with your account permissions.
 
 ```sh
+python -m pip install -e .
 ofb new-method method.py
 ofb check-method method.py
 ofb benchmark method.py --trials 2 -o preview

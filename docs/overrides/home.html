@@ -4,14 +4,15 @@
 <link rel="preload" href="{{ 'assets/manrope-800.woff2' | url }}" as="font" type="font/woff2" crossorigin>
 {% endblock %}
 {% block container %}
-<div class="md-content ofb-home" data-md-component="content">
+{% set has_lab = config.extra.web_lab in ('quick', 'studio') %}
+<div id="grid-frequency-benchmark" tabindex="-1" class="md-content ofb-home" data-md-component="content">
   <section class="ofb-hero" aria-labelledby="home-title">
     <div class="ofb-intro">
       <h1 id="home-title">Grid frequency<br>benchmark</h1>
       <p>OpenFreqBench is an open-source toolkit for comparing frequency estimators on identical voltage samples. Reproduce grid disturbances, measure errors and share the evidence.</p>
       <div class="intro-links">
-        <a class="ofb-action" href="laboratory/">Run in your browser <span aria-hidden="true">→</span></a>
-        <a class="ofb-release" href="research/">Read the paper <span aria-hidden="true">↗</span></a>
+        <a class="ofb-action" href="{{ 'laboratory/' if has_lab else 'lab/' }}">Try the {{ 'web' if has_lab else 'phase' }} lab <span aria-hidden="true">→</span></a>
+        <a class="ofb-release" href="research/">Read the study <span aria-hidden="true">↗</span></a>
       </div>
     </div>
     <figure class="phase-art" data-ui>
@@ -24,6 +25,51 @@
         <span class="plot-time">Time (ms)</span><output id="cycle">16.67 ms per cycle</output>
       </figcaption>
     </figure>
+  </section>
+  <section class="ofb-journeys" aria-labelledby="journeys-title">
+    <h2 id="journeys-title">Start an experiment</h2>
+    <ol class="journey-list">
+      <li>
+        <span class="journey-number" aria-hidden="true">01</span>
+        <h3>Try the demo</h3>
+        {% if has_lab %}
+        <p>Run two controls on one voltage record. Compare their traces and RMSE on the same samples.</p>
+        <p class="journey-output">241-v1 · Local preview in a browser with JavaScript, WebAssembly, workers and Web Crypto over HTTPS or localhost.</p>
+        <a class="ofb-link" href="laboratory/">Run a comparison <span aria-hidden="true">→</span></a>
+        {% else %}
+        <p>Change the frequency ramp and watch two estimates respond to six phase reports.</p>
+        <p class="journey-output">Runs locally with JavaScript and WebAssembly. A static example works without scripts.</p>
+        <a class="ofb-link" href="lab/">Explore phase data <span aria-hidden="true">→</span></a>
+        {% endif %}
+      </li>
+      <li>
+        <span class="journey-number" aria-hidden="true">02</span>
+        <h3>Compare my method</h3>
+        {% if config.extra.web_lab == 'studio' %}
+        <p>Test your estimator on one F34 fault against 16 controls. Save the local results as JSON.</p>
+        <p class="journey-output">studio-web-v1 · Same browser requirements as the demo. Limited Python, C++ or prebuilt Rust/Wasm. <a href="researcher/">Use the Python CLI</a> for full packages.</p>
+        <a class="ofb-link" href="laboratory/studies.html#studio">Open Method studio <span aria-hidden="true">→</span></a>
+        {% else %}
+        <p>Run your Python estimator beside two controls. Preview five conditions with two trials each and inspect the HTML report and CSV.</p>
+        <p class="journey-output">research-v1 · Local CLI, Python 3.10–3.13 and a source checkout. The browser editor is unavailable in this build.</p>
+        <a class="ofb-link" href="researcher/">Test my estimator <span aria-hidden="true">→</span></a>
+        {% endif %}
+      </li>
+      <li>
+        <span class="journey-number" aria-hidden="true">03</span>
+        <h3>Reproduce the study</h3>
+        <p>Generate traces and an HTML report for the expanded P03 panel. Repeat 40 conditions and five additional controls 60 times for 16 estimators.</p>
+        <p class="journey-output">paired-209-v1 · Python CLI, Git and the panel dependencies. Allow at least 4 GB for results and sustained CPU use.</p>
+        <a class="ofb-link" href="panel/#generate-the-historical-controls-once">Run the full panel <span aria-hidden="true">→</span></a>
+      </li>
+      <li>
+        <span class="journey-number" aria-hidden="true">04</span>
+        <h3>Inspect the evidence</h3>
+        <p>See where 40 estimators returned usable estimates across 28 cases. Download all 1,120 results as CSV.</p>
+        <p class="journey-output">Coverage matrix · One trial per case. View in any browser without running a simulation. A single trial cannot establish a ranking.</p>
+        <a class="ofb-link" href="coverage/">Check coverage <span aria-hidden="true">→</span></a>
+      </li>
+    </ol>
   </section>
   <section class="ofb-goals" aria-labelledby="purpose">
     <div>

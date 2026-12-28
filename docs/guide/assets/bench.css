@@ -162,6 +162,13 @@
 .md-typeset a:not(.headerlink) { text-decoration: underline; text-underline-offset: 3px; }
 .md-nav { font-size: 14px; }
 .md-nav__item .md-nav__link--active { color: var(--grass); font-weight: 800; }
+/* Keep links in the closed, off-screen drawer out of the tab order. */
+@media (max-width: 76.234375em) {
+  [data-md-toggle="drawer"]:not(:checked) ~ .md-container .md-sidebar--primary {
+    visibility: hidden;
+  }
+}
+.ofb-home :focus-visible, #grid-frequency-benchmark { scroll-margin-block-start: 90px; }
 .md-sidebar .md-logo { display: none; }
 .md-nav--primary .md-nav__source { background: var(--ice); color: var(--ink); }
 .ofb-repository { display: flex; gap: 10px; align-items: center; font-weight: 700; padding: 12px 16px; }
@@ -279,6 +286,17 @@
 .phase-picker button { padding: 9px 13px; min-height: 44px; font: inherit; font-weight: 700; color: white; cursor: pointer; border-bottom: 3px solid transparent; }
 .phase-picker button:hover { background: var(--ocean); }
 .phase-picker button[aria-pressed=true] { color: var(--lime); border-color: currentColor; }
+.ofb-journeys { padding: clamp(54px,6vw,92px) var(--gutter); background: #f4f7f6; }
+.ofb-journeys h2 { padding-bottom: 24px; border-bottom: 1px solid #9fb4bb; }
+.journey-output a { color: #006386; text-decoration: underline; text-underline-offset: .2em; }
+.journey-list { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); list-style: none; padding: 0; margin: 0; }
+.journey-list li { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 26px 24px 0 0; margin-right: 24px; border-right: 1px solid #c5d2d5; }
+.journey-list li:last-child { border-right: 0; margin-right: 0; padding-right: 0; }
+.journey-number { color: #416c7e; font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 800; }
+.journey-list h3 { margin: 10px 0 12px; font-size: clamp(20px,1.8vw,26px); letter-spacing: -.025em; }
+.journey-list p { font-size: 15px; line-height: 1.55; }
+.journey-list .journey-output { margin-top: 12px; color: #394f59; font-size: 14px; }
+.journey-list .ofb-link { margin-top: auto; padding-top: 18px; }
 .ofb-goals { padding-block: clamp(56px,5vw,90px); }
 .ofb-goals h2,.fault-study h2 { font-size: clamp(38px, 3.2vw, 52px); }
 .ofb-goals h2 + p { margin-bottom: 0; max-width: 52ch; }
@@ -324,6 +342,9 @@
 }
 @media (max-width: 959px) {
   .ofb-hero, .ofb-goals, .ofb-paper, .fault-study { grid-template-columns: minmax(0, 1fr); gap: 38px; padding-block: 54px; }
+  .journey-list { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 28px 24px; }
+  .journey-list li { margin: 0; padding-right: 18px; }
+  .journey-list li:nth-child(2) { border-right: 0; padding-right: 0; }
   .ofb-intro h1 { font-size: clamp(40px, 8.9vw, 72px); }
   .ofb-home .ofb-intro p { max-width: 58ch; margin: 20px 0 24px; }
   .ofb-home .ofb-intro { padding: 0; }
@@ -356,6 +377,9 @@
   .phase-art svg text { font-size: 29px; }
   .ofb-home h2:not(.paper-title h2) { font-size: 9vw; }
   .ofb-index { grid-template-columns: 1fr; }
+  .journey-list { grid-template-columns: 1fr; gap: 0; }
+  .journey-list li, .journey-list li:nth-child(2) { border-right: 0; border-bottom: 1px solid #c5d2d5; padding: 20px 0; }
+  .journey-list li:last-child { border-bottom: 0; }
   .ofb-goals, .fault-study { gap: 28px; }
   .inventory a:not(.ofb-link) span { font-size: 14px; }
   .inventory strong { font-size: 10vw; }

@@ -12,7 +12,11 @@
       <a href="{{ 'catalog/' | url }}">Catalog</a>
       <a href="{{ 'coverage/' | url }}">Results</a>
       <a href="{{ 'research/' | url }}">Paper</a>
+      {% if config.extra.web_lab in ('quick', 'studio') %}
       <a href="{{ 'laboratory/' | url }}">Web lab</a>
+      {% else %}
+      <a href="{{ 'lab/' | url }}">Phase lab</a>
+      {% endif %}
     </div>
     <label class="md-header__button md-icon" for="__search" aria-label="Search documentation">{% include ".icons/material/magnify.svg" %}</label>
     {% include "partials/search.html" %}

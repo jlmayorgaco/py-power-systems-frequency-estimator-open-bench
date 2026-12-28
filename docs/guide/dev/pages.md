@@ -18,6 +18,12 @@ Before the tag exists, a push to `main` builds the root and earlier archives. Ma
 4. On later builds, the release commit must be an ancestor of `main`. The workflow verifies the signed tag again before extracting the archived tree. After the upload is visible, a single remote snapshot checks that `main` and both the 0.4.0 and 0.5.0 tag references still match the build.
 5. Check the current guide at the project root, the lab at `laboratory/` and the archive at `v0.5.0/` under that root. To roll back a documentation change, revert that change on current `main` and build the new descendant. Keep the signed archive and both pins unchanged. Rerunning a stale deployment must fail.
 
+## Check the four researcher paths
+
+A standalone `mkdocs build --strict` uses the phase example and the local Python workflow. Pages uses `mkdocs build --strict --config-file mkdocs.pages.yml` for the voltage laboratory. When the checkout includes the browser editor builder, the same command uses `mkdocs.studio.yml` instead. Run `python -m scripts.check_guide_lab build/site` after assembling the site to confirm the links match the generated files before uploading. A paired-study page alone cannot handle a studio link. Confirm the lab manifest includes `browser_runtime` and the lab navigation exposes Method studio before selecting that mode. The archived guides use their own configuration.
+
+With Playwright and Chromium installed, serve the assembled site under a nested path on localhost. For example, if the site lives in `build/site`, run `python -m http.server 8000 --bind 127.0.0.1 --directory build`. In a second terminal, run `node scripts/check_guide_journeys.cjs http://127.0.0.1:8000/site/ quick`. Replace `quick` with `phase` or `studio` for the corresponding build. The check follows keyboard focus at desktop and phone widths, opens the four destinations and checks the coverage CSV.
+
 ## Verify a deployment
 
 Each deployed page displays its build identifier near the end of the page. Versioned builds use the archived tag and require an exact match with `__version__` in `src/openfreqbench/_version.py`. A `main` build uses `main-` plus the short commit SHA. Relative CSS and JavaScript URLs receive a matching `v` query parameter. Existing query parameters and fragments are retained, and absolute URLs remain unchanged. Repeating the stamp replaces the previous identifier and cache key.
