@@ -51,7 +51,7 @@ def projection(rng: np.random.Generator, inputs: int, outputs: int) -> Array:
 
 
 def sigmoid(x: Array) -> Array:
-    return 0.5 + 0.5 * np.tanh(0.5 * x)
+    return np.asarray(0.5 + 0.5 * np.tanh(0.5 * x), dtype=np.float64)
 
 
 def _correlations(frames: Array, stride: int) -> Array:

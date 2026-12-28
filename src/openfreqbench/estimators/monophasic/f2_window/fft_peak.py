@@ -131,10 +131,9 @@ class FFTPeakEstimator(BaseEstimator):
         if self._count >= n and (self._count - n) % (n // 2) == 0:
             frame = np.asarray(self._samples) * self._hann
             fs = float(self._config["fs"])
-            self._available = (
-                bool(np.ptp(self._samples) > 0)
-                and np.ceil(self.MIN_VALID_FREQ_HZ * n / fs) * fs / n
-                < self.MAX_VALID_FREQ_HZ
+            self._available = bool(np.ptp(self._samples) > 0) and bool(
+                np.ceil(self.MIN_VALID_FREQ_HZ * n / fs) * fs / n
+                < self.MAX_VALID_FREQ_HZ,
             )
             if self._available:
                 self._f_est = self._fft_peak(frame, fs)
