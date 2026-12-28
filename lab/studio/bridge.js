@@ -34,6 +34,7 @@ async function openStudio() {
         code = get("source"),
         select = get("language");
     const drafts = { rust: text(1), cpp: text(2), python: text(3) };
+    const saved = { ...drafts };
     const extensions = { rust: "rs", cpp: "cpp", python: "py" };
     const status = (message) => (get("diagnostic").textContent = message);
     if (info.browser) {
@@ -102,15 +103,130 @@ async function openStudio() {
         if (!pending || current) reset(true);
         else status("Draft changed. Prepare it before running.");
     });
-    get("save-code").onclick = () => {
+    const downloaded = {};
+    function requestSourceDownload(key) {
         const a = document.createElement("a");
         a.href = URL.createObjectURL(
-            new Blob([cm.getValue()], { type: "text/plain" }),
+            new Blob([docs[key].getValue()], { type: "text/plain" }),
         );
-        a.download = "method." + extensions[language];
+        a.download = "method." + extensions[key];
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        downloaded[key] = docs[key].getValue();
+    }
+    function saveSource() {
+        requestSourceDownload(language);
+        status("Source download requested. Check the file before leaving.");
+    }
+    get("save-code").onclick = saveSource;
+
+    // Keep navigation in this tab private: drafts live only in this page's
+    // memory. Offer an explicit file download, discard, or cancel before an
+    // internal link leaves the page. Reloads and cross-document navigation
+    // keep the browser’s beforeunload protection.
+    const leave = document.createElement("dialog");
+    leave.className = "studio-leave";
+    leave.setAttribute("aria-labelledby", "studio-leave-title");
+    leave.innerHTML = `<h2 id="studio-leave-title">Unsaved source</h2>
+        <p>Your edited source is only in this tab. Save a source file before leaving, discard the edits, or stay here.</p>
+        <div class="studio-tools" data-save-drafts></div>
+        <div class="studio-tools"><button type="button" data-leave="discard">Discard and leave</button>
+        <button type="button" data-leave="cancel">Cancel</button></div>`;
+    document.body.append(leave);
+    let pendingNavigation = null;
+    let pendingTraversalKey = null;
+    const isDirty = () => Object.entries(docs).some(
+        ([key, doc]) => doc.getValue() !== saved[key],
+    );
+    function navigate(href) {
+        Object.entries(docs).forEach(([key, doc]) => {
+            saved[key] = doc.getValue();
+        });
+        pendingNavigation = null;
+        if (pendingTraversalKey !== null && window.navigation) {
+            const key = pendingTraversalKey;
+            pendingTraversalKey = null;
+            window.navigation.traverseTo(key);
+        } else if (href === location.href) location.reload();
+        else location.assign(href);
+    }
+    function showLeave(href) {
+        pendingNavigation = href;
+        const saveButtons = leave.querySelector("[data-save-drafts]");
+        saveButtons.replaceChildren();
+        let allRequested = true;
+        Object.entries(docs).forEach(([key, doc]) => {
+            if (doc.getValue() === saved[key]) return;
+            if (downloaded[key] !== doc.getValue()) allRequested = false;
+            const button = document.createElement("button");
+            button.type = "button";
+            button.dataset.leave = "save:" + key;
+            button.textContent = "Download " + ({ cpp: "C++", python: "Python", rust: "Rust" }[key]) + " source";
+            saveButtons.append(button);
+        });
+        const confirm = document.createElement("button");
+        confirm.type = "button";
+        confirm.dataset.leave = "continue";
+        confirm.textContent = "I saved the files. Leave studio";
+        confirm.disabled = !allRequested;
+        saveButtons.append(confirm);
+        if (!leave.open) leave.showModal();
+        leave.querySelector('[data-leave="cancel"]').focus();
+    }
+    leave.addEventListener("click", (event) => {
+        const action = event.target.closest("[data-leave]")?.dataset.leave;
+        if (action?.startsWith("save:")) {
+            const key = action.slice(5);
+            requestSourceDownload(key);
+            showLeave(pendingNavigation);
+        } else if (action === "continue" || action === "discard") {
+            const href = pendingNavigation;
+            if (href) navigate(href);
+        } else if (action === "cancel") {
+            pendingNavigation = null;
+            pendingTraversalKey = null;
+            leave.close();
+        }
+    });
+    document.addEventListener("click", (event) => {
+        const link = event.target instanceof Element
+            ? event.target.closest("a[href]") : null;
+        if (!link || event.defaultPrevented || event.button !== 0 ||
+            event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+            link.target || link.hasAttribute("download")) return;
+        const next = new URL(link.href, location.href);
+        if (next.origin !== location.origin || !isDirty()) return;
+        event.preventDefault();
+        showLeave(next.href);
+    });
+    let guardedURL = location.href;
+    if (window.navigation)
+        window.navigation.addEventListener("navigate", (event) => {
+            if (event.navigationType !== "traverse" || !event.canIntercept || !isDirty()) return;
+            event.preventDefault();
+            pendingTraversalKey = event.destination.key;
+            showLeave(event.destination.url);
+        });
+    window.__ofbStudioHashChange = () => {
+        const destination = location.href;
+        if (isDirty()) {
+            history.replaceState(history.state, "", guardedURL);
+            pendingNavigation = destination;
+            showLeave(destination);
+            return true;
+        }
+        guardedURL = destination;
+        return false;
     };
+    leave.addEventListener("cancel", () => {
+        pendingNavigation = null;
+        pendingTraversalKey = null;
+    });
+    window.addEventListener("beforeunload", (event) => {
+        if (!isDirty()) return;
+        event.preventDefault();
+        event.returnValue = "";
+    });
     get("detach").onclick = () => reset(false);
     get("prepare").onclick = async () => {
         reset(true);

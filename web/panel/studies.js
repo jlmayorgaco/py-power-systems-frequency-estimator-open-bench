@@ -888,7 +888,10 @@ get("shown").onchange = render;
 addEventListener("resize", () => {
     if (results.size) draw();
 });
-addEventListener("hashchange", () => location.reload());
+addEventListener("hashchange", () => {
+    if (window.__ofbStudioHashChange?.()) return;
+    location.reload();
+});
 if ("serviceWorker" in navigator)
     navigator.serviceWorker.register("sw.js").catch(() => {});
 openDB()
