@@ -4,7 +4,7 @@
 
 [Audit, proposed dates and acceptance decisions (Spanish)](docs/next/ROADMAP-2027.md) · [Filterable work inventory](docs/next/roadmap-2027.csv) · [Browser migration](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/362)
 
-The 28 December 2026 review covers 33 open issues and 36 proposals. It separates the signed 0.4.0 release, current development and the experimental browser migration. Dates are review targets. Release checks and independent validation still determine what can ship and which claims the evidence supports.
+The 28 December 2026 review covers [69 tracked issues](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/227#issuecomment-8157095072), including the 36 proposals filed after the initial review. The CSV keeps the original idea IDs and links each one to its GitHub issue. It separates the signed 0.4.0 release, current development and the experimental browser migration. Dates are review targets. Release checks and independent validation still determine what can ship and which claims the evidence supports.
 
 ## Earlier version plan
 

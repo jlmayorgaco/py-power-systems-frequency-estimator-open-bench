@@ -19,7 +19,7 @@ Una persona escribe su estimador, ejecuta una comparación sobre señales compar
 | Motores | En el PR, Rust/Wasm genera señales, calcula 23 campos, gestiona la cola y ejecuta ZCD. Python usa WASI y C++ compila localmente. Hay entrada Wasm y ejemplo Rust precompilado. | La interfaz aún usa JS. Quedan controles en Pyodide y cinco núcleos C++ opcionales. La compilación arbitraria de Rust en el navegador y la campaña completa del motor nuevo siguen pendientes. |
 | Mediciones | La [PMU de campo](../guide/field-pmu.md) permite medir concordancia. El [estudio de calibrador](../guide/calibrator.md) conserva el resultado de origen. Existe una [interfaz de referencia](../guide/reference.md). | Para medir exactitud de terminal hace falta una referencia independiente y simultánea con incertidumbre conocida. Otra columna de la misma PMU no resuelve ese problema. |
 
-El inventario inicial tenía 31 issues y un PR abierto. Se añadieron #373 y #374. El CSV recoge los 33 issues, incluidos los dos coordinadores, y 36 propuestas sin abrir. P0–P3 son prioridades de planificación, independientes de las etiquetas originales. Las cifras son una fotografía del corte. Se usó la lista de issues excluyendo PRs porque los contadores históricos de hitos daban totales incompatibles.
+El inventario inicial tenía 31 issues y un PR abierto. Se añadieron #373 y #374. El CSV enlaza los 33 issues iniciales, incluidos los dos coordinadores, y las 36 propuestas registradas en [#376–#411](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/227#issuecomment-8157095072). P0–P3 son prioridades de planificación, independientes de las etiquetas originales. Las cifras son una fotografía del corte. Se usó la lista de issues excluyendo PRs porque los contadores históricos de hitos daban totales incompatibles.
 
 ## El orden de las decisiones
 
@@ -131,6 +131,6 @@ Medir además repeticiones por terceros, instituciones que vuelven a usar el pro
 
 ## Cómo usar el inventario
 
-El [CSV](roadmap-2027.csv) es la lista detallada. Filtrar por periodo y ruta antes de ordenar por prioridad. Los códigos I01–I36 son propuestas, sin número de GitHub ni asignación. Cada una trae un criterio de prueba. Abrir un ticket cuando tenga responsable, alcance de una entrega y evidencia de salida. Una revisión técnica automática no reemplaza las aceptaciones humanas pendientes en #221, #225, #226, #234–238 y #241–243.
+El [CSV](roadmap-2027.csv) es la lista detallada. Filtrar por periodo y ruta antes de ordenar por prioridad. Se conservan los códigos I01–I36 para localizar las propuestas originales. La columna `github` enlaza cada ficha con su ticket y sus criterios de aceptación. Consultar allí los responsables, las pruebas y el estado actual. Una revisión técnica automática no reemplaza las aceptaciones humanas pendientes en #221, #225, #226, #234–238 y #241–243.
 
 La revisión mensual debe comparar cada avance contra el criterio de su ficha, actualizar la fecha de corte y documentar cualquier cambio de protocolo. Para #369, limitar cada PR a una familia y una versión de contrato. Para #208, separar la disponibilidad de datos, el diseño del ensayo y la aceptación de la medición.
