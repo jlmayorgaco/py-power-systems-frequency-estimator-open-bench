@@ -1,0 +1,4 @@
+# The Pages workflow builds the full site with the voltage lab.
+INHERIT: mkdocs.yml
+extra:
+  web_lab: quick

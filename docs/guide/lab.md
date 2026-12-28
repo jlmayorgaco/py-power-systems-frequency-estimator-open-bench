@@ -1,6 +1,6 @@
 # From phase to frequency
 
-For voltage experiments, choose **Web lab** in the header. Compare two controls or try the 16-method paired study. The phase example below uses six reports.
+This example uses six phase reports. If the header offers **Web lab**, you can also compare two controls on voltage samples in your browser. The [local Python workflow](researcher.md) works independently of the web lab.
 
 <link rel="stylesheet" href="../assets/lab.css">
 <script src="../assets/lab.js" defer></script>

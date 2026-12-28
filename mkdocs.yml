@@ -21,6 +21,8 @@ theme:
   features:
     - navigation.footer
     - search.highlight
+extra:
+  web_lab: phase
 extra_css:
   - assets/bench.css
 plugins:
