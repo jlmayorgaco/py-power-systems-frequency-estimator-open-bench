@@ -12,6 +12,7 @@ from rich.progress import Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table
 import typer
 
+from openfreqbench.application.identity import digest
 from openfreqbench.cli.commands.smoke import print_repeated_entries
 from openfreqbench.core.checkpoint import CheckpointManager
 from openfreqbench.core.config_models import load_config, scenario_entries
@@ -19,6 +20,10 @@ from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
 from openfreqbench.estimators.common.base import BaseEstimator, estimator_voltage
 from openfreqbench.io.artifact_store import ArtifactIdentity, ArtifactStore
 from openfreqbench.metrics.frequency import MetricConfig
+from openfreqbench.runners.policy_defaults import (
+    resolved_estimator_settings,
+    validate_estimator_entries,
+)
 from openfreqbench.runners.scenario_method_runner import (
     ScenarioMethodResult,
     ScenarioMethodRunner,
@@ -74,7 +79,7 @@ def run_cmd(
         console.print(f"[red]Config parse error:[/red] {exc}")
         raise typer.Exit(code=1) from exc
 
-    # Resolve names through metadata only, before opening checkpoints or prompting.
+    # Validate the recipe before opening checkpoints or prompting.
     if not cfg.scenarios or not cfg.estimators:
         console.print("[red]Config requires at least one scenario and estimator.[/red]")
         raise typer.Exit(code=1)
@@ -87,6 +92,7 @@ def run_cmd(
                 raise ValueError(
                     f"Estimator {estimator_cfg.id!r} is an unimplemented scaffold",
                 )
+        validate_estimator_entries(cfg.estimators)
     except (KeyError, ValueError) as exc:
         console.print(f"[red]Invalid suite:[/red] {exc}")
         raise typer.Exit(code=1) from exc
@@ -115,9 +121,25 @@ def run_cmd(
         if entry != scen.id
         for est in cfg.estimators
     )
+    pair_identities: dict[tuple[str, str], str] = {}
+    for scen_cfg, entry in zip(cfg.scenarios, entries):
+        for est_cfg in cfg.estimators:
+            pair_identities[est_cfg.id, entry] = digest(
+                {
+                    "schema": "run-pair-v1",
+                    "scenario_entry": entry,
+                    "scenario_params": scen_cfg.params,
+                    "estimator_id": est_cfg.id,
+                    "estimator_params": est_cfg.params,
+                    "estimator_settings": resolved_estimator_settings(est_cfg),
+                    "n_runs": cfg.benchmark.n_runs,
+                    "seed_start": cfg.benchmark.seed_start,
+                    "metrics": cfg.metrics.model_dump(),
+                },
+            )
     n_total = len(cfg.scenarios) * len(cfg.estimators)
     if status:
-        _print_checkpoint_status(checkpoint, n_total)
+        _print_checkpoint_status(checkpoint, n_total, pair_identities)
         raise typer.Exit(code=0)
 
     store = ArtifactStore(out_dir)
@@ -126,6 +148,7 @@ def run_cmd(
         n_total=n_total,
         auto_resume=resume,
         auto_restart=restart,
+        pair_identities=pair_identities,
     )
     console.print(f"  mode      : {run_mode}\n")
 
@@ -244,6 +267,7 @@ def run_cmd(
                 entry,
                 result_file=result_file,
                 n_mc=cfg.benchmark.n_runs,
+                pair_identity=pair_identities[est_cfg.id, entry],
             )
 
             agg = result.aggregated
@@ -268,9 +292,14 @@ def run_cmd(
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def _print_checkpoint_status(checkpoint: CheckpointManager, n_total: int) -> None:
+def _print_checkpoint_status(
+    checkpoint: CheckpointManager,
+    n_total: int,
+    pair_identities: dict[tuple[str, str], str],
+) -> None:
     """Print human-readable checkpoint status to the console."""
     state = checkpoint.load()
+    checkpoint.filter_pair_identities(pair_identities)
     if state is None:
         console.print("[yellow]No checkpoint found.[/yellow]")
         return

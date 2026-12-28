@@ -478,6 +478,10 @@ class SmokeBenchmarkRunner:
         scenario_ids = [s.id for s in scenario_cfgs]
         entries = scenario_entries(scenario_cfgs)
         estimator_ids = [e.id for e in estimator_cfgs]
+        if len(estimator_ids) != len(set(estimator_ids)):
+            raise ValueError(
+                "Estimator IDs must be unique. Use one recipe per variant.",
+            )
         for scenario_id in scenario_ids:
             scenario_registry.get(scenario_id)
         for estimator_id in estimator_ids:

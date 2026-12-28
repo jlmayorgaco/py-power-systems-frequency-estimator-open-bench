@@ -33,6 +33,16 @@ def _pair_key(method: str, scenario: str) -> str:
     return f"{method}::{scenario}"
 
 
+def _report_digest(path: str) -> str:
+    """Hash the saved pair report. A missing file can never verify a completion."""
+    if not isinstance(path, str) or not path:
+        return ""
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    except (OSError, ValueError):
+        return ""
+
+
 def _config_hash(config: Any) -> str:
     raw = json.dumps(config, sort_keys=True, default=str).encode()
     return hashlib.sha256(raw).hexdigest()[:16]
@@ -173,6 +183,7 @@ class CheckpointManager:
         scenario: str,
         result_file: str = "",
         n_mc: int = 0,
+        pair_identity: str | None = None,
     ) -> None:
         """Call immediately after a pair completes. Writes to disk atomically."""
         if self._state is None:
@@ -182,11 +193,47 @@ class CheckpointManager:
             "completed_at": _now_iso(),
             "n_mc": n_mc,
             "result_file": result_file,
+            **(
+                {
+                    "pair_identity": pair_identity,
+                    "report_sha256": _report_digest(result_file),
+                }
+                if pair_identity
+                else {}
+            ),
         }
         self._state["in_progress"] = None
         # Remove from failed if it was previously failing
         self._state["failed"].pop(key, None)
         self._save()
+
+    def filter_pair_identities(
+        self,
+        identities: dict[tuple[str, str], str],
+    ) -> int:
+        """Hide unverified completions in memory without writing the checkpoint."""
+        if self._state is None:
+            return 0
+        active = {_pair_key(*pair) for pair in identities}
+        for kind in ("completed", "failed"):
+            self._ignored.update(self._state.get(kind, {}).keys() - active)
+        completed = self._state.get("completed", {})
+        removed = 0
+        for (method, scenario), expected in identities.items():
+            key = _pair_key(method, scenario)
+            if key not in completed:
+                continue
+            record = completed[key]
+            if (
+                not isinstance(record, dict)
+                or record.get("pair_identity") != expected
+                or not record.get("report_sha256")
+                or record["report_sha256"]
+                != _report_digest(record.get("result_file", ""))
+            ):
+                del completed[key]
+                removed += 1
+        return removed
 
     def mark_failed(self, method: str, scenario: str, error_msg: str) -> None:
         """Call if a pair raises an exception."""
@@ -279,6 +326,7 @@ class CheckpointManager:
         *,
         auto_resume: bool = False,
         auto_restart: bool = False,
+        pair_identities: dict[tuple[str, str], str] | None = None,
     ) -> str:
         """
         Show the interactive checkpoint dialog and return the chosen mode.
@@ -297,6 +345,10 @@ class CheckpointManager:
             If True, skip dialog and automatically restart (deletes checkpoint).
         """
         checkpoint = self.load()
+        if pair_identities and not auto_restart:
+            changed = self.filter_pair_identities(pair_identities)
+            if changed:
+                print(f"{changed} changed or unverified pair(s) will rerun")
 
         if checkpoint is None:
             print("No checkpoint found. Starting fresh run.")

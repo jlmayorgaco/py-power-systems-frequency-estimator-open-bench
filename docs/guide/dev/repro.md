@@ -39,3 +39,11 @@ For repeated runs on one host, the JSON hash covers the stable result records
 in their execution order, serialized with sorted keys. Prediction hashes use
 little-endian float64 bytes. Observed CPU and wall times are excluded.
 Cross-host comparisons use the numeric columns, allowing roundoff.
+
+## Resume a YAML recipe from this checkout
+
+For `ofb run recipe.yaml --resume`, each completed estimator and scenario entry has a `pair_identity` and a `report_sha256` in `.ofb_checkpoint.json`. The runner checks the scenario settings, the estimator's explicit recipe parameters and resolved defaults (including omitted policy defaults), seed start, trial count, metric settings and saved report bytes before skipping a pair. A changed pair runs again. Other verified pairs remain reusable. Older checkpoints without this evidence run each requested pair once to establish it. Use `--status` to inspect progress without changing the checkpoint.
+
+Keep one estimator ID per recipe in both `ofb run` and `ofb smoke`. Compare two settings of IpDFT in separate recipes and output directories to keep both reports. Multiple parameter sets for a scenario still use the scenario entry names. Unrecognized estimator parameter names, including misspelled policy keys, are errors. Recipe parameters participate in the identity even if an explicit default has the same numerical effect as omitting it.
+
+A smoke pair's `report.json` includes an `artifact_identity` for its recipe and tuning choices. A recipe fingerprint identifies inputs, while a report digest detects changes to a saved file. Use trusted local files and a fresh directory after switching software revision, runtime or external input data. Archive the exact recipe alongside the results.
