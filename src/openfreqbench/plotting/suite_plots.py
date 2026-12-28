@@ -34,6 +34,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 
+from openfreqbench.plotting.mc_bands import finite_percentiles
 from openfreqbench.plotting.styles import (
     DOUBLE_COL_W,
     FIG_H_UNIT,
@@ -345,9 +346,7 @@ def plot_benchmark_grid(
             # MC p5-p95 band
             if f_hat_all:
                 mat = _mc_matrix(f_hat_all, n, latency)
-                with np.errstate(all="ignore"):
-                    p5 = np.nanpercentile(mat, 5, axis=0)
-                    p95 = np.nanpercentile(mat, 95, axis=0)
+                p5, p95 = finite_percentiles(mat, (5, 95))
                 ax.fill_between(
                     t_ms,
                     p5[sl],

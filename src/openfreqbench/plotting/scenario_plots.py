@@ -20,6 +20,8 @@ matplotlib.use("Agg")  # non-interactive, safe on servers / CI
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 
+from openfreqbench.plotting.mc_bands import finite_percentiles
+
 # ── Plot style constants ───────────────────────────────────────────────────────
 _FIG_W = 10.0
 _FIG_H = 3.8
@@ -115,8 +117,7 @@ def plot_frequency_tracking(
         take = min(len(fh_trim), n_valid)
         all_hats[i, :take] = fh_trim[:take]
 
-    p5 = np.nanpercentile(all_hats, 5, axis=0)
-    p95 = np.nanpercentile(all_hats, 95, axis=0)
+    p5, p95 = finite_percentiles(all_hats, (5, 95))
 
     fig, ax = plt.subplots(figsize=(_FIG_W, _FIG_H))
 
@@ -161,11 +162,13 @@ def plot_frequency_tracking(
     )
     ax.set_xlim(t_s[0], t_s[-1])
 
-    # Tight y-range around nominal
-    finite = f_hat_s[np.isfinite(f_hat_s)]
+    # Include the displayed reference and trace, even for biased estimates.
+    drawn = np.concatenate((f_true_s, f_hat_s, p5, p95))
+    finite = drawn[np.isfinite(drawn)]
     if finite.size:
-        span = max(float(np.nanmax(p95) - np.nanmin(p5)) * 1.5, 0.5)
-        mid = float(np.median(f_true_s))
+        low, high = float(finite.min()), float(finite.max())
+        span = max((high - low) * 1.5, 0.5)
+        mid = (high + low) / 2
         ax.set_ylim(mid - span / 2, mid + span / 2)
 
     fig.tight_layout()
@@ -199,9 +202,9 @@ def plot_frequency_error(
         take = min(len(fh_trim), n_valid)
         all_errs[i, :take] = fh_trim[:take] - f_true[start : start + take]
 
-    p5 = np.nanpercentile(all_errs, 5, axis=0)
-    p95 = np.nanpercentile(all_errs, 95, axis=0)
-    rms = float(np.sqrt(np.nanmean(all_errs**2)))
+    p5, p95 = finite_percentiles(all_errs, (5, 95))
+    observed = all_errs[np.isfinite(all_errs)]
+    rms = float(np.sqrt(np.mean(observed**2))) if observed.size else None
 
     fig, ax = plt.subplots(figsize=(_FIG_W, _FIG_H))
 
@@ -221,7 +224,7 @@ def plot_frequency_error(
     ax.text(
         0.02,
         0.93,
-        f"RMSE = {rms * 1000:.4f} mHz",
+        f"RMSE = {rms * 1000:.4f} mHz" if rms is not None else "RMSE unavailable",
         transform=ax.transAxes,
         fontsize=9,
         verticalalignment="top",
@@ -239,11 +242,10 @@ def plot_frequency_error(
     ax.set_xlim(t_s[0], t_s[-1])
 
     # Y-range: symmetric, a bit wider than max error
-    finite_p5 = p5[np.isfinite(p5)]
-    finite_p95 = p95[np.isfinite(p95)]
-    if finite_p5.size and finite_p95.size:
-        span = max(abs(float(np.min(finite_p5))), abs(float(np.max(finite_p95)))) * 2.5
-        span = max(span, 0.05)
+    drawn = np.concatenate((err_ref, p5, p95))
+    finite = drawn[np.isfinite(drawn)]
+    if finite.size:
+        span = max(float(np.max(np.abs(finite))) * 1.25, 0.05)
         ax.set_ylim(-span, span)
 
     fig.tight_layout()
