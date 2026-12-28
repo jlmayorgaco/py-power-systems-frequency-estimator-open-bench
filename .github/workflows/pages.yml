@@ -80,22 +80,33 @@ jobs:
           python scripts/site_version.py --site-dir "$out" --ref-type tag --ref-name v0.4.0
       - name: Verify the signed 0.5.0 tag before building its guide
         id: next_guide
+        env:
+          PINNED_OID: ${{ vars.OFB_PAGES_050_TAG_OID }}
+          PINNED_COMMIT: ${{ vars.OFB_PAGES_050_COMMIT }}
         run: |
           set -euo pipefail
           ref=refs/tags/v0.5.0
           oid="$(git ls-remote origin "$ref" | cut -f1)"
-          if [[ -z "$oid" ]]; then
-            # A dispatch specifically requests the archive. Only pre-tag pushes may omit it.
-            test "$GITHUB_EVENT_NAME" = push
-            if git show-ref --verify --quiet "$ref"; then
-              echo "The remote tag disappeared after checkout" >&2
-              exit 1
+          local_oid=""
+          sha=""
+          ancestor=false
+          if git show-ref --verify --quiet "$ref"; then
+            local_oid="$(git rev-parse --verify "$ref")"
+            sha="$(git rev-parse --verify "$ref^{commit}")"
+            if git merge-base --is-ancestor "$sha" "$GITHUB_SHA"; then
+              ancestor=true
             fi
-            exit 0
           fi
-          test "$oid" = "$(git rev-parse --verify "$ref")"
-          sha="$(git rev-parse --verify "$ref^{commit}")"
-          test "$sha" = "$GITHUB_SHA"
+          python - "$GITHUB_EVENT_NAME" "$GITHUB_SHA" "$oid" "$local_oid" "$sha" "$PINNED_OID" "$PINNED_COMMIT" "$ancestor" <<'PY'
+          import sys
+          from scripts.pages_guide import select_guide
+          select_guide(
+              event=sys.argv[1], main_sha=sys.argv[2], remote_oid=sys.argv[3],
+              local_oid=sys.argv[4], tag_commit=sys.argv[5], pinned_oid=sys.argv[6],
+              pinned_commit=sys.argv[7], ancestor=sys.argv[8] == "true",
+          )
+          PY
+          if [[ -z "$oid" ]]; then exit 0; fi
           git cat-file tag "$ref" > "$RUNNER_TEMP/tag050.object"
           # Use the fetched repository for gitsign and only run verification code from main.
           python - "$RUNNER_TEMP/tag050.object" "$sha" <<'PY'
@@ -179,16 +190,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
-          VERIFIED_TAG: ${{ steps.candidate.outputs.oid }}
-          NEXT_GUIDE_TAG: ${{ steps.next_guide.outputs.oid }}
         run: |
           set -euo pipefail
-          # Recheck both refs before deploying. A stale rerun must not roll back the root or an archive.
-          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
-          current_tag="$(git ls-remote origin refs/tags/v0.4.0 | cut -f1)"
-          test "$current_tag" = "$VERIFIED_TAG"
-          next_tag="$(git ls-remote origin refs/tags/v0.5.0 | cut -f1)"
-          test "$next_tag" = "$NEXT_GUIDE_TAG"
           visible=0
           for attempt in {1..12}; do
             if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
@@ -204,6 +207,19 @@ jobs:
           done
           echo "Pages artifact $ARTIFACT_ID is missing from the run" >&2
           exit 1
+      - name: Recheck main and signed guide refs immediately before deployment
+        env:
+          VERIFIED_TAG: ${{ steps.candidate.outputs.oid }}
+          NEXT_GUIDE_TAG: ${{ steps.next_guide.outputs.oid }}
+        run: |
+          set -euo pipefail
+          refs="$(git ls-remote --refs origin refs/heads/main refs/tags/v0.4.0 refs/tags/v0.5.0)"
+          oid_for() { awk -v ref="$1" '$2 == ref {print $1}' <<< "$refs"; }
+          test "$(oid_for refs/heads/main)" = "$GITHUB_SHA"
+          current_tag="$(oid_for refs/tags/v0.4.0)"
+          test "$current_tag" = "$VERIFIED_TAG"
+          next_tag="$(oid_for refs/tags/v0.5.0)"
+          test "$next_tag" = "$NEXT_GUIDE_TAG"
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:

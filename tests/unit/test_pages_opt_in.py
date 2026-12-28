@@ -130,10 +130,11 @@ def test_candidate_050_requires_verified_tag_and_preserves_archives() -> None:
     checks = [
         "ref=refs/tags/v0.5.0",
         'git ls-remote origin "$ref"',
-        'test "$GITHUB_EVENT_NAME" = push',
         'git show-ref --verify --quiet "$ref"',
         'git rev-parse --verify "$ref"',
-        'test "$sha" = "$GITHUB_SHA"',
+        "from scripts.pages_guide import select_guide",
+        "pinned_oid=sys.argv[6]",
+        "pinned_commit=sys.argv[7]",
         'git cat-file tag "$ref"',
         '_validate_tag(Path(sys.argv[1]).read_bytes(), "v0.5.0", sha)',
         'if _version(source) != "0.5.0"',
@@ -148,9 +149,95 @@ def test_candidate_050_requires_verified_tag_and_preserves_archives() -> None:
     assert "--ref-type tag --ref-name v0.5.0" in build["run"]
     deploy = next(i for i, step in enumerate(steps) if step.get("id") == "deployment")
     before, after = steps[deploy - 1], steps[deploy + 1]
+    assert gate["env"] == {
+        "PINNED_OID": "${{ vars.OFB_PAGES_050_TAG_OID }}",
+        "PINNED_COMMIT": "${{ vars.OFB_PAGES_050_COMMIT }}",
+    }
+    assert 'git merge-base --is-ancestor "$sha" "$GITHUB_SHA"' in run
+    assert "ARTIFACT_ID" in steps[deploy - 2]["run"]
+    assert (
+        "git ls-remote --refs origin refs/heads/main refs/tags/v0.4.0 refs/tags/v0.5.0"
+        in before["run"]
+    )
+    assert 'test "$(oid_for refs/heads/main)" = "$GITHUB_SHA"' in before["run"]
     assert before["env"]["NEXT_GUIDE_TAG"] == after["env"]["NEXT_GUIDE_TAG"]
     assert 'test "$next_tag" = "$NEXT_GUIDE_TAG"' in before["run"]
     assert '/v0.5.0/" build/site/v0.5.0' in after["run"]
+
+
+def test_050_archive_gate_allows_a_release_and_its_pinned_descendants() -> None:
+    from scripts.pages_guide import select_guide
+
+    empty = dict(
+        event="push",
+        main_sha="1" * 40,
+        remote_oid="",
+        local_oid="",
+        tag_commit="",
+    )
+    assert select_guide(**empty) == ""
+    release, tag = "2" * 40, "3" * 40
+    signed = dict(
+        event="workflow_dispatch",
+        main_sha=release,
+        tag_commit=release,
+        remote_oid=tag,
+        local_oid=tag,
+        ancestor=True,
+    )
+    assert select_guide(**signed) == tag
+    pinned = dict(signed, event="push", pinned_oid=tag, pinned_commit=release)
+    for sha in (release, "4" * 40, "5" * 40):  # release, documentation, revert commit
+        assert select_guide(**dict(pinned, main_sha=sha)) == tag
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        ({"pinned_oid": ""}, "both"),
+        ({"pinned_commit": ""}, "both"),
+        ({"pinned_oid": "broken"}, "invalid pinned"),
+        ({"pinned_commit": "broken"}, "invalid pinned"),
+        ({"remote_oid": "", "local_oid": "", "tag_commit": ""}, "missing remotely"),
+        ({"remote_oid": "6" * 40}, "IDs differ"),
+        ({"remote_oid": "6" * 40, "local_oid": "6" * 40}, "reviewed pins"),
+        ({"tag_commit": "6" * 40}, "reviewed pins"),
+        ({"ancestor": False}, "not an ancestor"),
+        ({"pinned_oid": "", "pinned_commit": ""}, "require reviewed tag pins"),
+    ],
+)
+def test_050_rejects_untrusted_archive_changes(change, reason):
+    from scripts.pages_guide import select_guide
+
+    pinned = dict(
+        event="push",
+        main_sha="4" * 40,
+        remote_oid="3" * 40,
+        local_oid="3" * 40,
+        tag_commit="2" * 40,
+        pinned_commit="2" * 40,
+        pinned_oid="3" * 40,
+        ancestor=True,
+    )
+    with pytest.raises(ValueError, match=reason):
+        select_guide(**(pinned | change))
+
+
+@pytest.mark.parametrize(
+    ("event", "local"),
+    [("workflow_dispatch", ""), ("push", "3" * 40)],
+)
+def test_050_missing_tag_requires_a_clean_pre_tag_push(event, local):
+    from scripts.pages_guide import select_guide
+
+    with pytest.raises(ValueError, match="only a tag-free pre-tag push"):
+        select_guide(
+            event=event,
+            main_sha="1" * 40,
+            remote_oid="",
+            local_oid=local,
+            tag_commit="",
+        )
 
 
 def test_pages_docs_explain_pr_preview_and_opt_in_gate() -> None:

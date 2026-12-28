@@ -10,7 +10,13 @@ The public root follows the latest deployment. The `v0.2.0/` directory comes fro
 
 ## Archive the next signed guide
 
-The 0.5.0 candidate step requires an annotated tag with the repository signing identity. A push before the tag exists can build the root and the previous archives. A manual dispatch requires the tag. The workflow checks the version and verifies the signature before extracting any tagged guide. It checks the remote tag again before deploying. Dispatch from the release commit after signing. Pin the reviewed tag object and commit when updating the public installation links.
+Before the tag exists, a push to `main` builds the root and earlier archives. Manual dispatch requires the signed 0.5.0 tag. A checkout with a missing remote tag, or a single configured pin, fails the check.
+
+1. Dispatch the first archive build from the exact signed release commit. This path works before the two archive identifiers have been configured.
+2. After independently verifying the signature, signing identity, issuer, package version and release commit, record both lowercase 40-character IDs. Use `git rev-parse refs/tags/v0.5.0` for the annotated tag object and `git rev-parse 'refs/tags/v0.5.0^{commit}'` for its target.
+3. Before advancing `main`, set repository Actions variables `OFB_PAGES_050_TAG_OID` and `OFB_PAGES_050_COMMIT` to those reviewed IDs. Keep both pins in place. Without them a fresh checkout cannot distinguish a deleted remote tag from the period before the first tag.
+4. On later builds, the release commit must be an ancestor of `main`. The workflow verifies the signed tag again before extracting the archived tree. After the upload is visible, a single remote snapshot checks that `main` and both the 0.4.0 and 0.5.0 tag references still match the build.
+5. Check the current guide at the project root, the lab at `laboratory/` and the archive at `v0.5.0/` under that root. To roll back a documentation change, revert that change on current `main` and build the new descendant. Keep the signed archive and both pins unchanged. Rerunning a stale deployment must fail.
 
 ## Verify a deployment
 
