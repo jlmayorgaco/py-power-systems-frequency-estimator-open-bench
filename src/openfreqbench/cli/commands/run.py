@@ -20,7 +20,10 @@ from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
 from openfreqbench.estimators.common.base import BaseEstimator, estimator_voltage
 from openfreqbench.io.artifact_store import ArtifactIdentity, ArtifactStore
 from openfreqbench.metrics.frequency import MetricConfig
-from openfreqbench.runners.policy_defaults import validate_estimator_entries
+from openfreqbench.runners.policy_defaults import (
+    resolved_estimator_settings,
+    validate_estimator_entries,
+)
 from openfreqbench.runners.scenario_method_runner import (
     ScenarioMethodResult,
     ScenarioMethodRunner,
@@ -128,6 +131,7 @@ def run_cmd(
                     "scenario_params": scen_cfg.params,
                     "estimator_id": est_cfg.id,
                     "estimator_params": est_cfg.params,
+                    "estimator_settings": resolved_estimator_settings(est_cfg),
                     "n_runs": cfg.benchmark.n_runs,
                     "seed_start": cfg.benchmark.seed_start,
                     "metrics": cfg.metrics.model_dump(),

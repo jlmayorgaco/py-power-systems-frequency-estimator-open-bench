@@ -7,6 +7,8 @@ with the estimator sources.
 
 from __future__ import annotations
 
+from typing import Any
+
 from openfreqbench.core.config_models import EstimatorCfg
 from openfreqbench.estimators.registry import EstimatorRegistry
 
@@ -63,3 +65,18 @@ def validate_estimator_entries(entries: list[EstimatorCfg]) -> None:
         if policies.intersection(entry.params):
             # Let the estimator validate values, including combinations of policies.
             EstimatorRegistry.build(entry.id, entry.params)
+
+
+def resolved_estimator_settings(entry: EstimatorCfg) -> dict[str, Any]:
+    """Return the effective estimator config, including implicit policy defaults.
+
+    Keep this scoped to one estimator so changing a default does not invalidate
+    unrelated completed pairs. Explicit recipe values override both config and
+    policy defaults.
+    """
+    settings = dict(EstimatorRegistry.get(entry.id).default_config())
+    settings.update(entry.params)
+    for (name, key), default in ESTIMATOR_POLICY_DEFAULTS.items():
+        if name == entry.id:
+            settings.setdefault(key, default)
+    return settings

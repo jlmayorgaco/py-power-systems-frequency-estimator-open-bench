@@ -8,6 +8,7 @@ from typer.testing import CliRunner
 import yaml
 
 from openfreqbench.cli.app import app
+from openfreqbench.runners.policy_defaults import ESTIMATOR_POLICY_DEFAULTS
 
 SCENARIO = "G1_E1_1_Pure_60Hz"
 PAIR = f"IpDFT::{SCENARIO}"
@@ -48,6 +49,46 @@ def test_interactive_resume_rechecks_ordinary_parameters(tmp_path, choice):
     assert report["method_params"]["window_size"] == 512
     assert completed[other] == original
     assert _run(out, {"window_size": 512}).count("Skipping (checkpoint)") == 2
+
+
+def test_resume_rechecks_changed_implicit_policy_default_only(tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    _run(out, {})
+    before = _read(out / CHECKPOINT)["completed"]
+    other = f"ZeroCrossing::{SCENARIO}"
+
+    monkeypatch.setitem(
+        ESTIMATOR_POLICY_DEFAULTS,
+        ("IpDFT", "interpolation_policy"),
+        "new-default-v2",
+    )
+    output = _run(out, {})
+
+    after = _read(out / CHECKPOINT)["completed"]
+    assert output.count("Skipping (checkpoint)") == 1
+    assert after[other] == before[other]
+    assert after[PAIR]["pair_identity"] != before[PAIR]["pair_identity"]
+
+
+def test_explicit_policy_override_remains_authoritative_on_resume(
+    tmp_path,
+    monkeypatch,
+):
+    out = tmp_path / "out"
+    params = {"interpolation_policy": "hann-v1"}
+    _run(out, params)
+    before = _read(out / CHECKPOINT)["completed"]
+
+    monkeypatch.setitem(
+        ESTIMATOR_POLICY_DEFAULTS,
+        ("IpDFT", "interpolation_policy"),
+        "new-default-v2",
+    )
+    output = _run(out, params)
+
+    after = _read(out / CHECKPOINT)["completed"]
+    assert output.count("Skipping (checkpoint)") == 2
+    assert after[PAIR] == before[PAIR]
 
 
 @pytest.mark.parametrize("case", ["matching_hash", "missing_hash", "null_record"])
