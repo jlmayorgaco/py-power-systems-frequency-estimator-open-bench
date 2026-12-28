@@ -50,63 +50,78 @@ def verify(site: Path, url: str | None = None) -> None:
     subspace = f"subspace338.{solver[:16]}.wasm"
     hashes[subspace] = solver
     hashes["studies.html"] = manifest["studies_page_sha256"]
-    browser_files = []
     if "browser_runtime" in manifest:
         runtime = manifest["browser_runtime"]
         studio = manifest["studio_sha256"]
         hashes[f"studio.{studio[:16]}.wasm"] = studio
-        browser_files = [
-            f"studio.{studio[:16]}.wasm",
-            runtime["job"],
-            runtime["compiler"],
-            runtime["example"]["file"],
-        ]
         for key in ("python", "draws", "example"):
             hashes[runtime[key]["file"]] = runtime[key]["sha256"]
         if runtime["job"] not in files or runtime["compiler"] not in files:
             raise ValueError("Missing interpreter or compiler worker")
     for name, value in manifest["studies"].items():
-        hashes[f"{name.split('-')[0]}.{value[:16]}.zip"] = value
+        archive = f"{name.split('-')[0]}.{value[:16]}.zip"
+        hashes[archive] = value
     if not set(hashes).issubset(files):
-        raise ValueError("Missing pinned asset")
+        raise ValueError(
+            f"Missing pinned asset {sorted(set(hashes).difference(files))}",
+        )
+    # Manifest names are paths relative to the site root. Reject URL syntax and
+    # traversal before either local file access or constructing a deployment URL.
+    root = site.resolve()
+    assets: dict[str, Path] = {}
     for name in files:
-        file = site / name
-        if not file.resolve().is_relative_to(site.resolve()) or not file.is_file():
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_/+.-]+", name):
+            raise ValueError(f"Invalid asset name {name!r}")
+        if any(part in ("", ".", "..") for part in name.split("/")):
+            raise ValueError(f"Invalid asset name {name!r}")
+        if name in assets:
+            continue
+        file = (root / name).resolve()
+        assets[name] = file
+        if not file.is_relative_to(root) or not file.is_file():
             raise ValueError(f"Missing or unexpected asset {name}")
-        raw = file.read_bytes()
-        digest = sha256(raw).hexdigest()
+        content_hash = sha256()
+        nonempty = False
+        with file.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                nonempty = True
+                content_hash.update(chunk)
+        digest = content_hash.hexdigest()
         tag = re.search(r"\.([a-f0-9]{16})\.", name)
         if (
-            not raw
+            not nonempty
             or (tag and tag[1] != digest[:16])
             or digest != hashes.get(name, digest)
         ):
             raise ValueError(f"Invalid asset {name}")
     if not url:
         return
-    if urlsplit(url).scheme != "https" or not url.endswith("/"):
+    origin = urlsplit(url)
+    if (
+        origin.scheme != "https"
+        or not origin.hostname
+        or origin.username is not None
+        or origin.query
+        or origin.fragment
+        or not origin.path.endswith("/")
+    ):
         raise ValueError("Use an HTTPS directory URL")
-    for name in [
-        "manifest.json",
-        "",
-        "studies.html",
-        "sw.js",
-        manifest["modules"]["portable"]["file"],
-        block,
-        subspace,
-        *browser_files,
-    ]:
-        expected = (site / (name or "index.html")).read_bytes()
+    for name, expected_path in assets.items():
+        target = urljoin(url, "" if name == "index.html" else name)
         for retry in range(6):
             try:
-                with urlopen(urljoin(url, name), timeout=20) as response:
+                with urlopen(target, timeout=20) as response:
                     if (
                         name.endswith(".wasm")
                         and response.headers.get_content_type() != "application/wasm"
                     ):
                         raise ValueError("Wrong WebAssembly MIME type")
-                    if response.read(len(expected) + 1) != expected:
-                        raise ValueError(f"Stale file {name}")
+                    with expected_path.open("rb") as local:
+                        for expected in iter(lambda: local.read(1024 * 1024), b""):
+                            if response.read(len(expected)) != expected:
+                                raise ValueError(f"Stale file {name}")
+                        if response.read(1):
+                            raise ValueError(f"Stale file {name}")
                 break
             except (OSError, ValueError):
                 if retry == 5:
