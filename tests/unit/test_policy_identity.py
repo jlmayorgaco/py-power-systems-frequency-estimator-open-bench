@@ -1,11 +1,4 @@
-"""Where each opt-in policy shows up: identity hash and reports (#346).
-
-``ofb run`` hashes the recipe's ``params`` text, so these tests show that a
-policy written in a recipe is hashed and reported. They do not show that a
-policy is a distinct identity: any key changes that hash, resume ignores it and
-``ofb smoke`` has no identity. Tests named ``..._today`` characterize those
-gaps, tracked in #358.
-"""
+"""Check policy validation, run resume provenance and smoke artifact identity."""
 
 from __future__ import annotations
 
@@ -309,18 +302,25 @@ def test_run_hashes_the_recipe_text_and_reports_the_policy(
     assert base["params"].get(key, default) == default
 
 
-def test_run_hashes_a_misspelt_key_too_today(
-    tmp_path: Path,
-    default_runs: dict[str, Any],
-) -> None:
-    """Characterization (#358): the hash covers text the estimator ignores."""
-    opted = _run(tmp_path / "run", "IpDFT", {"interpolation_polcy": "hann-v1"})
-    assert opted["cache_key"] != default_runs["IpDFT"]["cache_key"]
-    assert opted["params"]["interpolation_polcy"] == "hann-v1"
+@pytest.mark.parametrize("command", ["run", "smoke"])
+@pytest.mark.parametrize("key", ["gate_policy", "interpolation_polcy", "window_siz"])
+def test_rejects_a_misspelt_parameter(tmp_path: Path, command: str, key: str) -> None:
+    out = tmp_path / "out"
+    config = {
+        "scenarios": [{"id": SCENARIO, "params": {"T_s": 0.3}}],
+        "estimators": [
+            {"id": "IpDFT", "params": {key: "hann-v1"}},
+        ],
+    }
+    recipe = tmp_path / "recipe.yaml"
+    recipe.write_text(yaml.safe_dump(config), encoding="utf-8")
+    result = CliRunner().invoke(app, [command, str(recipe), "-o", str(out)])
+    assert result.exit_code == 1
+    assert "unknown parameter" in result.output
+    assert not (out / ".ofb_checkpoint.json").exists()
 
 
-def test_resume_keeps_the_result_of_the_earlier_policy_today(tmp_path: Path) -> None:
-    """Characterization of #358: resume matches names, not parameters."""
+def test_resume_recomputes_when_estimator_policy_changes(tmp_path: Path) -> None:
     out = tmp_path / "out"
     recipe = tmp_path / "recipe.yaml"
     outputs = []
@@ -339,16 +339,18 @@ def test_resume_keeps_the_result_of_the_earlier_policy_today(tmp_path: Path) -> 
         result = CliRunner().invoke(app, args)
         assert result.exit_code == 0, result.output
         outputs.append(result.output)
-    assert "Skipping (checkpoint)" in outputs[1]
-    (report,) = out.glob("*/*/*_report.json")
+    assert "changed or unverified pair(s) will rerun" in outputs[1]
+    assert "Skipping (checkpoint)" not in outputs[1]
+    checkpoint = json.loads((out / ".ofb_checkpoint.json").read_text("utf-8"))
+    report = Path(checkpoint["completed"][f"IpDFT::{SCENARIO}"]["result_file"])
     assert (
-        "interpolation_policy"
-        not in json.loads(report.read_text("utf-8"))["method_params"]
+        json.loads(report.read_text("utf-8"))["method_params"]["interpolation_policy"]
+        == "hann-v1"
     )
 
 
 @pytest.mark.parametrize("command", ["run", "smoke"])
-def test_an_estimator_listed_twice_keeps_one_result_today(
+def test_duplicate_estimator_ids_are_rejected_early(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     command: str,
@@ -374,14 +376,9 @@ def test_an_estimator_listed_twice_keeps_one_result_today(
     recipe.write_text(yaml.safe_dump(config), encoding="utf-8")
     flags = ["--no-plots"] if command == "smoke" else []
     result = CliRunner().invoke(app, [command, str(recipe), *flags])
-    assert result.exit_code == 0, result.output
-    if command == "smoke":
-        (report,) = out.rglob("report.json")
-        policies = json.loads(report.read_text("utf-8"))["estimator_policies"]
-        assert policies == {"robust_policy": "median5"}
-    else:
-        checkpoint = json.loads((out / ".ofb_checkpoint.json").read_text("utf-8"))
-        assert len(checkpoint["completed"]) == 1
+    assert result.exit_code == 1, result.output
+    assert "Estimator IDs must be unique" in result.output
+    assert not out.exists()
 
 
 def test_default_run_identity_is_unchanged(default_runs: dict[str, Any]) -> None:
@@ -530,11 +527,21 @@ def test_matrix_freshness_enters_the_plan_identity_and_the_outputs(
         assert ("output-freshness-v1" in written) == bool(flags)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="#346 gap: ofb smoke writes no artifact identity for any configuration",
-)
-def test_smoke_reports_carry_an_artifact_identity() -> None:
-    report, _, _ = _smoke("ZeroCrossing", {}, "measured-support-v1")
-    assert any("identity" in key or "hash" in key for key in report)
+def test_smoke_reports_carry_an_artifact_identity(tmp_path: Path) -> None:
+    config = {
+        "benchmark": {"name": "identity", "n_runs": 1, "n_tune_eval": 1},
+        "scenarios": [{"id": SCENARIO, "params": {"T_s": 0.6}}],
+        "estimators": [{"id": "ZeroCrossing", "params": {}}],
+        "metrics": {"fs_hz": 10_000, "f_nom": 60},
+    }
+    recipe = tmp_path / "recipe.yaml"
+    recipe.write_text(yaml.safe_dump(config), encoding="utf-8")
+    result = CliRunner().invoke(
+        app,
+        ["smoke", str(recipe), "-o", str(tmp_path / "out"), "--no-plots"],
+    )
+    assert result.exit_code == 0, result.output
+    (path,) = (tmp_path / "out").rglob("report.json")
+    report = json.loads(path.read_text("utf-8"))
+    assert isinstance(report["artifact_identity"], str)
+    assert len(report["artifact_identity"]) == 64

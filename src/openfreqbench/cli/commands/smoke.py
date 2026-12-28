@@ -52,6 +52,7 @@ from rich.progress import Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table
 import typer
 
+from openfreqbench.application.identity import digest
 from openfreqbench.core.config_models import (
     BenchmarkConfig,
     ScenarioCfg,
@@ -61,6 +62,7 @@ from openfreqbench.core.config_models import (
 from openfreqbench.core.registry import EstimatorRegistry, ScenarioRegistry
 from openfreqbench.estimators.common.base import estimator_voltage
 from openfreqbench.metrics.frequency import MetricConfig
+from openfreqbench.runners.policy_defaults import validate_estimator_entries
 from openfreqbench.runners.smoke_benchmark import (
     PairResult,
     SmokeBenchmarkRunner,
@@ -159,6 +161,11 @@ def smoke_cmd(
         )
         if not items
     ] + unknown_names(cfg)
+    if not problems:
+        try:
+            validate_estimator_entries(cfg.estimators)
+        except (KeyError, ValueError) as exc:
+            problems.append(str(exc))
     if problems:
         console.print(f"[red]Invalid config:[/red] {config}")
         for problem in problems:
@@ -231,6 +238,10 @@ def smoke_cmd(
         )
 
     # ── Save raw per-seed traces ──────────────────────────────────────────────
+    scenario_by_entry = dict(
+        zip(scenario_entries(cfg.scenarios), cfg.scenarios),
+    )
+    estimator_by_id = {estimator.id: estimator for estimator in cfg.estimators}
     for pair in result.pairs:
         pair_raw = raw_dir / pair.scenario_entry / pair.method_id
         pair_raw.mkdir(parents=True, exist_ok=True)
@@ -263,6 +274,27 @@ def smoke_cmd(
             cfg.benchmark.n_runs,
             cfg.benchmark.seed_start,
             ts,
+        )
+        scenario_cfg = scenario_by_entry[pair.scenario_entry]
+        estimator_cfg = estimator_by_id[pair.method_id]
+        report["artifact_identity"] = digest(
+            {
+                "schema": "smoke-pair-v1",
+                "scenario_entry": pair.scenario_entry,
+                "scenario_params": scenario_cfg.params,
+                "mc_perturbations": {
+                    key: value.model_dump()
+                    for key, value in scenario_cfg.mc_perturbations.items()
+                },
+                "estimator_id": pair.method_id,
+                "estimator_params": estimator_cfg.params,
+                "best_params": pair.best_params,
+                "n_runs": cfg.benchmark.n_runs,
+                "seed_start": cfg.benchmark.seed_start,
+                "n_tune_eval": cfg.benchmark.n_tune_eval,
+                "selection_policy": cfg.benchmark.selection_policy,
+                "metrics": cfg.metrics.model_dump(),
+            },
         )
         (pair_rep / "report.json").write_text(
             json.dumps(report, indent=2, default=str),
