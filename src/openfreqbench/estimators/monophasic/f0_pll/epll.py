@@ -5,45 +5,21 @@ EPLLEstimator — Enhanced Phase-Locked Loop (EPLL).
 
 Algorithm
 ─────────
-The EPLL (Karimi-Ghartemani & Iravani 2004) minimises the instantaneous
-quadratic error J = ½·ε²[n] where ε[n] = v[n] - A[n]·sin(θ[n]) using
-three coupled stochastic gradient-descent loops:
+The tracking error uses the current voltage and the previous state.
+With Ts = 1/fs and all right-hand sides evaluated before committing the step,
 
-    ε[n]  = v[n] - A[n-1]·sin(θ[n-1])               (tracking error)
+    ε = v - A sin(θ)
+    g = ε A cos(θ)
+    θ ← (θ + Ts (ω + μ_θ g)) mod 2π
+    A ← clip(A + alpha ε sin(θ), 0.001, 5)
+    ω ← clip(ω + Ts μ_ω g, 2π·40, 2π·80)
 
-    θ[n]  = θ[n-1] + ω[n-1]·Ts                        (VCO propagation)
-           + μ_θ · ε[n] · A[n-1] · cos(θ[n-1])        (phase correction)
-
-    A[n]  = A[n-1] + μ_A · ε[n] · sin(θ[n-1])         (amplitude LMS)
-
-    ω[n]  = ω[n-1] + μ_ω · ε[n] · A[n-1] · cos(θ[n-1]) (frequency LMS)
-
-The gradient terms ∂ε/∂θ = -A·cos(θ),  ∂ε/∂A = -sin(θ),
-∂ε/∂ω ≈ -A·cos(θ)·Ts follow directly from differentiating J.
-
-Stability analysis (Karimi-Ghartemani & Iravani 2004, Theorem 1):
-  The three loops are stable when
-    0 < μ_θ·A² < 2,   0 < μ_A < 2,   0 < μ_ω·A²·Ts < 2.
-  For A ≈ 1 and Ts = 1/10000:
-    μ_θ ∈ (0, 2),  μ_A ∈ (0, 2),  μ_ω ∈ (0, 20000).
-
-Steady-state frequency bias: zero (unbiased gradient estimator for
-sinusoidal steady state).  Dynamic lag is proportional to 1/μ_ω.
-
-Parameters
-──────────
-    fs       — sampling frequency [Hz]
-    mu_theta — phase adaptation step   (default 50.0 rad⁻¹)
-    mu_A     — amplitude adaptation step (default 0.5 pu⁻¹)
-    mu_omega — frequency adaptation step (default 800.0 rad⁻¹s⁻¹)
-
-Implementation notes
-────────────────────
-  · θ is normalised modulo 2π after each step (reduces floating-point drift).
-  · ω is clamped to [ω_min, ω_max] for robustness.
-  · A is clamped to (0, A_max] to prevent sign inversion.
-  · μ_ω is scaled internally by Ts for numerical consistency with
-    the cited formulation (ω in rad/s, not rad/sample).
+The default capture_policy, legacy-v1, uses alpha = μ_A per sample.
+For scaled-amplitude-v1, μ_A is a rate per second and alpha = Ts μ_A.
+The default numeric gain 0.5 then gives a much slower amplitude response.
+This opt-in reduces false frequency capture on the investigated 10 kHz
+tones. Validity only checks warmup and the frequency band. It does not
+certify phase lock or amplitude accuracy. See docs/next/EPLL359.md.
 
 References
 ──────────
@@ -119,8 +95,7 @@ class EPLLEstimator(BaseEstimator):
                     type="float",
                     range=(1.0, 200.0, 8),
                     description=(
-                        "Phase gradient step (rad⁻¹).  Controls phase lock "
-                        "bandwidth.  Stability bound: μ_θ·A² < 2."
+                        "Phase gradient gain, multiplied by the sampling interval."
                     ),
                 ),
                 TuningParam(
@@ -129,7 +104,7 @@ class EPLLEstimator(BaseEstimator):
                     type="float",
                     range=(0.01, 2.0, 8),
                     description=(
-                        "Amplitude gradient step (pu⁻¹).  Stability: μ_A < 2."
+                        "Amplitude step per sample (legacy) or rate per second (scaled)."
                     ),
                 ),
                 TuningParam(
@@ -138,9 +113,7 @@ class EPLLEstimator(BaseEstimator):
                     type="float",
                     range=(10.0, 5000.0, 8),
                     description=(
-                        "Frequency gradient step (rad⁻¹s⁻¹).  Governs "
-                        "frequency convergence speed.  Stability: "
-                        "μ_ω·A²·Ts < 2."
+                        "Frequency gradient gain, multiplied by the sampling interval."
                     ),
                 ),
             ],
@@ -156,8 +129,16 @@ class EPLLEstimator(BaseEstimator):
         self._Ts = 1.0 / fs
         self._mu_theta = float(self._config.get("mu_theta", 50.0))
         self._mu_A = float(self._config.get("mu_A", 0.5))
-        # μ_ω is provided in rad⁻¹s⁻¹; internally we scale by Ts²
-        # to obtain the per-sample update (ω is in rad/s)
+        self._capture_policy = str(self._config.get("capture_policy", "legacy-v1"))
+        if self._capture_policy not in ("legacy-v1", "scaled-amplitude-v1"):
+            raise ValueError(
+                "capture_policy must be 'legacy-v1' or 'scaled-amplitude-v1'",
+            )
+        self._amplitude_step = (
+            self._mu_A * self._Ts
+            if self._capture_policy == "scaled-amplitude-v1"
+            else self._mu_A
+        )
         self._mu_omega = float(self._config.get("mu_omega", 800.0))
 
         self._omega: float = _TWO_PI * self.NOMINAL_FREQ_HZ
@@ -167,7 +148,7 @@ class EPLLEstimator(BaseEstimator):
         self._n_samples: int = 0
 
     def structural_latency_samples(self) -> int:
-        # Convergence dominated by frequency loop; ~2 cycles to lock
+        # Historical warm-up only. Two cycles cannot guarantee acquisition.
         fs = float(self._config.get("fs", 10_000.0))
         return int(2 * fs / self.NOMINAL_FREQ_HZ)
 
@@ -198,10 +179,9 @@ class EPLLEstimator(BaseEstimator):
         # Phase: θ̇ ← μ_θ · ε · A · cos(θ)
         d_theta_grad = self._mu_theta * eps * A * cos_t
 
-        # Amplitude: Ȧ ← μ_A · ε · sin(θ)
         A_new = float(
             np.clip(
-                A + self._mu_A * eps * sin_t,
+                A + self._amplitude_step * eps * sin_t,
                 _A_MIN,
                 _A_MAX,
             ),

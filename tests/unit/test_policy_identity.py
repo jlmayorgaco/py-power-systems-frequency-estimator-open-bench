@@ -37,6 +37,7 @@ SCENARIO = "G1_E1_1_Pure_60Hz"
 
 # (estimator, key, non-default value, default value)
 ESTIMATOR_POLICIES = [
+    ("EPLL", "capture_policy", "scaled-amplitude-v1", "legacy-v1"),
     ("IpDFT", "interpolation_policy", "hann-v1", "legacy-v1"),
     ("IpDFT", "validity_policy", "in-band-v1", "legacy-v1"),
     (

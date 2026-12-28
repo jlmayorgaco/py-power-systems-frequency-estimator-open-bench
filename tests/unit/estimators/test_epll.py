@@ -148,6 +148,43 @@ def test_steady_state_converges():
     assert bias < 0.5, f"Bias {bias:.4f} Hz exceeds 0.5 Hz"
 
 
+@pytest.mark.parametrize("start_hz", [45.0, 50.0, 60.0])
+@pytest.mark.parametrize("phase", [0.0, math.pi / 2, math.pi, 3 * math.pi / 2])
+def test_scaled_amplitude_capture_policy_locks_clean_tones(start_hz, phase):
+    """The opt-in continuous-rate amplitude step avoids clamp capture."""
+    duration = 3.0
+    n = int(FS * duration)
+    t = np.arange(n) / FS
+    tone_hz = 50.5
+    signal = np.sin(2 * np.pi * tone_hz * t + phase)
+    est = _make_est(nominal_hz=start_hz, capture_policy="scaled-amplitude-v1")
+
+    estimates = est.run(signal)
+    late_rmse = float(np.sqrt(np.mean((estimates[int(2.8 * FS) :] - tone_hz) ** 2)))
+
+    assert (
+        late_rmse < 0.1
+    ), f"start={start_hz}, phase={phase}: late RMSE {late_rmse:.3f} Hz"
+
+
+@pytest.mark.parametrize("start_hz", [45.0, 50.0, 60.0])
+def test_scaled_amplitude_capture_policy_locks_40db_tones(start_hz):
+    """The capture policy retains lock under 40 dB additive noise."""
+    duration = 3.0
+    n = int(FS * duration)
+    t = np.arange(n) / FS
+    tone_hz = 50.5
+    rng = np.random.default_rng(359 + int(start_hz))
+    signal = np.sin(2 * np.pi * tone_hz * t + math.pi / 3)
+    signal += rng.normal(0.0, 10 ** (-40 / 20) / math.sqrt(2), n)
+    est = _make_est(nominal_hz=start_hz, capture_policy="scaled-amplitude-v1")
+
+    estimates = est.run(signal)
+    late_rmse = float(np.sqrt(np.mean((estimates[int(2.8 * FS) :] - tone_hz) ** 2)))
+
+    assert late_rmse < 0.2, f"start={start_hz}: noisy late RMSE {late_rmse:.3f} Hz"
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # 7. Mandatory: reproducible with seed
 # ─────────────────────────────────────────────────────────────────────────────
@@ -332,3 +369,29 @@ def test_set_params_mu_omega():
     est = _make_est()
     est.set_params(mu_omega=2000.0)
     assert est._mu_omega == pytest.approx(2000.0)
+
+
+def test_epll_rejects_an_unknown_capture_policy():
+    with pytest.raises(ValueError, match="capture_policy"):
+        _make_est(capture_policy="unknown")
+
+
+@pytest.mark.parametrize("fs", [8000.0, 10000.0, 16000.0])
+def test_epll_amplitude_step_and_reset(fs):
+    config = {"fs": fs, "nominal_hz": 50.0}
+    default = EPLLEstimator(config=config)
+    explicit = EPLLEstimator(config={**config, "capture_policy": "legacy-v1"})
+    scaled = EPLLEstimator(config={**config, "capture_policy": "scaled-amplitude-v1"})
+    control = EPLLEstimator(config={**config, "mu_A": 0.5 * (1.0 / fs)})
+    trace = np.sin(math.tau * 50.5 * np.arange(int(2 * fs / 50) + 1) / fs + math.pi)
+    for left, right in ((default, explicit), (scaled, control)):
+        for _ in range(2):
+            left.reset()
+            right.reset()
+            for i, x in enumerate(trace):
+                a, b = left.update(x, i / fs), right.update(x, i / fs)
+                assert a.frequency_hz == b.frequency_hz
+                assert a.amplitude_pu == b.amplitude_pu
+                assert a.phase_rad == b.phase_rad
+                assert a.valid == b.valid
+                assert a.valid == (i >= int(2 * fs / 50))
