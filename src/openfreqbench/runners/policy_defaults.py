@@ -15,6 +15,7 @@ ESTIMATOR_POLICY_DEFAULTS: dict[tuple[str, str], str] = {
     ("DSOGI_FLL", "adaptation_policy"): "legacy-v1",
     ("EKF_Freq", "amplitude_policy"): "legacy-v1",
     ("EKF_Freq", "floor_policy"): "legacy-v1",
+    ("EPLL", "capture_policy"): "legacy-v1",
     ("FFTPeak", "interpolation_policy"): "parabolic-magnitude-v1",
     ("FFTPeak", "validity_policy"): "legacy-v1",
     ("Hilbert_IF", "robust_policy"): "legacy",
