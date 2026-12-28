@@ -218,6 +218,20 @@ fs.mkdirSync(dir, { recursive: true });
         );
         assert.match(await p.textContent("#diagnostic"), /Define reset/);
         assert(await p.isDisabled("#start"));
+        // Compilable source can still produce an invalid value on the first
+        // sample. It must never be presented as a complete or exportable run.
+        await p.locator(".CodeMirror").click();
+        await p.keyboard.press("Control+a");
+        await p.keyboard.insertText(
+            "def reset(): pass\ndef step(v, t): return float('inf')\n",
+        );
+        await prepare();
+        await p.click("#start");
+        await wait(/Interrupted|Finished/);
+        assert.match(await state(), /^Interrupted/);
+        assert.match(await state(), /Return a frequency in Hz/);
+        assert(await p.isDisabled("#download"));
+        assert(await p.isHidden("#save-review"));
         assert.deepEqual(errors, []);
         const unexpected = requests.filter(
             ([method, u]) => method !== "GET" || !u.startsWith(url),
