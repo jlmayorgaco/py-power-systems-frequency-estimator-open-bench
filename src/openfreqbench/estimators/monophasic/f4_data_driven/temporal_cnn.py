@@ -13,7 +13,7 @@ def causal_conv(sequence: Array, kernel: Array, dilation: int = 1) -> Array:
     result = sequence @ current
     result[:, dilation:] += sequence[:, :-dilation] @ past
     result[:, 2 * dilation :] += sequence[:, : -2 * dilation] @ earlier
-    return result
+    return np.asarray(result, dtype=np.float64)
 
 
 class TemporalCNNEstimator(RandomFeatureEstimator):

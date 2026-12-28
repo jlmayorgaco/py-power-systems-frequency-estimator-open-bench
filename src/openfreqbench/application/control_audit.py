@@ -184,7 +184,7 @@ def compare(p03: Trace, local: Trace) -> dict[str, Any]:
         max_abs_hz=float(absolute[peak]) if peak is not None else None,
         peak_index=peak,
         peak_time_s=peak / FS if peak is not None else None,
-        max_valid_post_hz=float(absolute[post].max()) if post.any() else None,
+        max_valid_post_hz=float(np.max(absolute[post])) if post.any() else None,
     )
 
 

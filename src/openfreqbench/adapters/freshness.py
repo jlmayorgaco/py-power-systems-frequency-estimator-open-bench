@@ -157,7 +157,7 @@ def newest_observed(
     if mask.dtype.kind != "b" or mask.shape != times.shape or times.ndim != 1:
         raise ValueError("Expected one boolean per timestamp")
     last = np.maximum.accumulate(np.where(mask, np.arange(times.size), -1))
-    return np.where(last >= 0, times[last], np.nan)
+    return np.asarray(np.where(last >= 0, times[last], np.nan), dtype=np.float64)
 
 
 @dataclass(frozen=True, eq=False)

@@ -50,7 +50,10 @@ Row = dict[str, Any]
 def stimulus(hz: int, count: int, seed: int = AUDIT_SEED) -> NDArray[np.float64]:
     """An evaluation-only phase draw shared across all three audit frequencies."""
     phase = np.random.Generator(np.random.PCG64(seed)).uniform(-np.pi, np.pi)
-    return np.cos(2 * np.pi * hz * np.arange(count, dtype=np.float64) / 10_000 + phase)
+    return np.asarray(
+        np.cos(2 * np.pi * hz * np.arange(count, dtype=np.float64) / 10_000 + phase),
+        dtype=np.float64,
+    )
 
 
 @lru_cache(maxsize=1)
