@@ -10,25 +10,32 @@ ofb iec-screen --output artifacts/screen
 ofb iec-screen --nominal 60 --class P --method TFT --method ZeroCrossing --output artifacts/p60
 ```
 
-Use a fresh output directory for every run. The default command writes `reports.csv` with every expected report and `summary.json` with the schedule, input and reference digests, configurations, validity, bias, RMS, maximum absolute error and count outside the limit. The second command selects one class and two methods.
+Use a fresh output directory for each run. The first screen covers all four profiles. The second selects one profile and two methods. Inspect `reports.csv` for every scheduled report and `summary.json` for the schedule, input, reference and configuration digests, validity, bias, RMS, maximum absolute error and count outside the limit.
 
-The comparison covers selected signal-frequency limits from [IEC/IEEE 60255-118-1:2018](https://webstore.iec.ch/en/publication/28722), sections 6.3 and 6.5, tables 3, 6 and 7. Results are engineering screens of single-phase software. Instrument synchronization, complex phasors, TVE, communications latency, other influence quantities and measurement uncertainty remain outside this test. Equipment conformity requires additional evidence.
+### Implemented profiles
 
-| Control | P | M |
-| --- | ---: | ---: |
-| Frequency offset tested at each endpoint | ±2 Hz | ±5 Hz |
-| Steady FE limit | 5 mHz | 5 mHz |
-| Steady RFE limit | 0.4 Hz/s | 0.1 Hz/s |
-| Ramp FE limit | 10 mHz | 10 mHz |
-| Ramp RFE limit | 0.4 Hz/s | 0.2 Hz/s |
-| Excluded reports at each ramp edge | 2 | 7 |
+The software screens phase A against selected limits mapped to [IEC/IEEE 60255-118-1:2018](https://webstore.iec.ch/en/publication/28722), sections 6.3 and 6.5, tables 3, 6 and 7. An authorized reader still needs to verify the clause mapping. These software results cannot establish device conformity.
 
-These values apply to the chosen reporting rates of 50 fps at 50 Hz and 60 fps at 60 Hz. The old generic `dynamic` setting in `metrics.compliance` retains its 2.3 Hz/s cutoff only to interpret earlier project reports. Use the versioned screen for this comparison.
+Limits are shown as **steady / ramp**. Each row covers three tones (low endpoint, nominal and high endpoint) and both ramp directions. The exclusion applies at each ramp edge only.
+
+| Class | Nominal / reports per second | Sample rate | Offset | FE (mHz) | Direct RFE (Hz/s) | Excluded reports per edge | Tests |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| P | 50 Hz / 50 | 8,000 Hz | ±2 Hz | 5 / 10 | 0.4 / 0.4 | 2 | [Grid][grid] · [CLI][export] |
+| P | 60 Hz / 60 | 9,600 Hz | ±2 Hz | 5 / 10 | 0.4 / 0.4 | 2 | [Grid][grid] · [CLI][export] |
+| M | 50 Hz / 50 | 8,000 Hz | ±5 Hz | 5 / 10 | 0.1 / 0.2 | 7 | [Grid][grid] · [CLI][export] |
+| M | 60 Hz / 60 | 9,600 Hz | ±5 Hz | 5 / 10 | 0.1 / 0.2 | 7 | [Grid][grid] · [CLI][export] |
+
+[grid]: https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/tests/unit/test_iec_2018.py
+[export]: https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/tests/integration/test_iec_screen.py
+
+Each grid uses the following timing and scoring rules.
 
 1. Supply 160 samples per report with unit peak voltage. Start at zero cosine phase. Keep one second of initial conditions outside the scoring grid.
 2. Measure each of three constant tones for five seconds including both endpoints. Apply two continuous ramps of +1 and −1 Hz/s by integrating frequency for phase. Extend the ramps on both sides by the exclusion duration so the scored reports still cover the full span.
 3. Use the latest causal output on each scheduled tick, including held estimates. No latency optimization or retrospective shift is applied. A window centred on an earlier instant can produce appreciable tracking error on a ramp.
 4. FE is the estimate minus the reference in mHz. RFE compares directly supplied ROCOF to the known slope in Hz/s. Missing values reduce coverage. Only a complete grid can be within the limit. The comparison allows 10⁻¹⁰ in the displayed unit for subtraction roundoff.
+
+**Outside this screen.** A request for total vector error (TVE) at 30 reports/s is unsupported. The screen omits complex phasors, other reporting rates, instrument synchronization, communications latency, other influence quantities and measurement uncertainty. It uses neither the historical `dynamic` threshold of 2.3 Hz/s in `metrics.compliance` nor exploratory RMSE rankings to decide whether a case meets a limit.
 
 ### Observed results
 
