@@ -48,4 +48,4 @@ Markos Asprou and Lenos Hadjidemetriou, [*Real data from PMUs*][source], Zenodo,
 
 ## Planning a future independent campaign
 
-The [PMU campaign intake and independence protocol](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/docs/next/PMU376.md) records what a future paired reference study would need before selecting records. Participation by candidate institutions remains unconfirmed.
+The [PMU campaign intake and independence protocol](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/0d6a3020415b7560d3a526d35302104017b3ec7c/docs/next/PMU376.md) records what a future paired reference study would need before selecting records. Participation by candidate institutions remains unconfirmed.
