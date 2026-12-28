@@ -71,6 +71,10 @@
     height: 322px;
     background: transparent;
     color: #e0f2fc;
+    max-width: 100%;
+}
+.studio-buffer:focus-within {
+    outline-offset: 2px;
 }
 #studio .CodeMirror-gutters {
     background: #0a2035;
@@ -88,6 +92,11 @@
 }
 #studio .CodeMirror-selected {
     background: #25547d;
+}
+#studio .CodeMirror-line::selection,
+#studio .CodeMirror-line ::selection {
+    color: #06192b;
+    background: #b9dcff;
 }
 #studio .cm-keyword,
 #studio .cm-meta {

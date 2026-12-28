@@ -55,6 +55,7 @@ async function openStudio() {
         python: "text/x-python",
     };
     const cm = CodeMirror.fromTextArea(code, {
+        inputStyle: "contenteditable",
         lineNumbers: true,
         indentUnit: 4,
         tabSize: 4,
@@ -63,6 +64,29 @@ async function openStudio() {
         lineWrapping: true,
         extraKeys: { Tab: false, "Shift-Tab": false },
     });
+    // CodeMirror replaces the labeled textarea with its own focusable input.
+    // Keep the accessible name and instructions on that actual input too.
+    cm.getInputField().setAttribute("aria-labelledby", "source-label");
+    cm.getInputField().setAttribute("role", "textbox");
+    cm.getInputField().setAttribute("aria-multiline", "true");
+    cm.getInputField().setAttribute(
+        "aria-describedby",
+        "contract editor-keyboard-help",
+    );
+    document.getElementById("source-label").addEventListener("click", () => cm.focus());
+    // CodeMirror 5 defers reading native edits for 80 ms. Commit those
+    // changes before a fast prepare, download or navigation can read stale
+    // source. Leave active IME composition alone until it has ended.
+    function commitNativeEdit() {
+        const input = cm.display.input;
+        if (input.readDOMTimeout == null || (input.composing && !input.composing.done)) return;
+        clearTimeout(input.readDOMTimeout);
+        input.readDOMTimeout = null;
+        input.composing = null;
+        input.updateFromDOM();
+    }
+    cm.getInputField().addEventListener("input", commitNativeEdit);
+    cm.getInputField().addEventListener("compositionend", commitNativeEdit);
     const docs = Object.fromEntries(
         Object.entries(drafts).map(([key, source]) => [
             key,
@@ -71,6 +95,10 @@ async function openStudio() {
     );
     function lock(value) {
         field.disabled = value;
+        cm.getInputField().setAttribute(
+            "aria-readonly",
+            String(value || (!!info.browser && language === "rust")),
+        );
         cm.setOption(
             "readOnly",
             value || (!!info.browser && language === "rust"),
@@ -229,6 +257,7 @@ async function openStudio() {
     });
     get("detach").onclick = () => reset(false);
     get("prepare").onclick = async () => {
+        const restoreFocus = document.activeElement === get("prepare");
         reset(true);
         lock(true);
         status("Preparing on this computer…");
@@ -266,6 +295,8 @@ async function openStudio() {
             status(String(error));
         } finally {
             lock(running);
+            if (restoreFocus && document.activeElement === document.body)
+                get("prepare").focus({ preventScroll: true });
         }
     };
     const references = document.createElement("details");

@@ -46,7 +46,10 @@ def test_quick_control_mask_and_legacy_export(tmp_path):
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
-const node = () => ({
+const node = (tag = "div") => ({
+    tagName: tag.toUpperCase(),
+    addEventListener(type, listener) { this["on" + type] = listener; },
+    get cells() { return this.children; },
     children: [], append(child) { this.children.push(child); },
     replaceChildren() { this.children = []; }, click() {},
 });
@@ -74,6 +77,10 @@ vm.runInContext(`
     results();
     button("save").onclick();
 `, ctx);
+assert.equal(typeof elements["plot-data"].ontoggle, "function");
+assert.equal(elements.metrics.children[0].cells[0].scope, "row");
+assert.equal(elements.metrics.children[0].cells[0].textContent, "ZeroCrossing");
+assert.equal(elements.metrics.children[0].cells[1].tagName, "TD");
 const cell = (i, j) => elements.metrics.children[i].children[j].textContent;
 assert.equal(cell(0, 3), "0.000000");
 assert.equal(cell(0, 5), Math.sqrt(250 / 5000).toFixed(6));
