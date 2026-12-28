@@ -38,7 +38,7 @@
 
 The [SGSMA 2026 paper](https://doi.org/10.1109/SGSMA65955.2026.11618772) compares 16 estimators across 34 disturbances. The current registry coverage run is a separate, single-trial check. See [the study and citation](docs/guide/research.md).
 
-**[Run locally in your browser](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/laboratory/)** · [Paired experiments](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/laboratory/studies.html) · [Supported inputs and reproduction](docs/next/LAB240.md)
+**[Run locally in your browser](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/laboratory/)** · [Paired experiments](https://jlmayorgaco.github.io/py-power-systems-frequency-estimator-open-bench/laboratory/studies.html) · [Method studio](docs/next/BROWSER362.md) · [Supported inputs and reproduction](docs/next/LAB240.md)
 
 The quick comparison runs the C++ controls in WebAssembly. The research worker loads NumPy and the original P03 implementations on demand. Try one block before scheduling 40 conditions and 60 draws. A public submission requires a separate action on GitHub.
 

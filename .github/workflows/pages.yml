@@ -162,9 +162,12 @@ jobs:
           python scripts/site_version.py --site-dir "$out" --ref-type tag --ref-name v0.2.0
       - name: Build the static browser laboratory
         run: |
-          npm ci --prefix web/panel --ignore-scripts --no-audit --no-fund
-          export PATH="$PWD/web/panel/node_modules/.bin:$PATH"
-          python -m scripts.build_lab --docker -o build/site/laboratory --studies web/panel/node_modules/pyodide
+          python -m pip install numpy==2.2.5
+          python -m scripts.studio --browser --directory build/site/laboratory
+          export PYTHONPATH="$PWD/src"
+          python scripts/check_studio_scores.py --wasm build/site/laboratory/studio.*.wasm
+          python scripts/check_studio_signals.py build/site/laboratory/studio.*.wasm
+          python scripts/check_studio_zcd.py build/site/laboratory/studio.*.wasm
           python -m scripts.check_lab_site build/site/laboratory
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - id: upload

@@ -85,7 +85,7 @@ def package(
     dest: Path,
     dependencies: Path,
     *,
-    studio: str | None = None,
+    studio: str | dict | None = None,
 ) -> tuple[list[str], list[str], dict[str, str]]:
     from scripts.pack_registry import build
 
@@ -147,6 +147,7 @@ def package(
     )
     job = asset(dest, "candidate-job.js", task.encode())
     jobs = [job]
+    browser = studio if isinstance(studio, dict) else None
     studio_info = None
     bridge = ""
     if studio:
@@ -164,7 +165,8 @@ def package(
         )
         studio_info = dict(
             **compiled,
-            runtime=studio,
+            runtime=browser["runtime"] if browser else studio,
+            browser=browser,
             screen_edition=edition,
             screen_sha256=sha256(screen).hexdigest(),
         )
@@ -182,16 +184,32 @@ def package(
                 local / "bridge.js",
             ]
         )
+        if browser:
+            # The first Studio visit can race service worker installation.
+            lazy.remove(compiled["file"])
+            jobs.append(compiled["file"])
+            lazy.extend(browser["assets"])
+            worker = (
+                (local / "simulation.js")
+                .read_text(encoding="utf8")
+                .replace("SIMULATION_BUILD", json.dumps(studio_info))
+                + "\n"
+                + worker
+            )
+            start = bridge.index("async function workstationSource")
+            stop = bridge.index("async function checkBrowserSource", start)
+            bridge = bridge[:start] + bridge[stop:]
         task = (
             (local / "job.js")
             .read_text(encoding="utf8")
             .replace("CANDIDATE_LIBRARY", library)
             .replace("STUDIO_INFO", json.dumps(studio_info))
         )
-        jobs.append(asset(dest, "local-job.js", task.encode()))
+        if not browser:
+            jobs.append(asset(dest, "local-job.js", task.encode()))
     worker = worker.replace("CANDIDATE_JOB", job).replace(
         "LOCAL_JOB",
-        json.dumps(jobs[1] if studio else None),
+        json.dumps(jobs[1] if studio and not browser else None),
     )
     script = asset(dest, "research-worker.js", worker.encode())
     settings = dict(
@@ -202,7 +220,11 @@ def package(
         accelerator=accelerator,
         subspace=subspace,
         pyodide=PYODIDE,
-        bytes=sum((dest / name).stat().st_size for name in lazy),
+        bytes=sum(
+            (dest / name).stat().st_size
+            for name in lazy
+            if not browser or name not in browser["assets"]
+        ),
     )
     js = (
         (PANEL / "studies.js")

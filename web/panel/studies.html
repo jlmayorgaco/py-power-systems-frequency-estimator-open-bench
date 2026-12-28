@@ -1,9 +1,7 @@
 <section class="heading">
     <div>
-        <h1 id="title">Paired study</h1>
-        <p id="intro">
-            Compare 16 fixed estimators on matching synthetic voltage records.
-        </p>
+        <h1 id="title">Browser laboratory</h1>
+        <p id="intro">Loading the selected experiment…</p>
     </div>
     <div class="mode">Local WebAssembly</div>
 </section>
@@ -24,7 +22,7 @@
                 <option>4</option>
             </select></label
         >
-        <button id="start">Run study</button
+        <button id="start" disabled>Run study</button
         ><button id="stop" hidden>Cancel</button>
     </div>
     <div id="acceleration" hidden>
@@ -88,9 +86,9 @@
         </div>
     </details>
     <div class="details">
-        <span id="plan"></span><span role="status" id="state">Ready</span>
+        <span id="plan"></span><span role="status" id="state">Loading…</span>
     </div>
-    <progress id="done" max="1" value="0" hidden></progress>
+    <progress aria-label="Completed study blocks" id="done" max="1" value="0" hidden></progress>
     <p class="fine" id="cost"></p>
     <div id="preview" hidden>
         <div class="legend">
@@ -103,8 +101,20 @@
         <canvas
             id="trace-chart"
             role="img"
+            aria-describedby="trace-caption trace-data-summary"
             aria-label="First block frequency in Hz against time from event"
         ></canvas>
+        <details id="trace-data">
+            <summary id="trace-data-summary">Chart data table</summary>
+            <p>Values shown in the chart, sampled every 20 points. A dash marks a gap.</p>
+            <div class="scroll trace-data-scroll" role="region" aria-label="Chart data table; scroll horizontally to see all columns" tabindex="0">
+                <table>
+                    <caption id="trace-data-caption"></caption>
+                    <thead><tr><th scope="col">Time from event (ms)</th><th scope="col">Reference (Hz)</th><th scope="col">Estimate (Hz)</th></tr></thead>
+                    <tbody id="trace-data-rows"></tbody>
+                </table>
+            </div>
+        </details>
         <div class="foot">
             <span id="trace-caption"></span><span>Time from event (ms)</span>
         </div>
@@ -120,7 +130,7 @@
         <div class="edit">
             <label>Inspect condition<select id="shown"></select></label>
         </div>
-        <div class="scroll">
+        <div class="scroll" role="region" aria-label="Study results table; scroll horizontally to see all columns" tabindex="0">
             <table>
                 <thead id="cols"></thead>
                 <tbody id="rows"></tbody>

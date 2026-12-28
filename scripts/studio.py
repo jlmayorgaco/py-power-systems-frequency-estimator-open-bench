@@ -1,4 +1,4 @@
-"""Build and serve the optional method editor exclusively on IPv4 loopback."""
+"""Build static browser Studio or serve the optional loopback workstation."""
 
 import argparse
 from functools import partial
@@ -51,7 +51,7 @@ ROUTES = {
 RUNTIME = sha256(json.dumps(ROUTES, sort_keys=True).encode()).hexdigest()
 
 
-def build(directory: Path):
+def build(directory: Path, *, browser=False):
     """Use a fresh output directory so no unreviewed files are published."""
     directory.mkdir(parents=True, exist_ok=True)
     if any(directory.iterdir()):
@@ -93,11 +93,20 @@ def build(directory: Path):
         ],
         check=True,
     )
+    runtime = RUNTIME
+    if browser:
+        from scripts.browser_studio import prepare
+
+        example = tool(
+            "/prepare/rust",
+            (SRC / "method.rs").read_text(encoding="utf8").encode(),
+        )
+        runtime = prepare(directory, example)
     build_lab.build(
         directory,
         True,
         ROOT / "web/panel/node_modules/pyodide",
-        studio=RUNTIME,
+        studio=runtime,
     )
 
 
@@ -213,13 +222,22 @@ def main():
     parser.add_argument("--directory", type=Path, default=SITE)
     parser.add_argument("--port", type=int, default=8920)
     parser.add_argument("--build-only", action="store_true")
+    parser.add_argument(
+        "--browser",
+        action="store_true",
+        help="Build the static site, with no local execution helper",
+    )
     args = parser.parse_args()
     if not shutil.which("docker"):
         parser.error("Start Docker with Linux containers")
     directory = args.directory.resolve()
     if not (directory / "manifest.json").is_file():
-        build(directory)
+        build(directory, browser=args.browser)
     manifest = json.loads((directory / "manifest.json").read_bytes())
+    if args.browser:
+        if "browser_runtime" not in manifest:
+            parser.error("Choose a fresh directory for a static build")
+        return
     if manifest.get("studio_runtime") != RUNTIME:
         parser.error("Build a fresh studio in an empty directory")
     if args.build_only:

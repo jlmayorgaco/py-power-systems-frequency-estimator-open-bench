@@ -35,6 +35,10 @@ async function execute(voltage, code, python) {
     }
     const { instance } = await WebAssembly.instantiate(buffer, {
         env: {
+            sin: Math.sin,
+            cos: Math.cos,
+            exp: Math.exp,
+            sqrt: Math.sqrt,
             sample(i, t) {
                 if (estimator) hz[i] = estimator.step(voltage[i], t);
                 return hz[i];

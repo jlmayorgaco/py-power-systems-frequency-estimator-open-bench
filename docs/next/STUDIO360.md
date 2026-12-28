@@ -2,6 +2,8 @@
 
 A researcher supplies a causal frequency estimator. The paired study owns sampling, simulated voltage, references, control implementations, common support, scoring and exports. A review file contains data only. Nothing is submitted automatically.
 
+For a browser-only workflow, start with [Method studio](BROWSER362.md). This document covers the optional workstation compiler, including custom Rust source.
+
 ## Run on one workstation
 
 From a trusted checkout with Python 3.10+, Node.js with npm and Docker running Linux containers, run the following command.
@@ -14,7 +16,7 @@ The first build downloads locked JavaScript dependencies, compiler images, the R
 
 1. Open [Paired study on this device](http://127.0.0.1:8920/studies.html) in a modern Chromium browser. Start with F34, one block and one worker. Select accelerated kernels separately if wanted.
 2. Choose Rust, C++ or Python. The examples estimate the interval between interpolated rising zero crossings. Change the algorithm, keeping its state reset and step interface. The first timestamp is 0 s. Return Hz or NaN. Each record has 8,001 samples at 10 kHz.
-3. Select **Prepare method** and check that method 17 appears. Preparation compiles Rust or C++ and syntax-checks Python. The worker checks the interface at execution. **Run study** evaluates the 16 controls and the candidate. **Use controls only** detaches the candidate. An edited draft cannot silently run a previous binary.
+3. Select **Prepare method** and check that method 17 appears. Preparation compiles Rust or C++ and loads Python and checks its required entry points. The worker checks the interface at execution. **Run study** evaluates the 16 controls and the candidate. **Use controls only** detaches the candidate. An edited draft cannot silently run a previous binary.
 4. Save source locally before closing the tab. After a restart, prepare the same source again to recover compatible checkpoints. Jobs use one, two or four local workers. Repeated blocks consume time, not server credits. Keep the tab open. If browser storage is unavailable, progress lives in memory.
 5. **Export JSON** includes the local diagnostic series. **Save review file** is available for complete method studies, including studies with disclosed failures. It exports only the plan, identities, shared sample counts and 17 RMSE values in mHz for each onset, post and late window. It omits source, binary, filenames, traces, user identity and system paths. Check the contents before sharing. The public issue form stays disabled for Studio runs.
 
@@ -24,7 +26,7 @@ The full plan has 40 conditions × 60 blocks. That gives 38,400 control evaluati
 
 | Responsibility | Current implementation | Boundary |
 | --- | --- | --- |
-| Editor and scheduling | Rust/Wasm exports the template, sample clock, result checks and permitted plan dimensions. CodeMirror and the existing browser controller handle editing, DOM, workers and IndexedDB. | The ordinary Pages build has no toolchain, Studio scripts or compiler endpoints. |
+| Editor and scheduling | Rust/Wasm exports the template, sample clock, result checks and permitted plan dimensions. CodeMirror and the existing browser controller handle editing, DOM, workers and IndexedDB. | Pages uses separate static workers. This workstation compiler endpoint is restricted to loopback. |
 | Local preparation | A loopback Python helper accepts same-origin requests on 127.0.0.1. Only fixed compiler commands run in disposable Docker containers. | No candidate compiler receives host mounts, network access, Docker socket, or publication credentials. Compilers read the source on stdin. |
 | Rust and C++ | Rust 1.87, edition 2021, no_std, or freestanding C++17. Fixed memory, no imports, single source file, 64 KiB module limit. | Each block runs the [Wasm v1 interface](SDK242.md) in a disposable worker. Guest code receives the current voltage and elapsed seconds. |
 | Python | CPython in the pinned local tool image, standard library only. One fresh container per block. | This path has startup overhead. It supplies samples to reset/step code. It does not prove causality or prevent a determined author from inspecting the interpreter. |

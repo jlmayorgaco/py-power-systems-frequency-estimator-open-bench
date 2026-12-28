@@ -6,7 +6,12 @@ let editor;
 const registry = location.hash === "#registry";
 const kind = registry ? "registry" : "panel";
 const engine = build.engines[kind].sha256;
-const protocol = registry ? "registry-web-v1" : "panel-web-v1";
+const browserStudio = !!build.studio?.browser && location.hash === "#studio";
+const protocol = registry
+    ? "registry-web-v1"
+    : browserStudio
+      ? "studio-web-v1"
+      : "panel-web-v1";
 document.querySelector("footer").textContent =
     "OpenFreqBench · " + protocol + " · Private until you share";
 const controls = [
@@ -51,7 +56,7 @@ const labels = [
 ];
 document
     .querySelectorAll(".protocols a")
-    [registry ? 2 : 1].setAttribute("aria-current", "page");
+    [registry ? 2 : browserStudio ? 3 : 1].setAttribute("aria-current", "page");
 const cases = registry
     ? build.catalog.scenarios.filter((id) => !(id in build.catalog.unsupported))
     : labels.map((_, i) => "F" + String(i + 1).padStart(2, "0"));
@@ -69,16 +74,29 @@ if (registry)
     );
 get("case").add(option("All " + cases.length + " conditions", "all"), 0);
 get("case").value = registry ? "G1_E1_1_Pure_60Hz" : "F34";
-get("title").textContent = registry ? "Estimator catalog" : "Paired study";
+get("title").textContent = registry
+    ? "Estimator catalog"
+    : browserStudio
+      ? "Method studio"
+      : "Paired study";
 get("intro").textContent = registry
     ? "Compare registry methods on a shared synthetic record."
-    : "Run the 16 P03 estimators on the same voltage samples.";
+    : browserStudio
+      ? "Write a Python or C++ estimator, or load Wasm. Compare it against 16 controls on your device."
+      : "Run the 16 P03 estimators on the same voltage samples.";
 get("notice").textContent = registry
     ? "Diagnostic windows only. PI_GRU needs locally converted weights. Case 7 uses a local CSV and has no reference. Learned-model results are diagnostic only."
     : "RMSE uses the common finite sample grid. Blocks below 95% shared support in a window are withheld.";
 get("protocol").textContent = registry
     ? "Registry diagnostic · Seed 40124 plus the block number. Up to 8,001 samples per window. Deterministic repeats add no independent observations. Sparse and dense methods can have very little common support. Use ofb matrix for full recordings."
     : "Panel diagnostic · Seed 2091217 and zero-based block number. 10 kHz, 60 Hz, 300 ms initialization. Onset covers (0, 20] ms and post covers (0, 500] ms. The analytical reference excludes the jump impulse. Each eligible block has equal weight. The pinned Python implementations run without JIT. Floating-point differences can change input hashes relative to desktop runs. This is an extension of the conference study.";
+if (browserStudio) {
+    get("notice").textContent =
+        "Experimental Rust generator and scoring. Compare within one study only. " +
+        get("notice").textContent;
+    get("protocol").textContent +=
+        " Studio uses fixed draws and Rust for simulation, ZCD and scoring. Roundoff can change sample hashes relative to panel-web-v1.";
+}
 get("pick").hidden = !registry;
 get("add-method").hidden = registry;
 get("acceleration").hidden = registry || !build.accelerator;
@@ -170,23 +188,179 @@ function valid(row, job) {
                         Number.isFinite(r.common_rmse_hz)),
             )
         );
-    return (
-        Array.isArray(row.failures) &&
-        row.failures.every((id) => plan.methods.includes(id)) &&
-        ["post", "onset", "late", "post_shared", "post_coverage"].every(
+    const keys = [
+        "pre_shared",
+        "pre_coverage",
+        "pre",
+        "onset_shared",
+        "onset_coverage",
+        "onset",
+        "early_shared",
+        "early",
+        "recovery_shared",
+        "recovery",
+        "late_shared",
+        "late",
+        "post_shared",
+        "post_coverage",
+        "post",
+        "startup_shared",
+        "startup_coverage",
+        "startup_mhz",
+        "peak_mhz",
+        "bias_mhz",
+        "exposure_ms",
+        "recovery_ms",
+        "acquisition_ms",
+    ];
+    const scores = row.scores;
+    const count = plan.methods.length;
+    if (
+        ![16, 17].includes(count) ||
+        !Array.isArray(row.failures) ||
+        new Set(row.failures).size !== row.failures.length ||
+        row.failures.some((id) => !plan.methods.includes(id)) ||
+        !scores ||
+        Object.keys(scores).length !== keys.length ||
+        keys.some(
             (key) =>
-                row.scores?.[key]?.length === plan.methods.length &&
-                row.scores[key].every((v) => v === null || Number.isFinite(v)),
-        ) &&
-        row.scores.post_shared.every(
-            (x) => x >= 0 && x <= 1 && x === row.scores.post_shared[0],
-        ) &&
-        row.scores.post.every((x) =>
-            row.scores.post_shared[0] >= 0.95
-                ? Number.isFinite(x) && x >= 0
-                : x === null,
+                !Array.isArray(scores[key]) ||
+                scores[key].length !== count ||
+                Object.keys(scores[key]).length !== count,
         )
-    );
+    )
+        return false;
+    const fractionWidths = {
+        pre_shared: 200,
+        onset_shared: 200,
+        early_shared: 800,
+        recovery_shared: 2000,
+        late_shared: 2000,
+        post_shared: 5000,
+        startup_shared: 2000,
+    };
+    const fractions = Object.keys(fractionWidths);
+    if (
+        fractions.some((key) =>
+            scores[key].some(
+                (x) =>
+                    !Number.isFinite(x) ||
+                    x < 0 ||
+                    x > 1 ||
+                    x !== scores[key][0] ||
+                    x !==
+                        Math.round(x * fractionWidths[key]) /
+                            fractionWidths[key],
+            ),
+        )
+    )
+        return false;
+    const coverageWidths = {
+        pre_coverage: 200,
+        onset_coverage: 200,
+        post_coverage: 5000,
+        startup_coverage: 2000,
+    };
+    const coverage = Object.keys(coverageWidths);
+    if (
+        coverage.some((key) =>
+            scores[key].some(
+                (x) =>
+                    !Number.isFinite(x) ||
+                    x < 0 ||
+                    x > 1 ||
+                    x !==
+                        Math.round(x * coverageWidths[key]) /
+                            coverageWidths[key],
+            ),
+        )
+    )
+        return false;
+    for (const [shared, marginal] of [
+        ["pre_shared", "pre_coverage"],
+        ["onset_shared", "onset_coverage"],
+        ["post_shared", "post_coverage"],
+        ["startup_shared", "startup_coverage"],
+    ]) {
+        if (scores[marginal].some((x) => x + 1e-12 < scores[shared][0]))
+            return false;
+    }
+    const postSamples = [
+        ["onset_shared", 200],
+        ["early_shared", 800],
+        ["recovery_shared", 2000],
+        ["late_shared", 2000],
+    ].reduce((sum, [key, n]) => sum + Math.round(scores[key][0] * n), 0);
+    if (postSamples !== Math.round(scores.post_shared[0] * 5000)) return false;
+    const supported = [
+        ["pre", "pre_shared"],
+        ["onset", "onset_shared"],
+        ["early", "early_shared"],
+        ["recovery", "recovery_shared"],
+        ["late", "late_shared"],
+        ["post", "post_shared"],
+        ["startup_mhz", "startup_shared"],
+        ["peak_mhz", "post_shared"],
+        ["bias_mhz", "post_shared"],
+        ["exposure_ms", "post_shared"],
+    ];
+    for (const [key, fraction] of supported) {
+        if (
+            scores[key].some((x) =>
+                scores[fraction][0] >= 0.95
+                    ? !(
+                          x !== null &&
+                          Number.isFinite(x) &&
+                          (key === "bias_mhz" || x >= 0)
+                      )
+                    : x !== null,
+            )
+        )
+            return false;
+    }
+    const onTenthMs = (x) => Math.abs(x * 10 - Math.round(x * 10)) <= 1e-8;
+    if (
+        scores.recovery_ms.some((x) =>
+            scores.post_shared[0] < 0.95
+                ? x !== null
+                : !(
+                      x === null ||
+                      (Number.isFinite(x) &&
+                          x >= 0.1 &&
+                          x <= 480.1 &&
+                          onTenthMs(x))
+                  ),
+        )
+    )
+        return false;
+    if (scores.exposure_ms.some((x) => x > 500 || !onTenthMs(x))) return false;
+    for (const [i, x] of scores.acquisition_ms.entries()) {
+        if (row.failures.includes(plan.methods[i])) {
+            if (x !== null) return false;
+            continue;
+        }
+        if (!Number.isFinite(x) || x < 0 || x > 800 || !onTenthMs(x)) return false;
+        // Acquisition belongs to this method, not to the shared mask.
+        // With no finite startup sample it can first acquire after 200 ms.
+        const samples = Math.round(scores.startup_coverage[i] * 2000);
+        const first = Math.round(x * 10);
+        if (samples === 0 ? first < 2000 : first > 2000 - samples) return false;
+    }
+    for (const id of row.failures) {
+        const i = plan.methods.indexOf(id);
+        if (
+            fractions.some((key) => scores[key][i] !== 0) ||
+            coverage.some((key) => scores[key][i] !== 0) ||
+            keys.some(
+                (key) =>
+                    !fractions.includes(key) &&
+                    !coverage.includes(key) &&
+                    scores[key][i] !== null,
+            )
+        )
+            return false;
+    }
+    return true;
 }
 function openDB() {
     return new Promise((resolve, reject) => {
@@ -266,7 +440,30 @@ async function configure() {
     }
     const panelMethods = candidate ? methods : controls;
     get("trace").replaceChildren(...panelMethods.map((id) => option(id, id)));
+    const assets = {};
+    for (const [key, active, max] of [
+        ["playback", external(), 45000000],
+        ["weights", methods.includes("PI_GRU"), 1000000],
+    ]) {
+        const selected = active && get(key).files[0];
+        if (!selected) continue;
+        get("start").disabled = get("download").disabled = true;
+        get("view").hidden = get("preview").hidden = true;
+        if (!selected.size || selected.size > max)
+            return announce("Invalid local file size");
+        try {
+            assets[key] = await digest(await selected.arrayBuffer());
+        } catch {
+            if (token === epoch) announce("Cannot read local file");
+            return;
+        }
+        if (token !== epoch) return;
+    }
     plan = {
+        ...(Object.keys(assets).length ? { assets } : {}),
+        ...(browserStudio
+            ? { worker: build.worker, simulator: build.studio.runtime }
+            : {}),
         ...(candidate ? { candidate } : {}),
         ...(draft ? { studio: draft.identity, worker: build.worker } : {}),
         ...(!registry && build.accelerator && get("accelerate").checked
@@ -307,7 +504,7 @@ async function configure() {
     get("cost").textContent =
         "Up to " +
         (build.bytes / 1048576).toFixed(1) +
-        " MiB on first use. Each worker needs a separate interpreter. " +
+        " MiB for the research engines, plus any selected language tools. Each worker needs a separate interpreter. " +
         (ids.length * blocks > 10
             ? "A full run can take many hours. Start with one block to estimate cost."
             : "Progress saves on this device when storage is available.");
@@ -429,11 +626,35 @@ function draw() {
     }
     get("trace-caption").textContent =
         get("shown").value + " · Block 1 · Hz · 1 in 20 samples";
+    get("trace-data-caption").textContent =
+        get("shown").value + " · Block 1 · " + get("trace").value + " estimate and reference";
+    if (get("trace-data").open) {
+        get("trace-data-rows").replaceChildren(
+            ...times.map((time, i) => {
+            const row = document.createElement("tr");
+            const timeCell = document.createElement("th");
+            timeCell.scope = "row";
+            timeCell.textContent = time.toFixed(1);
+            row.append(timeCell);
+            for (const value of [display(sample.ref[i]), display(prediction[i])]) {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                row.append(cell);
+            }
+            return row;
+            }),
+        );
+    }
 }
+get("trace-data").addEventListener("toggle", () => {
+    if (get("trace-data").open) draw();
+});
 function tableRow(data, head = false) {
     const row = document.createElement("tr");
-    for (const text of data) {
-        const cell = document.createElement(head ? "th" : "td");
+    for (const [index, text] of data.entries()) {
+        const cell = document.createElement(head || (!head && index === 0) ? "th" : "td");
+        if (cell instanceof HTMLTableCellElement && cell.tagName === "TH")
+            cell.scope = head ? "col" : "row";
         cell.textContent = text;
         row.append(cell);
     }
@@ -562,6 +783,7 @@ function render() {
             validBlocks &&
             !plan.kernel &&
             !plan.studio &&
+            !browserStudio &&
             !plan.methods.includes("PI_GRU") &&
             canReport
             ? {
@@ -596,9 +818,14 @@ function update(label) {
     if (missing && !n) announce("Choose the archived CSV");
     get("start").textContent =
         n === total() ? "Finished" : n ? "Resume" : "Run study";
+    const fromStart = document.activeElement === get("start");
+    const fromStop = document.activeElement === get("stop");
     get("start").hidden = running;
     get("stop").hidden = !running;
     get("download").disabled = !n || running;
+    if (running && fromStart) get("stop").focus();
+    if (!running && fromStop)
+        get(n === total() ? "download" : "start").focus();
     editor?.allowReview(!!plan.studio && !running && n === total());
     get("forget").hidden = !n || running;
     get("view").hidden = !n;
@@ -618,6 +845,7 @@ function update(label) {
     render();
 }
 function finish(label) {
+    editor?.queue?.queue_cancel();
     epoch++;
     running = false;
     for (const [w, t] of active) {
@@ -655,13 +883,25 @@ function run() {
     const token = ++epoch,
         start = performance.now(),
         previous = results.size;
-    const jobs = plan.conditions
-        .flatMap((id) =>
-            Array.from({ length: plan.blocks }, (_, block) => ({ id, block })),
-        )
-        .filter((job) => !results.has(job.id + "." + job.block));
-    // Only the legacy Python path reuses identical observation prefixes.
-    if (plan.kernel && !plan.subspace) jobs.sort((a, b) => a.block - b.block);
+    const queue = editor?.queue;
+    const jobs = [];
+    if (queue) {
+        if (queue.queue_reset(plan.conditions.length, plan.blocks) !== total())
+            return finish("Interrupted · Invalid schedule");
+        for (const row of results.values()) {
+            const index =
+                plan.conditions.indexOf(row.case) * plan.blocks + row.block;
+            if (queue.queue_complete(index) !== 1)
+                return finish("Interrupted · Invalid checkpoint");
+        }
+    } else {
+        for (const id of plan.conditions)
+            for (let block = 0; block < plan.blocks; block++)
+                if (!results.has(id + "." + block)) jobs.push({ id, block });
+        // Only the legacy Python path reuses identical observation prefixes.
+        if (plan.kernel && !plan.subspace)
+            jobs.sort((a, b) => a.block - b.block);
+    }
     running = true;
     editor?.lock(true);
     offer(null);
@@ -684,8 +924,20 @@ function run() {
         if (token === epoch) finish("Interrupted · " + why);
     };
     function next(w) {
-        const job = jobs.shift();
-        if (!job) return;
+        const index = queue ? queue.queue_next() : -1;
+        const job = queue
+            ? index < 0
+                ? null
+                : {
+                      id: plan.conditions[Math.floor(index / plan.blocks)],
+                      block: index % plan.blocks,
+                  }
+            : jobs.shift();
+        if (!job) {
+            w.terminate();
+            active.delete(w);
+            return;
+        }
         active.set(
             w,
             setTimeout(() => fail("Worker timed out"), 900000),
@@ -711,7 +963,6 @@ function run() {
             const row = data.result;
             if (!valid(row, job) || results.has(idOf(row)))
                 return fail("Invalid block");
-            results.set(idOf(row), row);
             if (db)
                 try {
                     const key = savedKey;
@@ -722,6 +973,14 @@ function run() {
                     inMemory();
                 }
             if (token !== epoch) return;
+            // Commit the checkpoint before reporting completion, even with four workers.
+            if (
+                queue &&
+                (queue.queue_complete(index) !== 1 ||
+                    queue.queue_done() !== results.size + 1)
+            )
+                return fail("Invalid completion");
+            results.set(idOf(row), row);
             if (results.size === total()) return finish("Finished");
             const remaining =
                 ((performance.now() - start) / (results.size - previous)) *
@@ -739,6 +998,7 @@ function run() {
                 ? (editor?.current?.file ?? get("custom").files[0])
                 : null,
             language: plan.studio?.language,
+            rust: browserStudio,
             playback: external() ? get("playback").files[0] : null,
             weights: plan.methods.includes("PI_GRU")
                 ? get("weights").files[0]
@@ -750,7 +1010,7 @@ function run() {
         });
     }
     try {
-        const count = Math.min(+get("slots").value, jobs.length, 4);
+        const count = Math.min(+get("slots").value, total() - previous, 4);
         for (let i = 0; i < count; i++) next(new Worker(build.worker));
     } catch (error) {
         fail(String(error));
@@ -771,7 +1031,10 @@ get("forget").onclick = async () => {
     } catch {
         inMemory();
     }
-    configure();
+    const restoreFocus = document.activeElement === get("forget");
+    await configure();
+    if (restoreFocus && document.activeElement === document.body)
+        get("start").focus();
 };
 get("download").onclick = () => {
     const data = {
@@ -813,7 +1076,10 @@ get("shown").onchange = render;
 addEventListener("resize", () => {
     if (results.size) draw();
 });
-addEventListener("hashchange", () => location.reload());
+addEventListener("hashchange", () => {
+    if (window.__ofbStudioHashChange?.()) return;
+    location.reload();
+});
 if ("serviceWorker" in navigator)
     navigator.serviceWorker.register("sw.js").catch(() => {});
 openDB()
@@ -824,7 +1090,11 @@ openDB()
     })
     .catch(inMemory)
     .finally(async () => {
-        if (build.studio && !registry) {
+        if (
+            build.studio &&
+            !registry &&
+            (browserStudio || !build.studio.browser)
+        ) {
             try {
                 editor = await openStudio();
             } catch (error) {

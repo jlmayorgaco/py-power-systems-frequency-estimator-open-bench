@@ -71,6 +71,10 @@
     height: 322px;
     background: transparent;
     color: #e0f2fc;
+    max-width: 100%;
+}
+.studio-buffer:focus-within {
+    outline-offset: 2px;
 }
 #studio .CodeMirror-gutters {
     background: #0a2035;
@@ -88,6 +92,11 @@
 }
 #studio .CodeMirror-selected {
     background: #25547d;
+}
+#studio .CodeMirror-line::selection,
+#studio .CodeMirror-line ::selection {
+    color: #06192b;
+    background: #b9dcff;
 }
 #studio .cm-keyword,
 #studio .cm-meta {
@@ -109,6 +118,48 @@
 #studio .cm-operator,
 #studio .cm-variable-2 {
     color: #cbb1ff;
+}
+.studio-leave {
+    width: min(560px, calc(100vw - 32px));
+    padding: 20px;
+    color: #e0f2fc;
+    background: #102b42;
+    border: 1px solid #66839b;
+    border-radius: 10px;
+    box-shadow: 0 18px 60px #000a;
+}
+.studio-leave::backdrop {
+    background: #061421bb;
+}
+.studio-leave h2 {
+    margin: 0;
+    font-size: 19px;
+}
+.studio-leave p {
+    color: #c0d7e9;
+    line-height: 1.5;
+}
+.studio-leave [data-save-drafts] {
+    margin-bottom: 10px;
+}
+.studio-leave button {
+    min-height: 44px;
+    padding: 8px 12px;
+    color: #e0f2fc;
+    background: #163651;
+    border: 1px solid #66839b;
+    border-radius: 5px;
+    cursor: pointer;
+}
+.studio-leave button:disabled {
+    color: #b8c6d1;
+    background: transparent;
+    border-color: #4e6476;
+    cursor: not-allowed;
+}
+.studio-leave button:focus-visible {
+    outline: 3px solid #8addf9;
+    outline-offset: 2px;
 }
 @media (max-width: 600px) {
     #studio .CodeMirror {

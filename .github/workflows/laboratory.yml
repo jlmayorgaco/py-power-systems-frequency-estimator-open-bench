@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - "web/**"
+      - "lab/studio/**"
+      - "scripts/*studio*"
       - "native/**"
       - "scripts/*lab*"
       - "scripts/*studies*"
@@ -30,13 +32,16 @@ jobs:
           python-version: "3.12"
       - name: Compile the pinned portable and SIMD kernels
         run: |
-          npm ci --prefix web/panel --ignore-scripts --no-audit --no-fund
-          export PATH="$PWD/web/panel/node_modules/.bin:$PATH"
-          python -m scripts.build_lab --docker -o build/site/laboratory --studies web/panel/node_modules/pyodide
+          python -m pip install numpy==2.2.5
+          python -m scripts.studio --browser --directory build/site/laboratory
+          python scripts/check_studio_scores.py --wasm build/site/laboratory/studio.*.wasm
+          python scripts/check_studio_signals.py build/site/laboratory/studio.*.wasm
+          python scripts/check_studio_zcd.py build/site/laboratory/studio.*.wasm
           python -m scripts.check_lab_site build/site/laboratory
+          node scripts/check_study_rows.cjs
       - name: Run local studies without publication credentials
         run: |
-          npm install --prefix build/test --ignore-scripts --no-audit --no-fund playwright@1.61.1
+          npm install --prefix build/test --ignore-scripts --no-audit --no-fund playwright@1.61.1 axe-core@4.10.3
           export NODE_PATH="$PWD/build/test/node_modules"
           build/test/node_modules/.bin/playwright install --with-deps chromium firefox
           python -m http.server 8913 --directory build/site --bind 127.0.0.1 &
@@ -52,6 +57,11 @@ jobs:
             -o build/qa/tutorial.wasm
           node scripts/check_studies.cjs http://127.0.0.1:8913/laboratory/ build/qa chromium
           SKIP_LONG_PANEL=1 node scripts/check_studies.cjs http://127.0.0.1:8913/laboratory/ build/qa firefox
+          node scripts/check_browser_studio.cjs http://127.0.0.1:8913/laboratory/ build/qa/studio
+          node scripts/check_lab_access.cjs http://127.0.0.1:8913/laboratory/
+          for receipt in build/qa/studio/*review.json; do
+            python -m scripts.review_studio "$receipt" --site build/site/laboratory
+          done
           for report in build/qa/*.md; do
             python -m scripts.validate_submission "$report" --site build/site/laboratory
           done

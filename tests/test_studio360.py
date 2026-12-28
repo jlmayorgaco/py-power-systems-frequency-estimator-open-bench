@@ -145,3 +145,75 @@ def test_reject_changed_receipts(change, example):
     change(obj)
     with pytest.raises(ValueError):
         review.inspect(obj, known)
+
+
+@pytest.mark.parametrize("lang", ["rust", "cpp", "python"])
+def test_static_review_uses_its_own_protocol(lang, example):
+    obj, known = example
+    plan = obj["plan"]
+    plan["studio"]["language"] = lang
+    if lang != "python":
+        plan["methods"][-1] = "Wasm-v1"
+        plan["candidate"] = "f" * 64
+    known["browser_runtime"] = {
+        "example": {"sha256": "f" * 64, "source_sha256": "d" * 64},
+    }
+    with pytest.raises(ValueError, match="simulator"):
+        review.inspect(obj, known)
+    plan["simulator"] = known["studio_runtime"]
+    with pytest.raises(ValueError, match="protocol"):
+        review.inspect(obj, known)
+    plan["protocol"] = "studio-web-v1"
+    assert review.inspect(obj, known)["status"] == "unverified"
+    if lang == "rust":
+        plan["candidate"] = "a" * 64
+        with pytest.raises(ValueError, match="Rust example"):
+            review.inspect(obj, known)
+    plan["simulator"] = "e" * 64
+    with pytest.raises(ValueError, match="simulator"):
+        review.inspect(obj, known)
+
+
+def test_browser_interpreter_rejects_unknown_build():
+    from scripts.browser_studio import interpreter
+
+    with pytest.raises(ValueError, match="Unexpected Python"):
+        interpreter(bytes(15_000))
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["pass", "def step(v,t): return 60", "step=1; reset=1"],
+)
+def test_python_preparation_rejects_missing_entry_points(source, monkeypatch):
+    import io
+    import sys
+
+    from scripts import studio_guest
+
+    code = source.encode()
+    monkeypatch.setattr(
+        sys,
+        "stdin",
+        SimpleNamespace(buffer=io.BytesIO(len(code).to_bytes(4, "little") + code)),
+    )
+    monkeypatch.setattr(sys, "argv", ["guest", "check"])
+    with pytest.raises(ValueError, match="Define reset"):
+        studio_guest.main()
+
+
+def test_python_guest_keeps_prints_out_of_binary_trace(monkeypatch):
+    import io
+    import struct
+    import sys
+
+    from scripts import studio_guest
+
+    code = b"def reset(): print('reset')\ndef step(v,t): print(t); return v + 50.0"
+    raw = len(code).to_bytes(4, "little") + code + struct.pack("<d", 1.0) * 8001
+    out = io.BytesIO()
+    monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(raw)))
+    monkeypatch.setattr(sys, "stdout", SimpleNamespace(buffer=out))
+    monkeypatch.setattr(sys, "argv", ["guest", "run"])
+    studio_guest.main()
+    assert out.getvalue() == struct.pack("<d", 51.0) * 8001

@@ -76,6 +76,7 @@ function results() {
     const kept = scores.filter((s) => s.shared >= 4750);
     const table = el("metrics");
     table.replaceChildren();
+    el("mask-impact").textContent = "";
     const publish =
         !active && !preview && config && list.length === config.total;
     window.dispatchEvent(
@@ -110,6 +111,34 @@ function results() {
     const means = config.methods.map(
         (_, i) => kept.reduce((a, s) => a + s.rmse[i]!, 0) / kept.length,
     );
+    // A candidate can exclude a transient for every method. Recompute the
+    // two-control comparison independently, including its own eligible blocks.
+    // Only the original all-method scores belong in 241-v1 exports and reports.
+    const withCandidate = config.methods.length > 2;
+    const controls = withCandidate
+        ? list.map((r) => score({ ...r, series: r.series.slice(0, 2) }))
+        : scores;
+    const fixed = withCandidate
+        ? controls.filter((s) => s.shared >= 4750)
+        : kept;
+    const controlScores = [0, 1].map((i) => {
+        if (!fixed.length) return "Withheld";
+        const sum = fixed.reduce((a, s) => a + s.rmse[i]!, 0);
+        return (sum / fixed.length).toFixed(6);
+    });
+    if (withCandidate) {
+        const lost = controls.reduce(
+            (n, s, i) => n + s.shared - scores[i].shared,
+            0,
+        );
+        el("mask-impact").textContent =
+            `Controls only · ${fixed.length} / ${list.length} eligible blocks. ` +
+            (lost
+                ? `The candidate excludes ${lost.toLocaleString("en-US")} additional ` +
+                  (lost === 1 ? "sample" : "samples") +
+                  " from the shared comparison. This can hide a transient."
+                : "The candidate excludes no additional samples.");
+    }
     config.methods.forEach((name, i) => {
         const row = document.createElement("tr");
         const valid = scores.reduce((a, s) => a + s.valid[i], 0);
@@ -119,8 +148,10 @@ function results() {
             i < 2 ? String(list.reduce((n, r) => n + r.updates[i], 0)) : "—",
             kept.length ? means[i].toFixed(6) : "Withheld",
             i && kept.length ? (means[i] - means[0]).toFixed(6) : "—",
+            controlScores[i] ?? "—",
         ]) {
-            const td = document.createElement("td");
+            const td = document.createElement(row.cells.length === 0 ? "th" : "td");
+            if (td.tagName === "TH") td.scope = "row";
             td.textContent = label;
             row.append(td);
         }
@@ -137,6 +168,63 @@ function results() {
         (config.total - list.length) +
         " missing";
 }
+function plotData(from: number, to: number) {
+    const r = records.get(0);
+    const details = el("plot-data") as HTMLDetailsElement;
+    if (!r || !config || !details.open) return;
+    const head = document.createElement("tr");
+    for (const title of [
+        "Time from event (ms)",
+        "Voltage (pu)",
+        "Reference (Hz)",
+        ...config.methods.flatMap((name) => [
+            name + " estimate (Hz)",
+            name + " error (Hz)",
+        ]),
+    ]) {
+        const cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = title;
+        head.append(cell);
+    }
+    el("plot-data-head").replaceChildren(head);
+    el("plot-data-caption").textContent =
+        "Block 1 · " +
+        (input("zoom").checked ? "zoomed onset" : "full event") +
+        " · values match the displayed trace";
+    const rows = document.createDocumentFragment();
+    const cellText = (value: number) =>
+        Number.isFinite(value) ? value.toFixed(4) : "—";
+    for (let i = from; i <= to; i++) {
+        const row = document.createElement("tr");
+        const time = document.createElement("th");
+        time.scope = "row";
+        time.textContent = ((i - 3000) / 10).toFixed(1);
+        row.append(time);
+        for (const value of [r.v[i], r.ref[i]]) {
+            const cell = document.createElement("td");
+            cell.textContent = cellText(value);
+            row.append(cell);
+        }
+        r.series.forEach((series) => {
+            const estimate = series[i];
+            const error =
+                Number.isFinite(estimate) && Number.isFinite(r.ref[i])
+                    ? estimate - r.ref[i]
+                    : NaN;
+            for (const value of [estimate, error]) {
+                const cell = document.createElement("td");
+                cell.textContent = cellText(value);
+                row.append(cell);
+            }
+        });
+        rows.append(row);
+    }
+    el("plot-data-rows").replaceChildren(rows);
+}
+el("plot-data").addEventListener("toggle", () => {
+    if ((el("plot-data") as HTMLDetailsElement).open) plot();
+});
 function plot() {
     const w = canvas.clientWidth,
         h = canvas.clientHeight,
@@ -146,10 +234,16 @@ function plot() {
     const ctx = canvas.getContext("2d")!;
     ctx.scale(d, d);
     const r = records.get(0);
-    if (!r) return;
+    if (!r) {
+        el("plot-data-head").replaceChildren();
+        el("plot-data-rows").replaceChildren();
+        el("plot-data-caption").textContent = "";
+        return;
+    }
     const zoom = input("zoom").checked,
         from = zoom ? 2800 : 2500,
         to = zoom ? 3600 : 5500;
+    plotData(from, to);
     const start = w < 560 ? 60 : 96,
         stop = w - 14,
         step = (stop - start) / (to - from);
@@ -254,8 +348,10 @@ function finishRun(message: string) {
     for (const id of ["scenario", "blocks", "workers", "kind", "spec", "file"])
         (el(id) as HTMLInputElement).disabled = false;
     const resume = config && !preview && records.size < config.total;
+    const wasCancelling = document.activeElement === button("cancel");
     button("cancel").hidden = true;
     button("run").hidden = false;
+    if (wasCancelling) button("run").focus();
     button("run").textContent = resume ? "▶  Resume" : "▶  Run benchmark";
     button("save").disabled = preview || !records.size;
     state(message);
@@ -275,8 +371,10 @@ async function launch(sample = false) {
     if (active || !loaded) return;
     const token = ++runId;
     active = true;
+    const fromRun = document.activeElement === button("run");
     button("run").hidden = true;
     button("cancel").hidden = false;
+    if (fromRun) button("cancel").focus();
     button("save").disabled = true;
     for (const id of ["scenario", "blocks", "workers", "kind", "spec", "file"])
         (el(id) as HTMLInputElement).disabled = true;

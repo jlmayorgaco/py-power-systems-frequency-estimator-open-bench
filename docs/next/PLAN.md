@@ -1,5 +1,7 @@
 # OpenFreqBench · Arquitectura y plan de ejecución
 
+**Laboratorio web.** El [plan de migración a Rust y WebAssembly](BROWSER362.md) separa la aplicación estática del compilador de escritorio y detalla cómo verificar cada cambio experimental.
+
 **Actualización del 17 de diciembre de 2026.** La [hoja de ruta 0.4–0.9](RUTA.md) organiza el trabajo de validación, simuladores y ejecución en navegador. El [#224](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/224) inicia la revisión del catálogo. Los inventarios históricos de este documento corresponden a las revisiones originales.
 
 Decisión de diseño del 15 de diciembre de 2026 para [py-power-systems-frequency-estimator-open-bench](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench). La integración parte de `q1-arch-final` en `03fd584` e incorpora los cambios locales de la revisión `b86c96f` relacionados con el motor y los experimentos. [Tablero](README.md) · [Seguimiento en GitHub](GITHUB.md) · [Cómo trabajar](../../CONTRIBUTING.md) · [Ejemplo ejecutable](../../examples/paired_ibr.py). El documento [anterior](../architecture.md) conserva contexto del diseño Q1. Este plan gobierna las piezas nuevas.
