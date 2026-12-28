@@ -45,3 +45,7 @@ Markos Asprou and Lenos Hadjidemetriou, [*Real data from PMUs*][source], Zenodo,
 [license]: https://creativecommons.org/licenses/by/4.0/
 [note]: https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/docs/next/validation/pmu-source.md
 [protocol]: https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/f85ca91/docs/next/V0.3.0.md
+
+## Planning a future independent campaign
+
+The [PMU campaign intake and independence protocol](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/blob/main/docs/next/PMU376.md) records what a future paired reference study would need before selecting records. Participation by candidate institutions remains unconfirmed.
