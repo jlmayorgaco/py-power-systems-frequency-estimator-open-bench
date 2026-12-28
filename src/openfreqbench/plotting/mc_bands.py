@@ -117,6 +117,20 @@ class MCPairedDifference:
         )
 
 
+def finite_percentiles(
+    matrix: NDArray[np.float64],
+    percentiles: tuple[int, ...],
+) -> NDArray[np.float64]:
+    """Summarize the available runs per sample, leaving unsupported columns blank."""
+    finite = np.isfinite(matrix)
+    supported = np.any(finite, axis=0)
+    result = np.full((len(percentiles), matrix.shape[1]), np.nan, dtype=np.float64)
+    if np.any(supported):
+        values = np.where(finite[:, supported], matrix[:, supported], np.nan)
+        result[:, supported] = np.nanpercentile(values, percentiles, axis=0)
+    return result
+
+
 def summarize_temporal_band(
     time_s: Sequence[float] | FloatVector,
     values_by_seed: Mapping[int, Sequence[float] | FloatVector],
@@ -151,11 +165,7 @@ def summarize_temporal_band(
         good = valid & np.isfinite(values)
         matrix[row, good] = values[good]
     counts = np.count_nonzero(np.isfinite(matrix), axis=0).astype(np.int64)
-    quantiles = np.full((3, time.size), np.nan, dtype=np.float64)
-    for index, column in enumerate(matrix.T):
-        available = column[np.isfinite(column)]
-        if available.size:
-            quantiles[:, index] = np.percentile(available, (10, 50, 90))
+    quantiles = finite_percentiles(matrix, (10, 50, 90))
     return MCTemporalBand(
         time,
         quantiles[0],

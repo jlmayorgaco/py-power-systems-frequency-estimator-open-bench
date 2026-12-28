@@ -139,7 +139,7 @@ The comparison reuses 2,400 stored waveforms. It recomputes all control scores o
 | --- | --- |
 | Change the fault, sample rate or seed | [Study configuration](docs/guide/getting-started.md) · [Scenario interface](docs/guide/dev/scenarios.md) |
 | Examine traces, coverage and paired errors | [How to read the report](docs/guide/reports.md) · [Output files](docs/cli-recipes.md#what-is-measured) |
-| Export figures, tables and reproducible results | [PDF and Excel example](examples/README.md) · [Review bundle](docs/cli-recipes.md#export-a-study-for-review) · [Analysis notebook](docs/notebooks/analysis.ipynb) |
+| Export figures, tables and reproducible results | [Event traces and source values](docs/next/EVENT-FIGURES.md) · [PDF and Excel example](examples/README.md) · [Review bundle](docs/cli-recipes.md#export-a-study-for-review) · [Analysis notebook](docs/notebooks/analysis.ipynb) |
 | Measure computational cost | [Profiling](docs/guide/dev/profiling.md) · [Resource budgets](docs/guide/dev/fairness.md) · [CPU and GPU measurements](docs/next/ACELERACION.md) |
 | Explore other methods and signals | [Six-method pilot](docs/next/pilot.md) · [OpenDSS 13-node case](docs/guide/dev/ieee13.md) · [P03 catalog](docs/next/P03-CATALOGO.md) |
 
