@@ -170,6 +170,26 @@ fs.mkdirSync(dir, { recursive: true });
                 contentType: "application/wasm",
             }),
         );
+        // The HTML shell must not promise readiness while the deferred study script loads.
+        let resume;
+        const gate = new Promise((resolve) => {
+            resume = resolve;
+        });
+        await other.route("**/studies.*.js", async (route) => {
+            await gate;
+            await route.continue();
+        });
+        await negative.goto(url + "studies.html#registry", {
+            waitUntil: "commit",
+        });
+        await negative
+            .locator("#state")
+            .filter({ hasText: "Loading" })
+            .waitFor();
+        assert(await negative.isDisabled("#start"));
+        resume();
+        await negative.locator("#state").filter({ hasText: "Ready" }).waitFor();
+        assert.equal(await negative.textContent("#title"), "Estimator catalog");
         await negative.goto(url + "studies.html#studio");
         await negative.locator("#language").selectOption("cpp");
         await negative.click("#prepare");

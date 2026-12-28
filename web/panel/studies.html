@@ -1,9 +1,7 @@
 <section class="heading">
     <div>
-        <h1 id="title">Paired study</h1>
-        <p id="intro">
-            Compare 16 fixed estimators on matching synthetic voltage records.
-        </p>
+        <h1 id="title">Browser laboratory</h1>
+        <p id="intro">Loading the selected experiment…</p>
     </div>
     <div class="mode">Local WebAssembly</div>
 </section>
@@ -24,7 +22,7 @@
                 <option>4</option>
             </select></label
         >
-        <button id="start">Run study</button
+        <button id="start" disabled>Run study</button
         ><button id="stop" hidden>Cancel</button>
     </div>
     <div id="acceleration" hidden>
@@ -88,7 +86,7 @@
         </div>
     </details>
     <div class="details">
-        <span id="plan"></span><span role="status" id="state">Ready</span>
+        <span id="plan"></span><span role="status" id="state">Loading…</span>
     </div>
     <progress id="done" max="1" value="0" hidden></progress>
     <p class="fine" id="cost"></p>
