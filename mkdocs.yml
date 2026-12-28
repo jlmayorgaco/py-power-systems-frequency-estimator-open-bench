@@ -50,6 +50,7 @@ nav:
   - Getting Started:
       - Local experiment: getting-started.md
       - Phase lab: lab.md
+      - First browser study: first-study.md
       - Methods and scenarios: catalog.md
       - Field PMU study: field-pmu.md
       - Independent reference: reference.md
