@@ -57,8 +57,15 @@ async function check(browser, url, folder) {
     const shown = {};
     for (const method of ["ekf", "zcd"]) {
         await p.selectOption("#trace",method);
-        const row = p.locator("#rows tr").filter({has:p.locator("td:first-child",{hasText:new RegExp("^"+method+"$")})});
-        shown[method] = Number(await row.locator("td").nth(post).innerText());
+        // Older panels used a data cell for the method. Newer tables expose
+        // a row header. Keep the score index relative to the full row.
+        const row = p.locator("#rows tr").filter({
+            has: p.locator(":is(th, td):first-child", {hasText: new RegExp("^"+method+"$")}),
+        });
+        assert.equal(await row.count(), 1);
+        const value = await row.locator(":scope > :is(th, td)").nth(post).innerText();
+        assert.ok(value.trim().length > 0);
+        shown[method] = Number(value);
         assert.ok(Number.isFinite(shown[method]));
     }
     const pending = p.waitForEvent("download");

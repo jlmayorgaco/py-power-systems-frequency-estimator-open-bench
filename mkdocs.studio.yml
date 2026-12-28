@@ -1,0 +1,4 @@
+# Pages with the self-contained browser editor.
+INHERIT: mkdocs.yml
+extra:
+  web_lab: studio
