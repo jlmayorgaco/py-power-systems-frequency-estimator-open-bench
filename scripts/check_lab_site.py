@@ -35,6 +35,10 @@ def verify(site: Path, url: str | None = None) -> None:
     ):
         raise ValueError("Missing research worker")
     hashes = {meta["file"]: meta["sha256"] for meta in manifest["modules"].values()}
+    if "lazy_sha256" in manifest:
+        if set(manifest["lazy_sha256"]) != set(manifest["on_demand"]):
+            raise ValueError("Unexpected lazy asset list")
+        hashes.update(manifest["lazy_sha256"])
     kernel = manifest.get("panel_kernel_sha256", "")
     if not re.fullmatch(r"[a-f0-9]{64}", kernel):
         raise ValueError("Missing panel accelerator")
@@ -46,6 +50,21 @@ def verify(site: Path, url: str | None = None) -> None:
     subspace = f"subspace338.{solver[:16]}.wasm"
     hashes[subspace] = solver
     hashes["studies.html"] = manifest["studies_page_sha256"]
+    browser_files = []
+    if "browser_runtime" in manifest:
+        runtime = manifest["browser_runtime"]
+        studio = manifest["studio_sha256"]
+        hashes[f"studio.{studio[:16]}.wasm"] = studio
+        browser_files = [
+            f"studio.{studio[:16]}.wasm",
+            runtime["job"],
+            runtime["compiler"],
+            runtime["example"]["file"],
+        ]
+        for key in ("python", "draws", "example"):
+            hashes[runtime[key]["file"]] = runtime[key]["sha256"]
+        if runtime["job"] not in files or runtime["compiler"] not in files:
+            raise ValueError("Missing interpreter or compiler worker")
     for name, value in manifest["studies"].items():
         hashes[f"{name.split('-')[0]}.{value[:16]}.zip"] = value
     if not set(hashes).issubset(files):
@@ -75,6 +94,7 @@ def verify(site: Path, url: str | None = None) -> None:
         manifest["modules"]["portable"]["file"],
         block,
         subspace,
+        *browser_files,
     ]:
         expected = (site / (name or "index.html")).read_bytes()
         for retry in range(6):

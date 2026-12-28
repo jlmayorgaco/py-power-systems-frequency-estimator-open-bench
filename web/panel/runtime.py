@@ -180,26 +180,41 @@ def run(
     candidate: Any = None,
     accelerated: Any = None,
     subspace: Any = None,
+    simulation: Any = None,
 ) -> str:
     """Run all 16 pinned methods for one F01-F40 case and zero-based block."""
     if case not in CONDITIONS or not case.startswith("F"):
         raise ValueError("case must be one of F01-F40")
     if type(block) is not int or not 0 <= block < BLOCKS:
         raise ValueError("block must be an integer from 0 through 59")
-    t, voltage, reference, _ = generate(case, block)
+    if simulation is None:
+        t, voltage, reference, _ = generate(case, block)
+    else:
+        t = np.arange(8001) / 10000.0
+        voltage = np.array(simulation.voltage.to_py(), dtype=np.float64)
+        reference = np.array(simulation.reference.to_py(), dtype=np.float64)
+        if (
+            voltage.shape != t.shape
+            or reference.shape != t.shape
+            or not np.isfinite([voltage, reference]).all()
+        ):
+            raise ValueError("Invalid Rust waveform")
     if len(t) != 8001:
         raise ValueError("Expected the full 8001-sample panel record")
     predictions = np.full((len(MODULES), len(t)), np.nan, dtype=float)
     failures: list[str] = []
     for i, (estimator, kwargs) in enumerate(_load()):
         name = MODULES[i]
+        use_zcd = simulation is not None and name == "zcd"
         use_filters = accelerated is not None and name in ("ipdft", "tft")
         decomposition = name in ("prony", "esprit", "koopman")
         use_subspace = subspace is not None and decomposition
         if progress is not None:
             progress(name)
         try:
-            if use_filters:
+            if use_zcd:
+                raw = simulation.zcd(kwargs["nominal_f"], float(t[1] - t[0])).to_py()
+            elif use_filters:
                 raw = accelerated(name, voltage)
             elif use_subspace:
                 raw = subspace(name, voltage)
@@ -221,25 +236,35 @@ def run(
                 raise ValueError("no finite estimate")
             predictions[i] = np.where(finite, raw, np.nan)
         except Exception:
-            if use_filters or use_subspace:
+            if use_zcd or use_filters or use_subspace:
                 raise
             # A method failure is represented by an all-missing row.
             predictions[i] = np.nan
             failures.append(MODULES[i])
     if candidate is None:
-        metrics = score(predictions, reference)
         output_predictions = predictions
         methods = list(MODULES)
     else:
         external = _validate_candidate(candidate, len(reference))
         if not np.isfinite(external).any():
             failures.append("Wasm-v1")
+        methods = [*MODULES, "Wasm-v1"]
+        output_predictions = np.vstack((predictions, external))
+    if simulation is not None:
+        metrics = {
+            key: np.asarray(row, dtype=float)
+            for key, row in json.loads(
+                simulation.score(output_predictions.ravel()),
+            ).items()
+        }
+    elif candidate is None:
+        metrics = score(predictions, reference)
+    else:
         metrics, output_predictions = _candidate_scores(
             predictions,
             reference,
             external,
         )
-        methods = [*MODULES, "Wasm-v1"]
     score_data = {
         key: [_json_number(item) for item in values] for key, values in metrics.items()
     }

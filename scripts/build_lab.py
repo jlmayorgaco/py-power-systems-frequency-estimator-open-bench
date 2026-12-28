@@ -130,7 +130,11 @@ def frontend(dest, manifest, dependencies=None, *, studio=None):
     )
     styles = source("style.css")
     if studio:
-        manifest["studio_runtime"] = studio
+        if isinstance(studio, dict):
+            manifest["browser_runtime"] = studio
+        manifest["studio_runtime"] = (
+            studio["runtime"] if isinstance(studio, dict) else studio
+        )
         manifest["studio_sha256"] = sha256(
             (dest / "studio.wasm").read_bytes(),
         ).hexdigest()
@@ -161,6 +165,11 @@ def frontend(dest, manifest, dependencies=None, *, studio=None):
         more, lazy, manifest["studies"] = package(dest, dependencies, studio=studio)
         files.extend(more)
         links = (PANEL / "navigation.html").read_text(encoding="utf8")
+        if isinstance(studio, dict):
+            links = links.replace(
+                "</div>",
+                '<a href="studies.html#studio">Method studio</a></div>',
+            )
         html = html.replace("<!-- RESEARCH_LINKS -->", links)
         page = html.split("<!-- QUICK_START -->")[0]
         page += (
@@ -180,6 +189,9 @@ def frontend(dest, manifest, dependencies=None, *, studio=None):
     (dest / "index.html").write_bytes(html.encode())
     manifest["assets"] = files[5:]
     manifest["on_demand"] = lazy
+    manifest["lazy_sha256"] = {
+        name: sha256((dest / name).read_bytes()).hexdigest() for name in lazy
+    }
     (dest / "manifest.json").write_bytes(
         (json.dumps(manifest, indent=2) + "\n").encode(),
     )
@@ -187,7 +199,7 @@ def frontend(dest, manifest, dependencies=None, *, studio=None):
     (dest / "sw.js").write_bytes(
         source("sw.js")
         .replace("LAB_FILES", json.dumps(files))
-        .replace("LAZY_FILES", json.dumps(lazy))
+        .replace("LAZY_FILES", json.dumps(manifest["lazy_sha256"]))
         .replace("BUILD_KEY", key)
         .encode(),
     )

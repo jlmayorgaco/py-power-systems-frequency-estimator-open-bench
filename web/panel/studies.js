@@ -6,7 +6,12 @@ let editor;
 const registry = location.hash === "#registry";
 const kind = registry ? "registry" : "panel";
 const engine = build.engines[kind].sha256;
-const protocol = registry ? "registry-web-v1" : "panel-web-v1";
+const browserStudio = !!build.studio?.browser && location.hash === "#studio";
+const protocol = registry
+    ? "registry-web-v1"
+    : browserStudio
+      ? "studio-web-v1"
+      : "panel-web-v1";
 document.querySelector("footer").textContent =
     "OpenFreqBench · " + protocol + " · Private until you share";
 const controls = [
@@ -51,7 +56,7 @@ const labels = [
 ];
 document
     .querySelectorAll(".protocols a")
-    [registry ? 2 : 1].setAttribute("aria-current", "page");
+    [registry ? 2 : browserStudio ? 3 : 1].setAttribute("aria-current", "page");
 const cases = registry
     ? build.catalog.scenarios.filter((id) => !(id in build.catalog.unsupported))
     : labels.map((_, i) => "F" + String(i + 1).padStart(2, "0"));
@@ -69,16 +74,29 @@ if (registry)
     );
 get("case").add(option("All " + cases.length + " conditions", "all"), 0);
 get("case").value = registry ? "G1_E1_1_Pure_60Hz" : "F34";
-get("title").textContent = registry ? "Estimator catalog" : "Paired study";
+get("title").textContent = registry
+    ? "Estimator catalog"
+    : browserStudio
+      ? "Method studio"
+      : "Paired study";
 get("intro").textContent = registry
     ? "Compare registry methods on a shared synthetic record."
-    : "Run the 16 P03 estimators on the same voltage samples.";
+    : browserStudio
+      ? "Write a Python or C++ estimator, or load Wasm. Compare it against 16 controls on your device."
+      : "Run the 16 P03 estimators on the same voltage samples.";
 get("notice").textContent = registry
     ? "Diagnostic windows only. PI_GRU needs locally converted weights. Case 7 uses a local CSV and has no reference. Learned-model results are diagnostic only."
     : "RMSE uses the common finite sample grid. Blocks below 95% shared support in a window are withheld.";
 get("protocol").textContent = registry
     ? "Registry diagnostic · Seed 40124 plus the block number. Up to 8,001 samples per window. Deterministic repeats add no independent observations. Sparse and dense methods can have very little common support. Use ofb matrix for full recordings."
     : "Panel diagnostic · Seed 2091217 and zero-based block number. 10 kHz, 60 Hz, 300 ms initialization. Onset covers (0, 20] ms and post covers (0, 500] ms. The analytical reference excludes the jump impulse. Each eligible block has equal weight. The pinned Python implementations run without JIT. Floating-point differences can change input hashes relative to desktop runs. This is an extension of the conference study.";
+if (browserStudio) {
+    get("notice").textContent =
+        "Experimental Rust generator and scoring. Compare within one study only. " +
+        get("notice").textContent;
+    get("protocol").textContent +=
+        " Studio uses fixed draws and Rust for simulation, ZCD and scoring. Roundoff can change sample hashes relative to panel-web-v1.";
+}
 get("pick").hidden = !registry;
 get("add-method").hidden = registry;
 get("acceleration").hidden = registry || !build.accelerator;
@@ -266,7 +284,30 @@ async function configure() {
     }
     const panelMethods = candidate ? methods : controls;
     get("trace").replaceChildren(...panelMethods.map((id) => option(id, id)));
+    const assets = {};
+    for (const [key, active, max] of [
+        ["playback", external(), 45000000],
+        ["weights", methods.includes("PI_GRU"), 1000000],
+    ]) {
+        const selected = active && get(key).files[0];
+        if (!selected) continue;
+        get("start").disabled = get("download").disabled = true;
+        get("view").hidden = get("preview").hidden = true;
+        if (!selected.size || selected.size > max)
+            return announce("Invalid local file size");
+        try {
+            assets[key] = await digest(await selected.arrayBuffer());
+        } catch {
+            if (token === epoch) announce("Cannot read local file");
+            return;
+        }
+        if (token !== epoch) return;
+    }
     plan = {
+        ...(Object.keys(assets).length ? { assets } : {}),
+        ...(browserStudio
+            ? { worker: build.worker, simulator: build.studio.runtime }
+            : {}),
         ...(candidate ? { candidate } : {}),
         ...(draft ? { studio: draft.identity, worker: build.worker } : {}),
         ...(!registry && build.accelerator && get("accelerate").checked
@@ -307,7 +348,7 @@ async function configure() {
     get("cost").textContent =
         "Up to " +
         (build.bytes / 1048576).toFixed(1) +
-        " MiB on first use. Each worker needs a separate interpreter. " +
+        " MiB for the research engines, plus any selected language tools. Each worker needs a separate interpreter. " +
         (ids.length * blocks > 10
             ? "A full run can take many hours. Start with one block to estimate cost."
             : "Progress saves on this device when storage is available.");
@@ -562,6 +603,7 @@ function render() {
             validBlocks &&
             !plan.kernel &&
             !plan.studio &&
+            !browserStudio &&
             !plan.methods.includes("PI_GRU") &&
             canReport
             ? {
@@ -618,6 +660,7 @@ function update(label) {
     render();
 }
 function finish(label) {
+    editor?.queue?.queue_cancel();
     epoch++;
     running = false;
     for (const [w, t] of active) {
@@ -655,13 +698,25 @@ function run() {
     const token = ++epoch,
         start = performance.now(),
         previous = results.size;
-    const jobs = plan.conditions
-        .flatMap((id) =>
-            Array.from({ length: plan.blocks }, (_, block) => ({ id, block })),
-        )
-        .filter((job) => !results.has(job.id + "." + job.block));
-    // Only the legacy Python path reuses identical observation prefixes.
-    if (plan.kernel && !plan.subspace) jobs.sort((a, b) => a.block - b.block);
+    const queue = editor?.queue;
+    const jobs = [];
+    if (queue) {
+        if (queue.queue_reset(plan.conditions.length, plan.blocks) !== total())
+            return finish("Interrupted · Invalid schedule");
+        for (const row of results.values()) {
+            const index =
+                plan.conditions.indexOf(row.case) * plan.blocks + row.block;
+            if (queue.queue_complete(index) !== 1)
+                return finish("Interrupted · Invalid checkpoint");
+        }
+    } else {
+        for (const id of plan.conditions)
+            for (let block = 0; block < plan.blocks; block++)
+                if (!results.has(id + "." + block)) jobs.push({ id, block });
+        // Only the legacy Python path reuses identical observation prefixes.
+        if (plan.kernel && !plan.subspace)
+            jobs.sort((a, b) => a.block - b.block);
+    }
     running = true;
     editor?.lock(true);
     offer(null);
@@ -684,8 +739,20 @@ function run() {
         if (token === epoch) finish("Interrupted · " + why);
     };
     function next(w) {
-        const job = jobs.shift();
-        if (!job) return;
+        const index = queue ? queue.queue_next() : -1;
+        const job = queue
+            ? index < 0
+                ? null
+                : {
+                      id: plan.conditions[Math.floor(index / plan.blocks)],
+                      block: index % plan.blocks,
+                  }
+            : jobs.shift();
+        if (!job) {
+            w.terminate();
+            active.delete(w);
+            return;
+        }
         active.set(
             w,
             setTimeout(() => fail("Worker timed out"), 900000),
@@ -711,7 +778,6 @@ function run() {
             const row = data.result;
             if (!valid(row, job) || results.has(idOf(row)))
                 return fail("Invalid block");
-            results.set(idOf(row), row);
             if (db)
                 try {
                     const key = savedKey;
@@ -722,6 +788,14 @@ function run() {
                     inMemory();
                 }
             if (token !== epoch) return;
+            // Commit the checkpoint before reporting completion, even with four workers.
+            if (
+                queue &&
+                (queue.queue_complete(index) !== 1 ||
+                    queue.queue_done() !== results.size + 1)
+            )
+                return fail("Invalid completion");
+            results.set(idOf(row), row);
             if (results.size === total()) return finish("Finished");
             const remaining =
                 ((performance.now() - start) / (results.size - previous)) *
@@ -739,6 +813,7 @@ function run() {
                 ? (editor?.current?.file ?? get("custom").files[0])
                 : null,
             language: plan.studio?.language,
+            rust: browserStudio,
             playback: external() ? get("playback").files[0] : null,
             weights: plan.methods.includes("PI_GRU")
                 ? get("weights").files[0]
@@ -750,7 +825,7 @@ function run() {
         });
     }
     try {
-        const count = Math.min(+get("slots").value, jobs.length, 4);
+        const count = Math.min(+get("slots").value, total() - previous, 4);
         for (let i = 0; i < count; i++) next(new Worker(build.worker));
     } catch (error) {
         fail(String(error));
@@ -824,7 +899,11 @@ openDB()
     })
     .catch(inMemory)
     .finally(async () => {
-        if (build.studio && !registry) {
+        if (
+            build.studio &&
+            !registry &&
+            (browserStudio || !build.studio.browser)
+        ) {
             try {
                 editor = await openStudio();
             } catch (error) {

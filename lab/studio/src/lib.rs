@@ -1,6 +1,11 @@
 //! Local study controls and the sample clock. No filesystem or network imports.
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
+mod queue;
+mod scores;
+mod signals;
+mod zcd;
+
 #[cfg(target_arch = "wasm32")]
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {

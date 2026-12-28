@@ -124,19 +124,28 @@
                                 <th>Estimator</th>
                                 <th>Valid samples</th>
                                 <th>New updates</th>
-                                <th>RMSE (Hz)</th>
-                                <th>Δ vs ZeroCrossing (Hz)</th>
+                                <th>Shared RMSE (Hz)</th>
+                                <th>Shared Δ vs ZeroCrossing (Hz)</th>
+                                <th>Control pair RMSE (Hz)</th>
                             </tr>
                         </thead>
                         <tbody id="metrics"></tbody>
                     </table>
                 </div>
                 <p id="support"></p>
+                <p id="mask-impact"></p>
                 <p>
-                    Valid samples include held values. New updates count accepted measurements in the two controls.
-                    Two built-in controls and one optional local candidate. For
-                    Prony, arbitrary Python or field recordings, use the
-                    <code>ofb</code> CLI and Python adapters.
+                    Shared RMSE uses samples valid for every selected method.
+                    This is the score saved in the JSON export. The last column
+                    compares just the two controls on their common samples.
+                    Each comparison needs
+                    4,750 of 5,000 samples per block. Valid samples include
+                    held values. Updates count new measurements.
+                </p>
+                <p class="quick-limits">
+                    <strong>Limited phase coverage.</strong> Even with 120 blocks,
+                    the starting phases span only 229.0° to 245.6°. Results
+                    may change at other phases, especially for a phase jump.
                 </p>
             </section>
             <details>
@@ -144,8 +153,9 @@
                 <p>
                     Run one optional candidate alongside both controls. The JSON
                     editor accepts a constant frequency from 40 to 80 Hz and a
-                    delay of 0–800 samples. This negative control only checks
-                    timing and masking.
+                    delay of 0–800 samples. The delay masks the first 0–80 ms
+                    of the 300 ms warm-up, before the displayed and scored
+                    intervals. It leaves the post-event score unchanged.
                 </p>
                 <div class="edit">
                     <label
@@ -167,6 +177,12 @@
                             id="file"
                     /></label>
                 </div>
+                <p>
+                    Quick calls <code>step(voltage, seconds)</code> at 10 kHz
+                    from −0.3 s to +0.5 s, with zero at the event. Return
+                    NaN for a missing estimate. The paired study starts its
+                    clock at the first sample instead.
+                </p>
                 <p>
                     Use trusted modules only. The worker allows no host imports,
                     up to 16 MiB and 5 seconds per block. No code is exported.

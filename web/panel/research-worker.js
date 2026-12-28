@@ -54,7 +54,7 @@ async function setup(kind, requested) {
     kernelId = requested;
     mode = kind;
 }
-async function custom(file, expected, language) {
+async function custom(file, expected, language, record) {
     if (!file || file.size < 8 || file.size > 65536)
         throw Error("Choose a Wasm v1 module up to 64 KiB");
     const code = await file.arrayBuffer();
@@ -63,17 +63,33 @@ async function custom(file, expected, language) {
         (b) => b.toString(16).padStart(2, "0"),
     ).join("");
     if (sha !== expected) throw Error("Candidate changed");
-    const inputs = python.runPython("runtime.observations(case_id,block_id)");
     let voltage;
-    try {
-        voltage = Float64Array.from(inputs.toJs());
-    } finally {
-        inputs.destroy();
+    if (record) {
+        voltage = record.voltage.slice();
+    } else {
+        const inputs = python.runPython(
+            "runtime.observations(case_id,block_id)",
+        );
+        try {
+            voltage = Float64Array.from(inputs.toJs());
+        } finally {
+            inputs.destroy();
+        }
     }
     const localJob = LOCAL_JOB;
-    if (language && !localJob) throw Error("Local studio unavailable");
     const isPython = language === "python";
-    const w = new Worker(language ? localJob : "CANDIDATE_JOB");
+    const wasmPython = record && isPython;
+    if (
+        language &&
+        !localJob &&
+        !wasmPython &&
+        !(record && ["cpp", "rust"].includes(language))
+    )
+        throw Error("Local studio unavailable");
+    const module = wasmPython ? await pythonModule() : null;
+    const w = wasmPython
+        ? new Worker(simulator.browser.job, { type: "module" })
+        : new Worker(language && localJob ? localJob : "CANDIDATE_JOB");
     let timer;
     try {
         return await new Promise((resolve, reject) => {
@@ -82,7 +98,7 @@ async function custom(file, expected, language) {
                     reject(
                         Error(
                             isPython
-                                ? "Local Python timed out"
+                                ? "Python timed out"
                                 : "Candidate timed out after five seconds",
                         ),
                     ),
@@ -98,7 +114,7 @@ async function custom(file, expected, language) {
                     return reject(Error("Invalid candidate result"));
                 resolve(JSON.stringify(Array.from(data.hz)));
             };
-            w.postMessage({ voltage, code, python: isPython }, [
+            w.postMessage({ voltage, code, python: isPython, module }, [
                 voltage.buffer,
                 code,
             ]);
@@ -141,14 +157,21 @@ self.onmessage = async ({ data }) => {
             self.postMessage({ progress: method }),
         );
         if (kind === "panel") {
+            const record = data.rust ? await generateRecord(id, block) : null;
+            python.globals.set("simulation", record ?? undefined);
             const values = data.candidate
-                ? await custom(data.source, data.candidate, data.language)
+                ? await custom(
+                      data.source,
+                      data.candidate,
+                      data.language,
+                      record,
+                  )
                 : "null";
             python.globals.set("custom_json", values);
         }
         const raw = python.runPython(
             kind === "panel"
-                ? "runtime.run(case_id, block_id, progress, show_plot, json.loads(custom_json), filters, subspace_kernel)"
+                ? "runtime.run(case_id, block_id, progress, show_plot, json.loads(custom_json), filters, subspace_kernel, simulation)"
                 : "registry_runtime.run(case_id, block_id, json.loads(selected_json), playback_path)",
         );
         const result = JSON.parse(raw);

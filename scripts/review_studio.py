@@ -76,15 +76,19 @@ def inspect(receipt, manifest):
     plan, rows = receipt["plan"], receipt["records"]
     require(type(plan) is dict, "Expected plan")
     accelerated = "kernel" in plan
+    browser = "browser_runtime" in manifest
+    if browser:
+        require(plan.get("simulator") == manifest["studio_runtime"], "Wrong simulator")
     fields(
         plan,
         "protocol engine worker candidate pyodide blocks methods conditions studio"
-        + (" kernel subspace" if accelerated else ""),
+        + (" kernel subspace" if accelerated else "")
+        + (" simulator" if browser else ""),
     )
-    protocol = "panel-web-v1"
+    protocol = "studio-web-v1" if "browser_runtime" in manifest else "panel-web-v1"
     require(
         plan["protocol"] == protocol
-        and plan["engine"] == manifest["studies"][protocol],
+        and plan["engine"] == manifest["studies"]["panel-web-v1"],
         "Wrong engine or protocol",
     )
     require(
@@ -102,6 +106,13 @@ def inspect(receipt, manifest):
     studio = plan["studio"]
     fields(studio, "language source_sha256 runtime_sha256 studio_sha256 review")
     lang = studio["language"]
+    if browser and lang == "rust":
+        example = manifest["browser_runtime"]["example"]
+        require(
+            plan["candidate"] == example["sha256"]
+            and studio["source_sha256"] == example["source_sha256"],
+            "Unrecognized Rust example",
+        )
     require(
         lang in ("rust", "cpp", "python") and studio["review"] == "unverified",
         "Invalid method identity",

@@ -76,6 +76,7 @@ function results() {
     const kept = scores.filter((s) => s.shared >= 4750);
     const table = el("metrics");
     table.replaceChildren();
+    el("mask-impact").textContent = "";
     const publish =
         !active && !preview && config && list.length === config.total;
     window.dispatchEvent(
@@ -110,6 +111,34 @@ function results() {
     const means = config.methods.map(
         (_, i) => kept.reduce((a, s) => a + s.rmse[i]!, 0) / kept.length,
     );
+    // A candidate can exclude a transient for every method. Recompute the
+    // two-control comparison independently, including its own eligible blocks.
+    // Only the original all-method scores belong in 241-v1 exports and reports.
+    const withCandidate = config.methods.length > 2;
+    const controls = withCandidate
+        ? list.map((r) => score({ ...r, series: r.series.slice(0, 2) }))
+        : scores;
+    const fixed = withCandidate
+        ? controls.filter((s) => s.shared >= 4750)
+        : kept;
+    const controlScores = [0, 1].map((i) => {
+        if (!fixed.length) return "Withheld";
+        const sum = fixed.reduce((a, s) => a + s.rmse[i]!, 0);
+        return (sum / fixed.length).toFixed(6);
+    });
+    if (withCandidate) {
+        const lost = controls.reduce(
+            (n, s, i) => n + s.shared - scores[i].shared,
+            0,
+        );
+        el("mask-impact").textContent =
+            `Controls only · ${fixed.length} / ${list.length} eligible blocks. ` +
+            (lost
+                ? `The candidate excludes ${lost.toLocaleString("en-US")} additional ` +
+                  (lost === 1 ? "sample" : "samples") +
+                  " from the shared comparison. This can hide a transient."
+                : "The candidate excludes no additional samples.");
+    }
     config.methods.forEach((name, i) => {
         const row = document.createElement("tr");
         const valid = scores.reduce((a, s) => a + s.valid[i], 0);
@@ -119,6 +148,7 @@ function results() {
             i < 2 ? String(list.reduce((n, r) => n + r.updates[i], 0)) : "—",
             kept.length ? means[i].toFixed(6) : "Withheld",
             i && kept.length ? (means[i] - means[0]).toFixed(6) : "—",
+            controlScores[i] ?? "—",
         ]) {
             const td = document.createElement("td");
             td.textContent = label;

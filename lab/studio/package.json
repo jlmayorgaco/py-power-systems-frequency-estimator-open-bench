@@ -1,5 +1,8 @@
 {
   "dependencies": {
+    "@antonz/python-wasi": "3.12.0",
+    "@bjorn3/browser_wasi_shim": "0.4.2",
+    "@yowasp/clang": "22.0.0-git20695-13",
     "codemirror": "5.65.21"
   }
 }
