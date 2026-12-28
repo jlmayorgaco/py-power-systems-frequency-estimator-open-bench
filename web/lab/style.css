@@ -155,7 +155,7 @@ button:disabled {
     cursor: default;
 }
 :focus-visible {
-    outline: 3px solid #ffb443;
+    outline: 3px solid #075d76;
     outline-offset: 3px;
 }
 .details,
@@ -204,6 +204,9 @@ span.local:before {
 .legend input {
     accent-color: var(--lime);
 }
+#zoom { width: 24px; height: 24px; flex: none; }
+.legend { flex-wrap: wrap; }
+.legend label { min-height: 36px; display: inline-flex; align-items: center; gap: 8px; }
 canvas {
     width: 100%;
     height: 382px;
@@ -238,7 +241,25 @@ h2 {
 }
 .scroll {
     overflow: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
 }
+.scroll:focus-visible {
+    outline: 3px solid #075d76;
+    outline-offset: 2px;
+}
+.scope :focus-visible,
+.scope .scroll:focus-visible { outline-color: #8addf9; }
+.scroll table { min-width: max-content; }
+.trace-data-scroll table { margin-top: 0; }
+#trace-data caption { text-align: left; padding: 8px 12px; font-weight: 600; }
+#accelerate { width: 24px; height: 24px; flex: none; vertical-align: middle; }
+#acceleration label { min-height: 36px; display: inline-flex; align-items: center; gap: 8px; }
+.scope #acceleration p { color: #c3d5e3; }
+.trace-data-scroll { max-height: 320px; }
+#plot-data .scroll { max-height: 320px; }
+#trace-data p,
+#plot-data p { color: #c3d5e3; }
 table {
     width: 100%;
     font-size: 15px;
@@ -439,7 +460,7 @@ progress {
 #trace {
     background: #163651;
     color: white;
-    min-height: 32px;
+    min-height: 36px;
 }
 #case,
 #shown {
@@ -504,10 +525,7 @@ progress {
     .bar {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .legend #trace {
-        width: auto;
-        max-width: 145px;
-    }
+    .legend #trace { width: auto; max-width: none; }
     .title {
         flex-wrap: wrap;
     }

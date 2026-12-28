@@ -626,11 +626,35 @@ function draw() {
     }
     get("trace-caption").textContent =
         get("shown").value + " · Block 1 · Hz · 1 in 20 samples";
+    get("trace-data-caption").textContent =
+        get("shown").value + " · Block 1 · " + get("trace").value + " estimate and reference";
+    if (get("trace-data").open) {
+        get("trace-data-rows").replaceChildren(
+            ...times.map((time, i) => {
+            const row = document.createElement("tr");
+            const timeCell = document.createElement("th");
+            timeCell.scope = "row";
+            timeCell.textContent = time.toFixed(1);
+            row.append(timeCell);
+            for (const value of [display(sample.ref[i]), display(prediction[i])]) {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                row.append(cell);
+            }
+            return row;
+            }),
+        );
+    }
 }
+get("trace-data").addEventListener("toggle", () => {
+    if (get("trace-data").open) draw();
+});
 function tableRow(data, head = false) {
     const row = document.createElement("tr");
-    for (const text of data) {
-        const cell = document.createElement(head ? "th" : "td");
+    for (const [index, text] of data.entries()) {
+        const cell = document.createElement(head || (!head && index === 0) ? "th" : "td");
+        if (cell instanceof HTMLTableCellElement && cell.tagName === "TH")
+            cell.scope = head ? "col" : "row";
         cell.textContent = text;
         row.append(cell);
     }
@@ -794,9 +818,14 @@ function update(label) {
     if (missing && !n) announce("Choose the archived CSV");
     get("start").textContent =
         n === total() ? "Finished" : n ? "Resume" : "Run study";
+    const fromStart = document.activeElement === get("start");
+    const fromStop = document.activeElement === get("stop");
     get("start").hidden = running;
     get("stop").hidden = !running;
     get("download").disabled = !n || running;
+    if (running && fromStart) get("stop").focus();
+    if (!running && fromStop)
+        get(n === total() ? "download" : "start").focus();
     editor?.allowReview(!!plan.studio && !running && n === total());
     get("forget").hidden = !n || running;
     get("view").hidden = !n;
@@ -1002,7 +1031,10 @@ get("forget").onclick = async () => {
     } catch {
         inMemory();
     }
-    configure();
+    const restoreFocus = document.activeElement === get("forget");
+    await configure();
+    if (restoreFocus && document.activeElement === document.body)
+        get("start").focus();
 };
 get("download").onclick = () => {
     const data = {

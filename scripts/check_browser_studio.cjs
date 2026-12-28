@@ -80,7 +80,10 @@ fs.mkdirSync(dir, { recursive: true });
         await p.keyboard.type("\n# ticket373 python draft");
         assert.match(await p.locator(".CodeMirror").innerText(), /ticket373 python draft/);
         await p.keyboard.press("Shift+Home");
-        assert((await p.locator(".CodeMirror-selected").count()) > 0);
+        assert.match(
+            await p.locator(".CodeMirror").evaluate((el) => el.CodeMirror.getSelection()),
+            /ticket373 python draft/,
+        );
         await p.evaluate(() => history.back());
         await p.locator(".studio-leave").waitFor();
         await p.locator('[data-leave="cancel"]').click();
@@ -95,7 +98,10 @@ fs.mkdirSync(dir, { recursive: true });
         await p.locator('[data-leave="cancel"]').click();
         assert.match(await p.locator(".CodeMirror").innerText(), /ticket373 python draft/);
         assert.match(await p.textContent("#diagnostic"), /Draft changed/);
-        assert((await p.locator(".CodeMirror-selected").count()) > 0);
+        assert.match(
+            await p.locator(".CodeMirror").evaluate((el) => el.CodeMirror.getSelection()),
+            /ticket373 python draft/,
+        );
         const sourceDownload = p.waitForEvent("download");
         await catalogLink.click();
         await p.locator('[data-leave="save:python"]').click();

@@ -85,7 +85,7 @@
                         >Loading controls…</span
                     >
                 </div>
-                <progress id="progress" max="60" value="0" hidden></progress>
+                <progress aria-label="Completed comparison blocks" id="progress" max="60" value="0" hidden></progress>
                 <div class="legend">
                     <span class="ref">Reference</span
                     ><span class="zc">ZeroCrossing</span
@@ -99,8 +99,20 @@
                 <canvas
                     id="plot"
                     role="img"
+                    aria-describedby="plot-data-summary"
                     aria-label="Block 1. Voltage in pu, frequency estimates and errors in Hz on the same timeline. Event at zero milliseconds."
                 ></canvas>
+                <details id="plot-data">
+                    <summary id="plot-data-summary">Chart data table</summary>
+                    <p>Values at each displayed sample, including voltage, frequency estimates, reference, and signed errors. A dash marks a gap.</p>
+                    <div class="scroll" role="region" aria-label="Chart data table; scroll horizontally to see all columns" tabindex="0">
+                        <table>
+                            <caption id="plot-data-caption"></caption>
+                            <thead id="plot-data-head"></thead>
+                            <tbody id="plot-data-rows"></tbody>
+                        </table>
+                    </div>
+                </details>
                 <div class="foot">
                     <span
                         >Block 01 &nbsp; / &nbsp; 10 kHz &nbsp; / &nbsp; 60 Hz
@@ -117,16 +129,16 @@
                     Exploratory · 0.1 to 500 ms after the event · equal block
                     weights
                 </p>
-                <div class="scroll">
+                <div class="scroll" role="region" aria-label="Paired results table; scroll horizontally to see all columns" tabindex="0">
                     <table>
                         <thead>
                             <tr>
-                                <th>Estimator</th>
-                                <th>Valid samples</th>
-                                <th>New updates</th>
-                                <th>Shared RMSE (Hz)</th>
-                                <th>Shared Δ vs ZeroCrossing (Hz)</th>
-                                <th>Control pair RMSE (Hz)</th>
+                                <th scope="col">Estimator</th>
+                                <th scope="col">Valid samples</th>
+                                <th scope="col">New updates</th>
+                                <th scope="col">Shared RMSE (Hz)</th>
+                                <th scope="col">Shared Δ vs ZeroCrossing (Hz)</th>
+                                <th scope="col">Control pair RMSE (Hz)</th>
                             </tr>
                         </thead>
                         <tbody id="metrics"></tbody>

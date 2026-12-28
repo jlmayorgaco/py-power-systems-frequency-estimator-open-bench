@@ -41,7 +41,7 @@ jobs:
           node scripts/check_study_rows.cjs
       - name: Run local studies without publication credentials
         run: |
-          npm install --prefix build/test --ignore-scripts --no-audit --no-fund playwright@1.61.1
+          npm install --prefix build/test --ignore-scripts --no-audit --no-fund playwright@1.61.1 axe-core@4.10.3
           export NODE_PATH="$PWD/build/test/node_modules"
           build/test/node_modules/.bin/playwright install --with-deps chromium firefox
           python -m http.server 8913 --directory build/site --bind 127.0.0.1 &
@@ -58,6 +58,7 @@ jobs:
           node scripts/check_studies.cjs http://127.0.0.1:8913/laboratory/ build/qa chromium
           SKIP_LONG_PANEL=1 node scripts/check_studies.cjs http://127.0.0.1:8913/laboratory/ build/qa firefox
           node scripts/check_browser_studio.cjs http://127.0.0.1:8913/laboratory/ build/qa/studio
+          node scripts/check_lab_access.cjs http://127.0.0.1:8913/laboratory/
           for receipt in build/qa/studio/*review.json; do
             python -m scripts.review_studio "$receipt" --site build/site/laboratory
           done
