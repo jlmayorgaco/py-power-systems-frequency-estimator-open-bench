@@ -1,5 +1,15 @@
 # OpenFreqBench roadmap
 
+## 2027 planning review
+
+[Audit, proposed dates and acceptance decisions (Spanish)](docs/next/ROADMAP-2027.md) · [Filterable work inventory](docs/next/roadmap-2027.csv) · [Browser migration](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/362)
+
+The 28 December 2026 review covers 33 open issues and 36 proposals. It separates the signed 0.4.0 release, current development and the experimental browser migration. Dates are review targets. Release checks and independent validation still determine what can ship and which claims the evidence supports.
+
+## Earlier version plan
+
+The sections below preserve the earlier ordering by version. Use the dated review for current priorities and the linked issues for live acceptance status.
+
 The 0.6.0 milestone brings paired frequency experiments to the researcher's own browser. The server distributes versioned files. A researcher can run without an account, retain local results and choose what to share for review.
 
 [Signed releases](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/releases) · [0.6.0 issues](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/milestone/16) · [Roadmap discussion](https://github.com/jlmayorgaco/py-power-systems-frequency-estimator-open-bench/issues/227) · [Protocol evidence](docs/next/PROTOCOL-EVIDENCE.md)
