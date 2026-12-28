@@ -92,23 +92,23 @@ def reference(rows: np.ndarray) -> np.ndarray:
                 == 200,
             )
             if hits.size:
-                out[21, method] = (start + hits[0] - 3000) * 0.1
+                out[21, method] = (start + hits[0] - 3000) * 1000.0 / 10000.0
     for method in range(methods):
         finite = np.flatnonzero(np.isfinite(rows[method + 1]))
         if finite.size:
-            out[22, method] = finite[0] * 0.1
+            out[22, method] = finite[0] * 1000.0 / 10000.0
     return out
 
 
-def cases() -> list[np.ndarray]:
+def cases() -> dict[str, np.ndarray]:
     t = np.arange(N, dtype=float) / 10000
     ref = 60 + 0.2 * np.sin(t * 7)
-    result = []
+    result = {}
     # Exercise all advertised counts and normal metrics.
     for count in (1, 2, 16, 17):
         rows = np.tile(ref, (count + 1, 1))
         rows[1:] += np.arange(1, count + 1)[:, None] * 0.0002
-        result.append(rows)
+        result[f"dense-{count}"] = rows
     # Shared-support threshold, marginal coverage, leading NaNs, and gaps that
     # break the 200 consecutive sample recovery dwell.
     rows = np.tile(ref, (4, 1))
@@ -119,15 +119,29 @@ def cases() -> list[np.ndarray]:
     rows[2, 4000:4250] = np.nan
     rows[3, 5000:5001] = np.nan
     rows[3, 3200:3600] += 0.0002
-    result.append(rows)
-    # Exactly below 95% shared support: scored values must be withheld.
-    rows = np.tile(ref, (3, 1))
-    rows[1, 3001:3252] = np.nan
-    result.append(rows)
-    # Exactly 95% shared post support is still scored (250 missing samples).
-    rows = np.tile(ref, (3, 1))
-    rows[1, 3001:3251] = np.nan
-    result.append(rows)
+    result["mixed-support"] = rows
+    # The omitted interval is inside the recovery window, outside onset/late.
+    # Losing one more sample there must withhold post scores for every method.
+    for count in (2, 16, 17):
+        for gap in (250, 251):
+            rows = np.tile(ref, (count + 1, 1))
+            rows[1, 4001:4251] += 1.0
+            rows[-1, 4001 : 4001 + gap] = np.nan
+            result[f"support-{count}-{gap}"] = rows
+
+    for count in (16, 17):
+        rows = np.tile(ref, (count + 1, 1))
+        rows[-1] = np.nan
+        result[f"failed-{count}"] = rows
+        rows = np.tile(ref, (count + 1, 1))
+        rows[1:] = np.nan
+        result[f"empty-{count}"] = rows
+
+        # 199 good samples, then one missing at the end of onset and one
+        # at the start of early. Recovery needs 200 new consecutive samples.
+        rows = np.tile(ref, (count + 1, 1))
+        rows[-1, 3200:3202] = np.nan
+        result[f"boundary-{count}"] = rows
     # Inclusive recovery threshold and strict exposure threshold, including
     # a missing sample that interrupts a later otherwise in-band run.
     rows = np.tile(60.0, (3, N))
@@ -137,11 +151,46 @@ def cases() -> list[np.ndarray]:
     rows[1, 4000] += 0.5
     rows[1, 4001] += 0.5000001
     rows[2, 3001:3201] += 0.10000001
-    result.append(rows)
+    result["thresholds"] = rows
+    # Preserve panel.py's division order for acquisition/recovery conversion;
+    # 3 samples distinguishes index * 1000 / 10000 from index * 0.1.
+    rows = np.tile(ref, (18, 1))
+    rows[1, :3] = np.nan
+    rows[1, 3001:3003] += 0.2
+    result["three-samples"] = rows
     return result
 
 
-def native_results(library: Path, test_cases: list[np.ndarray]) -> list[np.ndarray]:
+def verify_acceptance(results: dict[str, np.ndarray]) -> None:
+    """Pin edge behavior independently of the NumPy oracle."""
+    for count in (16, 17):
+        scored = results[f"support-{count}-250"]
+        assert np.all(scored[12, :count] == 0.95)
+        # The first method's 1 Hz errors all fall outside the shared mask.
+        assert np.all(scored[14, :count] == 0)
+        withheld = results[f"support-{count}-251"]
+        assert np.all(withheld[12, :count] == 4749 / 5000)
+        assert np.all(np.isnan(withheld[14, :count]))
+        assert np.all(withheld[[5, 11], :count] == 0)
+        for kind in ("failed", "empty"):
+            failed = results[f"{kind}-{count}"]
+            assert np.all(failed[[0, 3, 6, 8, 10, 12, 15], :count] == 0)
+            assert np.all(
+                np.isnan(failed[[2, 5, 7, 9, 11, 14, 17, 18, 19, 20, 21], :count]),
+            )
+            missing = count - 1 if kind == "failed" else 0
+            assert np.all(np.isnan(failed[22, missing:count]))
+            assert np.all(failed[22, :missing] == 0)
+        boundary = results[f"boundary-{count}"]
+        assert boundary[3, 0] == 199 / 200 and boundary[6, 0] == 799 / 800
+        assert np.all(boundary[21, :count] == 20.2)
+    assert np.all(results["three-samples"][[21, 22], 0] == 0.3)
+
+
+def native_results(
+    library: Path,
+    test_cases: dict[str, np.ndarray],
+) -> list[np.ndarray]:
     lib = ctypes.CDLL(str(library.resolve()))
     lib.score_buffer.restype = ctypes.POINTER(ctypes.c_double)
     lib.score_output.restype = ctypes.POINTER(ctypes.c_double)
@@ -150,7 +199,7 @@ def native_results(library: Path, test_cases: list[np.ndarray]) -> list[np.ndarr
     buf = lib.score_buffer()
     output = lib.score_output()
     results = []
-    for case_no, rows in enumerate(test_cases, 1):
+    for case_no, rows in test_cases.items():
         methods = rows.shape[0] - 1
         for row in range(methods + 1):
             for sample in range(N):
@@ -170,12 +219,13 @@ def native_results(library: Path, test_cases: list[np.ndarray]) -> list[np.ndarr
         )
         results.append(got)
     assert lib.score_compute(0) == 0 and lib.score_compute(18) == 0
+    verify_acceptance(dict(zip(test_cases, results, strict=True)))
     return results
 
 
 def wasm_results(
     wasm: Path,
-    test_cases: list[np.ndarray],
+    test_cases: dict[str, np.ndarray],
     node: str,
 ) -> list[np.ndarray]:
     # JSON nulls represent NaNs in the transfer file; the Node harness restores
@@ -185,7 +235,7 @@ def wasm_results(
             [float(value) if np.isfinite(value) else None for value in row]
             for row in rows
         ]
-        for rows in test_cases
+        for rows in test_cases.values()
     ]
     harness = r"""
 const fs = require('node:fs');
@@ -232,7 +282,7 @@ const fs = require('node:fs');
         )
     raw_results = json.loads(completed.stdout)
     results = []
-    for case_no, (raw, rows) in enumerate(zip(raw_results, test_cases, strict=True), 1):
+    for (case_no, rows), raw in zip(test_cases.items(), raw_results, strict=True):
         got = np.asarray(raw, dtype=float).reshape(23, WIDTH)
         np.testing.assert_allclose(
             got,
@@ -243,6 +293,7 @@ const fs = require('node:fs');
             err_msg=f"WASM/NumPy parity case {case_no}",
         )
         results.append(got)
+    verify_acceptance(dict(zip(test_cases, results, strict=True)))
     return results
 
 
@@ -269,7 +320,7 @@ def main() -> None:
         native_results(args.library, test_cases)
         mode = "native"
     print(
-        f"{mode} NumPy parity passed: {len(test_cases)} cases, counts 1/2/16/17, 23 metrics",
+        f"{mode} NumPy parity passed: {len(test_cases)} cases, counts 1/2/16/17, 23 metrics, acceptance edges passed",
     )
 
 

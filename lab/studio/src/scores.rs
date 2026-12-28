@@ -7,6 +7,11 @@ const WIDTH: usize = 17;
 const INPUT_ROWS: usize = 18;
 const METRICS: usize = 23;
 
+// Match the reference scorer's operation order, including 3 samples = 0.3 ms.
+fn samples_to_ms(samples: usize) -> f64 {
+    samples as f64 * 1000.0 / 10000.0
+}
+
 static mut INPUT: [f64; INPUT_ROWS * N] = [0.0; INPUT_ROWS * N];
 static mut OUTPUT: [f64; METRICS * WIDTH] = [0.0; METRICS * WIDTH];
 
@@ -177,7 +182,7 @@ pub unsafe extern "C" fn score_compute(methods: u32) -> i32 {
             unsafe {
                 OUTPUT[18 * WIDTH + m] = peak * 1000.0;
                 OUTPUT[19 * WIDTH + m] = sum / count as f64 * 1000.0;
-                OUTPUT[20 * WIDTH + m] = exposure as f64 * 1000.0 / 10000.0;
+                OUTPUT[20 * WIDTH + m] = samples_to_ms(exposure);
             }
             // First fully common 200-sample run in the ±0.1 Hz band.
             let mut run = 0usize;
@@ -191,7 +196,7 @@ pub unsafe extern "C" fn score_compute(methods: u32) -> i32 {
                 }
                 if run == 200 {
                     unsafe {
-                        OUTPUT[21 * WIDTH + m] = (3001 + k - 199 - 3000) as f64 * 0.1;
+                        OUTPUT[21 * WIDTH + m] = samples_to_ms(3001 + k - 199 - 3000);
                     }
                     break;
                 }
@@ -202,7 +207,7 @@ pub unsafe extern "C" fn score_compute(methods: u32) -> i32 {
         for i in 0..N {
             if finite(at(m + 1, i)) {
                 unsafe {
-                    OUTPUT[22 * WIDTH + m] = i as f64 * 0.1;
+                    OUTPUT[22 * WIDTH + m] = samples_to_ms(i);
                 }
                 break;
             }
@@ -231,6 +236,18 @@ mod tests {
             assert!((OUTPUT[2 * WIDTH] - 1.0).abs() < 1e-9);
             assert_eq!(OUTPUT[22 * WIDTH], 0.0);
             assert!(OUTPUT[23].is_nan());
+        }
+        // Leave two out-of-band samples before the first 200-sample dwell.
+        unsafe {
+            let method = core::ptr::addr_of_mut!(INPUT).cast::<f64>().add(N);
+            for i in 0..3 {
+                method.add(i).write(f64::NAN);
+            }
+            method.add(3001).write(60.2);
+            method.add(3002).write(60.2);
+            assert_eq!(score_compute(1), 1);
+            assert_eq!(OUTPUT[21 * WIDTH], 0.3);
+            assert_eq!(OUTPUT[22 * WIDTH], 0.3);
         }
         assert_eq!(unsafe { score_compute(18) }, 0);
     }
